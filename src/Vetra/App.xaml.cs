@@ -6,8 +6,37 @@ namespace Vetra;
 
 public partial class App : Application
 {
+    /// <summary>Komut satırından gelen ilk adres (Vetra varsayılan tarayıcıyken tıklanan bağlantı).</summary>
+    public static string? PendingUrl { get; set; }
+
     protected override void OnStartup(StartupEventArgs e)
     {
+        // Kurulum ("Vetra Kurulum.exe" ya da --install) ve kaldırma (--uninstall): tarayıcı yerine küçük bir pencere açılır.
+        if (Installer.ModeFor(e.Args) is { } setupMode)
+        {
+            EventManager.RegisterClassHandler(typeof(Window), FrameworkElement.LoadedEvent,
+                new RoutedEventHandler((s, _) => { if (s is Window w) WindowStyling.Apply(w); }));
+            ThemeManager.Apply(AppState.Settings);
+            base.OnStartup(e);
+            new InstallerWindow(setupMode).Show();
+            return;
+        }
+
+        // Vetra zaten açıksa adres ona iletilir, bu açılış kapanır.
+        if (!SingleInstance.Claim(e.Args))
+        {
+            Shutdown();
+            return;
+        }
+        PendingUrl = e.Args.Select(SingleInstance.ToUrl).FirstOrDefault(u => u is not null);
+        SingleInstance.Listen(args => Dispatcher.BeginInvoke(() =>
+        {
+            var window = Windows.OfType<MainWindow>().FirstOrDefault(w => !w.IsPrivate) ?? Windows.OfType<MainWindow>().FirstOrDefault();
+            if (window is null) return;
+            var urls = args.Select(SingleInstance.ToUrl).Where(u => u is not null).ToList();
+            window.OpenFromOutside(urls);
+        }));
+
         // Beklenmeyen hatalar tarayıcıyı sessizce kapatmasın: yerel bir günlüğe yazılır, kullanıcıya bildirilir.
         // Günlük hiçbir yere gönderilmez.
         DispatcherUnhandledException += OnDispatcherUnhandledException;
@@ -21,7 +50,11 @@ public partial class App : Application
         EventManager.RegisterClassHandler(typeof(Window), FrameworkElement.LoadedEvent,
             new RoutedEventHandler((s, _) => { if (s is Window w) WindowStyling.Apply(w); }));
 
+        Anim.HookToggles(); // anahtar düğmelerinin topuzu kayarak hareket eder
+        ThemeManager.Apply(AppState.Settings); // kayıtlı tema ve vurgu rengi, ilk pencere açılmadan uygulanır
+
         base.OnStartup(e);
+        new MainWindow().Show(); // tek örnek denetiminden sonra açılır (StartupUri kullanılmaz)
     }
 
     private static void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)

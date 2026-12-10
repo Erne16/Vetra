@@ -12,6 +12,36 @@ public sealed class BrowserTab : INotifyPropertyChanged
 
     public WebView2 View { get; }
 
+    /// <summary>Ayarlar, geçmiş gibi uygulamanın kendi sayfaları: doluysa sekme web sayfası yerine bunu gösterir (View hiç başlatılmaz).</summary>
+    public System.Windows.FrameworkElement? Page { get; init; }
+
+    /// <summary>Uygulama sayfasının anahtarı ("ayarlar", "gecmis" ...); aynı sayfa ikinci kez açılmasın diye.</summary>
+    public string? InternalKey { get; init; }
+
+    /// <summary>Sekmede yerel başlangıç sayfası gösteriliyor (ayarlar değişince yeniden çizilir).</summary>
+    public bool IsStartPage { get; set; }
+
+    /// <summary>Sekmeden en son ayrıldığınız an (uyutma sayacı için).</summary>
+    public DateTime LastActiveUtc { get; set; } = DateTime.UtcNow;
+
+    /// <summary>Sekme uyutuldu (sayfa donduruldu, bellek geri verildi); seçilince kaldığı yerden devam eder.</summary>
+    public bool IsSleeping { get; set; }
+
+    private bool _pinned, _audible, _muted;
+
+    /// <summary>Sabitlenmiş sekme: solda, yalnızca simgesiyle durur.</summary>
+    public bool IsPinned { get => _pinned; set { if (_pinned == value) return; _pinned = value; Raise(nameof(IsPinned)); } }
+
+    /// <summary>Sekmede ses çalıyor (başlıkta hoparlör simgesi).</summary>
+    public bool IsAudible { get => _audible; set { if (_audible == value) return; _audible = value; Raise(nameof(IsAudible)); Raise(nameof(ShowAudio)); } }
+
+    /// <summary>Sekmenin sesi kapatıldı.</summary>
+    public bool IsMuted { get => _muted; set { if (_muted == value) return; _muted = value; Raise(nameof(IsMuted)); Raise(nameof(ShowAudio)); } }
+
+    public bool ShowAudio => _audible || _muted;
+
+    private void Raise(string name) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+
     /// <summary>Sayfadan gelen kısayol mesajlarını doğrulayan, sekmeye özel gizli anahtar.</summary>
     public string Token { get; } = Guid.NewGuid().ToString("N");
 

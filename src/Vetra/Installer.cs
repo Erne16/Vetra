@@ -1,0 +1,190 @@
+using System.Diagnostics;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using Microsoft.Win32;
+
+namespace Vetra;
+
+/// <summary>
+/// Kurulum ve kaldırma. Kurulum dosyası, Vetra'nın kendisidir: adı "Vetra Kurulum.exe" (ya da "--install" ile açılırsa)
+/// kendini bu kullanıcı için %LOCALAPPDATA%\Programs\Vetra klasörüne kopyalar, Başlat menüsü (isteğe bağlı masaüstü)
+/// kısayolu ve "Uygulamalar ve özellikler" kaydını ekler. Yönetici izni gerekmez. "--uninstall" ile kaldırır.
+/// </summary>
+public static class Installer
+{
+    public const string UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\Vetra";
+
+    public static string InstallDir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "Vetra");
+    public static string InstalledExe => Path.Combine(InstallDir, "Vetra.exe");
+    private static string StartMenuLink => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "Vetra.lnk");
+    private static string DesktopLink => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "Vetra.lnk");
+
+    /// <summary>"install", "uninstall" ya da null (normal tarayıcı açılışı).</summary>
+    public static string? ModeFor(string[] args)
+    {
+        if (args.Any(a => a.Equals("--uninstall", StringComparison.OrdinalIgnoreCase))) return "uninstall";
+        if (args.Any(a => a.Equals("--install", StringComparison.OrdinalIgnoreCase))) return "install";
+        var name = Path.GetFileNameWithoutExtension(Environment.ProcessPath ?? "").ToLowerInvariant();
+        return name.Contains("kurulum") || name.Contains("setup") ? "install" : null;
+    }
+
+    private static string Version => typeof(Installer).Assembly.GetName().Version is { } v ? $"{v.Major}.{v.Minor}.{v.Build}" : "0";
+
+    private static IEnumerable<Process> RunningInstalled()
+        => Process.GetProcessesByName("Vetra").Where(p =>
+        {
+            try { return p.Id != Environment.ProcessId && string.Equals(p.MainModule?.FileName, InstalledExe, StringComparison.OrdinalIgnoreCase); }
+            catch { return false; }
+        });
+
+    public static void Install(bool desktopShortcut)
+    {
+        if (RunningInstalled().Any()) throw new InvalidOperationException(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "tr" ? "Vetra şu an açık. Kapatıp yeniden deneyin." : "Vetra is running. Close it and try again.");
+        Directory.CreateDirectory(InstallDir);
+        var source = Environment.ProcessPath ?? throw new InvalidOperationException("Kurulum dosyasının yeri bulunamadı.");
+        if (!string.Equals(Path.GetFullPath(source), Path.GetFullPath(InstalledExe), StringComparison.OrdinalIgnoreCase))
+            File.Copy(source, InstalledExe, overwrite: true);
+
+        CreateShortcut(StartMenuLink, InstalledExe);
+        if (desktopShortcut) CreateShortcut(DesktopLink, InstalledExe);
+        else TryDelete(DesktopLink);
+
+        using var key = Registry.CurrentUser.CreateSubKey(UninstallKey);
+        key.SetValue("DisplayName", "Vetra");
+        key.SetValue("DisplayVersion", Version);
+        key.SetValue("Publisher", "Vetra");
+        key.SetValue("DisplayIcon", $"\"{InstalledExe}\",0");
+        key.SetValue("InstallLocation", InstallDir);
+        key.SetValue("UninstallString", $"\"{InstalledExe}\" --uninstall");
+        key.SetValue("URLInfoAbout", "https://github.com/Erne16/vetra");
+        key.SetValue("NoModify", 1, RegistryValueKind.DWord);
+        key.SetValue("NoRepair", 1, RegistryValueKind.DWord);
+        key.SetValue("EstimatedSize", (int)(new FileInfo(InstalledExe).Length / 1024), RegistryValueKind.DWord);
+    }
+
+    public static void Uninstall(bool deleteUserData)
+    {
+        if (RunningInstalled().Any()) throw new InvalidOperationException(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "tr" ? "Vetra şu an açık. Kapatıp yeniden deneyin." : "Vetra is running. Close it and try again.");
+        TryDelete(StartMenuLink);
+        TryDelete(DesktopLink);
+        foreach (var path in new[] { UninstallKey, @"Software\Clients\StartMenuInternet\Vetra", @"Software\Classes\VetraHTML" })
+            try { Registry.CurrentUser.DeleteSubKeyTree(path, throwOnMissingSubKey: false); } catch { }
+        try { using var reg = Registry.CurrentUser.OpenSubKey(@"Software\RegisteredApplications", writable: true); reg?.DeleteValue("Vetra", false); } catch { }
+
+        if (deleteUserData)
+            try { Directory.Delete(AppData.Folder, recursive: true); } catch { }
+
+        // Çalışan dosya kendini silemez: kapandıktan birkaç saniye sonra klasörü ayrı, görünmez bir komut siler.
+        if (Directory.Exists(InstallDir))
+        {
+            var psi = new ProcessStartInfo("cmd.exe", $"/c ping -n 4 127.0.0.1 >nul & rmdir /s /q \"{InstallDir}\"")
+            { CreateNoWindow = true, UseShellExecute = false, WindowStyle = ProcessWindowStyle.Hidden };
+            Process.Start(psi);
+        }
+    }
+
+    private static void TryDelete(string file) { try { if (File.Exists(file)) File.Delete(file); } catch { } }
+
+    private static void CreateShortcut(string linkPath, string target)
+    {
+        var type = Type.GetTypeFromProgID("WScript.Shell") ?? throw new InvalidOperationException("Kısayol oluşturulamadı.");
+        dynamic shell = Activator.CreateInstance(type)!;
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(linkPath)!);
+            dynamic link = shell.CreateShortcut(linkPath);
+            link.TargetPath = target;
+            link.WorkingDirectory = Path.GetDirectoryName(target);
+            link.IconLocation = target + ",0";
+            link.Description = "Vetra: gizlilik odaklı tarayıcı";
+            link.Save();
+            Marshal.FinalReleaseComObject(link);
+        }
+        finally { Marshal.FinalReleaseComObject(shell); }
+    }
+}
+
+/// <summary>Kurulum / kaldırma penceresi (Windows dili Türkçe değilse İngilizce).</summary>
+public sealed class InstallerWindow : Window
+{
+    public InstallerWindow(string mode)
+    {
+        var install = mode == "install";
+        var tr = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "tr";
+        string T(string turkish, string english) => tr ? turkish : english;
+
+        Title = install ? T("Vetra Kurulum", "Vetra Setup") : T("Vetra'yı kaldır", "Uninstall Vetra");
+        Width = 480;
+        SizeToContent = SizeToContent.Height;
+        ResizeMode = ResizeMode.NoResize;
+        WindowStartupLocation = WindowStartupLocation.CenterScreen;
+        Style = (Style)Application.Current.FindResource("AppWindow");
+
+        Brush Res(string k) => (Brush)Application.Current.FindResource(k);
+        var root = new StackPanel { Margin = new Thickness(32, 28, 32, 28) };
+        root.Children.Add(new Image { Source = new System.Windows.Media.Imaging.BitmapImage(new Uri("pack://application:,,,/Assets/brand/vetra-icon-512.png")), Width = 64, Height = 64, HorizontalAlignment = HorizontalAlignment.Left });
+        root.Children.Add(new TextBlock { Text = install ? T("Vetra'yı kur", "Install Vetra") : T("Vetra'yı kaldır", "Uninstall Vetra"), FontSize = 24, Margin = new Thickness(0, 14, 0, 6), Foreground = Res("Fg") });
+        if (!install)
+            root.Children.Add(new TextBlock { TextWrapping = TextWrapping.Wrap, Foreground = Res("FgMuted"), FontSize = 13.5, Text = T("Vetra bu bilgisayardan kaldırılacak.", "Vetra will be removed from this computer.") });
+
+        var option1 = new CheckBox { Margin = new Thickness(0, 18, 0, 0), IsChecked = install, Foreground = Res("Fg") };
+        option1.Content = new TextBlock
+        {
+            TextWrapping = TextWrapping.Wrap,
+            Text = install ? T("Masaüstüne kısayol koy", "Create a desktop shortcut")
+                           : T("Verilerimi de sil (geçmiş, yer imleri, ayarlar ve şifre kasası). Geri alınamaz.",
+                               "Also delete my data (history, bookmarks, settings and password vault). This cannot be undone."),
+        };
+        root.Children.Add(option1);
+        var option2 = new CheckBox { Margin = new Thickness(0, 10, 0, 0), IsChecked = true, Foreground = Res("Fg"), Content = T("Bitince Vetra'yı aç", "Launch Vetra when done"), Visibility = install ? Visibility.Visible : Visibility.Collapsed };
+        root.Children.Add(option2);
+
+        var status = new TextBlock { Margin = new Thickness(0, 16, 0, 0), TextWrapping = TextWrapping.Wrap, Foreground = Res("FgMuted"), Visibility = Visibility.Collapsed };
+        root.Children.Add(status);
+
+        var buttons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 22, 0, 0) };
+        var go = new Button { Content = install ? T("Kur", "Install") : T("Kaldır", "Uninstall"), IsDefault = true, Padding = new Thickness(26, 9, 26, 9) };
+        var cancel = new Button { Content = T("Vazgeç", "Cancel"), IsCancel = true, Padding = new Thickness(22, 9, 22, 9), Margin = new Thickness(10, 0, 0, 0) };
+        buttons.Children.Add(go);
+        buttons.Children.Add(cancel);
+        root.Children.Add(buttons);
+        Content = root;
+
+        cancel.Click += (_, _) => Close();
+        go.Click += async (_, _) =>
+        {
+            go.IsEnabled = cancel.IsEnabled = option1.IsEnabled = option2.IsEnabled = false;
+            status.Visibility = Visibility.Visible;
+            status.Foreground = Res("FgMuted");
+            status.Text = install ? T("Kuruluyor…", "Installing…") : T("Kaldırılıyor…", "Uninstalling…");
+            var check1 = option1.IsChecked == true;
+            var launch = option2.IsChecked == true;
+            try
+            {
+                if (install)
+                {
+                    await Task.Run(() => Installer.Install(check1));
+                    if (launch) { Process.Start(new ProcessStartInfo(Installer.InstalledExe) { UseShellExecute = true }); Close(); return; }
+                    status.Text = T("Vetra kuruldu.", "Vetra is installed.");
+                }
+                else
+                {
+                    await Task.Run(() => Installer.Uninstall(check1));
+                    status.Text = T("Vetra kaldırıldı.", "Vetra has been uninstalled.");
+                }
+                cancel.Content = T("Kapat", "Close");
+                cancel.IsEnabled = true;
+                cancel.IsDefault = true;
+            }
+            catch (Exception ex)
+            {
+                status.Foreground = Res("Danger");
+                status.Text = ex.Message;
+                go.IsEnabled = cancel.IsEnabled = option1.IsEnabled = option2.IsEnabled = true;
+            }
+        };
+    }
+}

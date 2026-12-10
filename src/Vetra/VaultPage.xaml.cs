@@ -1,0 +1,579 @@
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using Microsoft.Win32;
+
+namespace Vetra;
+
+/// <summary>Listede gösterilen kayıt: şifre varsayılan olarak noktalıdır, "Göster" ile açılır.</summary>
+public sealed class VaultRow : INotifyPropertyChanged
+{
+    private bool _revealed;
+    private string _warning = "";
+
+    public VaultRow(VaultEntry entry) => Entry = entry;
+
+    public VaultEntry Entry { get; }
+    public string Title => string.IsNullOrWhiteSpace(Entry.Title) ? Entry.Origin : Entry.Title;
+    public string Origin => Entry.Origin;
+    public string Username => Entry.Username;
+    public string PasswordDisplay => _revealed ? Entry.Password : "••••••••••"; // gerçek uzunluğu belli etmesin
+
+    public string Warning
+    {
+        get => _warning;
+        set { _warning = value; Raise(nameof(Warning)); }
+    }
+
+    public bool Revealed
+    {
+        get => _revealed;
+        set { _revealed = value; Raise(nameof(PasswordDisplay)); }
+    }
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+    private void Raise(string name) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+}
+
+/// <summary>Şifre yöneticisi: kasa oluşturma, kilit açma ve kayıtları yönetme.</summary>
+public partial class VaultPage : UserControl
+{
+    private static readonly string[] StrengthLabels = { "Çok zayıf", "Zayıf", "Orta", "İyi", "Güçlü" };
+
+    private readonly PasswordVault _vault = AppState.Vault;
+    private readonly ObservableCollection<VaultRow> _rows = new();
+    private int _failedAttempts;
+    private DateTime _nextAttemptAllowed = DateTime.MinValue;
+    private bool _busy;
+    private bool _autoWindowsTried;
+
+    public VaultPage()
+    {
+        InitializeComponent();
+        Items.ItemsSource = _rows;
+        _vault.Locked += OnVaultLocked;
+        ShowState();
+    }
+
+    private void Window_Closed(object? sender, RoutedEventArgs e) => _vault.Locked -= OnVaultLocked;
+
+    private void OnVaultLocked() => Dispatcher.BeginInvoke(() =>
+    {
+        _rows.Clear();
+        ShowState();
+    });
+
+    // ------------------------------------------------------------------ Hangi ekran
+
+    private void ShowState()
+    {
+        CreatePanel.Visibility = Visibility.Collapsed;
+        UnlockPanel.Visibility = Visibility.Collapsed;
+        ManagerPanel.Visibility = Visibility.Collapsed;
+        ChangePanel.Visibility = Visibility.Collapsed;
+
+        if (!_vault.Exists)
+        {
+            CreatePanel.Visibility = Visibility.Visible;
+            Dispatcher.BeginInvoke(() => NewPass1.Focus(), System.Windows.Threading.DispatcherPriority.Input);
+        }
+        else if (!_vault.IsUnlocked)
+        {
+            UnlockPanel.Visibility = Visibility.Visible;
+            var hasPassword = _vault.HasPassword;
+            var windows = QuickUnlock.IsEnrolled;
+            HelloBtn.Visibility = windows ? Visibility.Visible : Visibility.Collapsed;
+            UnlockPass.Visibility = UnlockBtn.Visibility = hasPassword ? Visibility.Visible : Visibility.Collapsed;
+            UnlockHint.Text = !hasPassword && windows ? "Bu kasa Windows PIN'inizle açılır."
+                : !hasPassword ? "Bu kasa yalnızca Windows ile açılır, ama bu bilgisayarda Windows kaydı bulunamadı."
+                : windows ? "Windows PIN'inizle ya da ana parolanızla açın." : "Ana parolanızla açın.";
+            if (windows && !hasPassword && !_autoWindowsTried)
+            {
+                _autoWindowsTried = true;
+                Dispatcher.BeginInvoke(() => Hello_Click(this, new RoutedEventArgs()), System.Windows.Threading.DispatcherPriority.Background);
+            }
+            UnlockPass.Clear();
+            Dispatcher.BeginInvoke(() => UnlockPass.Focus(), System.Windows.Threading.DispatcherPriority.Input);
+        }
+        else
+        {
+            ManagerPanel.Visibility = Visibility.Visible;
+            Reload();
+            Dispatcher.BeginInvoke(() => SearchBox.Focus(), System.Windows.Threading.DispatcherPriority.Input);
+        }
+    }
+
+    // ------------------------------------------------------------------ Kasa oluşturma
+
+    private void NewPass_Changed(object sender, RoutedEventArgs e)
+        => NewStrength.Text = StrengthText(NewPass1.Password);
+
+    private void NewPass_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter) { Create_Click(sender, e); e.Handled = true; }
+    }
+
+    private static string StrengthText(string password)
+        => password.Length == 0 ? "" : "Güç: " + StrengthLabels[PasswordTools.Strength(password)] +
+                                        (password.Length < 12 ? "  (en az 12 karakter önerilir)" : "");
+
+    private void UsePassword_Changed(object sender, RoutedEventArgs e)
+    {
+        PasswordFields.Visibility = UsePasswordBox.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        CreateWinBtn.Visibility = UsePasswordBox.IsChecked == true ? Visibility.Collapsed : Visibility.Visible;
+        if (UsePasswordBox.IsChecked == true) NewPass1.Focus();
+    }
+
+    /// <summary>Varsayılan: ana parolasız, yalnızca Windows PIN'iyle açılan kasa. Windows kaydı olmadan dosya yazılmaz.</summary>
+    private async void CreateWin_Click(object sender, RoutedEventArgs e)
+    {
+        if (_busy) return;
+        _busy = true;
+        CreateWinBtn.IsEnabled = false;
+        try
+        {
+            _vault.BeginCreate();
+            if (await QuickUnlock.EnrollAsync(_vault))
+            {
+                _vault.FinishCreate();
+                AppState.TouchVault();
+                ShowState();
+                return;
+            }
+            _vault.Lock(); // vazgeçildi: erişilemeyecek bir kasa oluşmasın
+            ShowError(CreateWinError, "Windows doğrulaması yapılamadı" + (QuickUnlock.LastError.Length > 0 ? " (" + QuickUnlock.LastError + ")" : "") +
+                ". Tekrar deneyin ya da ana parolayla oluşturun.");
+        }
+        catch (Exception ex)
+        {
+            _vault.Lock();
+            ShowError(CreateWinError, "Kasa oluşturulamadı: " + ex.Message);
+        }
+        finally
+        {
+            _busy = false;
+            CreateWinBtn.IsEnabled = true;
+        }
+    }
+
+    private async void Create_Click(object sender, RoutedEventArgs e)
+    {
+        if (_busy) return;
+        var p1 = NewPass1.Password;
+        var p2 = NewPass2.Password;
+        if (p1.Length < 8) { ShowError(CreateError, "Ana parola en az 8 karakter olmalı (12 ve üstünü öneririm)."); return; }
+        if (p1 != p2) { ShowError(CreateError, "İki ana parola aynı değil."); return; }
+        if (AckBox.IsChecked != true) { ShowError(CreateError, "Devam etmek için kutuyu işaretleyin."); return; }
+
+        _busy = true;
+        CreateBtn.IsEnabled = false;
+        CreateBtn.Content = "Oluşturuluyor…";
+        try
+        {
+            await Task.Run(() => _vault.Create(p1)); // Argon2id yarım saniye kadar sürer: arayüzü dondurma
+            NewPass1.Clear(); NewPass2.Clear(); AckBox.IsChecked = false;
+            AppState.TouchVault();
+            ShowState();
+            await QuickUnlock.EnrollAsync(_vault); // günlük açış yine Windows PIN'iyle (vazgeçilirse ana parola kalır)
+        }
+        catch (Exception ex)
+        {
+            ShowError(CreateError, "Kasa oluşturulamadı: " + ex.Message);
+        }
+        finally
+        {
+            _busy = false;
+            CreateBtn.IsEnabled = true;
+            CreateBtn.Content = "Kasayı oluştur";
+        }
+    }
+
+    // ------------------------------------------------------------------ Kilit açma
+
+    private void UnlockPass_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter) { Unlock_Click(sender, e); e.Handled = true; }
+    }
+
+    private async void Hello_Click(object sender, RoutedEventArgs e)
+    {
+        if (_busy) return;
+        _busy = true;
+        HelloBtn.IsEnabled = false;
+        try
+        {
+            if (await QuickUnlock.UnlockAsync(_vault)) { AppState.TouchVault(); ShowState(); }
+            else ShowError(UnlockError, "Windows ile açılamadı" + (QuickUnlock.LastError.Length > 0 ? " (" + QuickUnlock.LastError + ")" : "") + ". Ana parolanızı yazabilirsiniz.");
+        }
+        finally
+        {
+            _busy = false;
+            HelloBtn.IsEnabled = true;
+        }
+    }
+
+    private async void Unlock_Click(object sender, RoutedEventArgs e)
+    {
+        if (_busy) return;
+        var wait = _nextAttemptAllowed - DateTime.UtcNow;
+        if (wait > TimeSpan.Zero)
+        {
+            ShowError(UnlockError, $"Çok fazla yanlış deneme. {Math.Ceiling(wait.TotalSeconds)} saniye bekleyin.");
+            return;
+        }
+
+        var password = UnlockPass.Password;
+        _busy = true;
+        UnlockBtn.IsEnabled = false;
+        try
+        {
+            var ok = await Task.Run(() => _vault.TryUnlock(password));
+            if (ok)
+            {
+                _failedAttempts = 0;
+                UnlockError.Visibility = Visibility.Collapsed;
+                AppState.TouchVault();
+                ShowState();
+                return;
+            }
+
+            _failedAttempts++;
+            // 3. yanlış denemeden sonra her seferinde bekleme süresi ikiye katlanır (en çok 30 sn).
+            if (_failedAttempts >= 3)
+                _nextAttemptAllowed = DateTime.UtcNow.AddSeconds(Math.Min(30, 1 << Math.Min(_failedAttempts - 3, 5)));
+            ShowError(UnlockError, "Ana parola yanlış.");
+            UnlockPass.Clear();
+            UnlockPass.Focus();
+        }
+        finally
+        {
+            _busy = false;
+            UnlockBtn.IsEnabled = true;
+        }
+    }
+
+    private static void ShowError(TextBlock target, string message)
+    {
+        target.Text = message;
+        target.Visibility = Visibility.Visible;
+    }
+
+    // ------------------------------------------------------------------ Liste
+
+    private void Reload()
+    {
+        var entries = _vault.Entries;
+        var reused = PasswordTools.FindReused(entries);
+        var query = SearchBox.Text.Trim();
+
+        _rows.Clear();
+        foreach (var entry in entries.OrderBy(x => x.Title, StringComparer.CurrentCultureIgnoreCase))
+        {
+            if (query.Length > 0 &&
+                !(entry.Title.Contains(query, StringComparison.CurrentCultureIgnoreCase) ||
+                  entry.Origin.Contains(query, StringComparison.CurrentCultureIgnoreCase) ||
+                  entry.Username.Contains(query, StringComparison.CurrentCultureIgnoreCase)))
+                continue;
+
+            _rows.Add(new VaultRow(entry)
+            {
+                Warning = reused.Contains(entry.Id) ? "Başka bir sitede de aynı şifre kullanılıyor"
+                        : PasswordTools.Strength(entry.Password) < 2 ? "Zayıf şifre"
+                        : "",
+            });
+        }
+
+        var weak = entries.Count(x => PasswordTools.Strength(x.Password) < 2);
+        StatsText.Text = $"{entries.Count} şifre" +
+                         (reused.Count > 0 ? $"  •  {reused.Count} tanesi başka sitelerle aynı" : "") +
+                         (weak > 0 ? $"  •  {weak} zayıf" : "");
+        EmptyText.Visibility = entries.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void Search_Changed(object sender, TextChangedEventArgs e)
+    {
+        if (_vault.IsUnlocked) Reload();
+    }
+
+    private static VaultRow? RowOf(object sender)
+        => (sender as FrameworkElement)?.DataContext as VaultRow;
+
+    private void Row_Reveal_Click(object sender, RoutedEventArgs e)
+    {
+        AppState.TouchVault();
+        if (RowOf(sender) is { } row) row.Revealed = !row.Revealed;
+    }
+
+    private void Row_Copy_Click(object sender, RoutedEventArgs e)
+    {
+        AppState.TouchVault();
+        if (RowOf(sender) is { } row) SecretClipboard.Copy(row.Entry.Password);
+    }
+
+    private void Row_Edit_Click(object sender, RoutedEventArgs e)
+    {
+        AppState.TouchVault();
+        if (RowOf(sender) is not { } row) return;
+        var edited = EntryWindow.Edit(Window.GetWindow(this)!, row.Entry.Clone());
+        if (edited is null) return;
+        _vault.Update(edited);
+        Reload();
+    }
+
+    private void Row_Delete_Click(object sender, RoutedEventArgs e)
+    {
+        AppState.TouchVault();
+        if (RowOf(sender) is not { } row) return;
+        var answer = MessageBox.Show(Window.GetWindow(this),
+            $"\"{row.Title}\" ({row.Username}) kaydı silinsin mi? Bu işlem geri alınamaz.",
+            "Şifreyi sil", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
+        if (answer != MessageBoxResult.Yes) return;
+        _vault.Remove(row.Entry.Id);
+        Reload();
+    }
+
+    private void Add_Click(object sender, RoutedEventArgs e)
+    {
+        AppState.TouchVault();
+        var entry = EntryWindow.Edit(Window.GetWindow(this)!, null);
+        if (entry is null) return;
+        _vault.Add(entry);
+        Reload();
+    }
+
+    // ------------------------------------------------------------------ İçe / dışa aktarma
+
+    private void Import_Click(object sender, RoutedEventArgs e)
+    {
+        AppState.TouchVault();
+        var dialog = new OpenFileDialog
+        {
+            Title = "Şifre dosyasını seçin (Chrome, Edge, Brave veya Firefox'tan dışa aktarılan CSV)",
+            Filter = "CSV dosyaları (*.csv)|*.csv|Tüm dosyalar (*.*)|*.*",
+        };
+        if (dialog.ShowDialog(Window.GetWindow(this)) != true) return;
+
+        try
+        {
+            var (added, updated, skipped) = _vault.ImportCsv(dialog.FileName);
+            Reload();
+            var answer = MessageBox.Show(Window.GetWindow(this),
+                $"{added} şifre eklendi, {updated} güncellendi, {skipped} atlandı.\n\n" +
+                "Bu CSV dosyası şifrelerinizi düz metin olarak içeriyor; bilgisayarınızda kalması güvenli değil.\n" +
+                "Dosya şimdi silinsin mi?",
+                "İçe aktarma tamamlandı", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.Yes);
+            if (answer == MessageBoxResult.Yes)
+            {
+                try { File.Delete(dialog.FileName); }
+                catch (Exception ex) { MessageBox.Show(Window.GetWindow(this), "Dosya silinemedi: " + ex.Message, "Vetra"); }
+            }
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(Window.GetWindow(this), "İçe aktarılamadı: " + ex.Message, "Vetra", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private void Export_Click(object sender, RoutedEventArgs e)
+    {
+        AppState.TouchVault();
+        var menu = new ContextMenu { PlacementTarget = ExportBtn, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
+
+        var encrypted = new MenuItem { Header = "Şifreli yedek (.vetra)  —  önerilen" };
+        encrypted.Click += (_, _) => ExportEncrypted();
+        var csv = new MenuItem { Header = "Düz metin CSV (güvensiz)…" };
+        csv.Click += (_, _) => ExportCsv();
+        menu.Items.Add(encrypted);
+        menu.Items.Add(csv);
+        menu.IsOpen = true;
+    }
+
+    private void ExportEncrypted()
+    {
+        var dialog = new SaveFileDialog
+        {
+            Title = "Şifreli yedeği kaydet",
+            Filter = "Vetra şifreli yedek (*.vetra)|*.vetra",
+            FileName = $"vetra-yedek-{DateTime.Now:yyyyMMdd}.vetra",
+        };
+        if (dialog.ShowDialog(Window.GetWindow(this)) != true) return;
+        string? backupPassword = null;
+        if (!_vault.HasPassword)
+        {
+            // Windows PIN'i başka bilgisayarda işe yaramaz: yedek, yalnızca yedeğe ait bir parolayla açılabilir.
+            backupPassword = AskPassword("Yedek parolası", "Kasanızın ana parolası yok. Yedeği açmak için kullanılacak bir parola belirleyin (en az 8 karakter). Bu parolayı unutursanız yedek açılamaz.");
+            if (backupPassword is null) return;
+            if (backupPassword.Length < 8) { MessageBox.Show(Window.GetWindow(this), "Yedek parolası en az 8 karakter olmalı.", "Vetra"); return; }
+            if (AskPassword("Yedek parolası (tekrar)", "Aynı parolayı yeniden yazın.") != backupPassword) { MessageBox.Show(Window.GetWindow(this), "Parolalar aynı değil.", "Vetra"); return; }
+        }
+        try
+        {
+            _vault.ExportEncrypted(dialog.FileName, backupPassword);
+            MessageBox.Show(Window.GetWindow(this),
+                backupPassword is null ? "Şifreli yedek kaydedildi. İçinde düz metin yoktur; açmak için bu kasanın ana parolası gerekir."
+                                       : "Şifreli yedek kaydedildi. İçinde düz metin yoktur; açmak için az önce belirlediğiniz yedek parolası gerekir.",
+                "Yedek", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(Window.GetWindow(this), "Yedek alınamadı: " + ex.Message, "Vetra", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private async void ExportCsv()
+    {
+        var warning = MessageBox.Show(Window.GetWindow(this),
+            "Düz metin CSV, tüm şifrelerinizi şifresiz bir dosyaya yazar. Bu dosyayı ele geçiren herkes hepsini okuyabilir; " +
+            "bilgisayarınıza giren bir zararlı da bu dosyayı kolayca bulur.\n\n" +
+            "Yalnızca başka bir tarayıcıya geçmek için gerekiyorsa dışa aktarın ve işiniz bitince dosyayı hemen silin.\n\nDevam edilsin mi?",
+            "Düz metin dışa aktarma", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
+        if (warning != MessageBoxResult.Yes) return;
+
+        bool ok;
+        if (_vault.HasPassword)
+        {
+            var password = AskPassword("Ana parolanızı yeniden girin", "Düz metin dışa aktarmak için kimliğinizi doğrulayın.");
+            if (password is null) return;
+            ok = await Task.Run(() => _vault.VerifyMasterPassword(password));
+        }
+        else ok = await QuickUnlock.VerifyUserAsync("Vetra: şifreleri düz metin olarak dışa aktarmak için kimliğinizi doğrulayın.");
+        if (!ok)
+        {
+            MessageBox.Show(Window.GetWindow(this), "Kimlik doğrulanamadı.", "Vetra", MessageBoxButton.OK, MessageBoxImage.Error);
+            return;
+        }
+
+        var dialog = new SaveFileDialog
+        {
+            Title = "Düz metin CSV olarak kaydet",
+            Filter = "CSV dosyaları (*.csv)|*.csv",
+            FileName = "vetra-sifreler.csv",
+        };
+        if (dialog.ShowDialog(Window.GetWindow(this)) != true) return;
+        try
+        {
+            _vault.ExportCsv(dialog.FileName);
+            MessageBox.Show(Window.GetWindow(this), "CSV kaydedildi. İşiniz bitince bu dosyayı silmeyi unutmayın.", "Dışa aktarma", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(Window.GetWindow(this), "Dışa aktarılamadı: " + ex.Message, "Vetra", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    /// <summary>Küçük, koda gömülü parola sorusu; vazgeçilirse null döner.</summary>
+    private string? AskPassword(string title, string message)
+    {
+        var box = new PasswordBox { Margin = new Thickness(0, 12, 0, 0) };
+        var ok = new Button { Content = "Tamam", IsDefault = true, Padding = new Thickness(22, 8, 22, 8), Margin = new Thickness(0, 18, 8, 0) };
+        var cancel = new Button { Content = "Vazgeç", IsCancel = true, Padding = new Thickness(22, 8, 22, 8), Margin = new Thickness(0, 18, 0, 0) };
+        var buttons = new StackPanel { Orientation = Orientation.Horizontal };
+        buttons.Children.Add(ok);
+        buttons.Children.Add(cancel);
+
+        var panel = new StackPanel { Margin = new Thickness(24) };
+        panel.Children.Add(new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap, Foreground = (System.Windows.Media.Brush)FindResource("FgMuted") });
+        panel.Children.Add(box);
+        panel.Children.Add(buttons);
+
+        var window = new Window
+        {
+            Title = title, Content = panel, Width = 420, SizeToContent = SizeToContent.Height, ResizeMode = ResizeMode.NoResize,
+            Owner = Window.GetWindow(this), WindowStartupLocation = WindowStartupLocation.CenterOwner, ShowInTaskbar = false,
+            Style = (Style)FindResource("AppWindow"),
+        };
+        string? result = null;
+        ok.Click += (_, _) => { result = box.Password; window.DialogResult = true; };
+        window.Loaded += (_, _) => box.Focus();
+        window.ShowDialog();
+        return result;
+    }
+
+    // ------------------------------------------------------------------ Ana parolayı değiştirme, kilitleme
+
+    private void ChangeMaster_Click(object sender, RoutedEventArgs e)
+    {
+        AppState.TouchVault();
+        ChangeOld.Clear(); ChangeNew1.Clear(); ChangeNew2.Clear(); ChangeAck.IsChecked = false;
+        ChangeError.Visibility = Visibility.Collapsed;
+        var has = _vault.HasPassword;
+        ChangeTitle.Text = has ? "Ana parolayı değiştir" : "Ana parola ekle";
+        ChangeHint.Text = has
+            ? "Kasa Windows PIN'iyle açılmaya devam eder. Ana parolayı kaldırırsanız kasa yalnızca Windows PIN'iyle açılır."
+            : "İsteğe bağlı: ana parola eklenince kasa hem Windows PIN'iyle hem bu parolayla açılır, yedekler de bu parolayla korunur.";
+        ChangeOldPanel.Visibility = has ? Visibility.Visible : Visibility.Collapsed;
+        ChangeSaveBtn.Content = has ? "Değiştir" : "Ekle";
+        RemovePasswordBtn.Visibility = has ? Visibility.Visible : Visibility.Collapsed;
+        ChangePanel.Visibility = Visibility.Visible;
+        if (has) ChangeOld.Focus(); else ChangeNew1.Focus();
+    }
+
+    private void ChangeNew_Changed(object sender, RoutedEventArgs e) => ChangeStrength.Text = StrengthText(ChangeNew1.Password);
+
+    private void ChangeCancel_Click(object sender, RoutedEventArgs e) => ChangePanel.Visibility = Visibility.Collapsed;
+
+    private async void ChangeSave_Click(object sender, RoutedEventArgs e)
+    {
+        if (_busy) return;
+        var oldPassword = ChangeOld.Password;
+        var newPassword = ChangeNew1.Password;
+        if (newPassword.Length < 8) { ShowError(ChangeError, "Yeni ana parola en az 8 karakter olmalı."); return; }
+        if (newPassword != ChangeNew2.Password) { ShowError(ChangeError, "Yeni ana parolalar aynı değil."); return; }
+        if (ChangeAck.IsChecked != true) { ShowError(ChangeError, "Devam etmek için kutuyu işaretleyin."); return; }
+
+        _busy = true;
+        ChangeSaveBtn.IsEnabled = false;
+        try
+        {
+            var changed = await Task.Run(() => _vault.ChangeMasterPassword(oldPassword, newPassword));
+            if (!changed) { ShowError(ChangeError, "Şimdiki ana parola yanlış."); return; }
+            ChangePanel.Visibility = Visibility.Collapsed;
+            MessageBox.Show(Window.GetWindow(this), "Ana parola kaydedildi. Kasa Windows PIN'iyle de açılmaya devam eder. Eski yedekleriniz eski parolalarıyla açılır.", "Vetra", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        catch (Exception ex)
+        {
+            ShowError(ChangeError, "Değiştirilemedi: " + ex.Message);
+        }
+        finally
+        {
+            _busy = false;
+            ChangeSaveBtn.IsEnabled = true;
+        }
+    }
+
+    private async void RemovePassword_Click(object sender, RoutedEventArgs e)
+    {
+        if (_busy) return;
+        if (!QuickUnlock.IsEnrolled)
+        {
+            ShowError(ChangeError, "Önce Windows PIN'iyle açmayı etkinleştirin (Ayarlar > Şifreler); yoksa kasaya giremezsiniz.");
+            return;
+        }
+        var old = ChangeOld.Password;
+        _busy = true;
+        try
+        {
+            if (!await Task.Run(() => _vault.VerifyMasterPassword(old))) { ShowError(ChangeError, "Kaldırmak için şimdiki ana parolayı doğru yazın."); return; }
+            await Task.Run(() => _vault.RemovePassword());
+            ChangePanel.Visibility = Visibility.Collapsed;
+            MessageBox.Show(Window.GetWindow(this), "Ana parola kaldırıldı. Kasa artık yalnızca Windows PIN'inizle açılır.", "Vetra", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        catch (Exception ex) { ShowError(ChangeError, "Kaldırılamadı: " + ex.Message); }
+        finally { _busy = false; }
+    }
+
+    private void Lock_Click(object sender, RoutedEventArgs e) => _vault.Lock();
+
+    private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Escape) return;
+        if (ChangePanel.Visibility == Visibility.Visible) { ChangePanel.Visibility = Visibility.Collapsed; e.Handled = true; return; }
+        CloseRequested?.Invoke();
+        e.Handled = true;
+    }
+
+    public event Action? CloseRequested;
+}

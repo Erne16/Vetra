@@ -79,6 +79,26 @@ public static class AppData
     }
 }
 
+/// <summary>"Kaldığım yerden devam et" için son oturumun sekme adresleri (yalnızca yerelde, session.json).</summary>
+public sealed class SessionData
+{
+    public List<string> Urls { get; set; } = new();
+    public int Selected { get; set; }
+}
+
+public static class SessionStore
+{
+    private const string FileName = "session.json";
+
+    public static SessionData Load() => AppData.Load<SessionData>(FileName);
+
+    public static void Save(IEnumerable<string> urls, int selected)
+        => AppData.Save(FileName, new SessionData { Urls = urls.ToList(), Selected = Math.Max(0, selected) });
+
+    /// <summary>Oturum kaydını siler (ör. çıkışta geçmiş silinecekse hiçbir adres bırakılmaz).</summary>
+    public static void Clear() => AppData.Save(FileName, new SessionData());
+}
+
 public sealed class BookmarkStore
 {
     private const string FileName = "bookmarks.json";

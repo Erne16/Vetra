@@ -1,18 +1,22 @@
+using System.Windows.Controls;
 using System.Windows;
 using System.Windows.Input;
 
 namespace Vetra;
 
 /// <summary>Geçmiş ve yer imleri için ortak liste penceresi: ara, aç, sil, temizle.</summary>
-public partial class ListWindow : Window
+public partial class ListPage : UserControl
 {
+    public string Title { get; }
+    public event Action? CloseRequested;
+
     private readonly Func<IReadOnlyList<PageEntry>> _source;
     private readonly Action<string> _open;
     private readonly Action<PageEntry> _remove;
     private readonly Action _clear;
     private readonly string _clearQuestion;
 
-    public ListWindow(string title, Func<IReadOnlyList<PageEntry>> source, Action<string> open,
+    public ListPage(string title, Func<IReadOnlyList<PageEntry>> source, Action<string> open,
                       Action<PageEntry> remove, Action clear, string clearQuestion)
     {
         InitializeComponent();
@@ -43,7 +47,6 @@ public partial class ListWindow : Window
         if (Items.SelectedItem is PageEntry entry)
         {
             _open(entry.Url);
-            Close();
         }
     }
 
@@ -63,7 +66,7 @@ public partial class ListWindow : Window
     private void Clear_Click(object sender, RoutedEventArgs e)
     {
         if (_source().Count == 0) return;
-        var answer = MessageBox.Show(this, _clearQuestion, Title, MessageBoxButton.YesNo, MessageBoxImage.Warning);
+        var answer = MessageBox.Show(Window.GetWindow(this), _clearQuestion, Title, MessageBoxButton.YesNo, MessageBoxImage.Warning);
         if (answer == MessageBoxResult.Yes)
         {
             _clear();
@@ -73,7 +76,7 @@ public partial class ListWindow : Window
 
     private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
     {
-        if (e.Key == Key.Escape) { Close(); e.Handled = true; }
+        if (e.Key == Key.Escape) { CloseRequested?.Invoke(); e.Handled = true; }
         else if (e.Key == Key.Enter && Items.SelectedItem is not null) { OpenSelected(); e.Handled = true; }
         else if (e.Key == Key.Delete && Items.IsKeyboardFocusWithin) { DeleteSelected(); e.Handled = true; }
         else if (e.Key == Key.Down && FilterBox.IsKeyboardFocusWithin && Items.Items.Count > 0)

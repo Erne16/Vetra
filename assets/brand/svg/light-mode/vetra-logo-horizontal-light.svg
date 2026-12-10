@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 240" width="880" height="240" fill="none">
+  <title>Vetra Horizontal Logo</title>
+  <g transform="translate(36, 16) scale(0.41)">
+    <polygon points="92,104 180,104 256.00,296.53 212,408" fill="#0A0A0A"/>
+    <polygon points="332,104 420,104 300,408 212,408" fill="#646A73"/>
+  </g>
+  <g transform="translate(290, 72) scale(1.02)">
+  <g fill="#0A0A0A">
+    <!-- V -->
+    <polygon points="0,0 15,0 41,80 67,0 82,0 48,100 34,100"/>
+    <!-- E -->
+    <path d="M112,0 H180 V13 H126 V43 H173 V56 H126 V87 H180 V100 H112 Z"/>
+    <!-- T -->
+    <path d="M206,0 H284 V13 H252 V100 H238 V13 H206 Z"/>
+    <!-- R -->
+    <path d="M312,0 H352 C372,0 384,12 384,30 C384,45 375,55 360,59 L386,100 H370 L346,61 H326 V100 H312 Z M326,13 V48 H351 C363,48 370,41 370,30.5 C370,20 363,13 351,13 Z"/>
+    <!-- A -->
+    <path d="M446,0 H460 L498,100 H483 L473,73 H433 L423,100 H408 Z M453,19 L438,60 H468 Z"/>
+  </g>
+  </g>
+</svg>

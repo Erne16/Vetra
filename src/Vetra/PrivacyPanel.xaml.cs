@@ -1,16 +1,17 @@
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Input;
 
 namespace Vetra;
 
-public partial class PrivacyWindow : Window
+public partial class PrivacyPanel : UserControl
 {
     private readonly Prefs _prefs;
     private readonly string? _host;
     private readonly FilterEngine _engine;
     private readonly bool _siteWasDisabled;
 
-    public PrivacyWindow(Prefs prefs, string? host, FilterEngine engine, int tabBlocked, int sessionBlocked,
+    public PrivacyPanel(Prefs prefs, string? host, FilterEngine engine, int tabBlocked, int sessionBlocked,
                          IReadOnlyList<KeyValuePair<string, int>> topBlocked)
     {
         InitializeComponent();
@@ -63,7 +64,8 @@ public partial class PrivacyWindow : Window
         }
     }
 
-    private void Window_Closed(object? sender, EventArgs e)
+    /// <summary>Panel kapanınca seçimler ayarlara yazılır.</summary>
+    public void Commit()
     {
         _prefs.BlockAds = AdsBox.IsChecked == true;
         _prefs.UpgradeToHttps = HttpsBox.IsChecked == true;
@@ -77,10 +79,5 @@ public partial class PrivacyWindow : Window
             SiteSettingChanged = disabled != _siteWasDisabled;
         }
         _prefs.Save();
-    }
-
-    private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
-    {
-        if (e.Key == Key.Escape) { Close(); e.Handled = true; }
     }
 }

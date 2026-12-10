@@ -1,0 +1,86 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/brand/svg/dark-mode/vetra-logo-horizontal.svg">
+    <img alt="Vetra" src="assets/brand/svg/light-mode/vetra-logo-horizontal-light.svg" width="420">
+  </picture>
+</p>
+
+<p align="center"><a href="README.md">Türkçe</a> · <b>English</b></p>
+
+# Vetra
+
+An **open-source, Chromium-based Windows browser** that puts privacy and user control first.
+Search goes to Google (or the engine you pick); everything else (the interface, privacy, password and data management) is written in this project.
+
+> **Status: alpha (0.5.0).** Ready for daily use, but still young. Please read "Known limitations".
+
+## Why?
+
+No hidden behaviour: no crypto, no ads, no paid add-ons, no telemetry, no referral codes rewriting your addresses.
+Every feature has an on/off switch, and the settings page says exactly what the browser connects to.
+
+## Features
+
+| Area | What it does |
+|---|---|
+| **Browsing** | Tabs (pin, mute, duplicate), address bar suggestions (bookmarks, history and optional search engine suggestions), find in page, downloads panel, bookmarks, history, picture-in-picture, page screenshots, translation (Google Translate, only on request) |
+| **Protection** | Ad and tracker blocking (EasyList / EasyPrivacy, updated automatically), HTTPS upgrade, tracking-parameter removal, strict tracking prevention, per-site protection toggle, risky download warnings |
+| **Private window** | Temporary, separate, in-memory profile; nothing written to history, deleted on close |
+| **Password manager** | Serverless, account-free local vault (AES-256-GCM). Opens with your Windows PIN by default; an optional master password (Argon2id) can be added or removed at any time. Saving, filling on the exact same site, auto-lock, password generator, Chrome/Edge/Firefox CSV import, encrypted backup |
+| **Cookie vault** (optional) | Cookies are only stored encrypted on disk; while the browser runs, the profile lives in memory. Someone who copies your files cannot take over your sessions |
+| **Appearance** | Dark / night / light theme, accent colour (colour picker), animations, choose which toolbar buttons are shown |
+| **New tab page** | Your own photo or a solid background, site shortcuts (with the site's own icon or an image you choose), most visited sites |
+| **Extensions** | Install from a Chrome Web Store link or from a folder |
+| **Performance** | Sleeping tabs, low-memory mode for background tabs |
+| **Other** | Remembers tabs and window size, can be the default browser, installer / uninstaller |
+
+## Privacy: what exactly happens?
+
+**Vetra's own code never sends personal data anywhere.** No telemetry, no accounts, no crash reports. Connections are made to:
+
+- The sites you visit, and your search engine when you search.
+- If search suggestions are on: what you type in the address bar goes to the search engine (never in private windows; can be turned off).
+- `easylist.to`: ad/tracker lists (on first run and weekly; can be turned off).
+- Shortcut icons on the new tab page: fetched only from that site itself.
+- Google Translate and the Chrome Web Store: only when you use them.
+
+Your data stays on this computer, in `%LOCALAPPDATA%\Vetra`.
+
+## Installation
+
+From the [Releases](https://github.com/Erne16/vetra/releases) page:
+
+- **Vetra Kurulum.exe** (installer): double-click and press "Install". To remove: Settings > Apps > Vetra.
+- **Vetra Taşınabilir.zip** (portable): runs without installing; extract it and open `Vetra.exe`.
+
+Requirements: Windows 10/11 (64-bit) and Microsoft Edge WebView2 Runtime (included with Windows 11).
+
+## Building from source
+
+```powershell
+dotnet run --project src/Vetra
+```
+
+Single-file build:
+
+```powershell
+dotnet publish src/Vetra -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true
+```
+
+Tests: `dotnet run --project tests/Vetra.Tests`
+
+## Known limitations
+
+- Windows only. The engine is Microsoft Edge WebView2; Microsoft ships its security updates, and Vetra cannot turn off the engine's own diagnostic connections.
+- No DNS-over-HTTPS (WebView2 does not allow it). Not all third-party cookies are blocked.
+- Extensions: ones that run inside pages work; the network rules of ad-blocking extensions are not applied by WebView2 (Vetra's own protection does that). Extension icons are not shown in the toolbar.
+- Without Windows Hello (a security chip) on the PC, a vault opened with the Windows PIN is protected by your Windows account; adding a master password is stronger against malware running under the same account.
+- The private window leaves no local traces, but it is not a VPN.
+
+## The user interface is in Turkish
+
+Vetra's interface is currently Turkish only; the installer follows your Windows language.
+
+## License
+
+[MIT](LICENSE)

@@ -1,6 +1,11 @@
+using System.IO;
+using System.Windows;
+using System.Windows.Threading;
+using Microsoft.Win32;
+
 namespace Vetra;
 
-/// <summary>Tüm pencerelerin (normal ve gizli) paylaştığı durum: ayarlar, filtreler, yer imleri, geçmiş.</summary>
+/// <summary>Tüm pencerelerin (normal ve gizli) paylaştığı durum: ayarlar, filtreler, yer imleri, geçmiş, şifre kasası.</summary>
 public static class AppState
 {
     public static readonly Prefs Settings = Prefs.Load();
@@ -9,18 +14,100 @@ public static class AppState
     public static readonly BookmarkStore Bookmarks = new();
     public static readonly HistoryStore History = new();
 
+    /// <summary>Şifre kasası: ana parola olmadan açılamayan, yalnızca bu bilgisayardaki tek dosya.</summary>
+    public static readonly PasswordVault Vault = new(Path.Combine(AppData.Folder, "vault.vetra"));
+
+    // ------------------------------------------------------------------ Çerez kasası
+
+    public static string CookieFile => Path.Combine(AppData.Folder, "cookies.vetra");
+
+    /// <summary>Çerez kasası modunda bu oturumun geçici profil klasörü (yoksa mod kapalı ya da kasa kullanılamadı).</summary>
+    public static string? CookieSessionFolder { get; private set; }
+
+    /// <summary>Çerez dosyasını açan/kaydeden anahtar; kasa kilitlenince bile oturum boyunca bellekte kalır (çerezler zaten tarayıcı belleğinde).</summary>
+    public static byte[]? CookieKey { get; set; }
+
+    public static bool CookiesRestored { get; set; }
+
+    private static FileStream? _cookieLock;
+
+    /// <summary>
+    /// Geçici profil klasörünü oluşturur. Klasöre süreç boyunca açık kalan bir kilit dosyası konur; böylece
+    /// çökmeden kalan eski klasörler, çalışan başka bir örneğe dokunmadan güvenle silinebilir.
+    /// </summary>
+    public static string StartCookieSession()
+    {
+        if (CookieSessionFolder is not null) return CookieSessionFolder;
+        var folder = Path.Combine(Path.GetTempPath(), "Vetra-session-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        _cookieLock = new FileStream(Path.Combine(folder, "alive.lock"), FileMode.Create, FileAccess.ReadWrite, FileShare.None, 1, FileOptions.DeleteOnClose);
+        CookieSessionFolder = folder;
+        return folder;
+    }
+
+    public static void EndCookieSession()
+    {
+        var folder = CookieSessionFolder;
+        CookieSessionFolder = null;
+        if (CookieKey is not null) { System.Security.Cryptography.CryptographicOperations.ZeroMemory(CookieKey); CookieKey = null; }
+        try { _cookieLock?.Dispose(); } catch { }
+        _cookieLock = null;
+        if (folder is null) return;
+        try
+        {
+            // Uygulama kapanırken WebView2 süreçleri dosyaları hâlâ tutabilir ve bu süreç silmeyi bitiremeden sona erebilir:
+            // bu yüzden ayrı, görünmez bir komut birkaç saniye bekleyip klasörü siler.
+            var psi = new System.Diagnostics.ProcessStartInfo("cmd.exe", $"/c ping -n 6 127.0.0.1 >nul & rmdir /s /q \"{folder}\"")
+            { CreateNoWindow = true, UseShellExecute = false, WindowStyle = System.Diagnostics.ProcessWindowStyle.Hidden };
+            System.Diagnostics.Process.Start(psi);
+        }
+        catch { /* olmazsa bir sonraki açılışta CleanStaleCookieSessions siler */ }
+    }
+
+    /// <summary>Çökme vb. yüzünden kalmış, kilidi bırakılmış eski oturum klasörlerini (içlerinde düz metin çerez olabilir) siler.</summary>
+    public static void CleanStaleCookieSessions()
+    {
+        _ = Task.Run(() =>
+        {
+            try
+            {
+                foreach (var dir in Directory.EnumerateDirectories(Path.GetTempPath(), "Vetra-session-*"))
+                {
+                    try
+                    {
+                        // Kilit dosyası açılabiliyorsa sahibi çalışmıyordur.
+                        using (new FileStream(Path.Combine(dir, "alive.lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None)) { }
+                        Directory.Delete(dir, recursive: true);
+                    }
+                    catch { }
+                }
+            }
+            catch { }
+        });
+    }
+
     /// <summary>Bu oturumda engellenen toplam istek ve alan adına göre dağılımı.</summary>
     public static int TotalBlocked;
     public static readonly Dictionary<string, int> BlockedByHost = new(StringComparer.OrdinalIgnoreCase);
 
     private static bool _filtersStarted;
+    private static DispatcherTimer? _lockTimer;
+    private static bool _vaultHooked;
 
     /// <summary>Filtre kurallarını (bir kez) arka planda yükler.</summary>
     public static void EnsureFilters()
     {
         if (_filtersStarted) return;
         _filtersStarted = true;
-        _ = Task.Run(() => ListUpdater.LoadInto(Filters, Cosmetic));
+        _ = Task.Run(async () =>
+        {
+            ListUpdater.LoadInto(Filters, Cosmetic);
+            // İlk açılışta ve haftada bir: EasyList / EasyPrivacy easylist.to'dan arka planda indirilir (ayarlardan kapatılabilir).
+            if (Settings.AutoUpdateLists && ListUpdater.NeedsUpdate())
+            {
+                try { await ListUpdater.UpdateAsync(Filters, Cosmetic); } catch { /* çevrimdışı: bir sonraki açılışta yeniden denenir */ }
+            }
+        });
     }
 
     public static void RecordBlocked(string host)
@@ -33,4 +120,53 @@ public static class AppState
 
     public static IReadOnlyList<KeyValuePair<string, int>> TopBlocked(int count)
         => BlockedByHost.OrderByDescending(kv => kv.Value).Take(count).ToList();
+
+    // ------------------------------------------------------------------ Şifre kasası: otomatik kilit
+
+    /// <summary>
+    /// Kasanın otomatik kilit düzenini kurar (bir kez): boşta kalma süresi, Windows oturumu kilitlenince ve bilgisayar uykuya geçince kilitlenir.
+    /// UI iş parçacığından çağrılmalıdır.
+    /// </summary>
+    public static void HookVault()
+    {
+        if (_vaultHooked) return;
+        _vaultHooked = true;
+
+        _lockTimer = new DispatcherTimer();
+        _lockTimer.Tick += (_, _) => Vault.Lock();
+        Vault.Locked += () => _lockTimer?.Stop();
+        // Eski biçimden taşınırken kasa anahtarı değişir: Windows ile açma kaydı ve çerez kasası yeni anahtara aktarılır.
+        Vault.KeyRotated += (oldKey, newKey) =>
+        {
+            QuickUnlock.OnKeyRotated(newKey);
+            try
+            {
+                var cookies = CookieVault.Load(CookieFile, PasswordVault.SubKey(oldKey, CookieVault.KeyPurpose));
+                if (cookies is not null) CookieVault.Save(CookieFile, PasswordVault.SubKey(newKey, CookieVault.KeyPurpose), cookies);
+            }
+            catch { }
+        };
+
+        var dispatcher = Dispatcher.CurrentDispatcher;
+        SystemEvents.SessionSwitch += (_, e) =>
+        {
+            if (e.Reason is SessionSwitchReason.SessionLock or SessionSwitchReason.ConsoleDisconnect or SessionSwitchReason.RemoteDisconnect)
+                dispatcher.BeginInvoke(() => Vault.Lock());
+        };
+        SystemEvents.PowerModeChanged += (_, e) =>
+        {
+            if (e.Mode == PowerModes.Suspend) dispatcher.BeginInvoke(() => Vault.Lock());
+        };
+    }
+
+    /// <summary>Kasa kullanıldı: boşta kalma sayacını sıfırlar. Kasa açılınca ve her işlemde çağrılır.</summary>
+    public static void TouchVault()
+    {
+        if (_lockTimer is null || !Vault.IsUnlocked) return;
+        _lockTimer.Stop();
+        var minutes = Settings.VaultAutoLockMinutes;
+        if (minutes <= 0) return;
+        _lockTimer.Interval = TimeSpan.FromMinutes(minutes);
+        _lockTimer.Start();
+    }
 }

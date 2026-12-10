@@ -19,12 +19,144 @@ public sealed class Prefs
     public bool ClearCacheOnExit { get; set; }
     public bool ClearHistoryOnExit { get; set; }
 
+    /// <summary>"newtab": yeni sekme sayfasıyla aç. "restore": kapanırken açık olan sekmeleri geri yükle.</summary>
+    public string StartupMode { get; set; } = "restore";
+
+    /// <summary>Ayar dosyasının biçim sürümü (eski dosyalar bir kez yeni varsayılanlara taşınır).</summary>
+    public int SettingsVersion { get; set; }
+
+    /// <summary>Şifre kasası boşta bu kadar dakika sonra kilitlenir. 0: otomatik kilit yok (önerilmez).</summary>
+    public int VaultAutoLockMinutes { get; set; } = 5;
+
+    /// <summary>Giriş yaptığınızda şifreyi kasaya kaydetmeyi teklif et.</summary>
+    public bool OfferToSavePasswords { get; set; } = true;
+
+    /// <summary>Kayıtlı hesabı olan bir sitede giriş formu görününce doldurmayı öner.</summary>
+    public bool OfferAutofill { get; set; } = true;
+
+    /// <summary>Çerez kasası: çerezler yalnızca ana parolayla şifreli dosyada saklanır; çalışırken profil geçici klasördedir.</summary>
+    public bool EncryptCookies { get; set; }
+
+    /// <summary>Açılır pencere, sekme ve sayfa geçiş animasyonları.</summary>
+    public bool Animations { get; set; } = true;
+
+    /// <summary>Uzun süre kullanılmayan arka plan sekmeleri uyutulur (bellek ve işlemci kazancı).</summary>
+    public bool SleepingTabs { get; set; } = true;
+
+    /// <summary>Reklam/izleyici listeleri ilk açılışta ve haftada bir kendiliğinden indirilir.</summary>
+    public bool AutoUpdateLists { get; set; } = true;
+
+    /// <summary>Adres çubuğunda yazarken arama motorundan öneri al (yazılanlar motora gider; gizli pencerede kapalı).</summary>
+    public bool SearchSuggestions { get; set; } = true;
+
+    // ---- Çeviri
+    /// <summary>Sayfa başka dildeyse çevirmeyi öner.</summary>
+    public bool OfferTranslate { get; set; } = true;
+    /// <summary>Çevrilecek dil (ISO kodu).</summary>
+    public string TranslateTarget { get; set; } = "tr";
+    /// <summary>Sormadan, kendiliğinden çevrilen diller.</summary>
+    public List<string> AlwaysTranslateLanguages { get; set; } = new();
+    /// <summary>Çeviri hiç önerilmeyen diller.</summary>
+    public List<string> NeverTranslateLanguages { get; set; } = new();
+
+    // ---- Pencere: en son nasıl kapatıldıysa öyle açılır (ilk açılışta ekranı kaplar)
+    public bool WindowMaximized { get; set; } = true;
+    public double? WindowLeft { get; set; }
+    public double? WindowTop { get; set; }
+    public double WindowWidth { get; set; } = 1280;
+    public double WindowHeight { get; set; } = 800;
+
+    /// <summary>Videoların üzerinde "Küçült" (resim içinde resim) düğmesi ve Alt+P kısayolu.</summary>
+    public bool PipButton { get; set; } = true;
+
+    // ---- Görünüm
+    /// <summary>"dark" (koyu), "black" (gece) ya da "light" (açık).</summary>
+    public string ThemeName { get; set; } = "dark";
+
+    /// <summary>Vurgu rengi, "#RRGGBB".</summary>
+    public string AccentColor { get; set; } = "#7C9CFF";
+
+    public bool ShowShieldButton { get; set; } = true;
+    public bool ShowVaultButton { get; set; } = true;
+    public bool ShowBookmarkStar { get; set; } = true;
+    public bool ShowHomeButton { get; set; }
+    public bool ShowHistoryButton { get; set; }
+    public bool ShowBookmarksButton { get; set; }
+    public bool ShowDownloadsButton { get; set; }
+    public bool ShowTranslateButton { get; set; }
+    public bool ShowPipButton { get; set; }
+    public bool ShowScreenshotButton { get; set; }
+    public bool ShowPrivateButton { get; set; }
+
+    // ---- Ana sayfa (yeni sekme)
+    /// <summary>"gradient" (hafif geçiş), "solid" (düz renk) ya da "image" (kendi fotoğrafınız).</summary>
+    public string StartBackground { get; set; } = "gradient";
+    public string StartBackgroundColor { get; set; } = "#17181C";
+    public bool StartShowLogo { get; set; } = true;
+    public bool StartShowSearch { get; set; } = true;
+    public bool StartShowShortcuts { get; set; } = true;
+    public bool StartShowTopSites { get; set; } = true;
+    public bool StartShowFooter { get; set; } = true;
+
+    /// <summary>Kullanıcının eklediği kısayollar (ana sayfadaki kutucuklar).</summary>
+    public List<SiteShortcut> StartShortcuts { get; set; } = new();
+
+    /// <summary>Ana sayfada gizlenen "en çok gezilen" siteler (adres).</summary>
+    public List<string> StartHiddenSites { get; set; } = new();
+
+    /// <summary>Yüklü uzantılar.</summary>
+    public List<InstalledExtension> Extensions { get; set; } = new();
+
+    /// <summary>Açılışta, Vetra varsayılan tarayıcı değilse sor.</summary>
+    public bool AskDefaultBrowser { get; set; } = true;
+
+    /// <summary>Şifre kaydetme teklifinin bir daha yapılmayacağı siteler ("https://ornek.com").</summary>
+    public List<string> NeverSavePasswordOrigins { get; set; } = new();
+
+    /// <summary>Çalıştırılabilir ve şifresiz (http) indirmelerde indirmeden önce sor.</summary>
+    public bool WarnRiskyDownloads { get; set; } = true;
+
+    /// <summary>
+    /// Site izinleri: "camera", "microphone", "geolocation", "notifications" için "ask" (sor), "allow" ya da "block".
+    /// Listede olmayan izin "ask" sayılır.
+    /// </summary>
+    public Dictionary<string, string> SitePermissions { get; set; } = new();
+
+    public string GetPermission(string key)
+        => SitePermissions.TryGetValue(key, out var value) && (value == "allow" || value == "block") ? value : "ask";
+
+    public void SetPermission(string key, string value)
+    {
+        if (value == "allow" || value == "block") SitePermissions[key] = value;
+        else SitePermissions.Remove(key);
+    }
+
+    /// <summary>Başka bir ayar nesnesinin tüm değerlerini bu nesneye kopyalar ("varsayılana döndür" için).</summary>
+    public void CopyFrom(Prefs other)
+    {
+        foreach (var property in typeof(Prefs).GetProperties())
+        {
+            if (property.CanRead && property.CanWrite) property.SetValue(this, property.GetValue(other));
+        }
+    }
+
     /// <summary>Koruması kullanıcı tarafından kapatılmış siteler (ana bilgisayar adı).</summary>
     public List<string> DisabledHosts { get; set; } = new();
 
     private const string FileName = "settings.json";
 
-    public static Prefs Load() => AppData.Load<Prefs>(FileName);
+    public static Prefs Load()
+    {
+        var prefs = AppData.Load<Prefs>(FileName);
+        if (prefs.SettingsVersion < 2)
+        {
+            // 2. sürüm: Vetra kapanınca açık sekmeler varsayılan olarak geri gelir.
+            prefs.StartupMode = "restore";
+            prefs.SettingsVersion = 2;
+            try { prefs.Save(); } catch { /* yazılamazsa bir sonraki açılışta yeniden denenir */ }
+        }
+        return prefs;
+    }
     public void Save() => AppData.Save(FileName, this);
 
     public bool IsDisabledFor(string? host)
@@ -35,4 +167,20 @@ public sealed class Prefs
         DisabledHosts.RemoveAll(h => h.Equals(host, StringComparison.OrdinalIgnoreCase));
         if (disabled) DisabledHosts.Add(host.ToLowerInvariant());
     }
+}
+
+/// <summary>Ana sayfadaki bir site kısayolu.</summary>
+public sealed class SiteShortcut
+{
+    public string Title { get; set; } = "";
+    public string Url { get; set; } = "";
+}
+
+/// <summary>Vetra'nın yüklediği bir uzantı (klasörü veri klasöründe durur; açılışta profile yeniden eklenir).</summary>
+public sealed class InstalledExtension
+{
+    public string Folder { get; set; } = "";
+    public string Name { get; set; } = "";
+    public string? WebViewId { get; set; }
+    public bool Enabled { get; set; } = true;
 }

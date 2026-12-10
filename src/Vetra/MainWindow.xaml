@@ -6,12 +6,20 @@
         Style="{StaticResource AppWindow}"
         Loaded="Window_Loaded" Closing="Window_Closing" Closed="Window_Closed"
         PreviewKeyDown="Window_PreviewKeyDown">
+    <!-- Kendi başlık çubuğumuz: Windows'un başlık satırı kalkar, sekmeler yukarı çıkar, pencere düğmelerini biz çizeriz.
+         Yeniden boyutlandırma, sürükleme, kenara yaslama ve çift tıkla büyütme Windows tarafından yine yönetilir. -->
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="42" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0"
+                      UseAeroCaptionButtons="False" NonClientFrameEdges="None"/>
+    </WindowChrome.WindowChrome>
+
     <Window.Resources>
         <DataTemplate x:Key="TabHeader">
-            <Grid Margin="12,0,6,0">
+            <Grid x:Name="Root" Margin="12,0,6,0">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
                 <Grid Width="16" Height="16" VerticalAlignment="Center">
@@ -20,10 +28,14 @@
                     <Image x:Name="Fav" Source="{Binding Favicon}" Width="16" Height="16"
                            RenderOptions.BitmapScalingMode="HighQuality"/>
                 </Grid>
-                <TextBlock Grid.Column="1" Text="{Binding Title}" Margin="9,0,4,0" FontSize="12.5"
+                <TextBlock x:Name="TitleText" Grid.Column="1" Text="{Binding Title}" Margin="9,0,4,0" FontSize="12.5"
                            TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
                            Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}"/>
-                <Button Grid.Column="2" AutomationProperties.Name="Sekmeyi kapat" Click="CloseTab_Click" Style="{StaticResource IconButton}"
+                <Button x:Name="AudioBtn" Grid.Column="2" Click="TabAudio_Click" Style="{StaticResource IconButton}" Width="22" Height="22" Margin="0"
+                        Visibility="Collapsed" AutomationProperties.Name="Sekmenin sesini aç veya kapat" ToolTip="Sesi kapat / aç">
+                    <Path x:Name="AudioIcon" Style="{StaticResource Icon}" Data="{StaticResource IconVolume}" Width="13" Height="13"/>
+                </Button>
+                <Button x:Name="CloseBtn" Grid.Column="3" AutomationProperties.Name="Sekmeyi kapat" Click="CloseTab_Click" Style="{StaticResource IconButton}"
                         Width="22" Height="22" Margin="0" ToolTip="Sekmeyi kapat (Ctrl+W)">
                     <Path Style="{StaticResource Icon}" Data="{StaticResource IconClose}" Width="10" Height="10"/>
                 </Button>
@@ -32,6 +44,19 @@
                 <DataTrigger Binding="{Binding Favicon}" Value="{x:Null}">
                     <Setter TargetName="Globe" Property="Visibility" Value="Visible"/>
                     <Setter TargetName="Fav" Property="Visibility" Value="Collapsed"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding ShowAudio}" Value="True">
+                    <Setter TargetName="AudioBtn" Property="Visibility" Value="Visible"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsMuted}" Value="True">
+                    <Setter TargetName="AudioIcon" Property="Data" Value="{StaticResource IconMute}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsPinned}" Value="True">
+                    <Setter TargetName="TitleText" Property="Visibility" Value="Collapsed"/>
+                    <Setter TargetName="CloseBtn" Property="Visibility" Value="Collapsed"/>
+                    <Setter TargetName="AudioBtn" Property="Visibility" Value="Collapsed"/>
+                    <Setter TargetName="Root" Property="Margin" Value="0"/>
+                    <Setter TargetName="Root" Property="HorizontalAlignment" Value="Center"/>
                 </DataTrigger>
             </DataTemplate.Triggers>
         </DataTemplate>
@@ -52,42 +77,69 @@
         </Style>
     </Window.Resources>
 
-    <Grid>
+    <Grid x:Name="RootGrid">
         <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
-        <!-- Sekme şeridi -->
-        <Border x:Name="TabStrip" Grid.Row="0" Background="{DynamicResource BgFrame}" Padding="8,6,8,0">
+        <!-- Başlık çubuğu: sekmeler başlık alanında durur; sekmelerin dışındaki boş yer pencereyi sürüklemek içindir -->
+        <Border x:Name="TabStrip" Grid.Row="0" Background="{DynamicResource BgFrame}" Height="42">
             <Grid>
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
-                <!-- ListBox, sekme sayısına göre genişliği paylaşır (TabStripPanel); "+" hemen yanında durur -->
-                <ListBox x:Name="TabList" Grid.Column="0" ItemTemplate="{StaticResource TabHeader}"
-                         ItemContainerStyle="{StaticResource TabItemStyle}" SelectionChanged="TabList_SelectionChanged"
-                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                         ScrollViewer.VerticalScrollBarVisibility="Disabled" MaxWidth="{Binding ActualWidth, ElementName=TabArea}">
-                    <ListBox.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <local:TabStripPanel/>
-                        </ItemsPanelTemplate>
-                    </ListBox.ItemsPanel>
-                </ListBox>
-                <Button Grid.Column="1" AutomationProperties.Name="Yeni sekme" Click="NewTab_Click" Style="{StaticResource IconButton}" Width="30" Height="30"
-                        HorizontalAlignment="Left" VerticalAlignment="Center" Margin="6,0,0,3" ToolTip="Yeni sekme (Ctrl+T)">
-                    <Path Style="{StaticResource Icon}" Data="{StaticResource IconPlus}" Width="15" Height="15"/>
-                </Button>
-                <!-- Sekmelerin sığabileceği alanı ölçmek için görünmez bir yer tutucu -->
-                <Grid x:Name="TabArea" Grid.ColumnSpan="2" Margin="0,0,40,0" IsHitTestVisible="False"/>
+
+                <Grid Grid.Column="0" Margin="8,0,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <!-- ListBox, sekme sayısına göre genişliği paylaşır (TabStripPanel); "+" hemen yanında durur -->
+                    <ListBox x:Name="TabList" Grid.Column="0" ItemTemplate="{StaticResource TabHeader}"
+                             ItemContainerStyle="{StaticResource TabItemStyle}" SelectionChanged="TabList_SelectionChanged"
+                             WindowChrome.IsHitTestVisibleInChrome="True" PreviewMouseDown="TabList_PreviewMouseDown" PreviewMouseRightButtonUp="TabList_RightClick"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                             ScrollViewer.VerticalScrollBarVisibility="Disabled" MaxWidth="{Binding ActualWidth, ElementName=TabArea}">
+                        <ListBox.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <local:TabStripPanel/>
+                            </ItemsPanelTemplate>
+                        </ListBox.ItemsPanel>
+                    </ListBox>
+                    <Button Grid.Column="1" AutomationProperties.Name="Yeni sekme" Click="NewTab_Click" Style="{StaticResource IconButton}"
+                            WindowChrome.IsHitTestVisibleInChrome="True" Width="30" Height="30"
+                            HorizontalAlignment="Left" VerticalAlignment="Center" Margin="6,6,0,0" ToolTip="Yeni sekme (Ctrl+T)">
+                        <Path Style="{StaticResource Icon}" Data="{StaticResource IconPlus}" Width="15" Height="15"/>
+                    </Button>
+                    <!-- Sekmelerin sığabileceği alanı ölçmek için görünmez bir yer tutucu -->
+                    <Grid x:Name="TabArea" Grid.ColumnSpan="2" Margin="0,0,40,0" IsHitTestVisible="False"/>
+                </Grid>
+
+                <!-- Pencere düğmeleri -->
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Stretch"
+                            WindowChrome.IsHitTestVisibleInChrome="True">
+                    <Button x:Name="MinBtn" Style="{StaticResource CaptionButton}" Click="Minimize_Click"
+                            AutomationProperties.Name="Küçült" ToolTip="Simge durumuna küçült">
+                        <Path Style="{StaticResource CaptionIcon}" Data="{StaticResource IconWinMin}"/>
+                    </Button>
+                    <Button x:Name="MaxBtn" Style="{StaticResource CaptionButton}" Click="Maximize_Click"
+                            AutomationProperties.Name="Büyüt" ToolTip="Ekranı kapla">
+                        <Path x:Name="MaxIcon" Style="{StaticResource CaptionIcon}" Data="{StaticResource IconWinMax}"/>
+                    </Button>
+                    <Button x:Name="CloseWinBtn" Style="{StaticResource CaptionCloseButton}" Click="CloseWindow_Click"
+                            AutomationProperties.Name="Pencereyi kapat" ToolTip="Kapat">
+                        <Path Style="{StaticResource CaptionIcon}" Data="{StaticResource IconWinClose}"/>
+                    </Button>
+                </StackPanel>
             </Grid>
         </Border>
 
         <!-- Araç çubuğu -->
-        <Border Grid.Row="1" Background="{DynamicResource BgToolbar}" Padding="8,6,8,7">
+        <Border x:Name="ToolbarBar" Grid.Row="1" Background="{DynamicResource BgToolbar}" Padding="8,6,8,7">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto"/>
@@ -105,6 +157,9 @@
                     <Button x:Name="ReloadBtn" AutomationProperties.Name="Yenile"  Click="Reload_Click" Style="{StaticResource IconButton}" ToolTip="Yenile (F5)">
                         <Path x:Name="ReloadIcon" Style="{StaticResource Icon}" Data="{StaticResource IconRefresh}"/>
                     </Button>
+                    <Button x:Name="HomeBtn" AutomationProperties.Name="Ana sayfa" Click="Home_Click" Style="{StaticResource IconButton}" ToolTip="Ana sayfa (Alt+Home)" Visibility="Collapsed">
+                        <Path Style="{StaticResource Icon}" Data="{StaticResource IconHome}"/>
+                    </Button>
                 </StackPanel>
 
                 <Border x:Name="AddressPill" Grid.Column="1" Margin="8,0" Height="36" CornerRadius="18" BorderThickness="1.5"
@@ -119,7 +174,7 @@
                               Fill="{DynamicResource FgMuted}" Data="{StaticResource IconSearch}" VerticalAlignment="Center"/>
                         <TextBox x:Name="AddressBox" Grid.Column="1" Style="{StaticResource BareTextBox}" FontSize="14"
                                  VerticalContentAlignment="Center" Padding="10,0,6,0"
-                                 KeyDown="AddressBox_KeyDown" GotKeyboardFocus="AddressBox_GotFocus"/>
+                                 KeyDown="AddressBox_KeyDown" GotKeyboardFocus="AddressBox_GotFocus" TextChanged="AddressBox_TextChanged" PreviewKeyDown="AddressBox_PreviewKeyDown" LostKeyboardFocus="AddressBox_LostFocus"/>
                         <Button x:Name="StarBtn" AutomationProperties.Name="Yer imi ekle veya kaldır"  Grid.Column="2" Click="Star_Click" Style="{StaticResource IconButton}"
                                 Width="30" Height="28" Margin="0,0,5,0" ToolTip="Yer imi ekle / kaldır (Ctrl+D)">
                             <Path x:Name="StarIcon" Style="{StaticResource Icon}" Data="{StaticResource IconStar}" Width="15" Height="15"/>
@@ -140,15 +195,38 @@
                                        VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
-                    <Button Click="Bookmarks_Click" AutomationProperties.Name="Yer imleri"  Style="{StaticResource IconButton}" ToolTip="Yer imleri (Ctrl+Shift+O)">
-                        <Path Style="{StaticResource Icon}" Data="{StaticResource IconBookmarks}"/>
+                    <Button x:Name="TranslateBtn" Click="Translate_Click" AutomationProperties.Name="Sayfayı çevir" Style="{StaticResource IconButton}" ToolTip="Sayfayı çevir" Visibility="Collapsed">
+                        <Path Style="{StaticResource Icon}" Data="{StaticResource IconTranslate}"/>
                     </Button>
-                    <Button Click="History_Click" AutomationProperties.Name="Geçmiş"  Style="{StaticResource IconButton}" ToolTip="Geçmiş (Ctrl+H)">
+                    <Button x:Name="PipBtn" Click="Pip_Click" AutomationProperties.Name="Resim içinde resim" Style="{StaticResource IconButton}" ToolTip="Resim içinde resim (Alt+P)" Visibility="Collapsed">
+                        <Path Style="{StaticResource Icon}" Data="{StaticResource IconPip}"/>
+                    </Button>
+                    <Button x:Name="ScreenshotBtn" Click="Screenshot_Click" AutomationProperties.Name="Ekran görüntüsü" Style="{StaticResource IconButton}" ToolTip="Ekran görüntüsü al" Visibility="Collapsed">
+                        <Path Style="{StaticResource Icon}" Data="{StaticResource IconCamera}"/>
+                    </Button>
+                    <Button x:Name="HistoryBtn" Click="History_Click" AutomationProperties.Name="Geçmiş" Style="{StaticResource IconButton}" ToolTip="Geçmiş (Ctrl+H)" Visibility="Collapsed">
                         <Path Style="{StaticResource Icon}" Data="{StaticResource IconHistory}"/>
                     </Button>
-                    <Button Click="Settings_Click" AutomationProperties.Name="Ayarlar"  Style="{StaticResource IconButton}"
-                            ToolTip="Ayarlar (Ctrl+,) — gizli pencere: Ctrl+Shift+N">
-                        <Path Style="{StaticResource Icon}" Data="{StaticResource IconSettings}"/>
+                    <Button x:Name="BookmarksBtn" Click="Bookmarks_Click" AutomationProperties.Name="Yer imleri" Style="{StaticResource IconButton}" ToolTip="Yer imleri (Ctrl+Shift+O)" Visibility="Collapsed">
+                        <Path Style="{StaticResource Icon}" Data="{StaticResource IconBookmarks}"/>
+                    </Button>
+                    <Button x:Name="PrivateBtn" Click="Private_Click" AutomationProperties.Name="Yeni gizli pencere" Style="{StaticResource IconButton}" ToolTip="Yeni gizli pencere (Ctrl+Shift+N)" Visibility="Collapsed">
+                        <Path Style="{StaticResource Icon}" Data="{StaticResource IconPrivate}"/>
+                    </Button>
+                    <Button x:Name="DownloadsBtn" Click="Downloads_Click" AutomationProperties.Name="İndirmeler" Style="{StaticResource IconButton}"
+                            ToolTip="İndirmeler (Ctrl+J)" Visibility="Collapsed">
+                        <Grid>
+                            <Path x:Name="DownloadsIcon" Style="{StaticResource Icon}" Data="{StaticResource IconDownload}"/>
+                            <Border x:Name="DownloadsDot" Width="7" Height="7" CornerRadius="4" Background="{DynamicResource Accent}"
+                                    HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-2,-3,0" Visibility="Collapsed"/>
+                        </Grid>
+                    </Button>
+                    <Button x:Name="VaultBtn" Click="Vault_Click" AutomationProperties.Name="Şifreler" Style="{StaticResource IconButton}" ToolTip="Şifre yöneticisi">
+                        <Path Style="{StaticResource Icon}" Data="{StaticResource IconKey}"/>
+                    </Button>
+                    <Button x:Name="MenuBtn" Click="Menu_Click" AutomationProperties.Name="Menü" Style="{StaticResource IconButton}"
+                            ToolTip="Vetra menüsü">
+                        <Path Style="{StaticResource Icon}" Data="{StaticResource IconMenu}"/>
                     </Button>
                 </StackPanel>
             </Grid>
@@ -164,7 +242,87 @@
             </Border>
         </Grid>
 
+        <!-- Bilgi çubuğu (şifre önerileri) ve sayfada bul çubuğu -->
+        <StackPanel Grid.Row="2">
+        <Border x:Name="InfoBar" Visibility="Collapsed" Background="{DynamicResource InfoBg}" BorderBrush="{DynamicResource InfoBorder}"
+                BorderThickness="0,0,0,1" Padding="14,8">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <Path x:Name="InfoIcon" Data="{StaticResource IconKey}" Fill="{DynamicResource Accent}" Width="18" Height="18" Stretch="Uniform"
+                      VerticalAlignment="Center" Margin="2,0,12,0"/>
+                <TextBlock x:Name="InfoText" Grid.Column="1" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" FontSize="13"/>
+                <StackPanel Grid.Column="2" Orientation="Horizontal">
+                    <Button x:Name="InfoPrimary" Padding="16,6" IsDefault="False" Margin="12,0,0,0" Click="InfoPrimary_Click"/>
+                    <Button x:Name="InfoSecondary" Padding="14,6" Margin="8,0,0,0" Click="InfoSecondary_Click"/>
+                    <Button Style="{StaticResource IconButton}" Width="30" Height="30" Margin="6,0,0,0" Click="InfoClose_Click"
+                            AutomationProperties.Name="Kapat" ToolTip="Kapat">
+                        <Path Style="{StaticResource Icon}" Data="{StaticResource IconClose}" Width="10" Height="10"/>
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <Border x:Name="FindBar" Visibility="Collapsed" Background="{DynamicResource BgToolbar}" BorderBrush="{DynamicResource Border}"
+                BorderThickness="0,0,0,1" Padding="12,6">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Border Background="{DynamicResource BgField}" CornerRadius="8" Width="260" Height="32">
+                    <Grid>
+                        <Path Data="{StaticResource IconSearch}" Fill="{DynamicResource FgMuted}" Width="13" Height="13" Stretch="Uniform"
+                              HorizontalAlignment="Left" Margin="10,0,0,0"/>
+                        <TextBox x:Name="FindBox" Style="{StaticResource BareTextBox}" Margin="30,0,8,0" VerticalContentAlignment="Center"
+                                 TextChanged="FindBox_TextChanged" PreviewKeyDown="FindBox_PreviewKeyDown" AutomationProperties.Name="Sayfada bul"/>
+                    </Grid>
+                </Border>
+                <TextBlock x:Name="FindCount" Foreground="{DynamicResource FgMuted}" VerticalAlignment="Center" Margin="10,0" MinWidth="44"/>
+                <Button Style="{StaticResource IconButton}" Click="FindPrev_Click" AutomationProperties.Name="Önceki eşleşme" ToolTip="Önceki (Shift+Enter)">
+                    <Path Style="{StaticResource Icon}" Data="{StaticResource IconUp}"/>
+                </Button>
+                <Button Style="{StaticResource IconButton}" Click="FindNext_Click" AutomationProperties.Name="Sonraki eşleşme" ToolTip="Sonraki (Enter)">
+                    <Path Style="{StaticResource Icon}" Data="{StaticResource IconDown}"/>
+                </Button>
+                <Button Style="{StaticResource IconButton}" Click="FindClose_Click" AutomationProperties.Name="Bulmayı kapat" ToolTip="Kapat (Esc)">
+                    <Path Style="{StaticResource Icon}" Data="{StaticResource IconClose}" Width="10" Height="10"/>
+                </Button>
+            </StackPanel>
+        </Border>
+        </StackPanel>
+
+        <!-- Adres çubuğu önerileri (yer imleri ve geçmişten, yalnızca yerel) -->
+        <Popup x:Name="SuggestPopup" PlacementTarget="{Binding ElementName=AddressPill}" Placement="Bottom" VerticalOffset="4"
+               StaysOpen="True" AllowsTransparency="True" Focusable="False">
+            <Border Background="{DynamicResource BgRaised}" BorderBrush="{DynamicResource Border}" BorderThickness="1" CornerRadius="12" Padding="6"
+                    Width="{Binding ActualWidth, ElementName=AddressPill}">
+                <ListBox x:Name="SuggestList" Background="Transparent" BorderThickness="0" Focusable="False"
+                         PreviewMouseLeftButtonUp="SuggestList_Click" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                    <ListBox.ItemContainerStyle>
+                        <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+                            <Setter Property="Focusable" Value="False"/>
+                        </Style>
+                    </ListBox.ItemContainerStyle>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <Grid Margin="6,6">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Path Data="{Binding Icon}" Fill="{DynamicResource FgMuted}" Width="14" Height="14" Stretch="Uniform" Margin="2,0,12,0"/>
+                                <StackPanel Grid.Column="1">
+                                    <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" FontSize="13.5"/>
+                                    <TextBlock Text="{Binding Url}" TextTrimming="CharacterEllipsis" FontSize="12" Foreground="{DynamicResource Accent}"/>
+                                </StackPanel>
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </Border>
+        </Popup>
+
         <!-- Sayfa alanı: her sekmenin WebView2'si burada -->
-        <Grid x:Name="ContentHost" Grid.Row="2" Background="{DynamicResource BgFrame}"/>
+        <Grid x:Name="ContentHost" Grid.Row="3" Background="{DynamicResource BgFrame}"/>
     </Grid>
 </Window>

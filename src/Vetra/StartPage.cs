@@ -11,26 +11,98 @@ public static class StartPage
     /// tarayıcı seçili arama motoruna ya da adrese yönlendirir.
     /// </summary>
     /// <param name="topSites">En çok gezilen siteler (yalnızca yerel geçmişten); gizli pencerede boş verilir.</param>
-    public static string Build(string token, string engineName, IReadOnlyList<(string Title, string Url)> topSites, int blockedThisSession)
+    public static string BackgroundImagePath => System.IO.Path.Combine(AppData.Folder, "startbg.jpg");
+
+    private static string? _bgCache;
+    private static DateTime _bgStamp;
+
+    /// <summary>Seçilen arka plan fotoğrafı data adresi olarak (yerel dosyadan; bellekte önbelleğe alınır).</summary>
+    private static string? BackgroundDataUri()
+    {
+        try
+        {
+            var path = BackgroundImagePath;
+            if (!System.IO.File.Exists(path)) return null;
+            var stamp = System.IO.File.GetLastWriteTimeUtc(path);
+            if (_bgCache is null || stamp != _bgStamp)
+            {
+                _bgCache = "data:image/jpeg;base64," + Convert.ToBase64String(System.IO.File.ReadAllBytes(path));
+                _bgStamp = stamp;
+            }
+            return _bgCache;
+        }
+        catch { return null; }
+    }
+
+    private static string HueOf(string title)
+    {
+        // string.GetHashCode süreç başına rastgele; renkler her açılışta değişmesin diye kendi özetimizi kullanırız.
+        var hash = 17;
+        foreach (var ch in title) hash = unchecked(hash * 31 + ch);
+        return ((int)((uint)hash % 360)).ToString();
+    }
+
+    public static string Build(string token, string engineName, IReadOnlyList<(string Title, string Url)> topSites, int blockedThisSession, Prefs prefs)
     {
         var name = WebUtility.HtmlEncode(engineName);
 
+        // Kutucuklar: önce kullanıcının eklediği kısayollar, sonra (açıksa) en çok gezilen siteler.
+        var entries = new List<(string Title, string Url)>();
+        if (prefs.StartShowShortcuts)
+            foreach (var shortcut in prefs.StartShortcuts)
+                if (!string.IsNullOrWhiteSpace(shortcut.Url)) entries.Add((string.IsNullOrWhiteSpace(shortcut.Title) ? shortcut.Url : shortcut.Title, shortcut.Url));
+        if (prefs.StartShowTopSites)
+            foreach (var site in topSites)
+                if (!entries.Any(e => e.Url.Equals(site.Url, StringComparison.OrdinalIgnoreCase)) &&
+                    !prefs.StartHiddenSites.Contains(site.Url, StringComparer.OrdinalIgnoreCase)) entries.Add(site);
+
+        // En çok iki sıra (5'er site); "Site ekle" her zaman altta, kendi sırasında ortada.
         var tiles = new StringBuilder();
-        foreach (var (title, url) in topSites)
+        foreach (var (title, url) in entries.Take(10))
         {
             var label = WebUtility.HtmlEncode(title);
-            var letter = WebUtility.HtmlEncode(title.Length > 0 ? char.ToUpperInvariant(title[0]).ToString() : "?");
-            // string.GetHashCode süreç başına rastgele; renkler her açılışta değişmesin diye kendi özetimizi kullanırız.
-            var hash = 17;
-            foreach (var ch in title) hash = unchecked(hash * 31 + ch);
-            var hue = (int)((uint)hash % 360);
-            tiles.Append($"""<a class="tile" href="#" data-url="{WebUtility.HtmlEncode(url)}"><span class="av" style="background:hsl({hue} 42% 36%)">{letter}</span><span class="lb">{label}</span></a>""");
+            var icon = SiteIcons.DataUri(url);
+            var face = icon is not null
+                ? $"""<span class="av img"><img src="{icon}" alt=""></span>"""
+                : $"""<span class="av" style="background:hsl({HueOf(title)} 42% 36%)">{WebUtility.HtmlEncode(title.Length > 0 ? char.ToUpperInvariant(title[0]).ToString() : "?")}</span>""";
+            tiles.Append($"""<a class="tile" href="#" data-url="{WebUtility.HtmlEncode(url)}">{face}<span class="lb">{label}</span></a>""");
         }
-        var tileSection = tiles.Length == 0 ? "" : $"""<nav class="tiles">{tiles}</nav>""";
+        var addTile = prefs.StartShowShortcuts
+            ? """<div class="addrow"><a class="tile add" href="#" data-add="1"><span class="av">+</span><span class="lb">Site ekle</span></a></div>"""
+            : "";
+        var tileSection = tiles.Length == 0 && addTile.Length == 0 ? "" : $"""<div class="grid"><nav class="tiles">{tiles}</nav>{addTile}</div>""";
 
         var blockedLine = blockedThisSession > 0
             ? $" Bu oturumda <b>{blockedThisSession}</b> reklam ve izleyici isteği engellendi."
             : "";
+
+        // Arka plan
+        var image = prefs.StartBackground == "image" ? BackgroundDataUri() : null;
+        var palette = ThemeManager.PaletteFor(prefs.ThemeName);
+        string bodyBg;
+        if (image is not null) bodyBg = $"linear-gradient(rgba(0,0,0,.38),rgba(0,0,0,.38)),url({image}) center/cover no-repeat fixed";
+        else if (prefs.StartBackground == "solid") bodyBg = ThemeManager.IsValidHex(prefs.StartBackgroundColor) ? prefs.StartBackgroundColor : palette.Frame;
+        else bodyBg = palette.Light
+            ? $"radial-gradient(1200px 600px at 50% -10%,#FFFFFF 0%,{palette.Frame} 62%)"
+            : $"radial-gradient(1200px 600px at 50% -10%,{palette.Raised} 0%,{palette.Frame} 62%)";
+        var vars = ThemeManager.StartCss(prefs, image is not null);
+        var logoFg = palette.Light && image is null ? "#0A0A0A" : "#FFFFFF";
+        var logoWing = palette.Light && image is null ? "#646A73" : "#484C52";
+
+        var brand = prefs.StartShowLogo ? $"""
+              <div class="brand">
+                <svg viewBox="80 96 350 320"><polygon points="92,104 180,104 256,296.5 212,408" fill="{logoFg}"/><polygon points="332,104 420,104 300,408 212,408" fill="{logoWing}"/></svg>
+                <h1>Vetra</h1>
+              </div>
+            """ : "";
+        var search = prefs.StartShowSearch ? $"""
+              <form id="f">
+                <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+                <input id="q" type="search" placeholder="{name} ile ara ya da adres yaz" autofocus autocomplete="off" spellcheck="false">
+                <div id="sg"></div>
+              </form>
+            """ : "";
+        var footer = prefs.StartShowFooter ? $"<footer>Aramalar {name} ile yapılır. Vetra başka hiçbir yere veri göndermez.{blockedLine}</footer>" : "";
 
         return $$"""
             <!DOCTYPE html>
@@ -39,56 +111,123 @@ public static class StartPage
             <meta charset="utf-8">
             <title>Yeni sekme</title>
             <style>
-              :root{color-scheme:dark}
+              :root{ {{vars}} }
               *{box-sizing:border-box}
               html,body{height:100%;margin:0}
-              body{background:radial-gradient(1200px 600px at 50% -10%,#232738 0%,#17181c 60%);color:#e8eaed;
+              body{background:{{bodyBg}};color:var(--fg);
                 font-family:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;overflow:hidden}
               main{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:30px;padding:0 24px 6vh}
               .brand{display:flex;align-items:center;gap:14px}
-              .brand svg{width:46px;height:46px;fill:#7c9cff;filter:drop-shadow(0 4px 18px rgba(124,156,255,.35))}
+              .brand svg{width:52px;height:52px;filter:drop-shadow(0 4px 18px rgba(0,0,0,.25))}
               .brand h1{font-weight:300;font-size:46px;letter-spacing:.3px;margin:0}
               form{width:min(620px,92vw);position:relative}
-              form svg{position:absolute;left:20px;top:50%;transform:translateY(-50%);width:20px;height:20px;fill:#a0a6b1;pointer-events:none}
-              input{width:100%;padding:16px 24px 16px 52px;font-size:16px;color:#e8eaed;font-family:inherit;
-                background:#2a2c34;border:1.5px solid transparent;border-radius:999px;outline:none;
-                box-shadow:0 8px 30px rgba(0,0,0,.28);transition:border-color .15s,background .15s}
-              input::placeholder{color:#8b909b}
-              input:hover{background:#2f323a}
-              input:focus{border-color:#7c9cff;background:#2a2c34}
-              .tiles{display:grid;grid-template-columns:repeat(4,104px);gap:14px 18px;justify-content:center}
+              form svg{position:absolute;left:20px;top:50%;transform:translateY(-50%);width:20px;height:20px;fill:var(--muted);pointer-events:none}
+              input{width:100%;padding:16px 24px 16px 52px;font-size:16px;color:var(--fg);font-family:inherit;
+                background:var(--field);border:1.5px solid transparent;border-radius:999px;outline:none;
+                box-shadow:0 8px 30px rgba(0,0,0,.22);transition:border-color .15s,background .15s}
+              input::placeholder{color:var(--muted)}
+              input:hover{background:var(--fieldhover)}
+              input:focus{border-color:var(--accent);background:var(--field)}
+              #sg{display:none;position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:10;padding:6px;border-radius:18px;
+                background:var(--field);border:1px solid var(--tilehover);box-shadow:0 12px 34px rgba(0,0,0,.35)}
+              .si{display:flex;align-items:center;gap:14px;padding:9px 14px;border-radius:12px;cursor:pointer}
+              .si:hover,.si.on{background:var(--fieldhover)}
+              .si svg{width:16px;height:16px;fill:var(--muted);flex:none;position:static;transform:none}
+              .st{min-width:0;font-size:14.5px;color:var(--fg)}
+              .st div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+              .st small{display:block;font-size:12px;color:var(--accent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+              .grid{display:flex;flex-direction:column;align-items:center;gap:6px}
+              .tiles{display:flex;flex-wrap:wrap;justify-content:center;gap:14px 18px;max-width:calc(5 * 104px + 4 * 18px)}
+              .tiles:empty{display:none}
+              .addrow{display:flex;justify-content:center}
+              .tile{width:104px}
+              .av.img{background:#fff;padding:7px}
+              .av.img img{width:100%;height:100%;object-fit:contain;border-radius:8px}
               .tile{display:flex;flex-direction:column;align-items:center;gap:9px;padding:12px 6px;border-radius:14px;
-                text-decoration:none;color:#c9ced8;transition:background .15s,transform .15s}
-              .tile:hover{background:#262830;transform:translateY(-2px)}
+                text-decoration:none;color:var(--fg2);transition:background .15s,transform .15s}
+              .tile:hover{background:var(--tilehover);transform:translateY(-2px)}
               .av{width:46px;height:46px;border-radius:14px;display:flex;align-items:center;justify-content:center;
                 font-size:20px;font-weight:600;color:#fff}
+              .tile.add .av{background:transparent;border:1.5px dashed var(--dim);color:var(--muted);font-size:24px;font-weight:300}
               .lb{font-size:12.5px;max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-              footer{position:fixed;left:0;right:0;bottom:22px;text-align:center;color:#6b7280;font-size:12.5px;padding:0 24px}
-              footer b{color:#a0a6b1;font-weight:600}
+              footer{position:fixed;left:0;right:0;bottom:22px;text-align:center;color:var(--dim);font-size:12.5px;padding:0 24px}
+              footer b{color:var(--muted);font-weight:600}
+              {{(prefs.Animations ? "main{animation:rise .35s cubic-bezier(.2,.8,.2,1)} .tile{animation:rise .4s cubic-bezier(.2,.8,.2,1) backwards} @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}" : "*{transition:none!important}")}}
             </style>
             </head>
             <body>
             <main>
-              <div class="brand">
-                <svg viewBox="0 0 24 24"><path d="M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"/></svg>
-                <h1>Vetra</h1>
-              </div>
-              <form id="f">
-                <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
-                <input id="q" type="search" placeholder="{{name}} ile ara ya da adres yaz" autofocus autocomplete="off" spellcheck="false">
-              </form>
+              {{brand}}
+              {{search}}
               {{tileSection}}
             </main>
-            <footer>Aramalar {{name}} ile yapılır. Vetra başka hiçbir yere veri göndermez.{{blockedLine}}</footer>
+            {{footer}}
             <script>
               function go(v){ if (v) window.chrome.webview.postMessage('{{token}}|search|' + v); }
-              document.getElementById('f').addEventListener('submit', function (e) {
+              var f = document.getElementById('f');
+              // Arama kutusunun altında öneriler (yer imleri, geçmiş ve arama motoru): tarayıcıdan istenir, burada gösterilir.
+              var q = document.getElementById('q'), sg = document.getElementById('sg'), items = [], sel = -1, timer = 0;
+              var ICONS = {
+                search: 'M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z',
+                history: 'M13 3a9 9 0 0 0-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42A8.954 8.954 0 0 0 13 21a9 9 0 0 0 0-18zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z',
+                bookmark: 'M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z',
+                go: 'M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z'
+              };
+              function esc(t) { var d = document.createElement('div'); d.textContent = t; return d.innerHTML; }
+              function render() {
+                if (!sg) return;
+                if (!items.length || !q.value.trim()) { sg.style.display = 'none'; sg.innerHTML = ''; return; }
+                sg.innerHTML = items.map(function (it, i) {
+                  return '<div class="si' + (i === sel ? ' on' : '') + '" data-i="' + i + '"><svg viewBox="0 0 24 24"><path d="' + (ICONS[it.k] || ICONS.search) + '"/></svg>' +
+                         '<div class="st"><div>' + esc(it.t) + '</div><small>' + esc(it.s) + '</small></div></div>';
+                }).join('');
+                sg.style.display = 'block';
+              }
+              if (q && sg) {
+                q.addEventListener('input', function () {
+                  clearTimeout(timer); sel = -1;
+                  var v = q.value;
+                  if (!v.trim()) { items = []; render(); return; }
+                  timer = setTimeout(function () { window.chrome.webview.postMessage('{{token}}|suggest|' + v); }, 60);
+                });
+                q.addEventListener('keydown', function (e) {
+                  if (!items.length || sg.style.display === 'none') return;
+                  if (e.key === 'ArrowDown') { sel = (sel + 1) % items.length; render(); e.preventDefault(); }
+                  else if (e.key === 'ArrowUp') { sel = sel <= 0 ? items.length - 1 : sel - 1; render(); e.preventDefault(); }
+                  else if (e.key === 'Escape') { items = []; render(); }
+                  else if (e.key === 'Enter' && sel >= 0) { e.preventDefault(); go(items[sel].u); }
+                });
+                q.addEventListener('blur', function () { setTimeout(function () { sg.style.display = 'none'; }, 150); });
+                q.addEventListener('focus', function () { if (items.length && q.value.trim()) render(); });
+                sg.addEventListener('mousedown', function (e) {
+                  var row = e.target.closest ? e.target.closest('.si') : null;
+                  if (!row) return;
+                  e.preventDefault();
+                  go(items[+row.getAttribute('data-i')].u);
+                });
+                window.chrome.webview.addEventListener('message', function (e) {
+                  var d = e.data;
+                  if (!d || d.type !== 'suggest' || d.q !== q.value.trim()) return;
+                  items = d.items || []; if (sel >= items.length) sel = -1; render();
+                });
+              }
+              if (f) f.addEventListener('submit', function (e) {
                 e.preventDefault();
                 go(document.getElementById('q').value.trim());
               });
               document.addEventListener('click', function (e) {
                 var t = e.target.closest ? e.target.closest('.tile') : null;
-                if (t) { e.preventDefault(); go(t.getAttribute('data-url')); }
+                if (!t) return;
+                e.preventDefault();
+                if (t.getAttribute('data-add')) window.chrome.webview.postMessage('{{token}}|addsite');
+                else go(t.getAttribute('data-url'));
+              });
+              // Kutucuğa sağ tık: resim seç / kaldır menüsü (tarayıcı tarafında açılır).
+              document.addEventListener('contextmenu', function (e) {
+                var t = e.target.closest ? e.target.closest('.tile') : null;
+                if (!t || t.getAttribute('data-add')) return;
+                e.preventDefault();
+                window.chrome.webview.postMessage('{{token}}|tilemenu|' + t.getAttribute('data-url'));
               });
             </script>
             </body>

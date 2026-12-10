@@ -4,7 +4,7 @@ using System.Net.Http;
 namespace Vetra;
 
 /// <summary>
-/// Filtre listelerini indirir ve yükler. İndirme yalnızca kullanıcı "Listeleri güncelle" dediğinde olur;
+/// Filtre listelerini indirir ve yükler. İndirme ilk açılışta ve haftada bir kendiliğinden (ayarlardan kapatılabilir) ya da "Listeleri güncelle" ile olur;
 /// arka planda kendiliğinden bağlantı kurulmaz. Gönderilen tek bilgi standart bir HTTP isteğidir.
 /// </summary>
 public static class ListUpdater
@@ -16,6 +16,18 @@ public static class ListUpdater
     };
 
     private static string ListsFolder => Path.Combine(AppData.Folder, "lists");
+
+    /// <summary>Listeler hiç indirilmemiş ya da bir haftadan eskiyse true (otomatik güncelleme için).</summary>
+    public static bool NeedsUpdate()
+    {
+        try
+        {
+            var files = Sources.Select(s => Path.Combine(ListsFolder, s.File)).ToList();
+            if (files.Any(f => !File.Exists(f))) return true;
+            return files.Min(File.GetLastWriteTimeUtc) < DateTime.UtcNow.AddDays(-7);
+        }
+        catch { return true; }
+    }
 
     /// <summary>Yerel dosyaları (varsa) ve yerleşik kuralları okuyup motora yükler.</summary>
     public static void LoadInto(FilterEngine engine, CosmeticFilter cosmetic)

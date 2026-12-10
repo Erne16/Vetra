@@ -1,4 +1,5 @@
-using System.IO;
+﻿using System.IO;
+using System.Text;
 using Vetra;
 
 // Gerçek kullanıcı verisine asla dokunma: tüm testler geçici bir klasörde çalışır.
@@ -432,6 +433,53 @@ Test("bozuk ayar/geçmiş/yer imi dosyası çökertmez, varsayılana döner", ()
     Eq(new HistoryStore().Items.Count, 0);
     Eq(new BookmarkStore().Items.Count, 0);
 });
+Test("site izinleri: varsayılan sor, engelle/izin ver saklanır, sor'a dönünce kayıt silinir, bozuk değer sor sayılır", () =>
+{
+    var p = new Prefs();
+    Eq(p.GetPermission("camera"), "ask");
+    p.SetPermission("camera", "block"); Eq(p.GetPermission("camera"), "block");
+    p.SetPermission("camera", "allow"); Eq(p.GetPermission("camera"), "allow");
+    p.SetPermission("camera", "ask"); Eq(p.GetPermission("camera"), "ask");
+    False(p.SitePermissions.ContainsKey("camera"), "sor değeri kayıt bırakmamalı");
+    p.SetPermission("geolocation", "herkes"); Eq(p.GetPermission("geolocation"), "ask");
+    p.SitePermissions["microphone"] = "bozuk"; Eq(p.GetPermission("microphone"), "ask");
+});
+Test("ayarlar: varsayılanlar (açılışta sekmeler geri gelir, indirme uyarısı açık) ve kaydedip geri okuma", () =>
+{
+    CleanData();
+    var d = new Prefs();
+    Eq(d.StartupMode, "restore"); True(d.WarnRiskyDownloads);
+    var p = new Prefs { StartupMode = "newtab", WarnRiskyDownloads = false, SettingsVersion = 2 };
+    p.SetPermission("notifications", "block");
+    p.Save();
+    var q = Prefs.Load();
+    Eq(q.StartupMode, "newtab"); False(q.WarnRiskyDownloads); Eq(q.GetPermission("notifications"), "block");
+    // Eski sürümden kalan ayar dosyası bir kez "sekmeleri geri getir"e geçirilir.
+    new Prefs { StartupMode = "newtab", SettingsVersion = 0 }.Save();
+    Eq(Prefs.Load().StartupMode, "restore"); Eq(Prefs.Load().SettingsVersion, 2);
+});
+Test("ayarlar: CopyFrom ile varsayılana sıfırlama tüm değerleri ve listeleri geri alır", () =>
+{
+    var p = new Prefs { BlockAds = false, SearchEngine = "bing", StartupMode = "newtab", ClearHistoryOnExit = true };
+    p.SetDisabledFor("a.com", true); p.SetPermission("camera", "allow");
+    p.CopyFrom(new Prefs());
+    True(p.BlockAds); Eq(p.SearchEngine, "google"); Eq(p.StartupMode, "restore"); False(p.ClearHistoryOnExit);
+    Eq(p.DisabledHosts.Count, 0); Eq(p.GetPermission("camera"), "ask");
+    var other = new Prefs(); p.SetDisabledFor("b.com", true);
+    Eq(other.DisabledHosts.Count, 0); // kopyalanan listeler paylaşılmamalı
+});
+Test("oturum kaydı: yaz/oku, boşaltma ve bozuk dosya", () =>
+{
+    CleanData();
+    Eq(SessionStore.Load().Urls.Count, 0);
+    SessionStore.Save(new[] { "https://a.com/", "https://b.com/x?y=1" }, 1);
+    var s = SessionStore.Load();
+    Eq(s.Urls.Count, 2); Eq(s.Urls[1], "https://b.com/x?y=1"); Eq(s.Selected, 1);
+    SessionStore.Clear();
+    Eq(SessionStore.Load().Urls.Count, 0);
+    File.WriteAllText(Path.Combine(dataDir, "session.json"), "{ bozuk");
+    Eq(SessionStore.Load().Urls.Count, 0);
+});
 Test("yer imi ekle/kaldır ve kalıcılık", () =>
 {
     CleanData();
@@ -500,6 +548,402 @@ Test("yazma sırasında .tmp dosyası kalmaz", () =>
     CleanData();
     new Prefs().Save();
     Eq(Directory.GetFiles(dataDir, "*.tmp").Length, 0);
+});
+
+// ------------------------------------------------------------------ Şifre kasası
+Console.WriteLine("Şifre kasası");
+var fastKdf = new KdfParams(64, 1, 1); // testler hızlı olsun; gerçek ayarlar aşağıda ayrıca denenir
+string VaultFile(string name) => Path.Combine(dataDir, "vault_" + name + ".vetra");
+PasswordVault FreshVault(string name)
+{
+    var path = VaultFile(name);
+    foreach (var f in new[] { path, path + ".bak", path + ".tmp" }) if (File.Exists(f)) File.Delete(f);
+    return new PasswordVault(path, fastKdf);
+}
+
+Test("kasa: oluştur, kaydet, kilitle, doğru parolayla aç; kayıtlar geri gelir", () =>
+{
+    var v = FreshVault("a");
+    False(v.Exists);
+    v.Create("ana-parola-1");
+    True(v.Exists && v.IsUnlocked);
+    v.Add(new VaultEntry { Origin = "https://ornek.com", Title = "Örnek", Username = "ali", Password = "p@ss-1", Notes = "not" });
+    v.Add(new VaultEntry { Origin = "https://baska.org", Username = "veli", Password = "p@ss-2" });
+    v.Lock();
+    False(v.IsUnlocked);
+    var v2 = new PasswordVault(VaultFile("a"), fastKdf);
+    True(v2.TryUnlock("ana-parola-1"));
+    Eq(v2.Entries.Count, 2);
+    var e = v2.Entries.First(x => x.Username == "ali");
+    Eq(e.Password, "p@ss-1"); Eq(e.Notes, "not"); Eq(e.Origin, "https://ornek.com");
+});
+Test("kasa: yanlış parola açmaz, kilitliyken kayıtlara erişim hata verir", () =>
+{
+    var v = FreshVault("b");
+    v.Create("dogru"); v.Add(new VaultEntry { Origin = "https://a.com", Username = "u", Password = "x" }); v.Lock();
+    var v2 = new PasswordVault(VaultFile("b"), fastKdf);
+    False(v2.TryUnlock("yanlis")); False(v2.IsUnlocked);
+    False(v2.TryUnlock("")); False(v2.TryUnlock("Dogru")); // büyük/küçük harf duyarlı
+    bool threw = false; try { _ = v2.Entries; } catch (InvalidOperationException) { threw = true; }
+    True(threw, "kilitliyken Entries hata vermeli");
+    threw = false; try { v2.Add(new VaultEntry()); } catch (InvalidOperationException) { threw = true; }
+    True(threw, "kilitliyken Add hata vermeli");
+    True(v2.TryUnlock("dogru"));
+});
+Test("kasa: dosyada düz metin yok (kullanıcı adı, şifre, site, not)", () =>
+{
+    var v = FreshVault("c");
+    v.Create("ana");
+    v.Add(new VaultEntry { Origin = "https://gizlisite.example", Title = "GizliBaslik", Username = "gizli_kullanici_42", Password = "cok-gizli-sifre-99", Notes = "gizli-not-77" });
+    v.Lock();
+    var text = File.ReadAllText(VaultFile("c"));
+    var bytes = File.ReadAllBytes(VaultFile("c"));
+    foreach (var secret in new[] { "gizlisite", "GizliBaslik", "gizli_kullanici_42", "cok-gizli-sifre-99", "gizli-not-77" })
+    {
+        False(text.Contains(secret), "düz metin sızdı: " + secret);
+        False(Encoding.UTF8.GetString(bytes).Contains(secret));
+    }
+});
+Test("kasa: kurcalama algılanır (şifreli metin, etiket, tuz, nonce, Argon2 ayarları, biçim)", () =>
+{
+    var v = FreshVault("d"); v.Create("ana"); v.Add(new VaultEntry { Origin = "https://a.com", Username = "u", Password = "x" }); v.Lock();
+    var original = File.ReadAllText(VaultFile("d"));
+
+    string Mutate(string key, Func<System.Text.Json.Nodes.JsonNode, System.Text.Json.Nodes.JsonNode> change)
+    {
+        var node = System.Text.Json.Nodes.JsonNode.Parse(original)!;
+        node[key] = change(node[key]!);
+        return node.ToJsonString();
+    }
+    string MutateP(string key, Func<System.Text.Json.Nodes.JsonNode, System.Text.Json.Nodes.JsonNode> change)
+    {
+        var node = System.Text.Json.Nodes.JsonNode.Parse(original)!;
+        node["Password"]![key] = change(node["Password"]![key]!);
+        return node.ToJsonString();
+    }
+    string FlipB64(System.Text.Json.Nodes.JsonNode n)
+    {
+        var raw = Convert.FromBase64String((string)n!); raw[0] ^= 0x01; return Convert.ToBase64String(raw);
+    }
+
+    var cases = new Dictionary<string, string>
+    {
+        ["şifreli metin"] = Mutate("Ciphertext", n => FlipB64(n)),
+        ["etiket"] = Mutate("Tag", n => FlipB64(n)),
+        ["tuz"] = MutateP("Salt", n => FlipB64(n)),
+        ["nonce"] = Mutate("Nonce", n => FlipB64(n)),
+        ["sarılı anahtar"] = MutateP("Ciphertext", n => FlipB64(n)),
+        ["sarma etiketi"] = MutateP("Tag", n => FlipB64(n)),
+        ["sarma nonce"] = MutateP("Nonce", n => FlipB64(n)),
+        ["yineleme"] = MutateP("Iterations", n => (int)n + 1),
+        ["bellek"] = MutateP("MemoryKiB", n => (int)n + 8),
+        ["paralellik"] = MutateP("Parallelism", n => (int)n + 1),
+        ["sürüm"] = Mutate("Version", n => 3),
+        ["biçim adı"] = Mutate("Format", n => "baska"),
+        ["kdf adı"] = MutateP("Kdf", n => "pbkdf2"),
+        ["bozuk json"] = "{ bozuk",
+        ["boş dosya"] = "",
+        ["saçma bellek"] = MutateP("MemoryKiB", n => 2000000000),
+    };
+    foreach (var (name, content) in cases)
+    {
+        File.WriteAllText(VaultFile("d"), content);
+        False(new PasswordVault(VaultFile("d"), fastKdf).TryUnlock("ana"), "kurcalanmış dosya açıldı: " + name);
+    }
+    File.WriteAllText(VaultFile("d"), original);
+    True(new PasswordVault(VaultFile("d"), fastKdf).TryUnlock("ana"), "orijinal dosya açılmalı");
+});
+Test("kasa: her kaydetmede yeni nonce, şifreli metin değişir", () =>
+{
+    var v = FreshVault("e"); v.Create("ana");
+    var json1 = File.ReadAllText(VaultFile("e"));
+    v.Add(new VaultEntry { Origin = "https://a.com", Username = "u", Password = "x" });
+    v.Remove(v.Entries[0].Id);
+    var json2 = File.ReadAllText(VaultFile("e"));
+    var n1 = System.Text.Json.Nodes.JsonNode.Parse(json1)!["Nonce"]!.ToString();
+    var n2 = System.Text.Json.Nodes.JsonNode.Parse(json2)!["Nonce"]!.ToString();
+    True(n1 != n2, "nonce tekrarlandı");
+});
+Test("kasa: Create var olan kasanın üzerine yazmaz", () =>
+{
+    var v = FreshVault("f"); v.Create("ana"); v.Lock();
+    var v2 = new PasswordVault(VaultFile("f"), fastKdf);
+    bool threw = false; try { v2.Create("baska"); } catch (InvalidOperationException) { threw = true; }
+    True(threw);
+    True(new PasswordVault(VaultFile("f"), fastKdf).TryUnlock("ana"), "eski kasa bozulmamalı");
+});
+Test("kasa: kayıt ekle/güncelle/sil kalıcıdır; AddOrUpdate aynı kaynak+kullanıcıyı günceller", () =>
+{
+    var v = FreshVault("g"); v.Create("ana");
+    True(v.AddOrUpdate("https://a.com", "ali", "1")); False(v.AddOrUpdate("https://a.com", "ali", "2"));
+    True(v.AddOrUpdate("https://a.com", "veli", "3")); True(v.AddOrUpdate("https://B.com", "ali", "4"));
+    Eq(v.Entries.Count, 3);
+    var id = v.Entries.First(e => e.Username == "veli").Id;
+    var edit = v.Entries.First(e => e.Id == id).Clone(); edit.Password = "yeni"; v.Update(edit);
+    True(v.Remove(v.Entries.First(e => e.Origin == "https://b.com").Id)); False(v.Remove("yok"));
+    v.Lock();
+    var v2 = new PasswordVault(VaultFile("g"), fastKdf); True(v2.TryUnlock("ana"));
+    Eq(v2.Entries.Count, 2);
+    Eq(v2.Entries.First(e => e.Username == "ali").Password, "2");
+    Eq(v2.Entries.First(e => e.Id == id).Password, "yeni");
+});
+Test("kasa: FindForOrigin yalnızca birebir aynı kaynakta eşleşir (şema, alan adı, port)", () =>
+{
+    var v = FreshVault("h"); v.Create("ana");
+    v.AddOrUpdate("https://ornek.com", "a", "1"); v.AddOrUpdate("https://ornek.com:8443", "b", "2");
+    v.AddOrUpdate("http://ornek.com", "c", "3"); v.AddOrUpdate("https://alt.ornek.com", "d", "4");
+    Eq(v.FindForOrigin("https://ornek.com").Count, 1);
+    Eq(v.FindForOrigin("https://ORNEK.com").Count, 1);
+    Eq(v.FindForOrigin("https://ornek.com:8443").Single().Username, "b");
+    Eq(v.FindForOrigin("http://ornek.com").Single().Username, "c");
+    Eq(v.FindForOrigin("https://ornek.com.evil.com").Count, 0);
+    Eq(v.FindForOrigin("https://evilornek.com").Count, 0);
+    Eq(v.FindForOrigin("").Count, 0);
+});
+Test("kasa: ana parola değişir, eski parola geçersiz olur, yanlış eski parola reddedilir", () =>
+{
+    var v = FreshVault("i"); v.Create("eski"); v.AddOrUpdate("https://a.com", "u", "x");
+    False(v.ChangeMasterPassword("yanlis", "yeni"));
+    True(v.ChangeMasterPassword("eski", "yeni")); v.Lock();
+    var v2 = new PasswordVault(VaultFile("i"), fastKdf);
+    False(v2.TryUnlock("eski")); True(v2.TryUnlock("yeni")); Eq(v2.Entries.Single().Password, "x");
+});
+Test("kasa: Unicode parola normalleştirilir (birleşik/ayrık ö aynı parola)", () =>
+{
+    var composed = "p" + (char)0x00F6 + "rt1";          // ö tek karakter
+    var decomposed = "po" + (char)0x0308 + "rt1";       // o + birleştirici nokta
+    var v = FreshVault("j"); v.Create(composed); v.Lock();
+    True(new PasswordVault(VaultFile("j"), fastKdf).TryUnlock(decomposed));
+});
+Test("kasa: şifreli yedek aynı ana parolayla açılır, düz metin içermez", () =>
+{
+    var v = FreshVault("k"); v.Create("ana"); v.AddOrUpdate("https://a.com", "yedek_kullanici", "yedek-sifre-123");
+    var backup = Path.Combine(dataDir, "yedek.vetra");
+    v.ExportEncrypted(backup);
+    False(File.ReadAllText(backup).Contains("yedek-sifre-123"));
+    var restored = new PasswordVault(backup, fastKdf);
+    True(restored.TryUnlock("ana")); Eq(restored.Entries.Single().Password, "yedek-sifre-123");
+});
+Test("kasa: Argon2id gerçek ayarlarla yavaştır (deneme başına ~0,1-5 sn), kaçınılmaz olarak tuzlu", () =>
+{
+    var path = Path.Combine(dataDir, "vault_real.vetra");
+    foreach (var f in new[] { path, path + ".bak" }) if (File.Exists(f)) File.Delete(f);
+    var v = new PasswordVault(path); // varsayılan (güçlü) ayarlar
+    var sw = System.Diagnostics.Stopwatch.StartNew(); v.Create("ana"); var create = sw.ElapsedMilliseconds; v.Lock();
+    sw.Restart(); True(new PasswordVault(path).TryUnlock("ana")); var unlock = sw.ElapsedMilliseconds;
+    sw.Restart(); False(new PasswordVault(path).TryUnlock("yanlis")); var wrong = sw.ElapsedMilliseconds;
+    Console.WriteLine($"        oluşturma {create} ms, doğru parola {unlock} ms, yanlış parola {wrong} ms (Argon2id 128 MiB, 3 tur)");
+    True(wrong > 80, "çok hızlı: kaba kuvvet denemesi ucuz olurdu");
+    True(unlock < 8000, "çok yavaş");
+    var node = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(path))!;
+    var pw = node["Password"]!;
+    Eq((int)pw["MemoryKiB"]!, 131072); Eq((int)pw["Iterations"]!, 3); Eq((int)pw["Parallelism"]!, 2);
+    var v2 = new PasswordVault(path + "2"); v2.Create("ana"); // aynı parola, farklı tuz
+    True(pw["Salt"]!.ToString() != System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(path + "2"))!["Password"]!["Salt"]!.ToString(), "tuz tekrarlandı");
+    File.Delete(path + "2");
+});
+
+// ---- CSV
+Test("CSV: Chrome biçimi (tırnak, virgül, satır sonu, iki tırnak, BOM) doğru okunur", () =>
+{
+    var csv = "﻿name,url,username,password,note\r\n" +
+              "ornek.com,https://ornek.com/giris,ali,\"p,a\"\"s\"\"s\",\"satir1\nsatir2\"\r\n" +
+              "baska,https://baska.org,veli,sifre2,\r\n";
+    var rows = VaultCsv.Parse(csv);
+    Eq(rows.Count, 2);
+    Eq(rows[0].Name, "ornek.com"); Eq(rows[0].Url, "https://ornek.com/giris"); Eq(rows[0].Username, "ali");
+    Eq(rows[0].Password, "p,a\"s\"s"); Eq(rows[0].Note, "satir1\nsatir2");
+    Eq(rows[1].Password, "sifre2"); Eq(rows[1].Note, "");
+});
+Test("CSV: Firefox başlıkları, Edge (not sütunu yok) ve sırası farklı sütunlar", () =>
+{
+    var ff = "\"url\",\"username\",\"password\",\"httpRealm\",\"formActionOrigin\",\"guid\"\r\n\"https://a.com\",\"u1\",\"p1\",\"\",\"https://a.com\",\"{x}\"\r\n";
+    Eq(VaultCsv.Parse(ff).Single().Password, "p1");
+    var edge = "name,url,username,password\r\nsite,https://b.com,u2,p2\r\n";
+    Eq(VaultCsv.Parse(edge).Single().Username, "u2");
+    var shuffled = "password,username,url\r\np3,u3,https://c.com\r\n";
+    var r = VaultCsv.Parse(shuffled).Single(); Eq(r.Url, "https://c.com"); Eq(r.Password, "p3");
+});
+Test("CSV: parola dışa aktarması olmayan ya da bozuk içerik çökertmez", () =>
+{
+    Eq(VaultCsv.Parse("").Count, 0);
+    Eq(VaultCsv.Parse("a,b,c\r\n1,2,3\r\n").Count, 0);
+    Eq(VaultCsv.Parse("name,url,username,password\r\n\"kapanmayan,https://a.com,u,p").Count, 1); // kapanmayan tırnak: yine de sonlanır
+    Eq(VaultCsv.Parse("name,url,username,password\r\nx").Count, 1);
+    Eq(VaultCsv.Parse("\r\n\r\n\r\n").Count, 0);
+});
+Test("CSV: yaz → oku gidiş dönüş aynı veriyi verir (özel karakterlerle)", () =>
+{
+    var entries = new[]
+    {
+        new VaultEntry { Title = "A, B", Origin = "https://a.com", Username = "ali\"x", Password = "p,1\"2\r\n3", Notes = "n\nm" },
+        new VaultEntry { Title = "", Origin = "https://b.com", Username = "", Password = "düz" },
+    };
+    var rows = VaultCsv.Parse(VaultCsv.Write(entries));
+    Eq(rows.Count, 2);
+    Eq(rows[0].Name, "A, B"); Eq(rows[0].Username, "ali\"x"); Eq(rows[0].Password, "p,1\"2\r\n3"); Eq(rows[0].Note, "n\nm");
+    Eq(rows[1].Password, "düz");
+});
+Test("kasa: CSV içe aktarma (eklenen/güncellenen/atlanan) ve dışa aktarma gidiş dönüşü", () =>
+{
+    var v = FreshVault("l"); v.Create("ana");
+    v.AddOrUpdate("https://a.com", "ali", "eski");
+    var csv = Path.Combine(dataDir, "giris.csv");
+    File.WriteAllText(csv, "name,url,username,password,note\r\n" +
+        "a,https://a.com/login,ali,yeni,\r\n" +        // aynı kaynak+kullanıcı: güncelle
+        "b,https://b.com,veli,sifre,not\r\n" +          // ekle
+        "c,https://c.com,hic,,\r\n" +                   // şifresiz: atla
+        "d,https://b.com,veli,sifre,\r\n");             // zaten var, aynı şifre: atla
+    var (added, updated, skipped) = v.ImportCsv(csv);
+    Eq(added, 1); Eq(updated, 1); Eq(skipped, 2);
+    Eq(v.Entries.Count, 2);
+    var outCsv = Path.Combine(dataDir, "cikis.csv"); v.ExportCsv(outCsv);
+    var again = VaultCsv.Parse(File.ReadAllText(outCsv));
+    True(again.Any(r => r.Username == "ali" && r.Password == "yeni") && again.Any(r => r.Username == "veli" && r.Password == "sifre"));
+});
+
+// ---- Üretici ve analiz
+Test("üretici: uzunluk, her seçili tür en az bir kez, karışabilen karakter yok, tekrar etmez", () =>
+{
+    var seen = new HashSet<string>();
+    for (var i = 0; i < 500; i++)
+    {
+        var p = PasswordTools.Generate(20);
+        Eq(p.Length, 20);
+        True(p.Any(char.IsLower) && p.Any(char.IsUpper) && p.Any(char.IsDigit) && p.Any(c => !char.IsLetterOrDigit(c)), "tür eksik: " + p);
+        False(p.IndexOfAny(new[] { 'l', 'I', 'O', '0', '1' }) >= 0, "karışabilen karakter: " + p);
+        True(seen.Add(p), "aynı parola tekrar üretildi");
+    }
+    Eq(PasswordTools.Generate(5, symbols: false).Length, 5);
+    True(PasswordTools.Generate(12, lower: false, upper: false, symbols: false).All(char.IsDigit));
+    True(PasswordTools.Generate(12, upper: false, digits: false, symbols: false).All(char.IsLower));
+    Eq(PasswordTools.Generate(1000).Length, 128); Eq(PasswordTools.Generate(1).Length >= 4, true);
+});
+Test("üretici: dağılım dengeli (her karakter yaklaşık eşit sıklıkta, belirgin sapma yok)", () =>
+{
+    var counts = new Dictionary<char, int>();
+    for (var i = 0; i < 400; i++) foreach (var c in PasswordTools.Generate(24, symbols: false, upper: false, digits: false)) counts[c] = counts.GetValueOrDefault(c) + 1;
+    var avg = counts.Values.Average();
+    True(counts.Values.All(c => c > avg * 0.7 && c < avg * 1.3), "dağılım dengesiz");
+});
+Test("analiz: parola gücü ve tekrar kullanılan şifreler", () =>
+{
+    Eq(PasswordTools.Strength(""), 0); Eq(PasswordTools.Strength("aaaaaaaaaaaa"), 0); True(PasswordTools.Strength("abc") <= 1);
+    True(PasswordTools.Strength("Tr0ub4dor&3xYz") >= 2); Eq(PasswordTools.Strength(PasswordTools.Generate(24)), 4);
+    var a = new VaultEntry { Password = "ayni" }; var b = new VaultEntry { Password = "ayni" }; var c2 = new VaultEntry { Password = "farkli" };
+    var reused = PasswordTools.FindReused(new[] { a, b, c2 });
+    True(reused.Contains(a.Id) && reused.Contains(b.Id) && !reused.Contains(c2.Id));
+});
+Test("kaynak (origin) üretimi: yalnızca http(s), alan adı küçük harf, varsayılan port atılır", () =>
+{
+    Eq(VaultEntry.OriginOf("https://Ornek.COM/yol?x=1#f"), "https://ornek.com");
+    Eq(VaultEntry.OriginOf("https://ornek.com:443/a"), "https://ornek.com");
+    Eq(VaultEntry.OriginOf("http://ornek.com:8080/a"), "http://ornek.com:8080");
+    Eq(VaultEntry.OriginOf("ftp://ornek.com"), ""); Eq(VaultEntry.OriginOf("javascript:alert(1)"), "");
+    Eq(VaultEntry.OriginOf(""), ""); Eq(VaultEntry.OriginOf(null), ""); Eq(VaultEntry.OriginOf("not a url"), "");
+    Eq(VaultEntry.OriginOf("https://user:pass@ornek.com/"), "https://ornek.com");
+});
+
+Test("çerez kasası: şifrele-aç gidiş dönüş, düz metin dosyada görünmez", () =>
+{
+    var f = Path.Combine(dataDir, "c1.vetra"); var key = System.Security.Cryptography.RandomNumberGenerator.GetBytes(32);
+    var list = new List<StoredCookie> { new() { Name = "sid", Value = "GIZLI-OTURUM-DEGERI", Domain = ".ornek.com", Path = "/", Expires = 4102444800, Secure = true, HttpOnly = true, SameSite = "Strict" },
+                                        new() { Name = "t", Value = "x", Domain = "a.com" } };
+    CookieVault.Save(f, key, list);
+    var raw = File.ReadAllText(f); False(raw.Contains("GIZLI-OTURUM-DEGERI")); False(raw.Contains("ornek.com")); False(raw.Contains("Strict")); // kısa dizgiler rastgele base64 içinde tesadüfen geçebilir, bu yüzden yalnızca uzun/ayırt edici olanlar denenir
+    var back = CookieVault.Load(f, key); True(back is not null); Eq(back!.Count, 2);
+    Eq(back[0].Value, "GIZLI-OTURUM-DEGERI"); Eq(back[0].Domain, ".ornek.com"); True(back[0].Secure && back[0].HttpOnly); Eq(back[0].SameSite, "Strict"); True(back[1].Expires is null);
+});
+Test("çerez kasası: yanlış anahtar, kurcalama ve bozuk dosya açılmaz", () =>
+{
+    var f = Path.Combine(dataDir, "c2.vetra"); var key = System.Security.Cryptography.RandomNumberGenerator.GetBytes(32);
+    CookieVault.Save(f, key, new List<StoredCookie> { new() { Name = "a", Value = "b", Domain = "x.com" } });
+    True(CookieVault.Load(f, System.Security.Cryptography.RandomNumberGenerator.GetBytes(32)) is null);
+    var raw = File.ReadAllText(f); var i = raw.IndexOf("Ciphertext") + 16;
+    var chars = raw.ToCharArray(); chars[i] = chars[i] == 'A' ? 'B' : 'A'; File.WriteAllText(f, new string(chars));
+    True(CookieVault.Load(f, key) is null);
+    File.WriteAllText(f, "{ bozuk"); True(CookieVault.Load(f, key) is null);
+    True(CookieVault.Load(Path.Combine(dataDir, "yok.vetra"), key) is null);
+});
+Test("çerez kasası: aynı veri iki kez farklı şifreli metin üretir (nonce)", () =>
+{
+    var key = System.Security.Cryptography.RandomNumberGenerator.GetBytes(32); var l = new List<StoredCookie> { new() { Name = "a", Value = "b", Domain = "x" } };
+    var f1 = Path.Combine(dataDir, "c3a.vetra"); var f2 = Path.Combine(dataDir, "c3b.vetra");
+    CookieVault.Save(f1, key, l); CookieVault.Save(f2, key, l); True(File.ReadAllText(f1) != File.ReadAllText(f2));
+});
+Test("çerez kasası: süresi dolanlar ayıklanır, kasa alt anahtarı kasaya bağlıdır", () =>
+{
+    var now = DateTimeOffset.UtcNow;
+    var kept = CookieVault.DropExpired(new[] { new StoredCookie { Name = "eski", Expires = now.ToUnixTimeSeconds() - 5 }, new StoredCookie { Name = "oturum" }, new StoredCookie { Name = "yeni", Expires = now.ToUnixTimeSeconds() + 999 } }, now);
+    Eq(kept.Count, 2); True(kept.All(c => c.Name != "eski"));
+    var vf = Path.Combine(dataDir, "sub.vetra"); var v = new PasswordVault(vf, new KdfParams(8192, 1, 1)); v.Create("ana-parola-1");
+    var k1 = v.DeriveSubKey(CookieVault.KeyPurpose); Eq(k1.Length, 32); True(!k1.SequenceEqual(v.DeriveSubKey("baska-amac")));
+    v.Lock(); var v2 = new PasswordVault(vf); True(v2.TryUnlock("ana-parola-1")); True(k1.SequenceEqual(v2.DeriveSubKey(CookieVault.KeyPurpose)));
+    var v3 = new PasswordVault(Path.Combine(dataDir, "sub2.vetra"), new KdfParams(8192, 1, 1)); v3.Create("ana-parola-1");
+    True(!k1.SequenceEqual(v3.DeriveSubKey(CookieVault.KeyPurpose))); // aynı parola, farklı tuz: farklı anahtar
+    var threw = false; try { new PasswordVault(Path.Combine(dataDir, "sub3.vetra")).DeriveSubKey("x"); } catch (InvalidOperationException) { threw = true; }
+    True(threw, "kilitliyken alt anahtar verilmemeli");
+});
+
+Test("kasa: anahtarla açma (Windows yolu); ana parola değişince anahtar aynı kalır", () =>
+{
+    var f = Path.Combine(dataDir, "hello.vetra"); var v = new PasswordVault(f, new KdfParams(8192, 1, 1)); v.Create("ana-parola-1");
+    v.Add(new VaultEntry { Origin = "https://a.com", Username = "u", Password = "p" });
+    var key = v.CopyKeyForSealing(); Eq(key.Length, 32); v.Lock();
+    var v2 = new PasswordVault(f); False(v2.TryUnlockWithKey(new byte[32])); False(v2.IsUnlocked);
+    False(v2.TryUnlockWithKey(new byte[5]));
+    True(v2.TryUnlockWithKey(key)); Eq(v2.Entries.Count, 1); Eq(v2.Entries[0].Password, "p");
+    True(v2.ChangeMasterPassword("ana-parola-1", "yeni-parola-22"));
+    v2.Lock(); var v3 = new PasswordVault(f);
+    True(v3.TryUnlockWithKey(key)); v3.Lock(); // Windows kaydı parola değişince bozulmaz
+    False(v3.TryUnlock("ana-parola-1")); True(v3.TryUnlock("yeni-parola-22"));
+});
+Test("kasa: ana parolasız (yalnızca Windows) oluşturma, sonradan parola ekleme ve kaldırma", () =>
+{
+    var f = Path.Combine(dataDir, "pinonly.vetra"); var v = new PasswordVault(f, new KdfParams(8192, 1, 1));
+    v.BeginCreate(); False(v.Exists); // Windows kaydı bitmeden dosya yazılmaz
+    var key = v.CopyKeyForSealing(); v.FinishCreate(); True(v.Exists); False(v.HasPassword);
+    v.Add(new VaultEntry { Origin = "https://b.com", Username = "x", Password = "GIZLI-Q" });
+    False(File.ReadAllText(f).Contains("GIZLI-Q"));
+    v.Lock(); False(v.HasPassword);
+    var v2 = new PasswordVault(f); False(v2.TryUnlock("herhangi")); True(v2.TryUnlockWithKey(key)); Eq(v2.Entries[0].Password, "GIZLI-Q");
+    v2.SetPassword("eklenen-parola-1"); True(v2.HasPassword); True(v2.VerifyMasterPassword("eklenen-parola-1")); v2.Lock();
+    var v3 = new PasswordVault(f); True(v3.HasPassword); True(v3.TryUnlock("eklenen-parola-1")); v3.RemovePassword(); v3.Lock();
+    var v4 = new PasswordVault(f); False(v4.HasPassword); False(v4.TryUnlock("eklenen-parola-1")); True(v4.TryUnlockWithKey(key));
+    // vazgeçilen oluşturma iz bırakmaz
+    var g = Path.Combine(dataDir, "vazgec.vetra"); var w = new PasswordVault(g); w.BeginCreate(); w.Lock(); False(File.Exists(g));
+});
+Test("kasa: parolasız kasanın yedeği yalnızca yedek parolasıyla açılır", () =>
+{
+    var f = Path.Combine(dataDir, "yedekkaynak.vetra"); var v = new PasswordVault(f, new KdfParams(8192, 1, 1));
+    v.BeginCreate(); v.FinishCreate(); v.Add(new VaultEntry { Origin = "https://c.com", Username = "y", Password = "z" });
+    var threw = false; try { v.ExportEncrypted(Path.Combine(dataDir, "y0.vetra")); } catch (InvalidOperationException) { threw = true; }
+    True(threw, "parolasız kasanın yedeği parolasız alınmamalı");
+    var b = Path.Combine(dataDir, "y1.vetra"); v.ExportEncrypted(b, "yedek-parolasi-9");
+    var r = new PasswordVault(b); True(r.TryUnlock("yedek-parolasi-9")); Eq(r.Entries[0].Password, "z");
+});
+Test("kasa: eski biçim (sürüm 1) ana parolayla açılır ve yeni biçime taşınır", () =>
+{
+    // Sürüm 1 dosyasını elle üret: anahtar = Argon2id(parola), AAD eski biçim.
+    var f = Path.Combine(dataDir, "eski.vetra");
+    var salt = System.Security.Cryptography.RandomNumberGenerator.GetBytes(16);
+    var saltB64 = Convert.ToBase64String(salt);
+    byte[] k;
+    using (var argon = new Konscious.Security.Cryptography.Argon2id(System.Text.Encoding.UTF8.GetBytes("eski-parola-1")) { Salt = salt, MemorySize = 8192, Iterations = 1, DegreeOfParallelism = 1 })
+        k = argon.GetBytes(32);
+    var plain = System.Text.Encoding.UTF8.GetBytes("{\"Entries\":[{\"Id\":\"1\",\"Origin\":\"https://eski.com\",\"Username\":\"e\",\"Password\":\"ESKI-SIFRE\"}]}");
+    var nonce = System.Security.Cryptography.RandomNumberGenerator.GetBytes(12); var cipher = new byte[plain.Length]; var tag = new byte[16];
+    using (var aes = new System.Security.Cryptography.AesGcm(k, 16))
+        aes.Encrypt(nonce, plain, cipher, tag, System.Text.Encoding.UTF8.GetBytes($"vetra-vault|1|argon2id|8192|1|1|{saltB64}"));
+    File.WriteAllText(f, System.Text.Json.JsonSerializer.Serialize(new { Format = "vetra-vault", Version = 1, Kdf = "argon2id", MemoryKiB = 8192, Iterations = 1, Parallelism = 1,
+        Salt = saltB64, Nonce = Convert.ToBase64String(nonce), Ciphertext = Convert.ToBase64String(cipher), Tag = Convert.ToBase64String(tag) }));
+    var v = new PasswordVault(f, new KdfParams(8192, 1, 1)); True(v.HasPassword);
+    byte[]? rotatedOld = null, rotatedNew = null; v.KeyRotated += (o, n) => { rotatedOld = (byte[])o.Clone(); rotatedNew = (byte[])n.Clone(); };
+    False(v.TryUnlockWithKey(k)); // eski biçim anahtarla açılmaz
+    True(v.TryUnlock("eski-parola-1")); Eq(v.Entries[0].Password, "ESKI-SIFRE");
+    True(rotatedOld is not null && rotatedOld.SequenceEqual(k)); True(rotatedNew is not null && !rotatedNew.SequenceEqual(k));
+    True(File.ReadAllText(f).Contains("\"Version\": 2")); v.Lock();
+    var v2 = new PasswordVault(f); True(v2.TryUnlock("eski-parola-1")); v2.Lock(); True(new PasswordVault(f).TryUnlockWithKey(rotatedNew!));
 });
 
 // ------------------------------------------------------------------ Sonuç

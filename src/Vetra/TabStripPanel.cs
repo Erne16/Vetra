@@ -19,26 +19,40 @@ public sealed class TabStripPanel : Panel
         return Math.Max(MinTabWidth, Math.Min(MaxTabWidth, available / count));
     }
 
+    public double PinnedWidth { get; set; } = 48;
+
+    private static bool IsPinned(UIElement child) => child is FrameworkElement { DataContext: BrowserTab { IsPinned: true } };
+
+    /// <summary>Sabitlenmiş sekmeler dar ve sabit genişlikte; geri kalan alan diğer sekmelere bölünür.</summary>
+    private (double Pinned, double Normal) Widths(double available)
+    {
+        var pinned = InternalChildren.Cast<UIElement>().Count(IsPinned);
+        var normal = InternalChildren.Count - pinned;
+        var rest = double.IsInfinity(available) ? available : Math.Max(0, available - pinned * PinnedWidth);
+        return (PinnedWidth, TabWidth(rest, normal));
+    }
+
     protected override Size MeasureOverride(Size availableSize)
     {
-        var count = InternalChildren.Count;
-        var w = TabWidth(availableSize.Width, count);
-        double h = 0;
+        var (pw, nw) = Widths(availableSize.Width);
+        double h = 0, total = 0;
         foreach (UIElement child in InternalChildren)
         {
+            var w = IsPinned(child) ? pw : nw;
             child.Measure(new Size(w, availableSize.Height));
             h = Math.Max(h, child.DesiredSize.Height);
+            total += w;
         }
-        return new Size(w * count, h);
+        return new Size(total, h);
     }
 
     protected override Size ArrangeOverride(Size finalSize)
     {
-        var count = InternalChildren.Count;
-        var w = TabWidth(finalSize.Width, count);
+        var (pw, nw) = Widths(finalSize.Width);
         var x = 0.0;
         foreach (UIElement child in InternalChildren)
         {
+            var w = IsPinned(child) ? pw : nw;
             child.Arrange(new Rect(x, 0, w, finalSize.Height));
             x += w;
         }

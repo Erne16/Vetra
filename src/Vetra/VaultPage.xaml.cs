@@ -45,8 +45,6 @@ public partial class VaultPage : UserControl
 
     private readonly PasswordVault _vault = AppState.Vault;
     private readonly ObservableCollection<VaultRow> _rows = new();
-    private int _failedAttempts;
-    private DateTime _nextAttemptAllowed = DateTime.MinValue;
     private bool _busy;
     private bool _autoWindowsTried;
 
@@ -218,7 +216,7 @@ public partial class VaultPage : UserControl
     private async void Unlock_Click(object sender, RoutedEventArgs e)
     {
         if (_busy) return;
-        var wait = _nextAttemptAllowed - DateTime.UtcNow;
+        var wait = AppState.UnlockRetryRemaining();
         if (wait > TimeSpan.Zero)
         {
             ShowError(UnlockError, $"Çok fazla yanlış deneme. {Math.Ceiling(wait.TotalSeconds)} saniye bekleyin.");
@@ -233,17 +231,14 @@ public partial class VaultPage : UserControl
             var ok = await Task.Run(() => _vault.TryUnlock(password));
             if (ok)
             {
-                _failedAttempts = 0;
+                AppState.ResetUnlockFailures();
                 UnlockError.Visibility = Visibility.Collapsed;
                 AppState.TouchVault();
                 ShowState();
                 return;
             }
 
-            _failedAttempts++;
-            // 3. yanlış denemeden sonra her seferinde bekleme süresi ikiye katlanır (en çok 30 sn).
-            if (_failedAttempts >= 3)
-                _nextAttemptAllowed = DateTime.UtcNow.AddSeconds(Math.Min(30, 1 << Math.Min(_failedAttempts - 3, 5)));
+            AppState.RecordUnlockFailure();
             ShowError(UnlockError, "Ana parola yanlış.");
             UnlockPass.Clear();
             UnlockPass.Focus();
@@ -287,10 +282,25 @@ public partial class VaultPage : UserControl
         }
 
         var weak = entries.Count(x => PasswordTools.Strength(x.Password) < 2);
+        var mode = ProtectionModeLabel();
         StatsText.Text = $"{entries.Count} şifre" +
                          (reused.Count > 0 ? $"  •  {reused.Count} tanesi başka sitelerle aynı" : "") +
-                         (weak > 0 ? $"  •  {weak} zayıf" : "");
+                         (weak > 0 ? $"  •  {weak} zayıf" : "") +
+                         (mode.Length > 0 ? $"  •  {mode}" : "");
         EmptyText.Visibility = entries.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private string ProtectionModeLabel()
+    {
+        var hasPw = _vault.HasPassword;
+        var hello = HelloUnlock.IsEnrolled;
+        var dpapi = WindowsLogonUnlock.IsEnrolled;
+        if (hasPw && hello) return "Koruma: Ana parola + Windows Hello (TPM)";
+        if (hasPw && dpapi) return "Koruma: Ana parola + Windows hesabı (DPAPI)";
+        if (hasPw) return "Koruma: Ana parola";
+        if (hello) return "Koruma: Windows Hello (TPM)";
+        if (dpapi) return "Koruma: Yalnızca Windows hesabı (DPAPI — ana parola eklemeniz önerilir)";
+        return "";
     }
 
     private void Search_Changed(object sender, TextChangedEventArgs e)
@@ -526,12 +536,32 @@ public partial class VaultPage : UserControl
 
         _busy = true;
         ChangeSaveBtn.IsEnabled = false;
+        var hadPassword = _vault.HasPassword;
+        var hadHello = HelloUnlock.IsEnrolled;
         try
         {
             var changed = await Task.Run(() => _vault.ChangeMasterPassword(oldPassword, newPassword));
             if (!changed) { ShowError(ChangeError, "Şimdiki ana parola yanlış."); return; }
             ChangePanel.Visibility = Visibility.Collapsed;
-            MessageBox.Show(Window.GetWindow(this), "Ana parola kaydedildi. Kasa Windows PIN'iyle de açılmaya devam eder. Eski yedekleriniz eski parolalarıyla açılır.", "Vetra", MessageBoxButton.OK, MessageBoxImage.Information);
+            var msg = hadPassword
+                ? "Ana parola değiştirildi ve kasa anahtarı yenilendi. Eski yedekleriniz eski parolalarıyla açılır."
+                : "Ana parola eklendi. Kasa Windows PIN'iyle de açılmaya devam eder.";
+            if (hadPassword && hadHello)
+            {
+                var reEnroll = MessageBox.Show(Window.GetWindow(this),
+                    msg + "\n\nAnahtar yenilendiği için Windows Hello (TPM) PIN kaydı sıfırlandı. Şimdi Windows PIN'inizle açmayı yeniden etkinleştirmek ister misiniz?",
+                    "Vetra", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.Yes);
+                if (reEnroll == MessageBoxResult.Yes)
+                {
+                    if (!await HelloUnlock.EnrollAsync(_vault))
+                        MessageBox.Show(Window.GetWindow(this), "Windows Hello yeniden etkinleştirilemedi; Ayarlar > Şifreler'den tekrar açabilirsiniz.", "Vetra", MessageBoxButton.OK, MessageBoxImage.Warning);
+                }
+            }
+            else
+            {
+                MessageBox.Show(Window.GetWindow(this), msg, "Vetra", MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+            Reload();
         }
         catch (Exception ex)
         {
@@ -559,6 +589,7 @@ public partial class VaultPage : UserControl
             if (!await Task.Run(() => _vault.VerifyMasterPassword(old))) { ShowError(ChangeError, "Kaldırmak için şimdiki ana parolayı doğru yazın."); return; }
             await Task.Run(() => _vault.RemovePassword());
             ChangePanel.Visibility = Visibility.Collapsed;
+            Reload();
             MessageBox.Show(Window.GetWindow(this), "Ana parola kaldırıldı. Kasa artık yalnızca Windows PIN'inizle açılır.", "Vetra", MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex) { ShowError(ChangeError, "Kaldırılamadı: " + ex.Message); }

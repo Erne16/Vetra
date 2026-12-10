@@ -91,6 +91,14 @@ public partial class MainWindow : Window
         RestorePlacement();
         OnWindowStateChanged(); // büyütülmüş açılışta düğme simgesi ve kenar payı doğru olsun
         AppState.HookVault(); // kasanın otomatik kilidi (boşta kalma, oturum kilidi, uyku)
+        _onVaultLocked = () => Dispatcher.BeginInvoke(() =>
+        {
+            _pending = null;
+            _pendingTimer?.Stop();
+            HideFillPopup();
+            HideInfoBar();
+        });
+        AppState.Vault.Locked += _onVaultLocked;
         PrivateBadge.Visibility = isPrivate ? Visibility.Visible : Visibility.Collapsed;
         if (isPrivate)
         {
@@ -172,6 +180,7 @@ public partial class MainWindow : Window
         if (minimized) _ = Task.Run(MemoryTrim.Run);
     }
 
+    private readonly Action _onVaultLocked;
     private readonly System.Windows.Threading.DispatcherTimer _shieldTimer;
     private System.Windows.Threading.DispatcherTimer? _sleepTimer;
 
@@ -390,9 +399,12 @@ public partial class MainWindow : Window
 
     private void Window_Closed(object? sender, EventArgs e)
     {
+        AppState.Vault.Locked -= _onVaultLocked;
         _shieldTimer.Stop();
         _sleepTimer?.Stop();
         _cookieSaveTimer?.Stop();
+        _pendingTimer?.Stop();
+        _pending = null;
         _history.Flush();
         foreach (var tab in _tabs) tab.View.Dispose();
         if (_privateFolder is not null) _ = DeleteFolderWithRetryAsync(_privateFolder);
@@ -503,11 +515,23 @@ public partial class MainWindow : Window
         if (core is null) return;
 
         // Kasa açıksa güncel anahtar (ana parola değişmiş olabilir); kilitliyse oturum başında alınan anahtar.
-        var key = AppState.Vault.IsUnlocked ? AppState.Vault.DeriveSubKey(CookieVault.KeyPurpose) : AppState.CookieKey;
-        if (key is null || (!final && _prefs.ClearCookiesOnExit)) return; // kasa hiç açılmadı: eski şifreli dosya olduğu gibi kalır
+        var derived = AppState.Vault.IsUnlocked ? AppState.Vault.DeriveSubKey(CookieVault.KeyPurpose) : null;
+        var key = derived ?? AppState.CookieKey;
+        if (key is null || (!final && _prefs.ClearCookiesOnExit))
+        {
+            if (derived is not null) System.Security.Cryptography.CryptographicOperations.ZeroMemory(derived);
+            return; // kasa hiç açılmadı: eski şifreli dosya olduğu gibi kalır
+        }
 
-        var cookies = await core.CookieManager.GetCookiesAsync(null);
-        CookieVault.Save(AppState.CookieFile, key, CookieVault.DropExpired(ToStored(cookies), DateTimeOffset.UtcNow));
+        try
+        {
+            var cookies = await core.CookieManager.GetCookiesAsync(null);
+            CookieVault.Save(AppState.CookieFile, key, CookieVault.DropExpired(ToStored(cookies), DateTimeOffset.UtcNow));
+        }
+        finally
+        {
+            if (derived is not null) System.Security.Cryptography.CryptographicOperations.ZeroMemory(derived);
+        }
     }
 
     private static async Task DeleteFolderWithRetryAsync(string folder)
@@ -596,8 +620,9 @@ public partial class MainWindow : Window
     {
         if (tab.View.CoreWebView2 is not { } core) return;
         tab.IsStartPage = true;
+        tab.StartToken = Guid.NewGuid().ToString("N");
         var topSites = TopSites();
-        core.NavigateToString(StartPage.Build(tab.Token, SearchEngines.NameFor(_prefs), topSites, AppState.TotalBlocked, _prefs));
+        core.NavigateToString(StartPage.Build(tab.StartToken, SearchEngines.NameFor(_prefs), topSites, AppState.TotalBlocked, _prefs));
         if (!_isPrivate) _ = FetchMissingIconsAsync(topSites);
     }
 
@@ -646,11 +671,14 @@ public partial class MainWindow : Window
             string message;
             try { message = e.TryGetWebMessageAsString(); } catch { return; }
             var sep = message.IndexOf('|');
-            if (sep < 0 || message[..sep] != tab.Token) return;
+            if (sep < 0) return;
+            var token = message[..sep];
+            var isStartPageMsg = tab.IsStartPage && !IsWebAddress(core.Source) && token == tab.StartToken;
+            if (!isStartPageMsg && token != tab.Token) return;
             // Komut, WebView2'nin olay geri çağrısının dışında çalışsın: ayarlar/geçmiş gibi pencereler
             // modal açılır ve geri çağrının içinde beklemek web motorunun olay akışını tıkardı.
             var body = message[(sep + 1)..];
-            Dispatcher.BeginInvoke(() => HandleMessage(body));
+            Dispatcher.BeginInvoke(() => HandleMessage(body, isStartPageMsg));
         };
 
         core.DocumentTitleChanged += (_, _) =>
@@ -787,7 +815,18 @@ public partial class MainWindow : Window
         if (index < 0) return;
 
         var wasCurrent = tab == Current;
-        if (wasCurrent) CloseSuggestions();
+        if (wasCurrent)
+        {
+            CloseSuggestions();
+            HideFillPopup();
+            _pending = null;
+            _pendingTimer?.Stop();
+        }
+        else if (_pending is not null && tab.View.CoreWebView2 is { } closedCore && VaultEntry.OriginOf(closedCore.Source) == _pending.Origin)
+        {
+            _pending = null;
+            _pendingTimer?.Stop();
+        }
         RememberClosedTab(tab);
         _tabs.Remove(tab);
         ContentHost.Children.Remove(tab.View);
@@ -1295,19 +1334,20 @@ public partial class MainWindow : Window
     }
 
     /// <summary>Sayfadan gelen (anahtarı doğrulanmış) mesajlar: "komut" ya da "komut|veri".</summary>
-    private void HandleMessage(string body)
+    private void HandleMessage(string body, bool isStartPageMessage)
     {
         var sep = body.IndexOf('|');
         var command = sep < 0 ? body : body[..sep];
-        if (command == "addsite") { AddShortcutFromStartPage(); return; }
-        if (command == "suggest") { _ = SendStartPageSuggestionsAsync(sep < 0 ? "" : body[(sep + 1)..]); return; }
-        if (command == "tilemenu") { ShowTileMenu(sep < 0 ? "" : body[(sep + 1)..]); return; }
+        if (command == "addsite") { if (isStartPageMessage) AddShortcutFromStartPage(); return; }
+        if (command == "suggest") { if (isStartPageMessage) _ = SendStartPageSuggestionsAsync(sep < 0 ? "" : body[(sep + 1)..]); return; }
+        if (command == "tilemenu") { if (isStartPageMessage) ShowTileMenu(sep < 0 ? "" : body[(sep + 1)..]); return; }
         if (command == "vault-form") { OnLoginFormDetected(); return; }
         if (command == "vault-focus") { ShowFillPopup(sep < 0 ? "" : body[(sep + 1)..]); return; }
         if (command == "vault-blur") { HideFillPopupSoon(); return; }
         if (command == "vault-save") { OnCredentialsSubmitted(sep < 0 ? "" : body[(sep + 1)..]); return; }
         if (command == "search")
         {
+            if (!isStartPageMessage) return;
             var text = sep < 0 ? "" : body[(sep + 1)..];
             if (text.Length > 2000) text = text[..2000];
             var target = Omnibox.Resolve(text);
@@ -1745,14 +1785,27 @@ public partial class MainWindow : Window
           var pws = Array.prototype.filter.call(document.querySelectorAll('input[type=password]'),
             function (el) { return !el.disabled && visible(el); });
           if (!pws.length) return false;
-          var pw = pws[0];
-          var scope = pw.form || document;
           var skip = { password: 1, hidden: 1, checkbox: 1, radio: 1, button: 1, submit: 1, reset: 1, file: 1, image: 1, range: 1, color: 1 };
-          var before = Array.prototype.filter.call(scope.querySelectorAll('input'), function (el) {
-            return !el.disabled && !skip[(el.type || 'text').toLowerCase()] && visible(el) &&
-                   (el.compareDocumentPosition(pw) & Node.DOCUMENT_POSITION_FOLLOWING);
-          });
-          var user = before.length ? before[before.length - 1] : null;
+          function userFor(pw) {
+            var scope = pw.form || document;
+            var before = Array.prototype.filter.call(scope.querySelectorAll('input'), function (el) {
+              return !el.disabled && !skip[(el.type || 'text').toLowerCase()] && visible(el) &&
+                     (el.compareDocumentPosition(pw) & Node.DOCUMENT_POSITION_FOLLOWING);
+            });
+            return before.length ? before[before.length - 1] : null;
+          }
+          var pw = null, user = null, active = document.activeElement;
+          if (active && active.tagName === 'INPUT' && !active.disabled && visible(active)) {
+            if ((active.type || 'text').toLowerCase() === 'password') {
+              pw = active;
+              user = userFor(pw);
+            } else if (!skip[(active.type || 'text').toLowerCase()]) {
+              var scopePws = active.form ? pws.filter(function (x) { return x.form === active.form; }) : pws;
+              var matched = scopePws.find(function (x) { return userFor(x) === active; }) || scopePws[0];
+              if (matched) { pw = matched; user = active; }
+            }
+          }
+          if (!pw) { pw = pws[0]; user = userFor(pw); }
           var setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
           function fill(el, v) {
             el.focus();
@@ -1890,6 +1943,18 @@ public partial class MainWindow : Window
         }
         catch { return; }
 
+        if (!double.IsFinite(x) || !double.IsFinite(y) || !double.IsFinite(w) || !double.IsFinite(h) ||
+            w <= 0 || h <= 0 || w > 10000 || h > 10000) return;
+
+        var zoom = tab.View.ZoomFactor;
+        var viewW = Math.Max(1, tab.View.ActualWidth);
+        var viewH = Math.Max(1, tab.View.ActualHeight);
+        if (x * zoom + w * zoom < 0 || x * zoom > viewW || y * zoom + h * zoom < 0 || y * zoom > viewH)
+        {
+            HideFillPopup();
+            return;
+        }
+
         IReadOnlyList<VaultEntry> matches = Array.Empty<VaultEntry>();
         if (vault.IsUnlocked)
         {
@@ -1899,6 +1964,18 @@ public partial class MainWindow : Window
 
         System.Windows.Media.Brush Res(string k) => (System.Windows.Media.Brush)FindResource(k);
         var list = new StackPanel { Margin = new Thickness(6) };
+        if (origin.StartsWith("http://", StringComparison.Ordinal))
+        {
+            list.Children.Add(new TextBlock
+            {
+                Text = "Dikkat: bağlantı şifreli değil (HTTP)",
+                Foreground = Res("Danger"),
+                FontSize = 12,
+                FontWeight = FontWeights.SemiBold,
+                Margin = new Thickness(10, 6, 10, 4),
+                TextWrapping = TextWrapping.Wrap,
+            });
+        }
         Border Row(string icon, string title, string sub, Action action)
         {
             var row = new Border { CornerRadius = new CornerRadius(8), Padding = new Thickness(10, 8, 12, 8), Background = System.Windows.Media.Brushes.Transparent, Cursor = Cursors.Hand };
@@ -1946,14 +2023,14 @@ public partial class MainWindow : Window
             Placement = System.Windows.Controls.Primitives.PlacementMode.Relative,
         };
         _fillPopup.IsOpen = false;
-        var zoom = tab.View.ZoomFactor;
+        var minWidth = Math.Clamp(w * zoom, 260, 420);
         _fillPopup.PlacementTarget = tab.View;
-        _fillPopup.HorizontalOffset = x * zoom;
-        _fillPopup.VerticalOffset = (y + h) * zoom + 4;
+        _fillPopup.HorizontalOffset = Math.Clamp(x * zoom, 0, Math.Max(0, viewW - 260));
+        _fillPopup.VerticalOffset = Math.Clamp((y + h) * zoom + 4, 0, Math.Max(0, viewH - 60));
         _fillPopup.Child = new Border
         {
             Background = Res("BgRaised"), BorderBrush = Res("Border"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(12),
-            MinWidth = Math.Max(260, w * zoom), MaxWidth = 420, Child = list,
+            MinWidth = minWidth, MaxWidth = 420, Child = list,
         };
         _fillPopup.IsOpen = true;
         Anim.FadeIn(_fillPopup.Child, -4, 120);
@@ -2883,8 +2960,13 @@ public partial class MainWindow : Window
             ShowInfoBar("Uzantı indiriliyor ve yükleniyor…", null, null, icon: "IconPuzzle");
             try
             {
-                var name = await Extensions.InstallFromStoreAsync(core.Profile, _prefs, page.Id, page.Edge);
+                var name = await Extensions.InstallFromStoreAsync(core.Profile, _prefs, page.Id, page.Edge, this);
                 ShowInfoBar($"“{name}” eklendi. Sayfalarda tam çalışması için Vetra'yı yeniden başlatın.", "Uzantıları yönet", OpenExtensionsSettings, icon: "IconPuzzle");
+            }
+            catch (OperationCanceledException)
+            {
+                _storeOffered = null;
+                ShowToast("Uzantı kurulumu iptal edildi.");
             }
             catch (Exception ex)
             {

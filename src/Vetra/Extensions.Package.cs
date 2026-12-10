@@ -1,0 +1,112 @@
+using System.IO;
+using System.IO.Compression;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+
+namespace Vetra;
+
+public static partial class Extensions
+{
+    /// <summary>Mağaza bağlantısından ya da doğrudan yazılmış 32 harflik kimlikten uzantı kimliğini çıkarır.</summary>
+    public static string? ParseStoreId(string? input)
+    {
+        var m = Regex.Match(input ?? "", "(?<![a-p])([a-p]{32})(?![a-p])");
+        return m.Success ? m.Groups[1].Value : null;
+    }
+
+    /// <summary>CRX2/CRX3 paketinin başlığını atlayıp içindeki zip'i klasöre açar; hata olursa yarım kalan klasörü temizler.</summary>
+    public static void ExtractCrx(byte[] crx, string folder)
+    {
+        if (crx.Length < 16 || crx[0] != 'C' || crx[1] != 'r' || crx[2] != '2' || crx[3] != '4')
+            throw new InvalidDataException("Bu bir Chrome uzantı paketi değil (mağaza bağlantısı doğru mu?).");
+        var version = BitConverter.ToUInt32(crx, 4);
+        long zipStart = version switch
+        {
+            3 => 12L + BitConverter.ToUInt32(crx, 8),
+            2 => 16L + BitConverter.ToUInt32(crx, 8) + BitConverter.ToUInt32(crx, 12),
+            _ => throw new InvalidDataException("Bilinmeyen paket sürümü: " + version),
+        };
+        if (zipStart <= 0 || zipStart >= crx.Length) throw new InvalidDataException("Paket bozuk.");
+
+        if (Directory.Exists(folder)) Directory.Delete(folder, recursive: true);
+        Directory.CreateDirectory(folder);
+        try
+        {
+            using var zip = new ZipArchive(new MemoryStream(crx, (int)zipStart, crx.Length - (int)zipStart), ZipArchiveMode.Read);
+            zip.ExtractToDirectory(folder); // klasör dışına yazmaya çalışan girdiler reddedilir
+            if (!File.Exists(Path.Combine(folder, "manifest.json")))
+                throw new InvalidDataException("Pakette manifest.json yok.");
+        }
+        catch
+        {
+            try { if (Directory.Exists(folder)) Directory.Delete(folder, recursive: true); } catch { }
+            throw;
+        }
+    }
+
+    /// <summary>Uzantının adını, izinlerini ve site erişimlerini manifest.json dosyasından okur.</summary>
+    public static (string Name, IReadOnlyList<string> Permissions) ReadManifestInfo(string folder)
+    {
+        var perms = new List<string>();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var fallbackName = Path.GetFileName(folder.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+        try
+        {
+            var path = Path.Combine(folder, "manifest.json");
+            if (!File.Exists(path)) return (fallbackName, perms);
+            using var doc = JsonDocument.Parse(File.ReadAllText(path));
+            var root = doc.RootElement;
+            var name = root.TryGetProperty("name", out var n) && n.ValueKind == JsonValueKind.String
+                ? (n.GetString() ?? fallbackName)
+                : fallbackName;
+            if (name.StartsWith("__MSG_", StringComparison.Ordinal)) name = fallbackName;
+
+            void CollectArray(string prop)
+            {
+                if (!root.TryGetProperty(prop, out var arr) || arr.ValueKind != JsonValueKind.Array) return;
+                foreach (var item in arr.EnumerateArray())
+                {
+                    if (item.ValueKind != JsonValueKind.String) continue;
+                    var value = item.GetString();
+                    if (!string.IsNullOrWhiteSpace(value) && seen.Add(value)) perms.Add(value);
+                }
+            }
+            CollectArray("permissions");
+            CollectArray("host_permissions");
+            return (name, perms);
+        }
+        catch
+        {
+            return (fallbackName, perms);
+        }
+    }
+
+    /// <summary>Uzantının açılır paneli ya da ayar sayfası (sekmede açmak için), yoksa null.</summary>
+    public static string? PageOf(string folder)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(folder, "manifest.json")));
+            var root = doc.RootElement;
+            string? Get(params string[] path)
+            {
+                var e = root;
+                foreach (var p in path) { if (e.ValueKind != JsonValueKind.Object || !e.TryGetProperty(p, out e)) return null; }
+                return e.ValueKind == JsonValueKind.String ? e.GetString() : null;
+            }
+            return Get("action", "default_popup") ?? Get("browser_action", "default_popup") ?? Get("options_ui", "page") ?? Get("options_page");
+        }
+        catch { return null; }
+    }
+
+    /// <summary>Mağaza sayfasının adresi bir uzantı sayfasıysa (Chrome Web Mağazası / Edge Eklentileri) kimliği, değilse null.</summary>
+    public static (string Id, bool Edge)? StorePageOf(string? url)
+    {
+        if (url is null || !Uri.TryCreate(url, UriKind.Absolute, out var uri)) return null;
+        var host = uri.Host.ToLowerInvariant();
+        var isChrome = host == "chromewebstore.google.com" || (host == "chrome.google.com" && uri.AbsolutePath.StartsWith("/webstore"));
+        var isEdge = host == "microsoftedge.microsoft.com" && uri.AbsolutePath.Contains("/addons/detail/");
+        if (!isChrome && !isEdge) return null;
+        return ParseStoreId(uri.AbsolutePath) is { } id ? (id, isEdge) : null;
+    }
+}

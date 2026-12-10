@@ -27,7 +27,7 @@ Every feature has an on/off switch, and the settings page says exactly what the 
 | **Protection** | Ad and tracker blocking (EasyList / EasyPrivacy, updated automatically), HTTPS upgrade, tracking-parameter removal, strict tracking prevention, per-site protection toggle, risky download warnings |
 | **Private window** | Temporary, separate, in-memory profile; nothing written to history, deleted on close |
 | **Password manager** | Serverless, account-free local vault (AES-256-GCM). Opens with your Windows PIN by default; an optional master password (Argon2id) can be added or removed at any time. Saving, filling on the exact same site, auto-lock, password generator, Chrome/Edge/Firefox CSV import, encrypted backup |
-| **Cookie vault** (optional) | Cookies are only stored encrypted on disk; while the browser runs, the profile lives in memory. Someone who copies your files cannot take over your sessions |
+| **Cookie vault** (optional) | Cookies are persisted on disk only in encrypted form; while the browser runs, the session lives in a temporary user-restricted folder and is deleted on exit |
 | **Appearance** | Dark / night / light theme, accent colour (colour picker), animations, choose which toolbar buttons are shown |
 | **New tab page** | Your own photo or a solid background, site shortcuts (with the site's own icon or an image you choose), most visited sites |
 | **Extensions** | Install from a Chrome Web Store link or from a folder |

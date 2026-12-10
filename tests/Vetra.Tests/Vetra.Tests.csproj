@@ -22,6 +22,7 @@
     <Compile Include="..\..\src\Vetra\BuiltinRules.cs" Link="Src\BuiltinRules.cs" />
     <Compile Include="..\..\src\Vetra\Vault.cs" Link="Src\Vault.cs" />
     <Compile Include="..\..\src\Vetra\CookieVault.cs" Link="Src\CookieVault.cs" />
+    <Compile Include="..\..\src\Vetra\Extensions.Package.cs" Link="Src\Extensions.Package.cs" />
   </ItemGroup>
 
   <ItemGroup>

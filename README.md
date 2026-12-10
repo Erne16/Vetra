@@ -27,7 +27,7 @@ Her özelliğin bir açma/kapama anahtarı var ve tarayıcının neye bağlandı
 | **Koruma** | Reklam ve izleyici engelleme (EasyList / EasyPrivacy, kendiliğinden güncellenir), HTTPS yükseltme, adreslerden izleme parametresi temizleme, sıkı izleme koruması, site başına koruma kapatma, riskli indirme uyarısı |
 | **Gizli pencere** | Geçici, ayrı ve bellekte tutulan profil; geçmişe yazılmaz, kapanınca silinir |
 | **Şifre yöneticisi** | Sunucusuz, hesapsız, yerel kasa (AES-256-GCM). Varsayılan olarak Windows PIN'iyle açılır; isteğe bağlı ana parola (Argon2id) eklenip kaldırılabilir. Kaydetme, aynı sitede doldurma, otomatik kilit, parola üretici, Chrome/Edge/Firefox CSV içe aktarma, şifreli yedek |
-| **Çerez kasası** (isteğe bağlı) | Çerezler diskte yalnızca şifreli durur; tarayıcı açıkken profil bellekte tutulur. Dosyayı kopyalayan biri oturumlarınızı açamaz |
+| **Çerez kasası** (isteğe bağlı) | Çerezler diskte kalıcı olarak yalnızca şifreli saklanır; tarayıcı açıkken yalnızca mevcut kullanıcıya izinli geçici bir oturum klasöründe tutulur ve kapanınca silinir |
 | **Görünüm** | Koyu / gece / açık tema, vurgu rengi (renk seçici), animasyonlar, araç çubuğunda hangi düğmelerin görüneceği |
 | **Ana sayfa** | Kendi fotoğrafınız ya da düz renk arka plan, site kısayolları (sitenin kendi simgesiyle ya da seçtiğiniz resimle), en çok gezilen siteler |
 | **Uzantılar** | Chrome Web Mağazası bağlantısıyla ya da klasörden yükleme |

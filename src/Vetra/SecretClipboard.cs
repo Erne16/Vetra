@@ -49,4 +49,24 @@ public static class SecretClipboard
         };
         _clearTimer.Start();
     }
+
+    /// <summary>Kasa kilitlendiğinde pano hâlâ bizim kopyaladığımız şifreyi tutuyorsa anında temizler.</summary>
+    public static void ClearNow()
+    {
+        var dispatcher = Application.Current?.Dispatcher;
+        if (dispatcher is not null && !dispatcher.CheckAccess())
+        {
+            dispatcher.BeginInvoke(ClearNow);
+            return;
+        }
+
+        _clearTimer?.Stop();
+        try
+        {
+            if (_lastSecret is not null && Clipboard.ContainsText() && Clipboard.GetText() == _lastSecret)
+                Clipboard.Clear();
+        }
+        catch { }
+        _lastSecret = null;
+    }
 }

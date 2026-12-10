@@ -135,8 +135,8 @@ public sealed class PasswordVault
     public event Action? Locked;
 
     /// <summary>
-    /// Kasa anahtarı değişti (yalnızca eski biçimden taşınırken): (eski anahtar, yeni anahtar). Çerez kasası ve Windows ile
-    /// açma kayıtları bununla yeni anahtara aktarılır. Ana parola eklemek/değiştirmek/kaldırmak anahtarı DEĞİŞTİRMEZ.
+    /// Kasa anahtarı değişti (eski biçimden taşınırken veya ana parola değiştirilirken): (eski anahtar, yeni anahtar).
+    /// Çerez kasası ve Windows ile açma kayıtları bununla yeni anahtara aktarılır.
     /// </summary>
     public event Action<byte[], byte[]>? KeyRotated;
 
@@ -358,24 +358,58 @@ public sealed class PasswordVault
 
     // ------------------------------------------------------------------ Ana parola: ekle, değiştir, kaldır
 
-    /// <summary>Ana parola ekler ya da (eskisi doğrulandıktan sonra çağrılırsa) değiştirir. Kasa anahtarı aynı kalır.</summary>
+    /// <summary>Ana parola ekler ya da (eskisi doğrulandıktan sonra çağrılırsa) değiştirir; eski .bak dosyasını temizler.</summary>
     public void SetPassword(string newPassword)
     {
         EnsureUnlocked();
         if (string.IsNullOrEmpty(newPassword)) throw new ArgumentException("Ana parola boş olamaz.", nameof(newPassword));
         var old = _wrap;
         _wrap = MakeWrap(newPassword, _key!, _newVaultKdf);
-        try { Save(); }
+        try { Save(createBackup: false); }
         catch { _wrap = old; throw; }
     }
 
-    /// <summary>Eski ana parolayı doğrulayıp yenisini koyar (yeni tuz ve geçerli Argon2 ayarlarıyla).</summary>
+    /// <summary>
+    /// Eski ana parolayı doğrulayıp yenisini koyar. Mevcut ana parola değiştiriliyorsa kasa anahtarı da döndürülür
+    /// ve eski yedek (.bak) silinir; böylece sızmış bir eski parola ne eski yedekten ne yeni dosyadan kasayı açamaz.
+    /// </summary>
     public bool ChangeMasterPassword(string oldPassword, string newPassword)
     {
         EnsureUnlocked();
         if (string.IsNullOrEmpty(newPassword)) throw new ArgumentException("Yeni ana parola boş olamaz.", nameof(newPassword));
-        if (_wrap is not null && !VerifyMasterPassword(oldPassword ?? "")) return false;
-        SetPassword(newPassword);
+        if (_wrap is null)
+        {
+            SetPassword(newPassword);
+            return true;
+        }
+        if (!VerifyMasterPassword(oldPassword ?? "")) return false;
+
+        var oldKey = _key!;
+        var oldWrap = _wrap;
+        var newKey = RandomNumberGenerator.GetBytes(KeySize);
+        var newWrap = MakeWrap(newPassword, newKey, _newVaultKdf);
+        _key = newKey;
+        _wrap = newWrap;
+        try
+        {
+            Save(createBackup: false);
+        }
+        catch
+        {
+            _key = oldKey;
+            _wrap = oldWrap;
+            CryptographicOperations.ZeroMemory(newKey);
+            throw;
+        }
+
+        try
+        {
+            KeyRotated?.Invoke(oldKey, newKey);
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(oldKey);
+        }
         return true;
     }
 
@@ -385,7 +419,7 @@ public sealed class PasswordVault
         EnsureUnlocked();
         var old = _wrap;
         _wrap = null;
-        try { Save(); }
+        try { Save(createBackup: false); }
         catch { _wrap = old; throw; }
     }
 
@@ -575,7 +609,7 @@ public sealed class PasswordVault
     }
 
     /// <summary>Her kayıtta yeni rastgele nonce ile şifreler; dosyayı önce geçici dosyaya yazıp yerine taşır (yarım yazılmış dosya kalmaz).</summary>
-    private void Save()
+    private void Save(bool createBackup = true)
     {
         if (_pendingCreate) return; // ana parolasız kasa, Windows kaydı bitmeden diske yazılmaz
         var model = BuildModel(_wrap);
@@ -588,14 +622,18 @@ public sealed class PasswordVault
             WriteIndented = true,
             DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull,
         }));
-        if (File.Exists(_path))
+        if (createBackup && File.Exists(_path))
         {
             File.Copy(_path, _path + ".bak", overwrite: true); // bir önceki geçerli sürüm yedekte kalsın
             File.Move(temp, _path, overwrite: true);
         }
         else
         {
-            File.Move(temp, _path);
+            File.Move(temp, _path, overwrite: true);
+            if (!createBackup)
+            {
+                try { File.Delete(_path + ".bak"); } catch { }
+            }
         }
     }
 }
@@ -745,4 +783,42 @@ public static class PasswordTools
                   .Where(g => g.Count() > 1)
                   .SelectMany(g => g.Select(e => e.Id))
                   .ToHashSet();
+}
+
+/// <summary>Yanlış ana parola denemelerine karşı merkezî bekleme sayacı (pencere/panel kapanınca sıfırlanmaz).</summary>
+public sealed class UnlockThrottle
+{
+    private readonly object _gate = new();
+    private int _failedAttempts;
+    private DateTime _nextAllowedUtc = DateTime.MinValue;
+
+    public TimeSpan RetryRemaining(DateTime? nowUtc = null)
+    {
+        var now = nowUtc ?? DateTime.UtcNow;
+        lock (_gate)
+        {
+            var remaining = _nextAllowedUtc - now;
+            return remaining > TimeSpan.Zero ? remaining : TimeSpan.Zero;
+        }
+    }
+
+    public void RecordFailure(DateTime? nowUtc = null)
+    {
+        var now = nowUtc ?? DateTime.UtcNow;
+        lock (_gate)
+        {
+            _failedAttempts++;
+            if (_failedAttempts >= 3)
+                _nextAllowedUtc = now.AddSeconds(Math.Min(30, 1 << Math.Min(_failedAttempts - 3, 5)));
+        }
+    }
+
+    public void Reset()
+    {
+        lock (_gate)
+        {
+            _failedAttempts = 0;
+            _nextAllowedUtc = DateTime.MinValue;
+        }
+    }
 }

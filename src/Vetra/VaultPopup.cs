@@ -16,8 +16,6 @@ public static class VaultPopup
         var vault = AppState.Vault;
         var root = new StackPanel { Margin = new Thickness(18) };
         PopupWindow? popup = null;
-        var failed = 0;
-        var nextAllowed = DateTime.MinValue;
         var busy = false;
         var helloAvailable = vault.Exists; // Windows ile açma: Hello varsa o, yoksa Windows giriş penceresi
         var autoTried = false;
@@ -65,9 +63,10 @@ public static class VaultPopup
                 async void TryUnlock()
                 {
                     if (busy) return;
-                    if (DateTime.UtcNow < nextAllowed)
+                    var wait = AppState.UnlockRetryRemaining();
+                    if (wait > TimeSpan.Zero)
                     {
-                        error.Text = $"Çok fazla deneme. {Math.Ceiling((nextAllowed - DateTime.UtcNow).TotalSeconds)} sn bekleyin.";
+                        error.Text = $"Çok fazla deneme. {Math.Ceiling(wait.TotalSeconds)} sn bekleyin.";
                         error.Visibility = Visibility.Visible;
                         return;
                     }
@@ -75,9 +74,8 @@ public static class VaultPopup
                     var password = box.Password;
                     var ok = await Task.Run(() => vault.TryUnlock(password));
                     busy = false; unlock.IsEnabled = true;
-                    if (ok) { AppState.TouchVault(); Render(); return; }
-                    failed++;
-                    if (failed >= 3) nextAllowed = DateTime.UtcNow.AddSeconds(Math.Min(30, 2 * (failed - 2)));
+                    if (ok) { AppState.ResetUnlockFailures(); AppState.TouchVault(); Render(); return; }
+                    AppState.RecordUnlockFailure();
                     box.Clear();
                     error.Text = "Ana parola yanlış.";
                     error.Visibility = Visibility.Visible;

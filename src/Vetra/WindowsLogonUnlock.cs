@@ -121,10 +121,17 @@ public static class WindowsLogonUnlock
                 Marshal.Copy(dataOut.pbData, result, 0, result.Length);
                 return result;
             }
-            finally { LocalFree(dataOut.pbData); }
+            finally
+            {
+                if (dataOut.pbData != IntPtr.Zero && dataOut.cbData > 0)
+                    Marshal.Copy(new byte[dataOut.cbData], 0, dataOut.pbData, dataOut.cbData);
+                LocalFree(dataOut.pbData);
+            }
         }
         finally
         {
+            Marshal.Copy(new byte[input.Length], 0, inPtr, input.Length);
+            Marshal.Copy(new byte[Entropy.Length], 0, entPtr, Entropy.Length);
             Marshal.FreeHGlobal(inPtr);
             Marshal.FreeHGlobal(entPtr);
         }

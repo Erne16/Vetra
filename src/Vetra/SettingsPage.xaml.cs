@@ -529,6 +529,15 @@ public partial class SettingsPage : UserControl
         try
         {
             var folder = await getFolder();
+            if (!Extensions.ConfirmPermissions(Window.GetWindow(this), folder))
+            {
+                if (folder.StartsWith(Extensions.Root, StringComparison.OrdinalIgnoreCase) && Directory.Exists(folder))
+                {
+                    try { Directory.Delete(folder, recursive: true); } catch { }
+                }
+                ExtStatus.Text = "Kurulum iptal edildi.";
+                return;
+            }
             var added = await profile.AddBrowserExtensionAsync(folder);
             _prefs.Extensions.RemoveAll(e => e.WebViewId == added.Id || e.Folder.Equals(folder, StringComparison.OrdinalIgnoreCase));
             _prefs.Extensions.Add(new InstalledExtension { Folder = folder, Name = added.Name, WebViewId = added.Id, Enabled = true });

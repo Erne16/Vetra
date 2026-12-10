@@ -885,18 +885,97 @@ Test("çerez kasası: süresi dolanlar ayıklanır, kasa alt anahtarı kasaya ba
     True(threw, "kilitliyken alt anahtar verilmemeli");
 });
 
-Test("kasa: anahtarla açma (Windows yolu); ana parola değişince anahtar aynı kalır", () =>
+Test("kasa: anahtarla açma (Windows yolu); ana parola değişince anahtar yenilenir ve .bak silinir", () =>
 {
     var f = Path.Combine(dataDir, "hello.vetra"); var v = new PasswordVault(f, new KdfParams(8192, 1, 1)); v.Create("ana-parola-1");
     v.Add(new VaultEntry { Origin = "https://a.com", Username = "u", Password = "p" });
+    True(File.Exists(f + ".bak")); // Add sırasında oluşmuş yedek
     var key = v.CopyKeyForSealing(); Eq(key.Length, 32); v.Lock();
     var v2 = new PasswordVault(f); False(v2.TryUnlockWithKey(new byte[32])); False(v2.IsUnlocked);
     False(v2.TryUnlockWithKey(new byte[5]));
+    byte[]? rotatedOld = null, rotatedNew = null;
+    v2.KeyRotated += (o, n) => { rotatedOld = (byte[])o.Clone(); rotatedNew = (byte[])n.Clone(); };
     True(v2.TryUnlockWithKey(key)); Eq(v2.Entries.Count, 1); Eq(v2.Entries[0].Password, "p");
     True(v2.ChangeMasterPassword("ana-parola-1", "yeni-parola-22"));
+    True(rotatedOld is not null && rotatedOld.SequenceEqual(key));
+    True(rotatedNew is not null && !rotatedNew.SequenceEqual(key));
+    False(File.Exists(f + ".bak"), "ana parola değişince eski .bak silinmeli");
     v2.Lock(); var v3 = new PasswordVault(f);
-    True(v3.TryUnlockWithKey(key)); v3.Lock(); // Windows kaydı parola değişince bozulmaz
+    False(v3.TryUnlockWithKey(key), "eski anahtar yeni dosyayı açmamalı");
+    True(v3.TryUnlockWithKey(rotatedNew!), "yeni anahtarla açılmalı"); v3.Lock();
     False(v3.TryUnlock("ana-parola-1")); True(v3.TryUnlock("yeni-parola-22"));
+});
+Test("kasa: SetPassword ve RemovePassword eski .bak dosyasını temizler", () =>
+{
+    var f = Path.Combine(dataDir, "bakclean.vetra"); var v = new PasswordVault(f, new KdfParams(8192, 1, 1));
+    v.BeginCreate(); v.FinishCreate();
+    v.Add(new VaultEntry { Origin = "https://x.com", Username = "u", Password = "p" });
+    True(File.Exists(f + ".bak"));
+    v.SetPassword("parola-ekle-1");
+    False(File.Exists(f + ".bak"));
+    v.Add(new VaultEntry { Origin = "https://y.com", Username = "u", Password = "p2" });
+    True(File.Exists(f + ".bak"));
+    v.RemovePassword();
+    False(File.Exists(f + ".bak"));
+});
+Test("uzantılar: manifest.json olmayan CRX artığı silinir ve izinler doğru okunur", () =>
+{
+    using var ms = new MemoryStream();
+    using (var zip = new System.IO.Compression.ZipArchive(ms, System.IO.Compression.ZipArchiveMode.Create, leaveOpen: true))
+    {
+        var e = zip.CreateEntry("dummy.txt");
+        using var w = new StreamWriter(e.Open());
+        w.Write("yok");
+    }
+    var zipBytes = ms.ToArray();
+    var crx = new byte[12 + zipBytes.Length];
+    crx[0] = (byte)'C'; crx[1] = (byte)'r'; crx[2] = (byte)'2'; crx[3] = (byte)'4';
+    BitConverter.GetBytes(3u).CopyTo(crx, 4);
+    BitConverter.GetBytes(0u).CopyTo(crx, 8);
+    Buffer.BlockCopy(zipBytes, 0, crx, 12, zipBytes.Length);
+
+    var badDir = Path.Combine(dataDir, "bad-crx");
+    var threw = false;
+    try { Extensions.ExtractCrx(crx, badDir); } catch (InvalidDataException) { threw = true; }
+    True(threw, "manifest.json yoksa hata fırlatılmalı");
+    False(Directory.Exists(badDir), "başarısız CRX açımından sonra yarım klasör kalmamalı");
+
+    var goodDir = Path.Combine(dataDir, "good-ext");
+    Directory.CreateDirectory(goodDir);
+    File.WriteAllText(Path.Combine(goodDir, "manifest.json"), """
+        {
+          "name": "Test Uzantı",
+          "permissions": ["storage", "tabs", "storage"],
+          "host_permissions": ["https://*.example.com/*", "tabs"]
+        }
+        """);
+    var (name, perms) = Extensions.ReadManifestInfo(goodDir);
+    Eq(name, "Test Uzantı");
+    Eq(perms.Count, 3);
+    True(perms.Contains("storage") && perms.Contains("tabs") && perms.Contains("https://*.example.com/*"));
+
+    var corruptDir = Path.Combine(dataDir, "corrupt-ext");
+    Directory.CreateDirectory(corruptDir);
+    File.WriteAllText(Path.Combine(corruptDir, "manifest.json"), "{ bozuk");
+    var (cname, cperms) = Extensions.ReadManifestInfo(corruptDir);
+    Eq(cname, "corrupt-ext");
+    Eq(cperms.Count, 0);
+});
+Test("kilit açma bekleme sayacı (UnlockThrottle): 3. hatada gecikme başlar, sıfırlanınca kalkar", () =>
+{
+    var throttle = new UnlockThrottle();
+    var t0 = new DateTime(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc);
+    Eq(throttle.RetryRemaining(t0), TimeSpan.Zero);
+    throttle.RecordFailure(t0);
+    throttle.RecordFailure(t0);
+    Eq(throttle.RetryRemaining(t0), TimeSpan.Zero);
+    throttle.RecordFailure(t0);
+    True(throttle.RetryRemaining(t0) >= TimeSpan.FromSeconds(1));
+    Eq(throttle.RetryRemaining(t0.AddSeconds(2)), TimeSpan.Zero);
+    throttle.RecordFailure(t0);
+    True(throttle.RetryRemaining(t0) >= TimeSpan.FromSeconds(2));
+    throttle.Reset();
+    Eq(throttle.RetryRemaining(t0), TimeSpan.Zero);
 });
 Test("kasa: ana parolasız (yalnızca Windows) oluşturma, sonradan parola ekleme ve kaldırma", () =>
 {

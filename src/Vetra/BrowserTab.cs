@@ -48,6 +48,9 @@ public sealed class BrowserTab : INotifyPropertyChanged
     /// <summary>Sayfadan gelen kısayol mesajlarını doğrulayan, sekmeye özel gizli anahtar.</summary>
     public string Token { get; } = Guid.NewGuid().ToString("N");
 
+    /// <summary>Yalnızca yerel başlangıç sayfasının kullanabileceği ayrı anahtar.</summary>
+    public string StartToken { get; set; } = Guid.NewGuid().ToString("N");
+
     /// <summary>Şu an yüklenen (ya da yüklenmekte olan) üst düzey sayfanın adresi; web olmayan sayfalarda null.</summary>
     public string? TopLevelUrl { get; set; }
 

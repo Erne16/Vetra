@@ -1,4 +1,7 @@
 using System.IO;
+using System.Security.AccessControl;
+using System.Security.Cryptography;
+using System.Security.Principal;
 using System.Windows;
 using System.Windows.Threading;
 using Microsoft.Win32;
@@ -40,9 +43,30 @@ public static class AppState
         if (CookieSessionFolder is not null) return CookieSessionFolder;
         var folder = Path.Combine(Path.GetTempPath(), "Vetra-session-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(folder);
+        RestrictToCurrentUser(folder);
         _cookieLock = new FileStream(Path.Combine(folder, "alive.lock"), FileMode.Create, FileAccess.ReadWrite, FileShare.None, 1, FileOptions.DeleteOnClose);
         CookieSessionFolder = folder;
         return folder;
+    }
+
+    /// <summary>Geçici oturum klasörünün izinlerini yalnızca geçerli Windows kullanıcısıyla sınırlar.</summary>
+    private static void RestrictToCurrentUser(string folder)
+    {
+        try
+        {
+            if (WindowsIdentity.GetCurrent().User is not { } sid) return;
+            var info = new DirectoryInfo(folder);
+            var acl = new DirectorySecurity();
+            acl.SetAccessRuleProtection(isProtected: true, preserveInheritance: false);
+            acl.AddAccessRule(new FileSystemAccessRule(
+                sid,
+                FileSystemRights.FullControl,
+                InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit,
+                PropagationFlags.None,
+                AccessControlType.Allow));
+            info.SetAccessControl(acl);
+        }
+        catch { /* NTFS dışındaki dosya sistemlerinde açılışı durdurma */ }
     }
 
     public static void EndCookieSession()
@@ -134,15 +158,34 @@ public static class AppState
 
         _lockTimer = new DispatcherTimer();
         _lockTimer.Tick += (_, _) => Vault.Lock();
-        Vault.Locked += () => _lockTimer?.Stop();
-        // Eski biçimden taşınırken kasa anahtarı değişir: Windows ile açma kaydı ve çerez kasası yeni anahtara aktarılır.
+        Vault.Locked += () =>
+        {
+            _lockTimer?.Stop();
+            SecretClipboard.ClearNow();
+        };
+        // Eski biçimden taşınırken ya da ana parola değişirken kasa anahtarı yenilenir: Windows ile açma kaydı ve çerez kasası yeni anahtara aktarılır.
         Vault.KeyRotated += (oldKey, newKey) =>
         {
             QuickUnlock.OnKeyRotated(newKey);
+            if (CookieKey is not null)
+            {
+                CryptographicOperations.ZeroMemory(CookieKey);
+                CookieKey = PasswordVault.SubKey(newKey, CookieVault.KeyPurpose);
+            }
             try
             {
-                var cookies = CookieVault.Load(CookieFile, PasswordVault.SubKey(oldKey, CookieVault.KeyPurpose));
-                if (cookies is not null) CookieVault.Save(CookieFile, PasswordVault.SubKey(newKey, CookieVault.KeyPurpose), cookies);
+                var oldCookieKey = PasswordVault.SubKey(oldKey, CookieVault.KeyPurpose);
+                var newCookieKey = PasswordVault.SubKey(newKey, CookieVault.KeyPurpose);
+                try
+                {
+                    var cookies = CookieVault.Load(CookieFile, oldCookieKey);
+                    if (cookies is not null) CookieVault.Save(CookieFile, newCookieKey, cookies);
+                }
+                finally
+                {
+                    CryptographicOperations.ZeroMemory(oldCookieKey);
+                    CryptographicOperations.ZeroMemory(newCookieKey);
+                }
             }
             catch { }
         };
@@ -169,4 +212,10 @@ public static class AppState
         _lockTimer.Interval = TimeSpan.FromMinutes(minutes);
         _lockTimer.Start();
     }
+
+    private static readonly UnlockThrottle _unlockThrottle = new();
+
+    public static TimeSpan UnlockRetryRemaining(DateTime? nowUtc = null) => _unlockThrottle.RetryRemaining(nowUtc);
+    public static void RecordUnlockFailure(DateTime? nowUtc = null) => _unlockThrottle.RecordFailure(nowUtc);
+    public static void ResetUnlockFailures() => _unlockThrottle.Reset();
 }

@@ -417,7 +417,7 @@ public partial class SettingsPage : UserControl
                 panel.Children.Add(row);
             }
         }
-        Fill(AlwaysLangList, _prefs.AlwaysTranslateLanguages, "Yok. Çeviri çubuğundaki “her zaman çevrilsin” ile eklenir.");
+        Fill(AlwaysLangList, _prefs.AlwaysTranslateLanguages, "Yok. Adres çubuğundaki çeviri simgesinden “her zaman kendiliğinden çevrilsin” ile eklenir.");
         Fill(NeverLangList, _prefs.NeverTranslateLanguages, "Yok.");
     }
 

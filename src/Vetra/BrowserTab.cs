@@ -27,6 +27,9 @@ public sealed class BrowserTab : INotifyPropertyChanged
     /// <summary>Sekme uyutuldu (sayfa donduruldu, bellek geri verildi); seçilince kaldığı yerden devam eder.</summary>
     public bool IsSleeping { get; set; }
 
+    /// <summary>Sayfanın bildirdiği dil (iki harf); hedef dilden farklıysa adres çubuğunda çeviri simgesi çıkar.</summary>
+    public string? PageLanguage { get; set; }
+
     private bool _pinned, _audible, _muted;
 
     /// <summary>Sabitlenmiş sekme: solda, yalnızca simgesiyle durur.</summary>

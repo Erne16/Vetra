@@ -506,8 +506,8 @@
                         <TextBlock Text="Çeviri" Style="{StaticResource SectionHead}"/>
                         <Border Style="{StaticResource Card}">
                             <StackPanel>
-                                <local:SettingRow Title="Başka dildeki sayfaları çevirmeyi öner"
-                                                  Description="Sayfa seçtiğiniz dilden farklıysa üstte “Çevrilsin mi?” çubuğu çıkar. Çeviri Google Çeviri ile yapılır: sayfa adresi yalnızca çevirince Google'a gider.">
+                                <local:SettingRow Title="Çeviri"
+                                                  Description="Sayfa seçtiğiniz dilden farklıysa adres çubuğunda çeviri simgesi çıkar; “her zaman çevrilsin” dediğiniz diller kendiliğinden çevrilir. Kapalıyken otomatik çeviri dahil hiçbir şey olmaz. Çeviri Google Çeviri ile yapılır.">
                                     <CheckBox x:Name="OfferTranslateBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Çevirmeyi öner"/>
                                 </local:SettingRow>
                                 <Border Style="{StaticResource CardSeparator}"/>

@@ -87,7 +87,7 @@ public partial class MainWindow : Window
         InitializeComponent();
         TabList.ItemsSource = _tabs;
         StateChanged += (_, _) => OnWindowStateChanged();
-        Deactivated += (_, _) => CloseSuggestions();
+        Deactivated += (_, _) => { CloseSuggestions(); HideFillPopup(); };
         RestorePlacement();
         OnWindowStateChanged(); // büyütülmüş açılışta düğme simgesi ve kenar payı doğru olsun
         AppState.HookVault(); // kasanın otomatik kilidi (boşta kalma, oturum kilidi, uyku)
@@ -839,6 +839,7 @@ public partial class MainWindow : Window
         HideInfoBar();
         HideFindBar();
         CloseSuggestions();
+        HideFillPopup();
         _pending = null; // bekleyen şifre başka sekmeye taşınmasın
 
         // Sekme değişince (ya da biri kapanınca) odak sayfaya geçsin; yoksa klavye kısayolları sessizce durur.
@@ -1302,6 +1303,8 @@ public partial class MainWindow : Window
         if (command == "suggest") { _ = SendStartPageSuggestionsAsync(sep < 0 ? "" : body[(sep + 1)..]); return; }
         if (command == "tilemenu") { ShowTileMenu(sep < 0 ? "" : body[(sep + 1)..]); return; }
         if (command == "vault-form") { OnLoginFormDetected(); return; }
+        if (command == "vault-focus") { ShowFillPopup(sep < 0 ? "" : body[(sep + 1)..]); return; }
+        if (command == "vault-blur") { HideFillPopupSoon(); return; }
         if (command == "vault-save") { OnCredentialsSubmitted(sep < 0 ? "" : body[(sep + 1)..]); return; }
         if (command == "search")
         {
@@ -1388,10 +1391,13 @@ public partial class MainWindow : Window
         {
             UpdateLoadingUi();
             HideInfoBar();                          // önceki sayfanın önerisi yeni sayfada anlamsız
+            HideFillPopup();
             if (_pending is not null) _pendingNavigated = true; // giriş sonrası sayfa değişti: yenisi yüklenince teklif et
         }
 
         if (IsWebAddress(uri)) tab.IsStartPage = false; // başlangıç sayfasından bir siteye geçildi
+        tab.PageLanguage = null;
+        if (tab == Current) UpdateTranslateIcon();
         if (!IsWebAddress(uri))
         {
             tab.TopLevelUrl = null; // data:, about: vb.
@@ -1622,6 +1628,30 @@ public partial class MainWindow : Window
             if (type === 'submit' || (type === '' && b.tagName === 'BUTTON') || LOGIN_WORDS.test(label)) trySave();
           }, true);
 
+          // Giriş alanına odaklanınca tarayıcı, alanın hemen altında kayıtlı hesaplar listesini açar (Brave'deki gibi).
+          // Sayfaya yalnızca alanın konumu bildirilir; kullanıcı adları ve şifreler sayfaya hiç verilmez.
+          var shown = false;
+          function isLoginField(el) {
+            if (!el || el.tagName !== 'INPUT' || el.disabled || el.readOnly) return false;
+            if ((el.type || 'text').toLowerCase() === 'password') return true;
+            return passwordFields().some(function (p) { return usernameFor(p) === el; });
+          }
+          function report(el) {
+            if (window.__vetraFilling) return; // doldururken listeyi yeniden açma
+            var r = el.getBoundingClientRect();
+            shown = true;
+            post(T + '|vault-focus|' + JSON.stringify({ x: r.left, y: r.top, w: r.width, h: r.height }));
+          }
+          function hide() { if (shown) { shown = false; post(T + '|vault-blur'); } }
+          document.addEventListener('focusin', function (e) { if (e.isTrusted && isLoginField(e.target)) report(e.target); }, true);
+          document.addEventListener('mousedown', function (e) {
+            if (e.isTrusted && e.target === document.activeElement && isLoginField(e.target)) report(e.target);
+          }, true);
+          document.addEventListener('focusout', function (e) { if (isLoginField(e.target)) hide(); }, true);
+          document.addEventListener('input', function (e) { if (e.isTrusted && isLoginField(e.target)) hide(); }, true);
+          addEventListener('scroll', hide, { passive: true, capture: true });
+          addEventListener('resize', hide);
+
           var timer = 0;
           function schedule() { clearTimeout(timer); timer = setTimeout(announce, 350); }
           function start() {
@@ -1706,6 +1736,8 @@ public partial class MainWindow : Window
     private const string FillScript = """
         (function (args) {
           var u = args[0], p = args[1];
+          window.__vetraFilling = true;
+          setTimeout(function () { window.__vetraFilling = false; }, 400);
           function visible(el) {
             var r = el.getBoundingClientRect(), s = getComputedStyle(el);
             return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none';
@@ -1833,21 +1865,115 @@ public partial class MainWindow : Window
 
     // ---- Giriş formu görününce: doldurmayı öner
 
-    private void OnLoginFormDetected()
+    /// <summary>Giriş formu görüldü. Doldurma artık alanın altında açılan listeyle yapılır (üstte çubuk çıkmaz).</summary>
+    private void OnLoginFormDetected() { }
+
+    // ---- Alanın altında açılan hesap listesi
+
+    private System.Windows.Controls.Primitives.Popup? _fillPopup;
+
+    private void ShowFillPopup(string json, bool afterUnlock = false)
     {
-        if (!_prefs.OfferAutofill || CurrentCore is null) return;
-        var origin = VaultEntry.OriginOf(CurrentCore.Source);
-        if (origin.Length == 0 || _dismissedOrigins.Contains(origin)) return;
+        if (!_prefs.OfferAutofill || Current is not { } tab || tab.View.CoreWebView2 is not { } core) return;
         var vault = AppState.Vault;
-        if (!vault.Exists) return; // kasa yokken rahatsız etme
+        if (!vault.Exists) return;
+        var origin = VaultEntry.OriginOf(core.Source);
+        if (origin.Length == 0 || json.Length > 500) return;
+
+        double x, y, w, h;
+        try
+        {
+            using var doc = System.Text.Json.JsonDocument.Parse(json);
+            var r = doc.RootElement;
+            x = r.GetProperty("x").GetDouble(); y = r.GetProperty("y").GetDouble();
+            w = r.GetProperty("w").GetDouble(); h = r.GetProperty("h").GetDouble();
+        }
+        catch { return; }
+
+        IReadOnlyList<VaultEntry> matches = Array.Empty<VaultEntry>();
+        if (vault.IsUnlocked)
+        {
+            matches = vault.FindForOrigin(origin);
+            if (matches.Count == 0) { HideFillPopup(); return; } // bu site için kayıt yoksa liste açılmaz
+        }
+
+        System.Windows.Media.Brush Res(string k) => (System.Windows.Media.Brush)FindResource(k);
+        var list = new StackPanel { Margin = new Thickness(6) };
+        Border Row(string icon, string title, string sub, Action action)
+        {
+            var row = new Border { CornerRadius = new CornerRadius(8), Padding = new Thickness(10, 8, 12, 8), Background = System.Windows.Media.Brushes.Transparent, Cursor = Cursors.Hand };
+            var grid = new Grid();
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            grid.ColumnDefinitions.Add(new ColumnDefinition());
+            grid.Children.Add(new System.Windows.Shapes.Path { Data = (System.Windows.Media.Geometry)FindResource(icon), Fill = Res("FgMuted"), Width = 16, Height = 16, Stretch = System.Windows.Media.Stretch.Uniform, Margin = new Thickness(0, 0, 12, 0), VerticalAlignment = VerticalAlignment.Center });
+            var texts = new StackPanel();
+            texts.Children.Add(new TextBlock { Text = title, Foreground = Res("Fg"), FontSize = 13.5, TextTrimming = TextTrimming.CharacterEllipsis });
+            if (sub.Length > 0) texts.Children.Add(new TextBlock { Text = sub, Foreground = Res("FgDim"), FontSize = 12 });
+            Grid.SetColumn(texts, 1);
+            grid.Children.Add(texts);
+            row.Child = grid;
+            row.MouseEnter += (_, _) => row.Background = Res("BgHover");
+            row.MouseLeave += (_, _) => row.Background = System.Windows.Media.Brushes.Transparent;
+            row.MouseLeftButtonUp += (_, _) => { HideFillPopup(); action(); };
+            System.Windows.Automation.AutomationProperties.SetName(row, title);
+            return row;
+        }
 
         if (!vault.IsUnlocked)
         {
-            ShowInfoBar("Şifre kasası kilitli. Bu sitedeki kayıtlı hesabınızı doldurmak için kilidi açın.", "Kilidi aç",
-                async () => { await ShowVaultAsync(); OfferFillIfUnlocked(origin); }, "Şimdi değil", () => _dismissedOrigins.Add(origin));
-            return;
+            if (afterUnlock) return;
+            list.Children.Add(Row("IconLock", "Kayıtlı şifreleri kullan", "Şifre kasasının kilidini açın", async () =>
+            {
+                await ShowVaultAsync();
+                if (AppState.Vault.IsUnlocked) ShowFillPopup(json, afterUnlock: true);
+            }));
         }
-        OfferFillIfUnlocked(origin);
+        else
+        {
+            foreach (var entry in matches.Take(6))
+            {
+                var e = entry;
+                list.Children.Add(Row("IconKey", e.Username.Length > 0 ? e.Username : "(kullanıcı adı yok)", "••••••••", () => FillAsync(e)));
+            }
+            AppState.TouchVault();
+        }
+        list.Children.Add(new Border { Height = 1, Background = Res("Border"), Margin = new Thickness(4, 4, 4, 4) });
+        list.Children.Add(Row("IconSettings", "Şifreleri yönet", "", OpenVaultTab));
+
+        _fillPopup ??= new System.Windows.Controls.Primitives.Popup
+        {
+            AllowsTransparency = true, StaysOpen = true, Focusable = false,
+            Placement = System.Windows.Controls.Primitives.PlacementMode.Relative,
+        };
+        _fillPopup.IsOpen = false;
+        var zoom = tab.View.ZoomFactor;
+        _fillPopup.PlacementTarget = tab.View;
+        _fillPopup.HorizontalOffset = x * zoom;
+        _fillPopup.VerticalOffset = (y + h) * zoom + 4;
+        _fillPopup.Child = new Border
+        {
+            Background = Res("BgRaised"), BorderBrush = Res("Border"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(12),
+            MinWidth = Math.Max(260, w * zoom), MaxWidth = 420, Child = list,
+        };
+        _fillPopup.IsOpen = true;
+        Anim.FadeIn(_fillPopup.Child, -4, 120);
+    }
+
+    private void HideFillPopup()
+    {
+        if (_fillPopup is not null) _fillPopup.IsOpen = false;
+    }
+
+    /// <summary>Alan odağı kaybedince kısa bir süre sonra kapanır (listeye tıklanıyorsa açık kalır).</summary>
+    private void HideFillPopupSoon()
+    {
+        var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(220) };
+        timer.Tick += (_, _) =>
+        {
+            timer.Stop();
+            if (_fillPopup is { IsOpen: true } p && !(p.Child?.IsMouseOver ?? false)) p.IsOpen = false;
+        };
+        timer.Start();
     }
 
     private void OfferFillIfUnlocked(string origin)
@@ -2224,6 +2350,7 @@ public partial class MainWindow : Window
     private void RefreshChrome(bool forceAddress)
     {
         UpdateAddress(forceAddress);
+        UpdateTranslateIcon();
         UpdateNavButtons();
         UpdateWindowTitle();
         UpdateStar();
@@ -2774,43 +2901,101 @@ public partial class MainWindow : Window
 
     // ---------------------------------------------------------------- Otomatik çeviri
 
-    private string? _translateOfferedFor;
-
     /// <summary>
-    /// Sayfa yüklenince dili okunur (sayfanın kendi bildirdiği dil). Hedef dilden farklıysa: "her zaman çevir" listesindeyse
-    /// kendiliğinden çevrilir, değilse üstte "Çevrilsin mi?" çubuğu çıkar. Çeviri Google Çeviri üzerinden olur.
+    /// Sayfa yüklenince dili okunur (sayfanın kendi bildirdiği dil). Hedef dilden farklıysa adres çubuğunda çeviri simgesi
+    /// belirir (üstte çubuk çıkmaz). Yalnızca "her zaman çevir" listesindeki diller kendiliğinden çevrilir; çeviri ayarı
+    /// kapalıysa hiçbir şey olmaz.
     /// </summary>
     private async Task OfferTranslationAsync(BrowserTab tab, CoreWebView2 core)
     {
         try
         {
+            tab.PageLanguage = null;
             var url = core.Source;
-            if (!IsWebAddress(url) || tab != Current) return;
-            var host = HostOf(url) ?? "";
-            if (host.EndsWith("translate.goog", StringComparison.OrdinalIgnoreCase) || host.EndsWith("translate.google.com", StringComparison.OrdinalIgnoreCase)) return;
+            if (!IsWebAddress(url)) { if (tab == Current) UpdateTranslateIcon(); return; }
+            if (IsTranslatedUrl(url)) { if (tab == Current) UpdateTranslateIcon(); return; }
 
             var raw = await core.ExecuteScriptAsync("(document.documentElement.lang || '').toLowerCase()");
             var lang = raw.Trim('"');
             if (lang.Length >= 2) lang = lang[..2];
-            if (lang.Length != 2 || !lang.All(char.IsAsciiLetterLower) || lang == TranslateTarget) return;
-            if (tab != Current || core.Source != url) return;
+            if (core.Source != url) return;
+            tab.PageLanguage = lang.Length == 2 && lang.All(char.IsAsciiLetterLower) && lang != TranslateTarget && !_prefs.NeverTranslateLanguages.Contains(lang) ? lang : null;
+            if (tab == Current) UpdateTranslateIcon();
 
-            if (_prefs.AlwaysTranslateLanguages.Contains(lang)) { TranslatePage(); return; }
-            if (!_prefs.OfferTranslate || _prefs.NeverTranslateLanguages.Contains(lang)) return;
-            if (_infoPrimary is not null || _translateOfferedFor == host + "|" + lang) return; // aynı sitede tekrar tekrar sorma
-            _translateOfferedFor = host + "|" + lang;
-
-            var from = Languages.NameOf(lang);
-            var to = Languages.NameOf(TranslateTarget);
-            ShowInfoBar($"Bu sayfa {from}. {to} diline çevrilsin mi? (Google Çeviri)", "Çevir", TranslatePage,
-                $"{from} her zaman çevrilsin", () =>
-                {
-                    if (!_prefs.AlwaysTranslateLanguages.Contains(lang)) _prefs.AlwaysTranslateLanguages.Add(lang);
-                    _prefs.NeverTranslateLanguages.Remove(lang);
-                    _prefs.Save();
-                    TranslatePage();
-                }, "IconTranslate");
+            if (tab.PageLanguage is { } l && _prefs.OfferTranslate && _prefs.AlwaysTranslateLanguages.Contains(l) && tab == Current)
+                TranslatePage();
         }
-        catch { /* çeviri önerisi isteğe bağlıdır */ }
+        catch { /* çeviri isteğe bağlıdır */ }
+    }
+
+    private static bool IsTranslatedUrl(string? url)
+        => url is not null && Uri.TryCreate(url, UriKind.Absolute, out var u) && u.Host.EndsWith(".translate.goog", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>"www-ornek-com.translate.goog/yol?_x_tr_sl=…" adresinden özgün adresi geri çıkarır.</summary>
+    private static string? OriginalOfTranslated(string url)
+    {
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var u) || !u.Host.EndsWith(".translate.goog", StringComparison.OrdinalIgnoreCase)) return null;
+        var label = u.Host[..^".translate.goog".Length];
+        var host = string.Join("-", label.Split("--").Select(part => part.Replace('-', '.')));
+        var query = string.Join("&", u.Query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries).Where(p => !p.StartsWith("_x_tr_")));
+        return $"https://{host}{u.AbsolutePath}{(query.Length > 0 ? "?" + query : "")}{u.Fragment}";
+    }
+
+    /// <summary>Adres çubuğundaki çeviri simgesi: sayfa başka dildeyse görünür, çevrilmiş sayfada vurgu renginde.</summary>
+    private void UpdateTranslateIcon()
+    {
+        var src = CurrentCore?.Source;
+        var translated = IsTranslatedUrl(src);
+        var show = _prefs.OfferTranslate && (translated || Current?.PageLanguage is not null);
+        AddrTranslateBtn.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        if (translated) AddrTranslateIcon.Fill = (System.Windows.Media.Brush)FindResource("Accent");
+        else AddrTranslateIcon.ClearValue(System.Windows.Shapes.Shape.FillProperty);
+    }
+
+    private void AddrTranslate_Click(object sender, RoutedEventArgs e)
+    {
+        if (PopupWindow.JustClosed(AddrTranslateBtn) || CurrentCore is not { } core) return;
+        var src = core.Source;
+        var to = Languages.NameOf(TranslateTarget);
+        var root = new StackPanel { Margin = new Thickness(16) };
+        System.Windows.Media.Brush Res(string k) => (System.Windows.Media.Brush)FindResource(k);
+        PopupWindow? popup = null;
+        Button Btn(string text, Action action, bool primary = false)
+        {
+            var b = new Button { Content = text, Padding = new Thickness(14, 7, 14, 7), Margin = new Thickness(0, 8, 0, 0), HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Left, IsDefault = primary };
+            b.Click += (_, _) => { popup?.CloseOnce(); action(); };
+            return b;
+        }
+
+        if (IsTranslatedUrl(src))
+        {
+            root.Children.Add(new TextBlock { Text = $"Sayfa {to} diline çevrildi (Google Çeviri).", TextWrapping = TextWrapping.Wrap, Foreground = Res("Fg") });
+            if (OriginalOfTranslated(src) is { } original) root.Children.Add(Btn("Orijinalini göster", () => core.Navigate(original), true));
+        }
+        else if (Current?.PageLanguage is { } lang)
+        {
+            var from = Languages.NameOf(lang);
+            var always = _prefs.AlwaysTranslateLanguages.Contains(lang);
+            root.Children.Add(new TextBlock { Text = $"Bu sayfa {from}.", TextWrapping = TextWrapping.Wrap, Foreground = Res("Fg"), FontSize = 14 });
+            root.Children.Add(Btn($"{to} diline çevir", TranslatePage, true));
+            root.Children.Add(Btn(always ? $"{from} artık kendiliğinden çevrilmesin" : $"{from} her zaman kendiliğinden çevrilsin", () =>
+            {
+                if (always) _prefs.AlwaysTranslateLanguages.Remove(lang);
+                else { _prefs.AlwaysTranslateLanguages.Add(lang); _prefs.NeverTranslateLanguages.Remove(lang); TranslatePage(); }
+                _prefs.Save();
+            }));
+            root.Children.Add(Btn($"{from} sayfalarda simgeyi gösterme", () =>
+            {
+                if (!_prefs.NeverTranslateLanguages.Contains(lang)) _prefs.NeverTranslateLanguages.Add(lang);
+                _prefs.AlwaysTranslateLanguages.Remove(lang);
+                _prefs.Save();
+                Current!.PageLanguage = null;
+                UpdateTranslateIcon();
+            }));
+        }
+        else return;
+        root.Children.Add(new TextBlock { Text = "Çeviri ayarları: Ayarlar > Çeviri", Foreground = Res("FgDim"), FontSize = 12, Margin = new Thickness(0, 12, 0, 0) });
+        popup = new PopupWindow(this, AddrTranslateBtn, root, 320);
+        _ = popup.ShowAsync();
     }
 }

@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Paket gerektirmeyen, kendi başına çalışan basit test projesi (çalıştırma: dotnet run, tests/Vetra.Tests klasöründe) -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Vetra.Tests</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Test edilen saf mantık dosyaları doğrudan bağlanır (arayüz gerektirmeyenler). -->
+    <Compile Include="..\..\src\Vetra\FilterEngine.cs" Link="Src\FilterEngine.cs" />
+    <Compile Include="..\..\src\Vetra\CosmeticFilter.cs" Link="Src\CosmeticFilter.cs" />
+    <Compile Include="..\..\src\Vetra\UrlCleaner.cs" Link="Src\UrlCleaner.cs" />
+    <Compile Include="..\..\src\Vetra\Omnibox.cs" Link="Src\Omnibox.cs" />
+    <Compile Include="..\..\src\Vetra\SearchEngines.cs" Link="Src\SearchEngines.cs" />
+    <Compile Include="..\..\src\Vetra\Prefs.cs" Link="Src\Prefs.cs" />
+    <Compile Include="..\..\src\Vetra\Storage.cs" Link="Src\Storage.cs" />
+    <Compile Include="..\..\src\Vetra\BuiltinRules.cs" Link="Src\BuiltinRules.cs" />
+  </ItemGroup>
+
+</Project>

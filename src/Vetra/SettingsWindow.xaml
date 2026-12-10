@@ -1,0 +1,71 @@
+<Window x:Class="Vetra.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Ayarlar" Width="600" Height="720" MinHeight="420"
+        WindowStartupLocation="CenterOwner" Style="{StaticResource AppWindow}" ShowInTaskbar="False"
+        PreviewKeyDown="Window_PreviewKeyDown">
+    <Window.Resources>
+        <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}">
+            <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="Margin" Value="0,6"/>
+        </Style>
+        <Style x:Key="Head" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
+            <Setter Property="FontSize" Value="16"/>
+            <Setter Property="Margin" Value="0,18,0,6"/>
+        </Style>
+        <Style x:Key="Muted" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource FgMuted}"/>
+            <Setter Property="FontSize" Value="12.5"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="22,14,22,16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="0,0,10,0">
+                <TextBlock Text="Arama" Style="{StaticResource Head}" Margin="0,4,0,6"/>
+                <ComboBox x:Name="SearchCombo" Width="260" HorizontalAlignment="Left" SelectionChanged="SearchCombo_SelectionChanged"/>
+                <TextBox x:Name="CustomBox" Margin="0,8,0,0" Padding="6,4"/>
+                <TextBlock x:Name="CustomHint" Style="{StaticResource Muted}" Margin="0,4,0,0"
+                           Text="Özel adres http(s) ile başlamalı ve sorgunun geleceği yeri {0} ile göstermeli. Örnek: https://ornek.com/ara?q={0}"/>
+
+                <TextBlock Text="Koruma" Style="{StaticResource Head}"/>
+                <CheckBox x:Name="AdsBox" Content="Reklam ve izleyici engelleme"/>
+                <CheckBox x:Name="CosmeticBox" Content="Engellenen reklamların bıraktığı boş kutuları gizle"/>
+                <CheckBox x:Name="HttpsBox" Content="Güvensiz (http) adresleri HTTPS'ye yükselt"/>
+                <CheckBox x:Name="ParamsBox" Content="Adreslerden izleme parametrelerini temizle"/>
+                <CheckBox x:Name="StrictBox" Content="Sıkı izleme koruması (bilinen izleyicilerin çerez ve depolaması engellenir)"/>
+                <TextBlock Style="{StaticResource Muted}" Margin="0,4,0,0"
+                           Text="Koruma ayarlarındaki değişiklikler, açık sayfalarda yenileyince (F5) geçerli olur."/>
+
+                <TextBlock Text="Çıkarken sil" Style="{StaticResource Head}"/>
+                <CheckBox x:Name="ClearCookiesBox" Content="Çerezler ve site verileri"/>
+                <CheckBox x:Name="ClearCacheBox" Content="Önbellek"/>
+                <CheckBox x:Name="ClearHistoryBox" Content="Gezinti geçmişi"/>
+                <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                    <Button x:Name="ClearNowBtn" Content="Şimdi temizle…" Padding="14,6" Click="ClearNow_Click"/>
+                </StackPanel>
+                <TextBlock x:Name="ClearStatus" Style="{StaticResource Muted}" Margin="0,6,0,0"/>
+
+                <TextBlock Text="Koruması kapalı siteler" Style="{StaticResource Head}"/>
+                <ListBox x:Name="ExceptionList" Height="90" Background="{DynamicResource BgField}" Foreground="{DynamicResource Fg}" BorderThickness="0"/>
+                <Button Content="Seçileni kaldır" Margin="0,6,0,0" Padding="12,5" HorizontalAlignment="Left" Click="RemoveException_Click"/>
+
+                <TextBlock Text="Bağlantılar ve şeffaflık" Style="{StaticResource Head}"/>
+                <TextBlock x:Name="Transparency" Style="{StaticResource Muted}"/>
+            </StackPanel>
+        </ScrollViewer>
+
+        <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+            <Button Content="Kaydet" Padding="22,7" Margin="0,0,8,0" IsDefault="True" Click="Save_Click"/>
+            <Button Content="İptal" Padding="22,7" IsCancel="True"/>
+        </StackPanel>
+    </Grid>
+</Window>

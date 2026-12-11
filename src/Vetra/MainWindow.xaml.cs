@@ -131,7 +131,7 @@ public partial class MainWindow : Window
             AppBar.Visibility = Visibility.Visible;
         }
         Omnibox.SearchTemplate = SearchEngines.TemplateFor(_prefs);
-        UpdateWindowTitle();
+        RefreshProfileBadge();
 
         // Sayfa yüklendikten sonra gelen istekler de kalkandaki sayılara yansısın (saniyede bir, ucuz).
         // Zamanlayıcı pencere kapanınca durdurulur (Window_Closed); yoksa kapanan pencere bellekte kalırdı.
@@ -579,7 +579,11 @@ public partial class MainWindow : Window
 
     private void UpdateWindowTitle()
     {
-        var app = _isPrivate ? Loc.T("Vetra (Gizli)") : "Vetra";
+        var app = _isPrivate
+            ? Loc.T("Vetra (Gizli)")
+            : AppData.CurrentProfileId != ProfileStore.DefaultId
+                ? $"Vetra ({ProfileDisplayName(ProfileStore.GetActive())})"
+                : "Vetra";
         Title = Current is { } t && !string.IsNullOrWhiteSpace(t.Title)
             ? $"{t.Title} — {app}"
             : app;

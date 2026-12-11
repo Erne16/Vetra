@@ -1626,10 +1626,15 @@ Test("tuzak dosyalar: yalnızca olmayan tarayıcı klasörüne kurulur, gerçek 
     True(n >= 12); // Edge, Brave, Vivaldi, Opera: 4 x 3
     Eq(File.ReadAllText(Path.Combine(realChrome, "Login Data")), "GERCEK");
     False(File.Exists(Path.Combine(realChrome, "Network", "Cookies")));
-    var edge = Path.Combine(local, "Microsoft", "Edge", "User Data", "Default", "Login Data");
+    var edgeRoot = Path.Combine(local, "Microsoft", "Edge", "User Data");
+    var edge = Path.Combine(edgeRoot, "Default", "Login Data");
+    var edgeLocalState = Path.Combine(edgeRoot, "Local State");
     True(File.Exists(edge));
+    True(File.Exists(edgeLocalState));
+    True(File.ReadAllText(edgeLocalState).Contains("\"os_crypt\"", StringComparison.Ordinal));
     True(File.ReadAllBytes(edge).Length > 20000);
     Eq(System.Text.Encoding.ASCII.GetString(File.ReadAllBytes(edge), 0, 15), "SQLite format 3");
+    Eq(h.ActiveWatcherCount, 4);
     // Değişince uyarı gelir
     var hits = new List<string>();
     h.Triggered += (p, k) => { lock (hits) hits.Add(k + "|" + p); };
@@ -1637,21 +1642,74 @@ Test("tuzak dosyalar: yalnızca olmayan tarayıcı klasörüne kurulur, gerçek 
     for (int i = 0; i < 40 && hits.Count == 0; i++) Thread.Sleep(100);
     True(hits.Count > 0);
     h.Dispose();
-    // Yeniden başlatma: aynı tuzaklar korunur; sonra gerçek tarayıcı gelirse çekilir
+    // Yeniden başlatma: aynı tuzaklar korunur; sonra gerçek tarayıcı gelirse çekilir ve watcher durur
     var h2 = new Honeypot(local, roaming, Path.Combine(root, "m.txt"), Path.Combine(root, "log.txt"));
-    True(h2.Arm() >= 12);
+    True(h2.Arm() >= 16);
     h2.Dispose();
-    Directory.CreateDirectory(Path.Combine(local, "Microsoft", "Edge", "User Data", "Default", "Cache"));
-    File.WriteAllText(Path.Combine(local, "Microsoft", "Edge", "User Data", "Preferences"), "{}");
+    Directory.CreateDirectory(Path.Combine(edgeRoot, "Default", "Cache"));
+    File.WriteAllText(Path.Combine(edgeRoot, "Preferences"), "{}");
     var h3 = new Honeypot(local, roaming, Path.Combine(root, "m.txt"), Path.Combine(root, "log.txt"));
     h3.Arm();
+    Eq(h3.ActiveWatcherCount, 3);
     False(File.Exists(edge));
-    True(File.Exists(Path.Combine(local, "Microsoft", "Edge", "User Data", "Preferences")));
+    False(File.Exists(edgeLocalState));
+    True(File.Exists(Path.Combine(edgeRoot, "Preferences")));
     h3.Disarm();
     False(Directory.Exists(Path.Combine(local, "BraveSoftware")));
     False(Directory.Exists(Path.Combine(roaming, "Opera Software")));
     True(File.Exists(Path.Combine(realChrome, "Login Data")));
     try { Directory.Delete(root, true); } catch { }
+});
+
+Test("çoklu profil: doğrulama, oluşturma, güncelleme, silme ve veri klasörü yalıtımı", () =>
+{
+    var root = Path.Combine(dataDir, "profiles-test");
+    try { Directory.Delete(root, true); } catch { }
+    Directory.CreateDirectory(root);
+    try
+    {
+        True(ProfileStore.IsValidId("default"));
+        True(ProfileStore.IsValidId("p1a2b3c4d"));
+        False(ProfileStore.IsValidId(""));
+        False(ProfileStore.IsValidId("../a"));
+        False(ProfileStore.IsValidId("p/123"));
+        False(ProfileStore.IsValidId("x1234"));
+
+        Eq(ProfileStore.ParseProfileArg(new[] { "--url=https://a", "--profile=p12ab34cd" }), "p12ab34cd");
+        Eq(ProfileStore.ParseProfileArg(new[] { "--profile=../bad" }), null);
+
+        Eq(ProfileStore.DataFolderFor(root, "default"), root);
+        Eq(ProfileStore.DataFolderFor(root, "p12ab34cd"), Path.Combine(root, "Profiles", "p12ab34cd"));
+
+        var initial = ProfileStore.Load(root);
+        Eq(initial.Count, 1);
+        Eq(initial[0].Id, ProfileStore.DefaultId);
+
+        var created = ProfileStore.Create("İş", "#A16BFF", root);
+        True(ProfileStore.IsValidId(created.Id));
+        True(Directory.Exists(ProfileStore.DataFolderFor(root, created.Id)));
+        Eq(AppData.ResolveProfileId(root, new[] { "--profile=" + created.Id }), created.Id);
+        Eq(AppData.ResolveProfileId(root, new[] { "--profile=pffffffff" }), ProfileStore.DefaultId);
+
+        var loaded = ProfileStore.Load(root);
+        Eq(loaded.Count, 2);
+        Eq(loaded[1].Name, "İş");
+        Eq(loaded[1].Color, "#A16BFF");
+
+        True(ProfileStore.Update(created.Id, "Banka", "#3FB97C", root));
+        var updated = ProfileStore.Load(root).First(p => p.Id == created.Id);
+        Eq(updated.Name, "Banka");
+        Eq(updated.Color, "#3FB97C");
+
+        False(ProfileStore.Delete(ProfileStore.DefaultId, root));
+        True(ProfileStore.Delete(created.Id, root));
+        False(Directory.Exists(ProfileStore.DataFolderFor(root, created.Id)));
+        Eq(ProfileStore.Load(root).Count, 1);
+    }
+    finally
+    {
+        try { Directory.Delete(root, true); } catch { }
+    }
 });
 
 // ------------------------------------------------------------------ Sonuç

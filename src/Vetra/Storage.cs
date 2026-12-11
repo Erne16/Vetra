@@ -20,9 +20,23 @@ public static class AppData
 {
     // VETRA_DATA (eski adıyla TARAYICI_DATA) ortam değişkeni verilirse (ör. otomatik testler için)
     // gerçek kullanıcı verisine dokunulmaz.
-    public static readonly string Folder = ResolveFolder(
+    public static readonly string RootFolder = ResolveFolder(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         Environment.GetEnvironmentVariable("VETRA_DATA") ?? Environment.GetEnvironmentVariable("TARAYICI_DATA"));
+
+    public static readonly string CurrentProfileId = ResolveProfileId(RootFolder, Environment.GetCommandLineArgs());
+
+    public static readonly string Folder = ProfileStore.DataFolderFor(RootFolder, CurrentProfileId);
+
+    public static string ResolveProfileId(string rootFolder, string[] args)
+    {
+        var id = ProfileStore.ParseProfileArg(args);
+        if (id is null || id == ProfileStore.DefaultId) return ProfileStore.DefaultId;
+        var dir = ProfileStore.DataFolderFor(rootFolder, id);
+        if (Directory.Exists(dir) || ProfileStore.Load(rootFolder).Any(p => p.Id == id))
+            return id;
+        return ProfileStore.DefaultId;
+    }
 
     /// <summary>
     /// Veri klasörünü seçer. Özel klasör verilmediyse "Vetra" kullanılır; uygulamanın eski adıyla ("Tarayici")

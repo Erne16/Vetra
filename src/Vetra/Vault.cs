@@ -395,6 +395,7 @@ public sealed class PasswordVault
             {
                 existing.Password = password;
                 existing.Modified = DateTime.UtcNow;
+                RefreshMemorySecrets();
                 Save();
             }
             return false;
@@ -594,7 +595,7 @@ public sealed class PasswordVault
             });
             added++;
         }
-        if (added + updated > 0) Save();
+        if (added + updated > 0) { RefreshMemorySecrets(); Save(); }
         return (added, updated, skipped);
     }
 

@@ -73,6 +73,8 @@
     <Geometry x:Key="IconGroup">M3 5h8v6H3V5zm10 0h8v6h-8V5zM3 13h8v6H3v-6zm10 0h8v6h-8v-6z</Geometry>
     <Geometry x:Key="IconCommand">M7 5a2 2 0 1 0 0 4h2V7a2 2 0 0 0-2-2zm10 0a2 2 0 0 0-2 2v2h2a2 2 0 1 0 0-4zM9 11v2h6v-2H9zm-2 4a2 2 0 1 0 2 2v-2H7zm8 0v2a2 2 0 1 0 2-2h-2z</Geometry>
     <Geometry x:Key="IconIncognitoTab">M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 18V4a8 8 0 0 1 0 16z</Geometry>
+    <Geometry x:Key="IconUser">M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z</Geometry>
+    <Geometry x:Key="IconChevronLeft">M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z</Geometry>
 
     <!-- Ayarlar kartları: bölüm başlığının altında yuvarlak köşeli panel -->
     <Style x:Key="Card" TargetType="Border">
@@ -556,8 +558,13 @@
                         </Border>
                         <Border x:Name="Accent" Height="2" VerticalAlignment="Top" Margin="12,6,12,0" CornerRadius="1"
                                 Background="{DynamicResource Accent}" Visibility="Collapsed"/>
+                        <Border x:Name="GroupBar" Height="2.5" VerticalAlignment="Bottom" Margin="6,0,6,0" CornerRadius="1.25"
+                                Background="{Binding GroupBrush}" Visibility="Collapsed"/>
                     </Grid>
                     <ControlTemplate.Triggers>
+                        <DataTrigger Binding="{Binding HasGroup}" Value="True">
+                            <Setter TargetName="GroupBar" Property="Visibility" Value="Visible"/>
+                        </DataTrigger>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BgRaised}"/>
                         </Trigger>
@@ -590,9 +597,13 @@
                         <Border x:Name="Bd" Background="Transparent" CornerRadius="8">
                             <ContentPresenter VerticalAlignment="Center"/>
                         </Border>
+                        <Border x:Name="GroupBar" Width="3" HorizontalAlignment="Left" Margin="0,4" CornerRadius="1.5" Background="{Binding GroupBrush}" Visibility="Collapsed"/>
                         <Border x:Name="Accent" Width="3" HorizontalAlignment="Left" Margin="0,8" CornerRadius="1.5" Background="{DynamicResource Accent}" Visibility="Collapsed"/>
                     </Grid>
                     <ControlTemplate.Triggers>
+                        <DataTrigger Binding="{Binding HasGroup}" Value="True">
+                            <Setter TargetName="GroupBar" Property="Visibility" Value="Visible"/>
+                        </DataTrigger>
                         <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="{DynamicResource BgRaised}"/></Trigger>
                         <Trigger Property="IsSelected" Value="True">
                             <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BgToolbar}"/>

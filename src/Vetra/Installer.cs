@@ -80,6 +80,7 @@ public static class Installer
         foreach (var path in new[] { UninstallKey, @"Software\Clients\StartMenuInternet\Vetra", @"Software\Classes\VetraHTML" })
             try { Registry.CurrentUser.DeleteSubKeyTree(path, throwOnMissingSubKey: false); } catch { }
         try { using var reg = Registry.CurrentUser.OpenSubKey(@"Software\RegisteredApplications", writable: true); reg?.DeleteValue("Vetra", false); } catch { }
+        try { AppState.DisarmDecoysSync(); } catch { }
 
         // Veriler yalnızca standart klasörse (%LOCALAPPDATA%\Vetra) silinir; VETRA_DATA ile verilen özel klasöre dokunulmaz.
         if (deleteUserData && SafePaths.IsStandardDataFolder(AppData.Folder))

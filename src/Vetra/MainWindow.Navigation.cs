@@ -303,6 +303,8 @@ public partial class MainWindow
             InfoBar.Visibility = Visibility.Collapsed;
             BookmarksBar.Visibility = Visibility.Collapsed;
             VTabPanel.Visibility = Visibility.Collapsed;
+            VTabSplitter.Visibility = Visibility.Collapsed;
+            VTabTopHeader.Visibility = Visibility.Collapsed;
             if (chrome is not null) chrome.ResizeBorderThickness = new Thickness(0);
 
             WindowState = WindowState.Normal;

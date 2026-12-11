@@ -24,28 +24,54 @@ public static class AppState
     // ------------------------------------------------------------------ Tuzak dosyalar
 
     public static Honeypot? Decoys { get; private set; }
+    private static readonly SemaphoreSlim _decoyGate = new(1, 1);
+    private static bool _decoysDesired;
 
-    /// <summary>Tuzak dosyaları açar/kapatır. Açılırken dosya işlemleri arka planda yapılır.</summary>
+    /// <summary>Tuzak dosyaları sıraya alarak açar/kapatır; hızlı aç-kapa işlemlerinde yarış oluşmaz.</summary>
     public static void SetDecoys(bool on)
     {
+        _decoysDesired = on;
+        _ = Task.Run(async () =>
+        {
+            await _decoyGate.WaitAsync();
+            try
+            {
+                var want = _decoysDesired;
+                if (!want)
+                {
+                    var old = Decoys;
+                    Decoys = null;
+                    if (old is not null) { old.Disarm(); old.Dispose(); }
+                    else MakeDecoys().Disarm();
+                    return;
+                }
+                if (Decoys is not null) return;
+                var h = MakeDecoys();
+                h.Triggered += (path, kind) => System.Windows.Application.Current?.Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    var w = System.Windows.Application.Current.Windows.OfType<MainWindow>().FirstOrDefault(x => x.IsActive)
+                            ?? System.Windows.Application.Current.Windows.OfType<MainWindow>().FirstOrDefault();
+                    w?.ShowDecoyAlert(path, kind);
+                }));
+                try
+                {
+                    h.Arm();
+                    if (!_decoysDesired) { h.Disarm(); h.Dispose(); return; }
+                    Decoys = h;
+                }
+                catch { h.Dispose(); }
+            }
+            finally { _decoyGate.Release(); }
+        });
+    }
+
+    public static void DisarmDecoysSync()
+    {
+        _decoysDesired = false;
         var old = Decoys;
-        if (!on)
-        {
-            Decoys = null;
-            if (old is not null) Task.Run(() => { old.Disarm(); old.Dispose(); });
-            else Task.Run(() => MakeDecoys().Disarm());
-            return;
-        }
-        if (old is not null) return;
-        var h = MakeDecoys();
-        h.Triggered += (path, kind) => System.Windows.Application.Current?.Dispatcher.BeginInvoke(new Action(() =>
-        {
-            var w = System.Windows.Application.Current.Windows.OfType<MainWindow>().FirstOrDefault(x => x.IsActive)
-                    ?? System.Windows.Application.Current.Windows.OfType<MainWindow>().FirstOrDefault();
-            w?.ShowDecoyAlert(path, kind);
-        }));
-        Decoys = h;
-        Task.Run(() => { try { h.Arm(); } catch { } });
+        Decoys = null;
+        if (old is not null) { old.Disarm(); old.Dispose(); }
+        else MakeDecoys().Disarm();
     }
 
     private static Honeypot MakeDecoys() => new(

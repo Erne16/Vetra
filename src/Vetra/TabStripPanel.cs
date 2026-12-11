@@ -22,12 +22,14 @@ public sealed class TabStripPanel : Panel
     public double PinnedWidth { get; set; } = 48;
 
     private static bool IsPinned(UIElement child) => child is FrameworkElement { DataContext: BrowserTab { IsPinned: true } };
+    private static bool IsVisibleChild(UIElement child) => child.Visibility != Visibility.Collapsed;
 
     /// <summary>Sabitlenmiş sekmeler dar ve sabit genişlikte; geri kalan alan diğer sekmelere bölünür.</summary>
     private (double Pinned, double Normal) Widths(double available)
     {
-        var pinned = InternalChildren.Cast<UIElement>().Count(IsPinned);
-        var normal = InternalChildren.Count - pinned;
+        var visible = InternalChildren.Cast<UIElement>().Where(IsVisibleChild).ToList();
+        var pinned = visible.Count(IsPinned);
+        var normal = visible.Count - pinned;
         var rest = double.IsInfinity(available) ? available : Math.Max(0, available - pinned * PinnedWidth);
         return (PinnedWidth, TabWidth(rest, normal));
     }
@@ -38,6 +40,7 @@ public sealed class TabStripPanel : Panel
         double h = 0, total = 0;
         foreach (UIElement child in InternalChildren)
         {
+            if (!IsVisibleChild(child)) { child.Measure(new Size(0, 0)); continue; }
             var w = IsPinned(child) ? pw : nw;
             child.Measure(new Size(w, availableSize.Height));
             h = Math.Max(h, child.DesiredSize.Height);
@@ -52,6 +55,7 @@ public sealed class TabStripPanel : Panel
         var x = 0.0;
         foreach (UIElement child in InternalChildren)
         {
+            if (!IsVisibleChild(child)) { child.Arrange(new Rect(0, 0, 0, 0)); continue; }
             var w = IsPinned(child) ? pw : nw;
             child.Arrange(new Rect(x, 0, w, finalSize.Height));
             x += w;

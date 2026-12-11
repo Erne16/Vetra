@@ -38,6 +38,7 @@
     <Compile Include="..\..\src\Vetra\SiteIcons.cs" Link="Src\SiteIcons.cs" />
     <Compile Include="..\..\src\Vetra\StartPage.cs" Link="Src\StartPage.cs" />
     <Compile Include="..\..\src\Vetra\SettingRow.cs" Link="Src\SettingRow.cs" />
+    <Compile Include="..\..\src\Vetra\Profiles.cs" Link="Src\Profiles.cs" />
   </ItemGroup>
 
   <ItemGroup>

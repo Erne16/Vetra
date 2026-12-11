@@ -23,6 +23,15 @@ public partial class MainWindow
         Cmd("Gizli pencere aç", "Ctrl+Shift+N", () => HandleShortcut("privatewindow"));
         if (!_isPrivate) foreach (var cn in _prefs.Containers.ToList()) { var c = cn; Cmd(Loc.T("Konteyner sekmesi: ") + c, Loc.T("kalıcı ayrı profil"), () => _ = AddTabAsync(null, container: c), translate: false); }
         if (!_isPrivate) Cmd("Yeni tek kullanımlık sekme", "ayrı profil", () => _ = AddTabAsync(null, disposable: true));
+        if (!_isPrivate)
+        {
+            Cmd("Yeni profil oluştur…", "", CreateProfileAndLaunch);
+            foreach (var p in ProfileStore.Load().Where(p => p.Id != AppData.CurrentProfileId))
+            {
+                var pid = p.Id;
+                Cmd(Loc.T("Profil: ") + ProfileDisplayName(p), "", () => ProfileStore.Launch(pid), translate: false);
+            }
+        }
         Cmd("Kapatılan sekmeyi yeniden aç", "Ctrl+Shift+T", () => HandleShortcut("reopentab"));
         Cmd("Ayarlar", "Ctrl+,", () => HandleShortcut("settings"));
         Cmd("Geçmiş", "Ctrl+H", () => HandleShortcut("history"));

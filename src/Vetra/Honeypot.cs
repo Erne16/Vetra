@@ -17,7 +17,7 @@ namespace Vetra;
 public sealed class Honeypot : IDisposable
 {
     private readonly string _local, _roaming, _manifest, _log;
-    private readonly List<FileSystemWatcher> _watchers = new();
+    private readonly Dictionary<string, FileSystemWatcher> _watchers = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, DateTime> _recent = new(StringComparer.OrdinalIgnoreCase);
     private readonly object _gate = new();
     private HashSet<string> _files = new(StringComparer.OrdinalIgnoreCase);
@@ -33,15 +33,16 @@ public sealed class Honeypot : IDisposable
     }
 
     public IReadOnlyCollection<string> Files { get { lock (_gate) return _files.ToList(); } }
+    internal int ActiveWatcherCount { get { lock (_gate) return _watchers.Count; } }
 
     /// <summary>(kök klasör, kökün altındaki tuzak dosyaların göreli yolları) çiftleri.</summary>
     public IEnumerable<(string Root, string[] Files)> Plan()
     {
-        yield return (Path.Combine(_local, "Google", "Chrome", "User Data"), new[] { @"Default\Login Data", @"Default\Network\Cookies", @"Default\Web Data" });
-        yield return (Path.Combine(_local, "Microsoft", "Edge", "User Data"), new[] { @"Default\Login Data", @"Default\Network\Cookies", @"Default\Web Data" });
-        yield return (Path.Combine(_local, "BraveSoftware", "Brave-Browser", "User Data"), new[] { @"Default\Login Data", @"Default\Network\Cookies", @"Default\Web Data" });
-        yield return (Path.Combine(_local, "Vivaldi", "User Data"), new[] { @"Default\Login Data", @"Default\Network\Cookies", @"Default\Web Data" });
-        yield return (Path.Combine(_roaming, "Opera Software", "Opera Stable"), new[] { "Login Data", @"Network\Cookies", "Web Data" });
+        yield return (Path.Combine(_local, "Google", "Chrome", "User Data"), new[] { "Local State", @"Default\Login Data", @"Default\Network\Cookies", @"Default\Web Data" });
+        yield return (Path.Combine(_local, "Microsoft", "Edge", "User Data"), new[] { "Local State", @"Default\Login Data", @"Default\Network\Cookies", @"Default\Web Data" });
+        yield return (Path.Combine(_local, "BraveSoftware", "Brave-Browser", "User Data"), new[] { "Local State", @"Default\Login Data", @"Default\Network\Cookies", @"Default\Web Data" });
+        yield return (Path.Combine(_local, "Vivaldi", "User Data"), new[] { "Local State", @"Default\Login Data", @"Default\Network\Cookies", @"Default\Web Data" });
+        yield return (Path.Combine(_roaming, "Opera Software", "Opera Stable"), new[] { "Local State", "Login Data", @"Network\Cookies", "Web Data" });
     }
 
     /// <summary>Tuzakları kurar ve izlemeyi başlatır. Kaç tuzak dosyanın hazır olduğunu döndürür.</summary>
@@ -63,7 +64,11 @@ public sealed class Honeypot : IDisposable
                     {
                         var path = Path.Combine(root, rel);
                         MakeDirs(Path.GetDirectoryName(path)!);
-                        if (!File.Exists(path)) File.WriteAllBytes(path, Decoy());
+                        if (!File.Exists(path))
+                        {
+                            var content = rel.Equals("Local State", StringComparison.OrdinalIgnoreCase) ? DecoyLocalState() : Decoy();
+                            File.WriteAllBytes(path, content);
+                        }
                         _files.Add(path);
                     }
                 }
@@ -104,6 +109,16 @@ public sealed class Honeypot : IDisposable
         return data;
     }
 
+    /// <summary>Chromium'un Local State yapısını taklit eden rastgele anahtar dosyası; gerçek şifre içermez.</summary>
+    private static byte[] DecoyLocalState()
+    {
+        var keyBytes = new byte[5 + 48];
+        System.Text.Encoding.ASCII.GetBytes("DPAPI").CopyTo(keyBytes, 0);
+        RandomNumberGenerator.Fill(keyBytes.AsSpan(5));
+        var json = System.Text.Json.JsonSerializer.Serialize(new { os_crypt = new { encrypted_key = Convert.ToBase64String(keyBytes) } });
+        return System.Text.Encoding.UTF8.GetBytes(json);
+    }
+
     private void MakeDirs(string dir)
     {
         var missing = new Stack<string>();
@@ -142,7 +157,9 @@ public sealed class Honeypot : IDisposable
         {
             Directory.CreateDirectory(Path.GetDirectoryName(_manifest)!);
             var lines = _roots.Select(r => "R|" + r).Concat(_dirs.Select(d => "D|" + d)).Concat(_files.Select(f => "F|" + f));
-            File.WriteAllLines(_manifest, lines);
+            var temp = _manifest + ".tmp";
+            File.WriteAllLines(temp, lines);
+            File.Move(temp, _manifest, overwrite: true);
         }
         catch { }
     }
@@ -152,16 +169,19 @@ public sealed class Honeypot : IDisposable
     {
         foreach (var root in _roots.ToList())
         {
-            if (!Directory.Exists(root)) { _roots.Remove(root); continue; }
+            if (!Directory.Exists(root)) { StopWatcher(root); _roots.Remove(root); continue; }
             bool foreign;
             try { foreign = Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories).Any(f => !_files.Contains(f)); }
             catch { foreign = true; }
             if (!foreign) continue;
-            foreach (var f in _files.Where(f => f.StartsWith(root, StringComparison.OrdinalIgnoreCase)).ToList())
+            StopWatcher(root);
+            var prefix = root.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+            foreach (var f in _files.Where(f => string.Equals(f, root, StringComparison.OrdinalIgnoreCase) || f.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)).ToList())
             {
                 try { File.Delete(f); } catch { }
                 _files.Remove(f);
             }
+            _dirs.RemoveAll(d => string.Equals(d, root, StringComparison.OrdinalIgnoreCase) || d.StartsWith(prefix, StringComparison.OrdinalIgnoreCase));
             _roots.Remove(root);
         }
     }
@@ -170,6 +190,7 @@ public sealed class Honeypot : IDisposable
 
     private void StartWatcher(string root)
     {
+        StopWatcher(root);
         try
         {
             var w = new FileSystemWatcher(root)
@@ -183,14 +204,22 @@ public sealed class Honeypot : IDisposable
             w.Renamed += (_, e) => OnEvent(root, e.OldFullPath, "yeniden adlandırıldı");
             w.Created += (_, e) => OnEvent(root, e.FullPath, "oluşturuldu");
             w.EnableRaisingEvents = true;
-            _watchers.Add(w);
+            _watchers[root] = w;
         }
         catch { }
     }
 
+    private void StopWatcher(string root)
+    {
+        if (_watchers.Remove(root, out var w))
+        {
+            try { w.EnableRaisingEvents = false; w.Dispose(); } catch { }
+        }
+    }
+
     private void StopWatchers()
     {
-        foreach (var w in _watchers) { try { w.EnableRaisingEvents = false; w.Dispose(); } catch { } }
+        foreach (var w in _watchers.Values) { try { w.EnableRaisingEvents = false; w.Dispose(); } catch { } }
         _watchers.Clear();
     }
 

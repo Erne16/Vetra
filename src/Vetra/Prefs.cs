@@ -50,6 +50,8 @@ public sealed class Prefs
     public bool SilentMode { get; set; }
     public bool ShowBookmarksBar { get; set; }
     public bool VerticalTabs { get; set; }
+    public bool VerticalTabsCompact { get; set; }
+    public double VerticalTabsWidth { get; set; } = 230;
 
     /// <summary>Son sekmesi kapanınca çerezleri ve site verileri silinen siteler (kayıtlı alan adı, ör. ornek.com).</summary>
     public List<string> ClearOnCloseSites { get; set; } = new();

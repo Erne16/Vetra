@@ -7,12 +7,20 @@
 
 <p align="center"><a href="README.md">Türkçe</a> · <b>English</b></p>
 
+<p align="center">
+  <a href="https://github.com/Erne16/vetra/releases/latest"><strong>⬇️ Download Vetra (Latest — Windows 64-bit)</strong></a>
+  <br>
+  <a href="https://github.com/Erne16/vetra/releases/download/v0.6.2/Vetra-Kurulum-0.6.2.exe">Installer (.exe)</a> ·
+  <a href="https://github.com/Erne16/vetra/releases/download/v0.6.2/Vetra-Tasinabilir-0.6.2.zip">Portable (.zip)</a> ·
+  <a href="https://github.com/Erne16/vetra/releases">All Releases</a>
+</p>
+
 # Vetra
 
 An **open-source, Chromium-based Windows browser** that puts privacy and user control first.
 Search goes to Google (or the engine you pick); everything else (the interface, privacy, password and data management) is written in this project.
 
-> **Status: alpha (0.6.1).** Ready for daily use, but still young. Please read "Known limitations".
+> **Status: alpha (0.6.2).** Ready for daily use, but still young. Please read "Known limitations".
 
 ## Why?
 
@@ -33,7 +41,7 @@ Every feature has an on/off switch, and the settings page says exactly what the 
 | **Language** | Turkish and English interface (Settings > Appearance > Language) |
 | **Private window** | Temporary, separate, in-memory profile; nothing written to history, deleted on close |
 | **Password manager** | Serverless, account-free local vault (AES-256-GCM). Opens with your Windows PIN by default; an optional master password (Argon2id) can be added or removed at any time. Saving, filling on the exact same site, auto-lock, password generator, Chrome/Edge/Firefox CSV import, encrypted backup |
-| **Cookie vault** (optional) | Cookies are persisted on disk only in encrypted form; while the browser runs, the profile is kept in memory (the temporary session folder is restricted to the current user and deleted on exit). Saving is durable and backed up; a damaged or unreadable file is never overwritten, and up to the last 30 seconds of changes can be lost on a sudden shutdown. **Limit:** only cookies are kept; localStorage, IndexedDB, cache and site permissions are reset on every start |
+| **Cookie vault** (optional) | On exit, cookies are saved encrypted with AES-256-GCM (`cookies.vetra`) using a key bound to your Windows account and cleared from the browser profile; restored automatically at startup without a password prompt. `localStorage`, `IndexedDB`, and extensions are preserved so your signed-in sessions stay intact. Saving is durable and backed up; a damaged or unreadable file is never overwritten |
 | **Appearance** | Dark / night / light theme, accent colour (colour picker), animations, choose which toolbar buttons are shown |
 | **New tab page** | Your own photo or a solid background, site shortcuts (with the site's own icon or an image you choose), most visited sites |
 | **Extensions** | Install from a Chrome Web Store link or from a folder |
@@ -54,10 +62,11 @@ Your data stays on this computer, in `%LOCALAPPDATA%\Vetra`.
 
 ## Installation
 
-From the [Releases](https://github.com/Erne16/vetra/releases) page:
+👉 **[Download Latest Release (v0.6.2)](https://github.com/Erne16/vetra/releases/latest)** — or direct file links:
 
-- **Vetra Kurulum.exe** (installer): double-click and press "Install". To remove: Settings > Apps > Vetra.
-- **Vetra Taşınabilir.zip** (portable): runs without installing; extract it and open `Vetra.exe`.
+- **[Vetra-Kurulum-0.6.2.exe](https://github.com/Erne16/vetra/releases/download/v0.6.2/Vetra-Kurulum-0.6.2.exe)** (installer): double-click and press "Install". To remove: Settings > Apps > Vetra.
+- **[Vetra-Tasinabilir-0.6.2.zip](https://github.com/Erne16/vetra/releases/download/v0.6.2/Vetra-Tasinabilir-0.6.2.zip)** (portable): runs without installing; extract it and open `Vetra.exe`.
+- Previous releases: [All Releases](https://github.com/Erne16/vetra/releases)
 
 Requirements: Windows 10/11 (64-bit) and Microsoft Edge WebView2 Runtime (included with Windows 11).
 
@@ -82,10 +91,6 @@ Tests: `dotnet run --project tests/Vetra.Tests`
 - Extensions: ones that run inside pages work; the network rules of ad-blocking extensions are not applied by WebView2 (Vetra's own protection does that). Extension icons are not shown in the toolbar.
 - Without Windows Hello (a security chip) on the PC, a vault opened with the Windows PIN is protected by your Windows account; adding a master password is stronger against malware running under the same account.
 - The private window leaves no local traces, but it is not a VPN.
-
-## The user interface is in Turkish
-
-Vetra's interface is currently Turkish only; the installer follows your Windows language.
 
 ## License
 

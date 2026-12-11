@@ -6,7 +6,7 @@ namespace Vetra;
 /// <summary>Bir sekme: başlık, kendi WebView2'si ve koruma durumu.</summary>
 public sealed class BrowserTab : INotifyPropertyChanged
 {
-    private string _title = "Yeni sekme";
+    private string _title = Loc.T("Yeni sekme");
 
     public BrowserTab(WebView2 view) => View = view;
 
@@ -52,7 +52,17 @@ public sealed class BrowserTab : INotifyPropertyChanged
     public string StartToken { get; set; } = Guid.NewGuid().ToString("N");
 
     /// <summary>Şu an yüklenen (ya da yüklenmekte olan) üst düzey sayfanın adresi; web olmayan sayfalarda null.</summary>
-    public string? TopLevelUrl { get; set; }
+    private string? _topLevelUrl;
+    public string? TopLevelUrl
+    {
+        get => _topLevelUrl;
+        set
+        {
+            if (_topLevelUrl == value) return;
+            _topLevelUrl = value;
+            Raise(nameof(TooltipText));
+        }
+    }
 
     /// <summary>Bu sayfada engellenen istek sayısı.</summary>
     public int BlockedCount { get; set; }
@@ -109,6 +119,103 @@ public sealed class BrowserTab : INotifyPropertyChanged
     /// <summary>Sekme çubuğunda gösterilen ad (tek kullanımlıkta işaretli).</summary>
     public string DisplayTitle => IsDisposable ? "◐ " + _title : ContainerName is not null ? "◆ " + ContainerName + " · " + _title : _title;
 
+    public static readonly (string Name, string Hex)[] GroupColors =
+    {
+        ("Mavi", "#4C8BF5"),
+        ("Mor", "#A16BFF"),
+        ("Yeşil", "#3FB97C"),
+        ("Turuncu", "#F09436"),
+        ("Kırmızı", "#E55353"),
+        ("Pembe", "#E36BAE"),
+    };
+
+    private string? _groupName;
+    private string? _groupColor;
+    private string? _groupBadge;
+    private bool _isHiddenByGroup;
+    private System.Windows.Media.Brush? _groupBrush;
+
+    public string? GroupName
+    {
+        get => _groupName;
+        set
+        {
+            if (_groupName == value) return;
+            _groupName = value;
+            Raise(nameof(GroupName));
+            Raise(nameof(HasGroup));
+            Raise(nameof(GroupBrush));
+            Raise(nameof(TooltipText));
+        }
+    }
+
+    public string? GroupColor
+    {
+        get => _groupColor;
+        set
+        {
+            if (_groupColor == value) return;
+            _groupColor = value;
+            _groupBrush = ParseGroupBrush(value);
+            Raise(nameof(GroupColor));
+            Raise(nameof(GroupBrush));
+        }
+    }
+
+    /// <summary>Grup başındaki sekmede gösterilen etiket (ör. "İş (3)" veya "▸ İş (3)").</summary>
+    public string? GroupBadge
+    {
+        get => _groupBadge;
+        set
+        {
+            if (_groupBadge == value) return;
+            _groupBadge = value;
+            Raise(nameof(GroupBadge));
+            Raise(nameof(HasGroupBadge));
+        }
+    }
+
+    public bool HasGroupBadge => !string.IsNullOrEmpty(_groupBadge);
+
+    /// <summary>Daraltılmış gruptaki etkin olmayan sekmeler şeritte gizlenir.</summary>
+    public bool IsHiddenByGroup
+    {
+        get => _isHiddenByGroup;
+        set
+        {
+            if (_isHiddenByGroup == value) return;
+            _isHiddenByGroup = value;
+            Raise(nameof(IsHiddenByGroup));
+        }
+    }
+
+    public string TooltipText
+    {
+        get
+        {
+            var s = DisplayTitle;
+            if (!string.IsNullOrEmpty(_topLevelUrl)) s += "\n" + _topLevelUrl;
+            if (HasGroup) s += "\n[" + _groupName + "]";
+            return s;
+        }
+    }
+
+    public bool HasGroup => !string.IsNullOrEmpty(_groupName);
+    public System.Windows.Media.Brush? GroupBrush => HasGroup ? (_groupBrush ??= ParseGroupBrush(_groupColor ?? GroupColors[0].Hex)) : null;
+
+    private static System.Windows.Media.Brush? ParseGroupBrush(string? hex)
+    {
+        if (string.IsNullOrWhiteSpace(hex)) return null;
+        try
+        {
+            var c = (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(hex);
+            var b = new System.Windows.Media.SolidColorBrush(c);
+            b.Freeze();
+            return b;
+        }
+        catch { return null; }
+    }
+
     public string Title
     {
         get => _title;
@@ -118,6 +225,7 @@ public sealed class BrowserTab : INotifyPropertyChanged
             _title = value;
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Title)));
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(DisplayTitle)));
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(TooltipText)));
         }
     }
 

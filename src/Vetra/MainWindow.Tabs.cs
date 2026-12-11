@@ -23,12 +23,11 @@ public partial class MainWindow
         TabList.SelectedItem = tab;
         AnimateNewTab(tab);
 
-        // Gizli pencerede ve çerez kasasında profil yalnızca bellekte tutulur (diske çerez yazılmaz).
-        if (_isPrivate || disposable || container is not null || AppState.CookieSessionFolder is not null)
+        // Gizli pencerede ve tek kullanımlık sekmede profil yalnızca bellekte tutulur.
+        if (_isPrivate || disposable || container is not null)
         {
             var options = _env!.CreateCoreWebView2ControllerOptions();
-            // Konteyner: çerez kasası kapalıyken kalıcı (diskte, kendi profilinde); kasa açıkken kasa kuralı geçerli: bellekte, kapanınca silinir.
-            options.IsInPrivateModeEnabled = _isPrivate || disposable || AppState.CookieSessionFolder is not null;
+            options.IsInPrivateModeEnabled = _isPrivate || disposable;
             if (container is not null) options.ProfileName = ContainerProfileName(container);
             if (disposable) options.ProfileName = tab.DisposableProfile = sharedProfile ?? "tek" + Guid.NewGuid().ToString("N")[..16]; // her sekmeye ayrı profil: çerez/depolama paylaşılmaz
             await view.EnsureCoreWebView2Async(_env, options);
@@ -122,7 +121,7 @@ public partial class MainWindow
 
         core.DocumentTitleChanged += (_, _) =>
         {
-            tab.Title = string.IsNullOrWhiteSpace(core.DocumentTitle) ? "Yeni sekme" : core.DocumentTitle;
+            tab.Title = string.IsNullOrWhiteSpace(core.DocumentTitle) ? Loc.T("Yeni sekme") : core.DocumentTitle;
             if (!_isPrivate && !tab.NoTrace && IsWebAddress(core.Source)) _history.UpdateTitle(core.Source, core.DocumentTitle);
             if (tab == Current) UpdateWindowTitle();
         };
@@ -289,6 +288,7 @@ public partial class MainWindow
             Close();
             return;
         }
+        RefreshGroupVisibility();
         if (wasCurrent)
         {
             TabList.SelectedItem = _tabs[Math.Min(index, _tabs.Count - 1)];
@@ -305,6 +305,7 @@ public partial class MainWindow
         var on = _prefs.VerticalTabs && !_fullscreen;
         VTabPanel.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
         TabList.Visibility = _prefs.VerticalTabs ? Visibility.Collapsed : Visibility.Visible;
+        NewTabBtn.Visibility = _prefs.VerticalTabs ? Visibility.Collapsed : Visibility.Visible;
         if (VTabList.ItemsSource is null) VTabList.ItemsSource = _tabs;
         if (on) VTabList.SelectedItem = TabList.SelectedItem;
     }
@@ -331,6 +332,7 @@ public partial class MainWindow
             else tab.View.Visibility = shown ? Visibility.Visible : Visibility.Collapsed;
         }
         ApplySplitLayout();
+        RefreshGroupVisibility();
         if (e.RemovedItems.OfType<BrowserTab>().Any(t => t.InternalKey == "ayarlar")) ApplySettingsEffects();
         foreach (var gone in e.RemovedItems.OfType<BrowserTab>())
         {
@@ -383,7 +385,7 @@ public partial class MainWindow
 
         var page = create();
         var view = new WebView2 { Visibility = Visibility.Collapsed }; // başlatılmaz; yalnızca sekme yapısı bunu bekler
-        var tab = new BrowserTab(view) { Page = page, InternalKey = key, Title = title };
+        var tab = new BrowserTab(view) { Page = page, InternalKey = key, Title = Loc.T(title) };
         Grid.SetColumnSpan(view, 3); Grid.SetColumnSpan(page, 3);
         ContentHost.Children.Add(view);
         ContentHost.Children.Add(page);
@@ -399,7 +401,7 @@ public partial class MainWindow
         ThemeManager.Apply(_prefs);
         AppNet.SilentMode = _prefs.SilentMode;
         ApplyToolbarPrefs();
-        if (_prefs.ClearCookiesOnExit && AppState.CookieSessionFolder is not null) { try { File.Delete(AppState.CookieFile); } catch { } }
+        if (_prefs.ClearCookiesOnExit && AppState.CookieVaultActive) { try { File.Delete(AppState.CookieFile); } catch { } }
         var background = ThemeBackground();
         foreach (var t in _tabs) try { t.View.DefaultBackgroundColor = background; } catch { }
         foreach (var tab in _tabs.Where(t => t.IsStartPage && t.View.CoreWebView2 is { } sc && !IsWebAddress(sc.Source))) ShowStartPage(tab); // yeni görünüm
@@ -447,7 +449,7 @@ public partial class MainWindow
                 Data = (System.Windows.Media.Geometry)FindResource(icon), Width = 15, Height = 15, Stretch = System.Windows.Media.Stretch.Uniform,
                 Fill = (System.Windows.Media.Brush)FindResource("FgMuted"),
             };
-            var item = new MenuItem { Header = header, Icon = glyph, MinWidth = 220 };
+            var item = new MenuItem { Header = Loc.T(header), Icon = glyph, MinWidth = 220 };
             item.Click += (_, _) => action();
             menu.Items.Add(item);
         }
@@ -486,6 +488,27 @@ public partial class MainWindow
 
     private void NewTab_Click(object sender, RoutedEventArgs e) => _ = AddTabAsync(null);
 
+    private void NewTab_RightClick(object sender, MouseButtonEventArgs e)
+    {
+        e.Handled = true;
+        var menu = new ContextMenu { PlacementTarget = NewTabBtn, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
+        void Add(string icon, string text, Action a, bool enabled = true)
+        {
+            var glyph = new System.Windows.Shapes.Path
+            {
+                Data = (System.Windows.Media.Geometry)FindResource(icon), Width = 14, Height = 14, Stretch = System.Windows.Media.Stretch.Uniform,
+                Fill = (System.Windows.Media.Brush)FindResource("FgMuted"),
+            };
+            var mi = new MenuItem { Header = Loc.T(text), Icon = glyph, IsEnabled = enabled, MinWidth = 220 };
+            mi.Click += (_, _) => a();
+            menu.Items.Add(mi);
+        }
+        Add("IconPlus", "Yeni sekme", () => _ = AddTabAsync(null));
+        Add("IconIncognitoTab", "Yeni tek kullanımlık sekme", () => _ = AddTabAsync(null, disposable: true), !_isPrivate);
+        Add("IconRefresh", "Son kapatılanı aç", ReopenClosedTab, _closedTabs.Count > 0);
+        menu.IsOpen = true;
+    }
+
     /// <summary>Sekmeye orta tıklamak onu kapatır.</summary>
     // ---- Sekme sürükle-bırak: sırayı değiştirir; pencere dışına bırakılırsa yeni pencere, başka Vetra penceresine bırakılırsa oraya taşır.
 
@@ -502,18 +525,19 @@ public partial class MainWindow
     private void TabList_DragStart(object sender, MouseButtonEventArgs e)
     {
         _dragCandidate = null;
+        if (sender is not ListBox listBox) return;
         if (e.OriginalSource is not DependencyObject source || FindAncestor<Button>(source) is not null) return; // kapat / ses düğmeleri
-        if (ItemsControl.ContainerFromElement(TabList, source) is ListBoxItem { DataContext: BrowserTab tab })
+        if (ItemsControl.ContainerFromElement(listBox, source) is ListBoxItem { DataContext: BrowserTab tab })
         {
             _dragCandidate = tab;
-            _dragStartPoint = e.GetPosition(TabList);
+            _dragStartPoint = e.GetPosition(listBox);
         }
     }
 
     private void TabList_DragMove(object sender, MouseEventArgs e)
     {
-        if (e.LeftButton != MouseButtonState.Pressed || _dragCandidate is null || _dragging) return;
-        var delta = e.GetPosition(TabList) - _dragStartPoint;
+        if (sender is not ListBox listBox || e.LeftButton != MouseButtonState.Pressed || _dragCandidate is null || _dragging) return;
+        var delta = e.GetPosition(listBox) - _dragStartPoint;
         if (Math.Abs(delta.X) < SystemParameters.MinimumHorizontalDragDistance && Math.Abs(delta.Y) < SystemParameters.MinimumVerticalDragDistance) return;
 
         var tab = _dragCandidate;
@@ -521,8 +545,8 @@ public partial class MainWindow
         _dragging = true;
         try
         {
-            TabList.SelectedItem = tab;
-            var effect = DragDrop.DoDragDrop(TabList, new DataObject("VetraTab", tab.Token), DragDropEffects.Move);
+            listBox.SelectedItem = tab;
+            var effect = DragDrop.DoDragDrop(listBox, new DataObject("VetraTab", tab.Token), DragDropEffects.Move);
             if (effect == DragDropEffects.None) TryTearOff(tab);
         }
         finally { _dragging = false; }
@@ -532,44 +556,74 @@ public partial class MainWindow
     private void TabList_DragOver(object sender, DragEventArgs e)
     {
         e.Handled = true;
-        if (!e.Data.GetDataPresent("VetraTab") || e.Data.GetData("VetraTab") is not string token || _tabs.FirstOrDefault(t => t.Token == token) is not { } tab)
+        if (sender is not ListBox listBox || !e.Data.GetDataPresent("VetraTab") || e.Data.GetData("VetraTab") is not string token || _tabs.FirstOrDefault(t => t.Token == token) is not { } tab)
         {
             e.Effects = DragDropEffects.None;
             return;
         }
         e.Effects = DragDropEffects.Move;
 
-        var x = e.GetPosition(TabList).X;
+        var isVertical = ReferenceEquals(listBox, VTabList);
+        var pos = e.GetPosition(listBox);
+        var coord = isVertical ? pos.Y : pos.X;
         var from = _tabs.IndexOf(tab);
         var pinned = _tabs.Count(t => t.IsPinned);
         for (var i = 0; i < _tabs.Count; i++)
         {
-            if (TabList.ItemContainerGenerator.ContainerFromIndex(i) is not FrameworkElement container) continue;
-            var left = container.TranslatePoint(new Point(0, 0), TabList).X;
-            if (x < left || x >= left + container.ActualWidth) continue;
+            if (listBox.ItemContainerGenerator.ContainerFromIndex(i) is not FrameworkElement container) continue;
+            var origin = container.TranslatePoint(new Point(0, 0), listBox);
+            var start = isVertical ? origin.Y : origin.X;
+            var size = isVertical ? container.ActualHeight : container.ActualWidth;
+            if (coord < start || coord >= start + size) continue;
             var to = tab.IsPinned ? Math.Min(i, Math.Max(0, pinned - 1)) : Math.Max(i, pinned);
             if (to != from && to >= 0 && to < _tabs.Count) _tabs.Move(from, to);
             break;
         }
     }
 
+    private bool IsNearTabStrip(Point pixels)
+    {
+        FrameworkElement strip = _prefs.VerticalTabs ? VTabPanel : TabStrip;
+        if (!strip.IsVisible || strip.ActualWidth <= 0 || strip.ActualHeight <= 0) return false;
+        try
+        {
+            var topLeft = NativeScreen.ToDip(this, strip.PointToScreen(new Point(0, 0)));
+            var bottomRight = NativeScreen.ToDip(this, strip.PointToScreen(new Point(strip.ActualWidth, strip.ActualHeight)));
+            var cursor = NativeScreen.ToDip(this, pixels);
+            return cursor.X >= topLeft.X - 24 && cursor.X <= bottomRight.X + 24 &&
+                   cursor.Y >= topLeft.Y - 24 && cursor.Y <= bottomRight.Y + 24;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
     private void TryTearOff(BrowserTab tab)
     {
-        if (tab.Page is not null || tab.View.CoreWebView2 is not { } core || !IsWebAddress(core.Source)) return;
+        if (tab.IsDisposable)
+        {
+            ShowToast("Tek kullanımlık sekmeler başka pencereye taşınamaz.");
+            return;
+        }
+        if (tab.Page is not null) return;
         if (!NativeScreen.TryGetCursor(out var pixels)) return;
+
+        string? url = tab.View.CoreWebView2 is { } core && IsWebAddress(core.Source) ? core.Source : null;
 
         // Başka bir Vetra penceresinin üstüne bırakıldıysa sekme oraya taşınır (aynı tür pencere: gizli ile normal karışmaz).
         foreach (var other in Application.Current.Windows.OfType<MainWindow>())
         {
             if (other == this || other._isPrivate != _isPrivate || !NativeScreen.WindowContains(other, pixels)) continue;
-            other.OpenFromOutside(new string?[] { core.Source });
+            other.OpenFromOutside(url is null ? Array.Empty<string?>() : new string?[] { url }, tab.ContainerName);
             CloseTab(tab);
             return;
         }
-        if (NativeScreen.WindowContains(this, pixels)) return; // kendi penceresinin içinde, sekme çubuğu dışında: bir şey yapılmaz
+        if (_tabs.Count <= 1 || IsNearTabStrip(pixels)) return; // tek sekme ya da sekme şeridi yakını: ayrılmaz
 
-        var window = new MainWindow(_isPrivate, core.Source, NativeScreen.ToDip(this, pixels));
+        var window = new MainWindow(_isPrivate, url, NativeScreen.ToDip(this, pixels), tab.ContainerName);
         window.Show();
+        window.Activate();
         CloseTab(tab);
     }
 
@@ -672,7 +726,7 @@ public partial class MainWindow
                 Data = (System.Windows.Media.Geometry)FindResource(icon), Width = 15, Height = 15, Stretch = System.Windows.Media.Stretch.Uniform,
                 Fill = (System.Windows.Media.Brush)FindResource("FgMuted"),
             };
-            var item = new MenuItem { Header = header, Icon = glyph, IsEnabled = enabled, MinWidth = 240 };
+            var item = new MenuItem { Header = Loc.T(header), Icon = glyph, IsEnabled = enabled, MinWidth = 240 };
             item.Click += (_, _) => action();
             menu.Items.Add(item);
         }
@@ -681,8 +735,54 @@ public partial class MainWindow
         Item("IconPlus", "Yeni sekme", () => _ = AddTabAsync(null));
         menu.Items.Add(new Separator { Margin = new Thickness(0, 4, 0, 4) });
         Item("IconRefresh", "Yeniden yükle", () => core?.Reload(), core is not null);
-        Item("IconCopy", "Sekmeyi çoğalt", () => { if (IsWebAddress(core?.Source)) _ = AddTabAsync(core!.Source); }, IsWebAddress(core?.Source));
+        Item("IconCopy", "Sekmeyi çoğalt", () => { if (IsWebAddress(core?.Source)) _ = AddTabAsync(core!.Source, tab.IsDisposable, tab.ContainerName, tab.DisposableProfile); }, IsWebAddress(core?.Source));
         Item("IconPin", tab.IsPinned ? "Sabitlemeyi kaldır" : "Sekmeyi sabitle", () => TogglePin(tab));
+
+        var groupMenu = new MenuItem
+        {
+            Header = Loc.T("Gruba ekle"),
+            Icon = new System.Windows.Shapes.Path
+            {
+                Data = (System.Windows.Media.Geometry)FindResource("IconGroup"), Width = 15, Height = 15, Stretch = System.Windows.Media.Stretch.Uniform,
+                Fill = (System.Windows.Media.Brush)FindResource("FgMuted"),
+            },
+            MinWidth = 240,
+        };
+        var existingGroups = _tabs.Where(t => t.HasGroup)
+            .GroupBy(t => t.GroupName!, StringComparer.CurrentCultureIgnoreCase)
+            .Select(g => (Name: g.First().GroupName!, Color: g.First().GroupColor ?? BrowserTab.GroupColors[0].Hex))
+            .ToList();
+        foreach (var g in existingGroups)
+        {
+            var gName = g.Name;
+            var gColor = g.Color;
+            var dot = new System.Windows.Shapes.Ellipse
+            {
+                Width = 10, Height = 10,
+                Fill = new System.Windows.Media.SolidColorBrush((System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(gColor)),
+            };
+            var gi = new MenuItem { Header = gName, Icon = dot, MinWidth = 200 };
+            gi.Click += (_, _) => AssignTabGroup(tab, gName, gColor);
+            groupMenu.Items.Add(gi);
+        }
+        if (existingGroups.Count > 0) groupMenu.Items.Add(new Separator { Margin = new Thickness(0, 4, 0, 4) });
+        var newGroupItem = new MenuItem { Header = Loc.T("Yeni grup…"), MinWidth = 200 };
+        newGroupItem.Click += (_, _) => CreateAndAssignTabGroup(tab);
+        groupMenu.Items.Add(newGroupItem);
+        menu.Items.Add(groupMenu);
+
+        if (tab.HasGroup)
+        {
+            var isCollapsed = _collapsedGroups.Contains(tab.GroupName!);
+            Item("IconGroup", isCollapsed ? "Grubu aç" : "Grubu daralt", () => ToggleGroupCollapse(tab.GroupName!));
+            Item("IconClose", "Gruptan çıkar", () => { tab.GroupName = null; tab.GroupColor = null; RefreshGroupVisibility(); });
+            Item("IconClose", "Grubu kapat", () =>
+            {
+                var name = tab.GroupName;
+                foreach (var t in _tabs.Where(t => !t.IsPinned && string.Equals(t.GroupName, name, StringComparison.Ordinal)).ToList()) CloseTab(t);
+            });
+        }
+
         Item(core?.IsMuted == true ? "IconVolume" : "IconMute", core?.IsMuted == true ? "Sitenin sesini aç" : "Sitenin sesini kapat",
             () => { if (core is not null) core.IsMuted = !core.IsMuted; }, core is not null);
         menu.Items.Add(new Separator { Margin = new Thickness(0, 4, 0, 4) });
@@ -691,6 +791,128 @@ public partial class MainWindow
         Item("IconClose", "Sağdaki sekmeleri kapat", () => { foreach (var t in _tabs.Skip(index + 1).Where(t => !t.IsPinned).ToList()) CloseTab(t); }, index < _tabs.Count - 1);
         menu.Opened += (_, _) => Anim.FadeIn(menu, -4, 140);
         menu.IsOpen = true;
+    }
+
+    private readonly HashSet<string> _collapsedGroups = new(StringComparer.CurrentCultureIgnoreCase);
+
+    private void GroupDot_Click(object sender, RoutedEventArgs e)
+    {
+        e.Handled = true;
+        if (sender is FrameworkElement { DataContext: BrowserTab tab } && !string.IsNullOrEmpty(tab.GroupName))
+            ToggleGroupCollapse(tab.GroupName);
+    }
+
+    private void ToggleGroupCollapse(string groupName)
+    {
+        if (!_collapsedGroups.Add(groupName)) _collapsedGroups.Remove(groupName);
+        RefreshGroupVisibility();
+    }
+
+    private void RefreshGroupVisibility()
+    {
+        var counts = new Dictionary<string, int>(StringComparer.CurrentCultureIgnoreCase);
+        var firstSeen = new HashSet<string>(StringComparer.CurrentCultureIgnoreCase);
+        foreach (var t in _tabs)
+            if (!string.IsNullOrEmpty(t.GroupName))
+                counts[t.GroupName] = counts.GetValueOrDefault(t.GroupName) + 1;
+
+        var active = Current;
+        foreach (var t in _tabs)
+        {
+            if (string.IsNullOrEmpty(t.GroupName))
+            {
+                t.GroupBadge = null;
+                t.IsHiddenByGroup = false;
+                continue;
+            }
+            var collapsed = _collapsedGroups.Contains(t.GroupName);
+            var isFirst = firstSeen.Add(t.GroupName);
+            var count = counts[t.GroupName];
+            t.GroupBadge = isFirst ? (collapsed ? $"▸ {t.GroupName} ({count})" : $"{t.GroupName} ({count})") : null;
+            t.IsHiddenByGroup = collapsed && !isFirst && t != active && active?.SplitPartner != t;
+        }
+    }
+
+    private void AssignTabGroup(BrowserTab tab, string name, string colorHex)
+    {
+        tab.GroupName = name;
+        tab.GroupColor = colorHex;
+        // Sekmeyi aynı gruptaki diğer sekmelerin yanına getir (sabitlenmiş bölgenin dışına çıkmadan).
+        var from = _tabs.IndexOf(tab);
+        var pinned = _tabs.Count(t => t.IsPinned);
+        var lastSibling = -1;
+        for (var i = 0; i < _tabs.Count; i++)
+        {
+            if (_tabs[i] != tab && _tabs[i].IsPinned == tab.IsPinned && string.Equals(_tabs[i].GroupName, name, StringComparison.CurrentCultureIgnoreCase))
+                lastSibling = i;
+        }
+        if (lastSibling >= 0)
+        {
+            var target = from < lastSibling ? lastSibling : lastSibling + 1;
+            if (tab.IsPinned) target = Math.Min(target, Math.Max(0, pinned - 1));
+            else target = Math.Max(target, pinned);
+            if (target != from && target >= 0 && target < _tabs.Count) _tabs.Move(from, target);
+        }
+        RefreshGroupVisibility();
+    }
+
+    private void CreateAndAssignTabGroup(BrowserTab tab)
+    {
+        System.Windows.Media.Brush Res(string k) => (System.Windows.Media.Brush)FindResource(k);
+        var box = new TextBox { Margin = new Thickness(0, 6, 0, 14), MaxLength = 40 };
+        var selectedHex = BrowserTab.GroupColors[0].Hex;
+        var swatches = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 16) };
+        var borders = new List<(Border B, string Hex)>();
+        void SelectColor(string hex)
+        {
+            selectedHex = hex;
+            foreach (var (b, h) in borders)
+                b.BorderBrush = h == hex ? Res("Fg") : System.Windows.Media.Brushes.Transparent;
+        }
+        foreach (var (cname, hex) in BrowserTab.GroupColors)
+        {
+            var h = hex;
+            var sw = new Border
+            {
+                Width = 26, Height = 26, CornerRadius = new CornerRadius(13),
+                Margin = new Thickness(0, 0, 8, 0),
+                BorderThickness = new Thickness(2),
+                Background = new System.Windows.Media.SolidColorBrush((System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(h)),
+                Cursor = Cursors.Hand,
+                ToolTip = Loc.T(cname),
+            };
+            sw.MouseLeftButtonUp += (_, _) => SelectColor(h);
+            borders.Add((sw, h));
+            swatches.Children.Add(sw);
+        }
+        SelectColor(selectedHex);
+
+        var ok = new Button { Content = Loc.T("Tamam"), IsDefault = true, Padding = new Thickness(22, 8, 22, 8), Margin = new Thickness(0, 4, 8, 0) };
+        var cancel = new Button { Content = Loc.T("Vazgeç"), IsCancel = true, Padding = new Thickness(22, 8, 22, 8), Margin = new Thickness(0, 4, 0, 0) };
+        var buttons = new StackPanel { Orientation = Orientation.Horizontal };
+        buttons.Children.Add(ok); buttons.Children.Add(cancel);
+
+        var panel = new StackPanel { Margin = new Thickness(24) };
+        panel.Children.Add(new TextBlock { Text = Loc.T("Grup adı"), Foreground = Res("FgMuted") });
+        panel.Children.Add(box);
+        panel.Children.Add(new TextBlock { Text = Loc.T("Grup rengi"), Foreground = Res("FgMuted") });
+        panel.Children.Add(swatches);
+        panel.Children.Add(buttons);
+
+        var w = new Window
+        {
+            Title = Loc.T("Yeni grup"), Content = panel, Width = 360, SizeToContent = SizeToContent.Height, ResizeMode = ResizeMode.NoResize, Owner = this,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner, ShowInTaskbar = false, Style = (Style)FindResource("AppWindow"),
+        };
+        ok.Click += (_, _) =>
+        {
+            var gName = box.Text.Trim();
+            if (gName.Length == 0) return;
+            w.DialogResult = true;
+            AssignTabGroup(tab, gName, selectedHex);
+        };
+        w.Loaded += (_, _) => box.Focus();
+        w.ShowDialog();
     }
 
     /// <summary>Sabitlenen sekme sola, diğer sabitlenmişlerin yanına taşınır ve daralır.</summary>

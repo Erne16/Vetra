@@ -182,4 +182,34 @@ public partial class MainWindow
         if (CurrentCore is { } core) { core.Navigate(chosen.Target); Current!.View.Focus(); }
         else _ = AddTabAsync(chosen.Target);
     }
+
+    private void AddressBox_ContextMenuOpening(object sender, ContextMenuEventArgs e)
+    {
+        var menu = new ContextMenu { PlacementTarget = AddressBox };
+        void Add(string header, Action action, bool enabled = true)
+        {
+            var mi = new MenuItem { Header = Loc.T(header), IsEnabled = enabled, MinWidth = 200 };
+            mi.Click += (_, _) => action();
+            menu.Items.Add(mi);
+        }
+        var hasSel = AddressBox.SelectionLength > 0;
+        var hasText = AddressBox.Text.Length > 0;
+        var hasClip = Clipboard.ContainsText() && !string.IsNullOrWhiteSpace(Clipboard.GetText());
+
+        Add("Kes", () => AddressBox.Cut(), hasSel);
+        Add("Kopyala", () => AddressBox.Copy(), hasSel || hasText);
+        Add("Yapıştır", () => AddressBox.Paste(), hasClip);
+        Add("Yapıştır ve git", () =>
+        {
+            if (!Clipboard.ContainsText()) return;
+            var target = Omnibox.Resolve(Clipboard.GetText());
+            if (target is null) return;
+            CloseSuggestions();
+            if (CurrentCore is { } core) { core.Navigate(target); Current?.View.Focus(); }
+            else _ = AddTabAsync(target);
+        }, hasClip);
+        menu.Items.Add(new Separator { Margin = new Thickness(8, 3, 8, 3) });
+        Add("Tümünü seç", () => { AddressBox.Focus(); AddressBox.SelectAll(); }, hasText);
+        AddressBox.ContextMenu = menu;
+    }
 }

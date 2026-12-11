@@ -125,6 +125,10 @@ public static class Loc
     {
         switch (e)
         {
+            case SettingRow sr:
+                if (!string.IsNullOrEmpty(sr.Title)) sr.Title = T(sr.Title);
+                if (!string.IsNullOrEmpty(sr.Description)) sr.Description = T(sr.Description);
+                break;
             case TextBlock tb when !BindingOperations.IsDataBound(tb, TextBlock.TextProperty) && tb.Inlines.Count <= 1: tb.Text = T(tb.Text); break;
             case Window w: w.Title = T(w.Title); break;
             case ComboBox cb when cb.ItemsSource is null && cb.Items.Count > 0 && cb.Items.OfType<string>().Any():

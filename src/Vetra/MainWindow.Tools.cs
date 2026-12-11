@@ -258,4 +258,112 @@ public partial class MainWindow
         }
         catch { }
     }
+
+    // ---------------------------------------------------------------- Yerel form doldurma (adres / iletişim)
+
+    private async Task FillProfileAsync()
+    {
+        if (CurrentCore is not { } core || !IsWebAddress(core.Source)) return;
+        var p = _prefs.Profile;
+        if (!p.HasAny)
+        {
+            ShowToast("Önce Ayarlar > Şifreler bölümünden iletişim bilgilerinizi girin.");
+            OpenSettingsPage(5);
+            return;
+        }
+        var payload = System.Text.Json.JsonSerializer.Serialize(new
+        {
+            name = p.FullName,
+            email = p.Email,
+            tel = p.Phone,
+            street = p.Address,
+            city = p.City,
+            zip = p.PostalCode,
+            country = p.Country,
+        });
+        var script = """
+            (function(d){
+              var setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+              var tsetter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set;
+              var filled = 0;
+              function vis(el){ var r=el.getBoundingClientRect(),s=getComputedStyle(el); return r.width>0&&r.height>0&&s.display!=='none'&&s.visibility!=='hidden'; }
+              function match(el){
+                var a = (el.getAttribute('autocomplete')||'').toLowerCase();
+                var k = ((el.name||'')+' '+(el.id||'')+' '+(el.placeholder||'')+' '+(el.getAttribute('aria-label')||'')).toLowerCase();
+                var t = (el.type||'text').toLowerCase();
+                if (t==='email' || a==='email' || /e-?mail|eposta/.test(k)) return d.email;
+                if (t==='tel' || a==='tel' || /phone|telefon|tel\b|gsm|mobile/.test(k)) return d.tel;
+                if (a==='postal-code' || /postal|zip|posta/.test(k)) return d.zip;
+                if (a==='address-level2' || /city|sehir|şehir|ilce|ilçe/.test(k)) return d.city;
+                if (a==='country' || a==='country-name' || /country|ulke|ülke/.test(k)) return d.country;
+                if (a==='street-address' || a==='address-line1' || /address|adres|sokak|cadde/.test(k)) return d.street;
+                if (a==='name' || /full.?name|ad.?soyad|isim|\bname\b/.test(k)) return d.name;
+                return '';
+              }
+              var els = document.querySelectorAll('input,textarea');
+              for (var i=0; i<els.length; i++){
+                var el = els[i], t = (el.type||'text').toLowerCase();
+                if (el.disabled || el.readOnly || t==='password' || t==='hidden' || !vis(el)) continue;
+                var val = match(el);
+                if (!val) continue;
+                (el.tagName==='TEXTAREA' ? tsetter : setter).call(el, val);
+                el.dispatchEvent(new Event('input', {bubbles:true}));
+                el.dispatchEvent(new Event('change', {bubbles:true}));
+                filled++;
+              }
+              return filled;
+            })(__DATA__);
+            """.Replace("__DATA__", payload);
+        try
+        {
+            var res = await core.ExecuteScriptAsync(script);
+            ShowToast(int.TryParse(res, out var n) && n > 0
+                ? Loc.Fmt("{0} alan dolduruldu.", n)
+                : "Bu sayfada eşleşen bir form alanı bulunamadı.");
+        }
+        catch { }
+    }
+
+    // ---------------------------------------------------------------- PWA: Siteyi uygulama olarak kurma
+
+    private void InstallAsApp()
+    {
+        if (CurrentCore is not { } core || !IsWebAddress(core.Source)) return;
+        var url = core.Source;
+        var host = HostOf(url) ?? "Uygulama";
+        var rawTitle = string.IsNullOrWhiteSpace(Current?.Title) ? host : Current!.Title;
+        var safeTitle = string.Concat(rawTitle.Where(c => !Path.GetInvalidFileNameChars().Contains(c))).Trim();
+        if (safeTitle.Length == 0) safeTitle = host;
+        if (safeTitle.Length > 48) safeTitle = safeTitle[..48].Trim();
+
+        var desktop = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+        var lnkPath = Path.Combine(desktop, safeTitle + ".lnk");
+        var exe = File.Exists(Installer.InstalledExe) ? Installer.InstalledExe : (Environment.ProcessPath ?? "");
+        if (string.IsNullOrEmpty(exe)) return;
+
+        try
+        {
+            var type = Type.GetTypeFromProgID("WScript.Shell") ?? throw new InvalidOperationException("Kısayol oluşturulamadı.");
+            dynamic shell = Activator.CreateInstance(type)!;
+            try
+            {
+                dynamic link = shell.CreateShortcut(lnkPath);
+                link.TargetPath = exe;
+                link.Arguments = $"--app=\"{url}\"";
+                link.WorkingDirectory = Path.GetDirectoryName(exe);
+                link.IconLocation = exe + ",0";
+                link.Description = safeTitle;
+                link.Save();
+                System.Runtime.InteropServices.Marshal.FinalReleaseComObject(link);
+            }
+            finally { System.Runtime.InteropServices.Marshal.FinalReleaseComObject(shell); }
+
+            var ask = Msg.Show(this,
+                Loc.Fmt("“{0}” masaüstüne uygulama kısayolu olarak eklendi. Şimdi uygulama penceresinde açılsın mı?", safeTitle),
+                Loc.T("Uygulama olarak kur"), MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.Yes);
+            if (ask == MessageBoxResult.Yes)
+                new MainWindow(isPrivate: false, startUrl: url, appMode: true).Show();
+        }
+        catch (Exception ex) { ShowToast("Uygulama kısayolu oluşturulamadı: " + ex.Message); }
+    }
 }

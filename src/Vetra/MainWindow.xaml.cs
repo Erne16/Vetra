@@ -49,6 +49,7 @@ public partial class MainWindow : Window
               else if (k === 'r') m = 'hardreload';
               else if (k === 'w') m = 'closewindow';
               else if (k === 'i' || k === 'j') m = 'devtools';
+              else if (k === 'c') m = 'copyurl';
               else if (k === 'delete') m = 'cleardata';
             } else if (a && !c && !s) {
               if (k === 'arrowleft') m = 'back';
@@ -83,15 +84,19 @@ public partial class MainWindow : Window
     /// <summary>XAML başlangıcı için: normal pencere.</summary>
     public MainWindow() : this(false) { }
 
-    // Sekme pencere dışına sürüklenip bırakılınca açılan yeni pencere: açılacak adres ve imlecin konumu (WPF birimi).
+    // Sekme pencere dışına sürüklenip bırakılınca açılan yeni pencere: açılacak adres, imleç konumu (WPF birimi) ve konteyner adı.
     private readonly string? _startUrl;
     private readonly Point? _startAt;
+    private readonly string? _startContainer;
+    private readonly bool _appMode;
 
-    public MainWindow(bool isPrivate, string? startUrl = null, Point? startAt = null)
+    public MainWindow(bool isPrivate, string? startUrl = null, Point? startAt = null, string? startContainer = null, bool appMode = false)
     {
         _isPrivate = isPrivate;
         _startUrl = startUrl;
         _startAt = startAt;
+        _startContainer = isPrivate ? null : startContainer;
+        _appMode = appMode && !isPrivate && startUrl is not null;
         // Gizli pencere her seferinde geçici ve ayrı bir veri klasörü kullanır; kapanınca silinir.
         if (isPrivate) _privateFolder = Path.Combine(Path.GetTempPath(), "Vetra-private-" + Guid.NewGuid().ToString("N"));
         InitializeComponent();
@@ -116,6 +121,15 @@ public partial class MainWindow : Window
             Tag = WindowStyling.PrivateTag;
             TabStrip.Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x1F, 0x18, 0x2E));
         }
+        if (_appMode)
+        {
+            TabList.Visibility = Visibility.Collapsed;
+            NewTabBtn.Visibility = Visibility.Collapsed;
+            ToolbarBar.Visibility = Visibility.Collapsed;
+            BookmarksBar.Visibility = Visibility.Collapsed;
+            VTabPanel.Visibility = Visibility.Collapsed;
+            AppBar.Visibility = Visibility.Visible;
+        }
         Omnibox.SearchTemplate = SearchEngines.TemplateFor(_prefs);
         UpdateWindowTitle();
 
@@ -130,14 +144,15 @@ public partial class MainWindow : Window
     }
 
     public bool IsPrivate => _isPrivate;
+    public bool IsAppMode => _appMode;
 
     /// <summary>Başka bir açılıştan gelen adresler yeni sekmelerde açılır ve pencere öne gelir.</summary>
-    public async void OpenFromOutside(IReadOnlyList<string?> urls)
+    public async void OpenFromOutside(IReadOnlyList<string?> urls, string? container = null)
     {
         if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
         Activate();
-        if (urls.Count == 0) { await AddTabAsync(null); return; }
-        foreach (var url in urls) if (url is not null) await AddTabAsync(url);
+        if (urls.Count == 0) { await AddTabAsync(null, container: _isPrivate ? null : container); return; }
+        foreach (var url in urls) if (url is not null) await AddTabAsync(url, container: _isPrivate ? null : container);
     }
 
     private static bool _defaultOffered;
@@ -173,8 +188,8 @@ public partial class MainWindow : Window
     {
         var maximized = WindowState == WindowState.Maximized;
         MaxIcon.Data = (System.Windows.Media.Geometry)FindResource(maximized ? "IconWinRestore" : "IconWinMax");
-        MaxBtn.ToolTip = maximized ? "Önceki boyut" : "Ekranı kapla";
-        System.Windows.Automation.AutomationProperties.SetName(MaxBtn, maximized ? "Önceki boyut" : "Büyüt");
+        MaxBtn.ToolTip = Loc.T(maximized ? "Önceki boyut" : "Ekranı kapla");
+        System.Windows.Automation.AutomationProperties.SetName(MaxBtn, Loc.T(maximized ? "Önceki boyut" : "Büyüt"));
 
         // Çerçevesiz pencere büyütülünce Windows pencereyi yeniden boyutlandırma çerçevesi kadar ekran dışına taşır;
         // içeriği o kadar içeri çekerek sekmelerin ve düğmelerin kesilmesini önleriz.
@@ -232,7 +247,8 @@ public partial class MainWindow : Window
         try
         {
             // Tüm veriler (çerez, önbellek) yalnızca bu yerel klasörde tutulur.
-            var dataFolder = _privateFolder ?? await PrepareCookieVaultAsync() ?? Path.Combine(AppData.Folder, "WebView2");
+            if (!_isPrivate) await PrepareCookieVaultAsync();
+            var dataFolder = _privateFolder ?? Path.Combine(AppData.Folder, "WebView2");
             // Uzantılar yalnızca normal pencerelerde (gizli pencerede, Chrome'daki gibi kapalı).
             var envOptions = new CoreWebView2EnvironmentOptions { AreBrowserExtensionsEnabled = !_isPrivate };
             if (Prefs.NormalizeProxy(_prefs.ProxyServer) is { } proxy) envOptions.AdditionalBrowserArguments = "--proxy-server=" + proxy;
@@ -242,39 +258,59 @@ public partial class MainWindow : Window
             ApplyToolbarPrefs();
             _ = Task.Delay(TimeSpan.FromSeconds(20)).ContinueWith(_ => MemoryTrim.Run()); // açılış bittikten sonra bir kez
 
-            // Çerez kasası: şifreli çerezler, hiçbir sayfa yüklenmeden önce geçici profile geri konur.
+            // Çerez kasası: şifreli çerezler, hiçbir sayfa yüklenmeden önce profile geri konur.
             BrowserTab? seedTab = null;
-            if (!_isPrivate && AppState.CookieSessionFolder is not null && AppState.CookieKey is not null && !AppState.CookiesRestored)
+            if (!_isPrivate && AppState.CookieVaultActive && AppState.CookieKey is not null && !AppState.CookiesRestored)
             {
-                await MigrateLegacyCookiesAsync(); // önceki şifresiz profildeki çerezler kasaya taşınır
                 await AddTabAsync(null);
                 seedTab = Current;
                 if (CurrentCore is not null) await EnsureCookiesRestoredAsync(CurrentCore, AppState.CookieKey);
             }
+            else if (!_isPrivate && !_prefs.EncryptCookies && File.Exists(AppState.CookieFile))
+            {
+                // Çerez şifreleme sonradan kapatıldıysa önceki şifreli çerezler normal profile taşınır.
+                await AddTabAsync(null);
+                seedTab = Current;
+                if (CurrentCore is not null) await RestoreEncryptedCookiesToPlainProfileAsync(CurrentCore);
+            }
             // Kasa kilitli açıldıysa çerezler şimdi geri yüklenemez; kasa sonradan açılınca geri yüklenir (kilit açılınca olay gelir).
-            if (!_isPrivate && AppState.CookieSessionFolder is not null) HookCookieLifecycle();
+            if (!_isPrivate && AppState.CookieVaultActive) HookCookieLifecycle();
 
             // "Kaldığım yerden devam et": yalnızca uygulamanın ilk normal penceresinde önceki sekmeler geri açılır.
             var restored = false;
-            if (!_isPrivate && !_sessionRestored && _prefs.StartupMode == "restore")
+            if (!_isPrivate && !_appMode && !_sessionRestored && _prefs.StartupMode == "restore")
             {
                 _sessionRestored = true;
                 var session = SessionStore.Load();
-                var urls = session.Urls.Where(IsWebAddress).Take(40).ToList();
-                if (urls.Count > 0)
+                var savedTabs = (session.Tabs is { Count: > 0 } ? session.Tabs : session.Urls.Select(u => new SessionTab { Url = u }))
+                    .Where(t => IsWebAddress(t.Url)).Take(40).ToList();
+                if (savedTabs.Count > 0)
                 {
-                    foreach (var url in urls) await AddTabAsync(url);
+                    foreach (var st in savedTabs)
+                    {
+                        await AddTabAsync(st.Url);
+                        if (_tabs.LastOrDefault() is { } addedTab)
+                        {
+                            addedTab.IsPinned = st.Pinned;
+                            if (!string.IsNullOrEmpty(st.GroupName))
+                            {
+                                addedTab.GroupName = st.GroupName;
+                                addedTab.GroupColor = st.GroupColor;
+                            }
+                        }
+                    }
+                    RefreshGroupVisibility();
                     if (seedTab is not null) { CloseTab(seedTab); seedTab = null; }
                     TabList.SelectedIndex = Math.Clamp(session.Selected, 0, _tabs.Count - 1);
                     restored = true;
                 }
             }
-            _sessionRestored = true;
+            if (!_appMode) _sessionRestored = true;
             var pendingUrl = _startUrl ?? (_isPrivate ? null : App.PendingUrl);
             App.PendingUrl = null;
-            if (pendingUrl is not null) await AddTabAsync(pendingUrl); // başka uygulamadan tıklanan bağlantı
+            if (pendingUrl is not null) await AddTabAsync(pendingUrl, container: _startContainer); // başka uygulamadan tıklanan ya da sürüklenen bağlantı
             else if (!restored && seedTab is null) await AddTabAsync(null);
-            if (!_isPrivate) { if (!MaybeShowWelcome()) OfferDefaultBrowser(); }
+            if (!_isPrivate && !_appMode) { if (!MaybeShowWelcome()) OfferDefaultBrowser(); }
 
             // Yüklü uzantılar (uygulama açılışında bir kez) profile eklenir.
             if (!_isPrivate && !_extensionsSynced && _tabs.Select(t => t.View.CoreWebView2).FirstOrDefault(c => c is not null) is { } firstCore)
@@ -284,7 +320,7 @@ public partial class MainWindow : Window
             }
 
             // Çökmeye karşı: çerezler yarım dakikada bir kontrol edilir, değiştiyse şifreli olarak yeniden kaydedilir.
-            if (!_isPrivate && AppState.CookieSessionFolder is not null && _cookieSaveTimer is null)
+            if (!_isPrivate && AppState.CookieVaultActive && _cookieSaveTimer is null)
             {
                 _cookieSaveTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(30) };
                 _cookieSaveTimer.Tick += async (_, _) => { try { await SaveCookiesAsync(final: false); } catch { } };
@@ -321,10 +357,12 @@ public partial class MainWindow : Window
         }
         if (_startAt is { } at)
         {
-            // Sekme sürüklenerek ayrıldı: pencere imlecin olduğu yerde, normal boyutta açılır.
+            // Sekme sürüklenerek ayrıldı: pencere imlecin olduğu yerde, ekran sınırları içinde normal boyutta açılır.
             WindowStartupLocation = WindowStartupLocation.Manual;
-            Left = Math.Max(SystemParameters.VirtualScreenLeft, at.X - 140);
-            Top = Math.Max(SystemParameters.VirtualScreenTop, at.Y - 20);
+            var maxLeft = Math.Max(SystemParameters.VirtualScreenLeft, SystemParameters.VirtualScreenLeft + SystemParameters.VirtualScreenWidth - 200);
+            var maxTop = Math.Max(SystemParameters.VirtualScreenTop, SystemParameters.VirtualScreenTop + SystemParameters.VirtualScreenHeight - 120);
+            Left = Math.Clamp(at.X - 140, SystemParameters.VirtualScreenLeft, maxLeft);
+            Top = Math.Clamp(at.Y - 20, SystemParameters.VirtualScreenTop, maxTop);
             return;
         }
         var left = _prefs.WindowLeft ?? double.NaN;
@@ -347,7 +385,7 @@ public partial class MainWindow : Window
 
     private void SavePlacement()
     {
-        if (_isPrivate || _fullscreen) return;
+        if (_isPrivate || _fullscreen || _appMode) return;
         var bounds = WindowState == WindowState.Normal ? new Rect(Left, Top, ActualWidth, ActualHeight) : RestoreBounds;
         _prefs.WindowMaximized = WindowState == WindowState.Maximized;
         if (!bounds.IsEmpty && bounds.Width > 0)
@@ -365,10 +403,10 @@ public partial class MainWindow : Window
         if (!_exitCleanupDone) SavePlacement();
         // Son normal pencere kapanırken, istenmişse çerez/önbellek/geçmişi sil.
         if (_exitCleanupDone || _isPrivate) return;
-        var lastNormal = Application.Current.Windows.OfType<MainWindow>().Count(w => !w._isPrivate) <= 1;
+        var lastNormal = !_appMode && Application.Current.Windows.OfType<MainWindow>().Count(w => !w._isPrivate && !w._appMode) <= 1;
         if (lastNormal) SaveSession();
         var wantsCleanup = _prefs.ClearCookiesOnExit || _prefs.ClearCacheOnExit || _prefs.ClearHistoryOnExit;
-        var saveCookies = lastNormal && AppState.CookieSessionFolder is not null;
+        var saveCookies = lastNormal && AppState.CookieVaultActive;
         if (!lastNormal || (!wantsCleanup && !saveCookies)) return;
 
         e.Cancel = true; // çerezler şifrelenip temizlik bitene kadar pencere açık kalır
@@ -379,7 +417,7 @@ public partial class MainWindow : Window
             try { await ClearDataAsync(_prefs.ClearCookiesOnExit, _prefs.ClearCacheOnExit, _prefs.ClearHistoryOnExit); }
             catch { /* temizlik başarısız olsa da kapanışı engelleme */ }
         }
-        Close();
+        _ = Dispatcher.BeginInvoke(Close);
     }
 
     // Uygulama açıldığında oturum bir kez geri yüklenir (Ctrl+N ile açılan ek pencereler geri yüklemez).
@@ -399,7 +437,7 @@ public partial class MainWindow : Window
                 SessionStore.Clear();
                 return;
             }
-            var urls = new List<string>();
+            var tabs = new List<SessionTab>();
             var selected = 0;
             foreach (var tab in _tabs)
             {
@@ -407,10 +445,16 @@ public partial class MainWindow : Window
                 string? source = null;
                 try { source = tab.View.CoreWebView2?.Source; } catch { }
                 if (!IsWebAddress(source)) continue;
-                if (tab == Current) selected = urls.Count;
-                urls.Add(source!);
+                if (tab == Current) selected = tabs.Count;
+                tabs.Add(new SessionTab
+                {
+                    Url = source!,
+                    GroupName = tab.GroupName,
+                    GroupColor = tab.GroupColor,
+                    Pinned = tab.IsPinned,
+                });
             }
-            SessionStore.Save(urls, selected);
+            SessionStore.Save(tabs, selected);
         }
         catch
         {
@@ -467,15 +511,15 @@ public partial class MainWindow : Window
         string geometry, brush, tip;
         if (src is not null && src.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
         {
-            geometry = "IconLock"; brush = "FgMuted"; tip = "Bağlantı şifreli (HTTPS)";
+            geometry = "IconLock"; brush = "FgMuted"; tip = Loc.T("Bağlantı şifreli (HTTPS)");
         }
         else if (src is not null && src.StartsWith("http://", StringComparison.OrdinalIgnoreCase))
         {
-            geometry = "IconWarning"; brush = "Warn"; tip = "Bağlantı şifreli değil (HTTP): bu sayfaya girdiğiniz bilgiler okunabilir";
+            geometry = "IconWarning"; brush = "Warn"; tip = Loc.T("Bağlantı şifreli değil (HTTP): bu sayfaya girdiğiniz bilgiler okunabilir");
         }
         else
         {
-            geometry = "IconSearch"; brush = "FgMuted"; tip = "Ara ya da adres yaz";
+            geometry = "IconSearch"; brush = "FgMuted"; tip = Loc.T("Ara ya da adres yaz");
         }
         SecurityIcon.Data = (System.Windows.Media.Geometry)FindResource(geometry);
         SecurityIcon.Fill = (System.Windows.Media.Brush)FindResource(brush);
@@ -491,7 +535,7 @@ public partial class MainWindow : Window
     {
         var loading = Current?.IsLoading ?? false;
         ReloadIcon.Data = (System.Windows.Media.Geometry)FindResource(loading ? "IconClose" : "IconRefresh");
-        ReloadBtn.ToolTip = loading ? "Yüklemeyi durdur" : "Yenile (F5)";
+        ReloadBtn.ToolTip = Loc.T(loading ? "Yüklemeyi durdur" : "Yenile (F5)");
 
         if (loading == _loadingBarOn) return;
         _loadingBarOn = loading;
@@ -535,10 +579,18 @@ public partial class MainWindow : Window
 
     private void UpdateWindowTitle()
     {
-        var app = _isPrivate ? "Vetra (Gizli)" : "Vetra";
+        var app = _isPrivate ? Loc.T("Vetra (Gizli)") : "Vetra";
         Title = Current is { } t && !string.IsNullOrWhiteSpace(t.Title)
             ? $"{t.Title} — {app}"
             : app;
+        if (_appMode) AppBarTitle.Text = Current?.Title ?? _startUrl ?? "Vetra";
+    }
+
+    private void OpenAppInVetra_Click(object sender, RoutedEventArgs e)
+    {
+        var url = CurrentCore?.Source ?? _startUrl;
+        if (IsWebAddress(url)) new MainWindow(isPrivate: false, startUrl: url).Show();
+        Close();
     }
 
 }

@@ -69,7 +69,7 @@ public partial class MainWindow
             ContentHost.Children.Add(probe);
             var options = _env!.CreateCoreWebView2ControllerOptions();
             options.ProfileName = ContainerProfileName(name);
-            options.IsInPrivateModeEnabled = AppState.CookieSessionFolder is not null;
+            options.IsInPrivateModeEnabled = false;
             await probe.EnsureCoreWebView2Async(_env, options);
             try { probe.CoreWebView2.Profile.Delete(); } catch { } // denetim kapanmadan önce çağrılmalı
             ContentHost.Children.Remove(probe);

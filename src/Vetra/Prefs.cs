@@ -103,6 +103,12 @@ public sealed class Prefs
     /// <summary>Site başına yakınlaştırma: alan adı → oran (1.0 olanlar tutulmaz). En çok 500 site.</summary>
     public Dictionary<string, double> SiteZoom { get; set; } = new();
 
+    /// <summary>Yerel form doldurma profili (şifre dışı adres ve iletişim bilgileri; yalnızca kullanıcı isteyince doldurulur).</summary>
+    public AutofillProfile Profile { get; set; } = new();
+
+    /// <summary>Sunucusuz, şifreli klasör eşitlemesi için seçilen yerel/bulut klasörü (OneDrive, Syncthing vb.).</summary>
+    public string SyncFolder { get; set; } = "";
+
     /// <summary>Adres çubuğunda yazarken arama motorundan öneri al (yazılanlar motora gider; gizli pencerede kapalı).</summary>
     public bool SearchSuggestions { get; set; } = true;
 
@@ -240,4 +246,21 @@ public sealed class InstalledExtension
     public string Name { get; set; } = "";
     public string? WebViewId { get; set; }
     public bool Enabled { get; set; } = true;
+}
+
+public sealed class AutofillProfile
+{
+    public string FullName { get; set; } = "";
+    public string Email { get; set; } = "";
+    public string Phone { get; set; } = "";
+    public string Address { get; set; } = "";
+    public string City { get; set; } = "";
+    public string PostalCode { get; set; } = "";
+    public string Country { get; set; } = "";
+
+    public bool HasAny =>
+        !string.IsNullOrWhiteSpace(FullName) || !string.IsNullOrWhiteSpace(Email) ||
+        !string.IsNullOrWhiteSpace(Phone) || !string.IsNullOrWhiteSpace(Address) ||
+        !string.IsNullOrWhiteSpace(City) || !string.IsNullOrWhiteSpace(PostalCode) ||
+        !string.IsNullOrWhiteSpace(Country);
 }

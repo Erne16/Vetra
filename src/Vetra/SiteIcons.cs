@@ -15,6 +15,7 @@ public static class SiteIcons
     private static readonly string Folder = Path.Combine(AppData.Folder, "icons");
     private static readonly HashSet<string> InFlight = new(StringComparer.OrdinalIgnoreCase);
     private static readonly HashSet<string> Tried = new(StringComparer.OrdinalIgnoreCase); // oturum başına bir deneme
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, System.Windows.Media.ImageSource?> ImageCache = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>İstemci her çağrıda oluşturulur: isteği kullanıcı mı başlattı (kısayol eklendi) bilgisi günlüğe ve sessizlik moduna yansısın.</summary>
     private static HttpClient CreateClient(bool userInitiated)
@@ -39,12 +40,42 @@ public static class SiteIcons
         if (png is null) return false;
         Directory.CreateDirectory(Folder);
         File.WriteAllBytes(PathFor(host, true), png);
+        ImageCache.TryRemove(host, out _);
         return true;
     }
 
     public static void ClearCustom(string url)
     {
-        if (HostOf(url) is { } host) try { File.Delete(PathFor(host, true)); } catch { }
+        if (HostOf(url) is { } host)
+        {
+            try { File.Delete(PathFor(host, true)); } catch { }
+            ImageCache.TryRemove(host, out _);
+        }
+    }
+
+    /// <summary>Kayıtlı simgeyi WPF görseli olarak (bellek önbelleğinden) döner; yoksa null.</summary>
+    public static System.Windows.Media.ImageSource? ImageFor(string? url)
+    {
+        if (string.IsNullOrWhiteSpace(url) || HostOf(url) is not { } host) return null;
+        return ImageCache.GetOrAdd(host, h =>
+        {
+            try
+            {
+                var path = File.Exists(PathFor(h, true)) ? PathFor(h, true) : PathFor(h);
+                if (!File.Exists(path)) return null;
+                var bytes = File.ReadAllBytes(path);
+                using var ms = new MemoryStream(bytes);
+                var img = new BitmapImage();
+                img.BeginInit();
+                img.CacheOption = BitmapCacheOption.OnLoad;
+                img.DecodePixelWidth = 32;
+                img.StreamSource = ms;
+                img.EndInit();
+                img.Freeze();
+                return img;
+            }
+            catch { return null; }
+        });
     }
 
     /// <summary>Kayıtlı simgenin data adresi; yoksa null (kutucukta harf gösterilir).</summary>
@@ -69,6 +100,7 @@ public static class SiteIcons
             if (File.Exists(path) && new FileInfo(path).Length >= png.Length) return;
             Directory.CreateDirectory(Folder);
             File.WriteAllBytes(path, png);
+            ImageCache.TryRemove(host, out _);
         }
         catch { }
     }

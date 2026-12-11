@@ -4,51 +4,248 @@
         Background="{DynamicResource BgFrame}" Foreground="{DynamicResource Fg}"
         FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13" UseLayoutRounding="True"
         PreviewKeyDown="Window_PreviewKeyDown">
-    <Grid Margin="14">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="*"/>
-            <RowDefinition Height="Auto"/>
-        </Grid.RowDefinitions>
+    <UserControl.Resources>
+        <Style x:Key="FilterPill" TargetType="RadioButton">
+            <Setter Property="Foreground" Value="{DynamicResource FgMuted}"/>
+            <Setter Property="Background" Value="{DynamicResource BgField}"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="Padding" Value="13,6"/>
+            <Setter Property="Margin" Value="0,0,8,0"/>
+            <Setter Property="FontSize" Value="12.5"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="1" CornerRadius="16" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BgHover}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BgRaised}"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource Accent}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
+                                <Setter Property="FontWeight" Value="SemiBold"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
 
-        <Border Background="{DynamicResource BgField}" CornerRadius="10" Height="38">
-            <Grid>
-                <TextBox x:Name="FilterBox" Background="Transparent" BorderThickness="0" FontSize="14"
-                         VerticalContentAlignment="Center" Padding="14,0" TextChanged="FilterBox_TextChanged"/>
-                <TextBlock Text="Ara…" Foreground="{DynamicResource FgDim}" FontSize="14" Margin="16,0,0,0"
-                           VerticalAlignment="Center" IsHitTestVisible="False">
-                    <TextBlock.Style>
-                        <Style TargetType="TextBlock">
-                            <Setter Property="Visibility" Value="Collapsed"/>
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding Text, ElementName=FilterBox}" Value="">
-                                    <Setter Property="Visibility" Value="Visible"/>
-                                </DataTrigger>
-                            </Style.Triggers>
+        <Style x:Key="RowDeleteButton" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Width" Value="28"/>
+            <Setter Property="Height" Value="28"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Opacity" Value="0.45"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="7">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BgPressed}"/>
+                                <Setter Property="Opacity" Value="1"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid MaxWidth="920" Margin="28,22,28,20">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <!-- Üst başlık ve eylem çubuğu -->
+            <DockPanel Grid.Row="0" Margin="2,0,2,16">
+                <Button DockPanel.Dock="Right" Content="Tümünü temizle" Padding="15,7" Click="Clear_Click" VerticalAlignment="Center"/>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock x:Name="TitleText" FontSize="22" FontWeight="SemiBold" Foreground="{DynamicResource Fg}" VerticalAlignment="Center"/>
+                    <Border Background="{DynamicResource BgField}" CornerRadius="10" Padding="10,3" Margin="12,2,0,0" VerticalAlignment="Center">
+                        <TextBlock x:Name="CountText" FontSize="12" Foreground="{DynamicResource FgMuted}"/>
+                    </Border>
+                </StackPanel>
+            </DockPanel>
+
+            <!-- Arama kutusu ve tarih filtre hapları -->
+            <StackPanel Grid.Row="1" Margin="0,0,0,12">
+                <Border Background="{DynamicResource BgField}" BorderBrush="{DynamicResource Border}" BorderThickness="1" CornerRadius="11" Height="42">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <Path Data="{StaticResource IconSearch}" Fill="{DynamicResource FgDim}" Width="16" Height="16" Stretch="Uniform" Margin="14,0,6,0" VerticalAlignment="Center"/>
+                        <Grid Grid.Column="1">
+                            <TextBox x:Name="FilterBox" Style="{StaticResource BareTextBox}" FontSize="14"
+                                     VerticalContentAlignment="Center" Padding="4,0,8,0" TextChanged="FilterBox_TextChanged"/>
+                            <TextBlock Text="Ara…" Foreground="{DynamicResource FgDim}" FontSize="14" Margin="6,0,0,0"
+                                       VerticalAlignment="Center" IsHitTestVisible="False">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Text, ElementName=FilterBox}" Value="">
+                                                <Setter Property="Visibility" Value="Visible"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </Grid>
+                        <Button x:Name="ClearFilterBtn" Grid.Column="2" Style="{StaticResource RowDeleteButton}" Margin="0,0,6,0"
+                                ToolTip="Aramayı temizle" Click="ClearFilter_Click" Visibility="Collapsed">
+                            <Path Data="{StaticResource IconClose}" Fill="{DynamicResource FgMuted}" Width="11" Height="11" Stretch="Uniform"/>
+                        </Button>
+                    </Grid>
+                </Border>
+
+                <StackPanel x:Name="DateFilterBar" Orientation="Horizontal" Margin="0,12,0,0" Visibility="Collapsed">
+                    <RadioButton Content="Tümü" Tag="all" IsChecked="True" GroupName="HistRange" Style="{StaticResource FilterPill}" Checked="DateFilter_Checked"/>
+                    <RadioButton Content="Bugün" Tag="today" GroupName="HistRange" Style="{StaticResource FilterPill}" Checked="DateFilter_Checked"/>
+                    <RadioButton Content="Dün" Tag="yesterday" GroupName="HistRange" Style="{StaticResource FilterPill}" Checked="DateFilter_Checked"/>
+                    <RadioButton Content="Son 7 gün" Tag="week" GroupName="HistRange" Style="{StaticResource FilterPill}" Checked="DateFilter_Checked"/>
+                </StackPanel>
+            </StackPanel>
+
+            <!-- Gruplanmış kart listesi -->
+            <Grid Grid.Row="2">
+                <ListBox x:Name="Items" Background="Transparent" BorderThickness="0"
+                         Foreground="{DynamicResource Fg}" HorizontalContentAlignment="Stretch"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                         VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.ScrollUnit="Pixel"
+                         MouseDoubleClick="Items_MouseDoubleClick">
+                    <ListBox.ItemContainerStyle>
+                        <Style TargetType="ListBoxItem">
+                            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                            <Setter Property="Padding" Value="0"/>
+                            <Setter Property="Margin" Value="0,1"/>
+                            <Setter Property="Background" Value="Transparent"/>
+                            <Setter Property="BorderThickness" Value="0"/>
+                            <Setter Property="Focusable" Value="{Binding IsEntry}"/>
+                            <Setter Property="IsHitTestVisible" Value="{Binding IsEntry}"/>
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="ListBoxItem">
+                                        <ContentPresenter/>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
                         </Style>
-                    </TextBlock.Style>
-                </TextBlock>
+                    </ListBox.ItemContainerStyle>
+
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <Grid>
+                                <!-- Tarih grubu başlığı -->
+                                <TextBlock Text="{Binding HeaderText}" FontSize="12.5" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource FgMuted}" Margin="6,14,6,6">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsHeader}" Value="True">
+                                                    <Setter Property="Visibility" Value="Visible"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+
+                                <!-- Kayıt satırı -->
+                                <Border x:Name="RowCard" CornerRadius="10" Padding="12,9" BorderThickness="1"
+                                        BorderBrush="{DynamicResource Border}" Background="{DynamicResource BgRaised}"
+                                        Margin="0,0,0,4" Cursor="Hand" MouseLeftButtonUp="Row_MouseLeftButtonUp">
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Setter Property="Visibility" Value="Visible"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsHeader}" Value="True">
+                                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                                </DataTrigger>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter Property="Background" Value="{DynamicResource BgHover}"/>
+                                                </Trigger>
+                                                <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
+                                                    <Setter Property="Background" Value="{DynamicResource BgHover}"/>
+                                                    <Setter Property="BorderBrush" Value="{DynamicResource Accent}"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+
+                                        <!-- Site logosu / monogram -->
+                                        <Grid Width="30" Height="30" Margin="0,0,12,0" VerticalAlignment="Center">
+                                            <Border CornerRadius="8" Background="{Binding AvatarBrush}">
+                                                <TextBlock Text="{Binding Initial}" Foreground="White" FontSize="14" FontWeight="SemiBold"
+                                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            </Border>
+                                            <Border CornerRadius="8" Background="White" Padding="4">
+                                                <Border.Style>
+                                                    <Style TargetType="Border">
+                                                        <Setter Property="Visibility" Value="Visible"/>
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding Icon}" Value="{x:Null}">
+                                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Border.Style>
+                                                <Image Source="{Binding Icon}" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"/>
+                                            </Border>
+                                        </Grid>
+
+                                        <!-- Başlık ve adres -->
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Title}" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource Fg}" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Text="{Binding Subtitle}" FontSize="12" Foreground="{DynamicResource FgMuted}" Margin="0,1,0,0" TextTrimming="CharacterEllipsis"/>
+                                        </StackPanel>
+
+                                        <!-- Zaman damgası -->
+                                        <TextBlock Grid.Column="2" Text="{Binding TimeText}" FontSize="11.5" Foreground="{DynamicResource FgDim}"
+                                                   VerticalAlignment="Center" Margin="14,0,8,0"/>
+
+                                        <!-- Sil düğmesi -->
+                                        <Button Grid.Column="3" Style="{StaticResource RowDeleteButton}" Tag="{Binding Entry}"
+                                                ToolTip="{Binding DeleteTip}" Click="RowDelete_Click" VerticalAlignment="Center">
+                                            <Path Data="{StaticResource IconClose}" Fill="{DynamicResource FgMuted}" Width="11" Height="11" Stretch="Uniform"/>
+                                        </Button>
+                                    </Grid>
+                                </Border>
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+
+                <!-- Boş durum -->
+                <StackPanel x:Name="EmptyState" VerticalAlignment="Center" HorizontalAlignment="Center" Visibility="Collapsed">
+                    <Path Data="{StaticResource IconHistory}" Fill="{DynamicResource FgDim}" Width="38" Height="38" Stretch="Uniform" HorizontalAlignment="Center" Margin="0,0,0,10"/>
+                    <TextBlock Text="Kayıt bulunamadı." FontSize="14" Foreground="{DynamicResource FgMuted}" HorizontalAlignment="Center"/>
+                </StackPanel>
             </Grid>
-        </Border>
-
-        <ListBox x:Name="Items" Grid.Row="1" Margin="0,10" Background="Transparent" BorderThickness="0"
-                 Foreground="{DynamicResource Fg}" HorizontalContentAlignment="Stretch"
-                 MouseDoubleClick="Items_MouseDoubleClick">
-            <ListBox.ItemTemplate>
-                <DataTemplate>
-                    <StackPanel Margin="4,5">
-                        <TextBlock Text="{Binding Title}" FontSize="14" Foreground="{DynamicResource Fg}" TextTrimming="CharacterEllipsis"/>
-                        <TextBlock Text="{Binding Url}" FontSize="11.5" Foreground="{DynamicResource FgMuted}" TextTrimming="CharacterEllipsis"/>
-                        <TextBlock Text="{Binding Time, StringFormat='dd.MM.yyyy HH:mm'}" FontSize="11" Foreground="{DynamicResource FgDim}"/>
-                    </StackPanel>
-                </DataTemplate>
-            </ListBox.ItemTemplate>
-        </ListBox>
-
-        <DockPanel Grid.Row="2" LastChildFill="False">
-            <TextBlock x:Name="CountText" DockPanel.Dock="Left" Foreground="{DynamicResource FgMuted}" VerticalAlignment="Center"/>
-            <Button Content="Tümünü temizle" DockPanel.Dock="Right" Padding="14,6" Margin="8,0,0,0" Click="Clear_Click"/>
-            <Button Content="Seçileni sil (Del)" DockPanel.Dock="Right" Padding="14,6" Click="Delete_Click"/>
-        </DockPanel>
+        </Grid>
     </Grid>
 </UserControl>

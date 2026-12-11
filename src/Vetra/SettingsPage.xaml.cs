@@ -54,7 +54,7 @@ public partial class SettingsPage : UserControl
         _refreshers.Add(() => _ = RefreshExtensionsAsync());
 
         // ---- Görünüm ve ana sayfa
-        BindCombo(LangCombo, new[] { "Otomatik / Automatic", "Türkçe", "English" },
+        BindCombo(LangCombo, new[] { Loc.T("Otomatik (Windows dili)"), "Türkçe", "English" },
             () => prefs.Language switch { "tr" => 1, "en" => 2, _ => 0 },
             i => prefs.Language = i switch { 1 => "tr", 2 => "en", _ => "auto" });
         BindCombo(ThemeCombo, ThemeManager.Themes.Select(t => t.Label).ToArray(),
@@ -64,7 +64,7 @@ public partial class SettingsPage : UserControl
         _refreshers.Add(() =>
         {
             var isDefault = DefaultBrowser.IsDefault();
-            DefaultRow.Description = isDefault ? "Vetra şu an varsayılan tarayıcınız." : "Vetra varsayılan tarayıcınız değil. Windows bu seçimi yalnızca kendi ayarlarından yapmaya izin verir; düğme o sayfayı açar.";
+            DefaultRow.Description = Loc.T(isDefault ? "Vetra şu an varsayılan tarayıcınız." : "Vetra varsayılan tarayıcınız değil. Windows bu seçimi yalnızca kendi ayarlarından yapmaya izin verir; düğme o sayfayı açar.");
             MakeDefaultBtn.Visibility = isDefault ? Visibility.Collapsed : Visibility.Visible;
         });
         BindToggle(SuggestBox, () => prefs.SearchSuggestions, v => prefs.SearchSuggestions = v);
@@ -103,6 +103,17 @@ public partial class SettingsPage : UserControl
         });
         _refreshers.Add(RefreshShortcuts);
         _refreshers.Add(() => ClearPhotoBtn.IsEnabled = File.Exists(StartPage.BackgroundImagePath));
+        _refreshers.Add(() =>
+        {
+            ProfFullName.Text = prefs.Profile.FullName;
+            ProfEmail.Text = prefs.Profile.Email;
+            ProfPhone.Text = prefs.Profile.Phone;
+            ProfAddress.Text = prefs.Profile.Address;
+            ProfCity.Text = prefs.Profile.City;
+            ProfPostal.Text = prefs.Profile.PostalCode;
+            ProfCountry.Text = prefs.Profile.Country;
+            SyncFolderBox.Text = prefs.SyncFolder;
+        });
 
         // ---- Şifreler
         BindCombo(AutoLockCombo, AutoLockLabels,
@@ -113,16 +124,7 @@ public partial class SettingsPage : UserControl
                 AppState.TouchVault(); // yeni süreyi hemen uygula
             });
         BindToggle(OfferSaveBox, () => prefs.OfferToSavePasswords, v => prefs.OfferToSavePasswords = v);
-        BindToggle(EncryptCookiesBox, () => prefs.EncryptCookies, v =>
-        {
-            if (v && !AppState.Vault.Exists)
-            {
-                Msg.Show(Window.GetWindow(this), "Çerez kasası için önce bir şifre kasası (ana parola) oluşturun.", "Vetra", MessageBoxButton.OK, MessageBoxImage.Information);
-                v = false;
-                Dispatcher.BeginInvoke(() => { _refreshing = true; EncryptCookiesBox.IsChecked = false; _refreshing = false; });
-            }
-            prefs.EncryptCookies = v;
-        });
+        BindToggle(EncryptCookiesBox, () => prefs.EncryptCookies, v => prefs.EncryptCookies = v);
         BindToggle(OfferFillBox, () => prefs.OfferAutofill, v => prefs.OfferAutofill = v);
         _refreshers.Add(RefreshNeverList);
         _refreshers.Add(RefreshVaultState);
@@ -203,7 +205,7 @@ public partial class SettingsPage : UserControl
 
     private void BindCombo(ComboBox combo, string[] labels, Func<int> getIndex, Action<int> setIndex)
     {
-        foreach (var label in labels) combo.Items.Add(label);
+        foreach (var label in labels) combo.Items.Add(Loc.T(label));
         _refreshers.Add(() => combo.SelectedIndex = getIndex());
         combo.SelectionChanged += (_, _) =>
         {
@@ -277,7 +279,7 @@ public partial class SettingsPage : UserControl
             }
         }
 
-        PageTitle.Text = query.Length == 0 ? PageTitles[_page] : "Arama sonuçları";
+        PageTitle.Text = Loc.T(query.Length == 0 ? PageTitles[_page] : "Arama sonuçları");
         NoResults.Visibility = anyVisible ? Visibility.Collapsed : Visibility.Visible;
         Scroller.ScrollToTop();
     }
@@ -885,6 +887,53 @@ public partial class SettingsPage : UserControl
         _prefs.NeverSavePasswordOrigins.Remove(origin);
         _prefs.Save();
         RefreshNeverList();
+    }
+
+    private void SaveProfile_Click(object sender, RoutedEventArgs e)
+    {
+        _prefs.Profile.FullName = ProfFullName.Text.Trim();
+        _prefs.Profile.Email = ProfEmail.Text.Trim();
+        _prefs.Profile.Phone = ProfPhone.Text.Trim();
+        _prefs.Profile.Address = ProfAddress.Text.Trim();
+        _prefs.Profile.City = ProfCity.Text.Trim();
+        _prefs.Profile.PostalCode = ProfPostal.Text.Trim();
+        _prefs.Profile.Country = ProfCountry.Text.Trim();
+        _prefs.Save();
+        ProfileStatus.Text = Loc.T("Kaydedildi.");
+    }
+
+    private void ClearProfile_Click(object sender, RoutedEventArgs e)
+    {
+        _prefs.Profile = new AutofillProfile();
+        _prefs.Save();
+        ProfFullName.Clear(); ProfEmail.Clear(); ProfPhone.Clear();
+        ProfAddress.Clear(); ProfCity.Clear(); ProfPostal.Clear(); ProfCountry.Clear();
+        ProfileStatus.Text = Loc.T("Temizlendi.");
+    }
+
+    private void PickSyncFolder_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new Microsoft.Win32.OpenFolderDialog { Title = Loc.T("Eşitleme klasörünü seçin") };
+        if (dialog.ShowDialog(Window.GetWindow(this)) != true) return;
+        _prefs.SyncFolder = dialog.FolderName;
+        _prefs.Save();
+        SyncFolderBox.Text = _prefs.SyncFolder;
+        SyncStatus.Text = "";
+    }
+
+    private void SyncNow_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            SyncStatus.Foreground = (System.Windows.Media.Brush)FindResource("FgMuted");
+            SyncStatus.Text = FolderSync.SyncNow(AppState.Vault, AppState.Bookmarks, _prefs.SyncFolder);
+            RefreshVaultState();
+        }
+        catch (Exception ex)
+        {
+            SyncStatus.Foreground = (System.Windows.Media.Brush)FindResource("Danger");
+            SyncStatus.Text = ex.Message;
+        }
     }
 
     // ------------------------------------------------------------------ Hakkında: klasör, sıfırlama

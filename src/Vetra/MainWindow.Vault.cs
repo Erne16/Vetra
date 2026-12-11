@@ -72,10 +72,21 @@ public partial class MainWindow
           // Giriş alanına odaklanınca tarayıcı, alanın hemen altında kayıtlı hesaplar listesini açar (Brave'deki gibi).
           // Sayfaya yalnızca alanın konumu bildirilir; kullanıcı adları ve şifreler sayfaya hiç verilmez.
           var shown = false;
+          function isStandaloneUserField(el) {
+            var t = (el.type || 'text').toLowerCase();
+            if (t === 'email') return true;
+            var ac = (el.getAttribute('autocomplete') || '').toLowerCase();
+            if (ac === 'username' || ac === 'email') return true;
+            if (t !== 'text' && t !== 'tel') return false;
+            var meta = ((el.name || '') + ' ' + (el.id || '')).toLowerCase();
+            if (/search|query|\bq\b/.test(meta)) return false;
+            return /user|login|email|mail|account|identifier/.test(meta);
+          }
           function isLoginField(el) {
             if (!el || el.tagName !== 'INPUT' || el.disabled || el.readOnly) return false;
             if ((el.type || 'text').toLowerCase() === 'password') return true;
-            return passwordFields().some(function (p) { return usernameFor(p) === el; });
+            if (passwordFields().some(function (p) { return usernameFor(p) === el; })) return true;
+            return !passwordFields().length && visible(el) && isStandaloneUserField(el);
           }
           function report(el) {
             if (window.__vetraFilling) return; // doldururken listeyi yeniden açma
@@ -186,10 +197,32 @@ public partial class MainWindow
             var r = el.getBoundingClientRect(), s = getComputedStyle(el);
             return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none';
           }
+          var skip = { password: 1, hidden: 1, checkbox: 1, radio: 1, button: 1, submit: 1, reset: 1, file: 1, image: 1, range: 1, color: 1 };
+          var setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+          function fill(el, v) {
+            el.focus();
+            setter.call(el, v);
+            el.dispatchEvent(new Event('input', { bubbles: true }));
+            el.dispatchEvent(new Event('change', { bubbles: true }));
+          }
           var pws = Array.prototype.filter.call(document.querySelectorAll('input[type=password]'),
             function (el) { return !el.disabled && visible(el); });
-          if (!pws.length) return false;
-          var skip = { password: 1, hidden: 1, checkbox: 1, radio: 1, button: 1, submit: 1, reset: 1, file: 1, image: 1, range: 1, color: 1 };
+          var active = document.activeElement;
+          if (!pws.length) {
+            var target = null;
+            if (active && active.tagName === 'INPUT' && !active.disabled && visible(active) && !skip[(active.type || 'text').toLowerCase()]) {
+              target = active;
+            } else {
+              target = Array.prototype.find.call(document.querySelectorAll('input'), function (el) {
+                if (el.disabled || el.readOnly || !visible(el) || skip[(el.type || 'text').toLowerCase()]) return false;
+                var t = (el.type || 'text').toLowerCase(), ac = (el.getAttribute('autocomplete') || '').toLowerCase();
+                var meta = ((el.name || '') + ' ' + (el.id || '')).toLowerCase();
+                return t === 'email' || ac === 'username' || ac === 'email' || (!/search|query|\bq\b/.test(meta) && /user|login|email|mail|account|identifier/.test(meta));
+              });
+            }
+            if (target && u) { fill(target, u); return true; }
+            return false;
+          }
           function userFor(pw) {
             var scope = pw.form || document;
             var before = Array.prototype.filter.call(scope.querySelectorAll('input'), function (el) {
@@ -198,7 +231,7 @@ public partial class MainWindow
             });
             return before.length ? before[before.length - 1] : null;
           }
-          var pw = null, user = null, active = document.activeElement;
+          var pw = null, user = null;
           if (active && active.tagName === 'INPUT' && !active.disabled && visible(active)) {
             if ((active.type || 'text').toLowerCase() === 'password') {
               pw = active;
@@ -210,13 +243,6 @@ public partial class MainWindow
             }
           }
           if (!pw) { pw = pws[0]; user = userFor(pw); }
-          var setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
-          function fill(el, v) {
-            el.focus();
-            setter.call(el, v);
-            el.dispatchEvent(new Event('input', { bubbles: true }));
-            el.dispatchEvent(new Event('change', { bubbles: true }));
-          }
           if (user && u) fill(user, u);
           fill(pw, p);
           return true;
@@ -238,11 +264,11 @@ public partial class MainWindow
         _ = ShowVaultAsync();
     }
 
-    private Task ShowVaultAsync()
+    private Task ShowVaultAsync(bool closeOnUnlock = false)
     {
         // Anahtar düğmesinin altında küçük panel: kilit açma, bu siteye ait hesaplar, yönetici sekmesine geçiş.
         AppState.TouchVault();
-        return VaultPopup.ShowAsync(this, VaultBtn, CurrentCore?.Source, FillAsync, OpenVaultTab);
+        return VaultPopup.ShowAsync(this, VaultBtn, CurrentCore?.Source, FillAsync, OpenVaultTab, closeOnUnlock);
     }
 
     /// <summary>Tam şifre yöneticisi sekme olarak açılır (vetra://sifreler).</summary>
@@ -369,35 +395,122 @@ public partial class MainWindow
         }
 
         System.Windows.Media.Brush Res(string k) => (System.Windows.Media.Brush)FindResource(k);
-        var list = new StackPanel { Margin = new Thickness(6) };
+        var list = new StackPanel { Margin = new Thickness(4) };
+        var siteIcon = tab.Favicon ?? SiteIcons.ImageFor(core.Source);
+        var host = Uri.TryCreate(origin, UriKind.Absolute, out var originUri) ? originUri.Host : origin;
+        if (host.StartsWith("www.", StringComparison.OrdinalIgnoreCase)) host = host[4..];
+
+        FrameworkElement SiteAvatar(int size)
+        {
+            var cr = new CornerRadius(size >= 26 ? 8 : 6);
+            if (siteIcon is not null)
+            {
+                var img = new Image { Source = siteIcon, Stretch = System.Windows.Media.Stretch.Uniform };
+                System.Windows.Media.RenderOptions.SetBitmapScalingMode(img, System.Windows.Media.BitmapScalingMode.HighQuality);
+                return new Border
+                {
+                    Width = size, Height = size, CornerRadius = cr,
+                    Background = System.Windows.Media.Brushes.White,
+                    Padding = new Thickness(size >= 26 ? 4 : 2),
+                    VerticalAlignment = VerticalAlignment.Center,
+                    Child = img,
+                };
+            }
+            var hHash = 17;
+            foreach (var ch in host) hHash = unchecked(hHash * 31 + ch);
+            var palette = new[] { "#4C8BF5", "#7C6BFF", "#3FB97C", "#E08B3C", "#E05A6D", "#38A3C7" };
+            var bg = (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(palette[(int)((uint)hHash % (uint)palette.Length)]);
+            var letter = host.Length > 0 ? char.ToUpperInvariant(host[0]).ToString() : "?";
+            return new Border
+            {
+                Width = size, Height = size, CornerRadius = cr,
+                Background = new System.Windows.Media.SolidColorBrush(bg),
+                VerticalAlignment = VerticalAlignment.Center,
+                Child = new TextBlock
+                {
+                    Text = letter, Foreground = System.Windows.Media.Brushes.White,
+                    FontSize = size * 0.48, FontWeight = FontWeights.SemiBold,
+                    HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+                },
+            };
+        }
+
+        // Üst bilgi şeridi: site logosu + alan adı + Kasa etiketi
+        var head = new DockPanel { Margin = new Thickness(8, 6, 8, 6) };
+        var badge = new Border
+        {
+            Background = Res("BgField"), CornerRadius = new CornerRadius(6),
+            Padding = new Thickness(7, 2, 7, 2), VerticalAlignment = VerticalAlignment.Center,
+            Child = new TextBlock { Text = Loc.T("Kasa"), Foreground = Res("FgDim"), FontSize = 10.5, FontWeight = FontWeights.SemiBold },
+        };
+        DockPanel.SetDock(badge, Dock.Right);
+        head.Children.Add(badge);
+        var headLeft = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+        var headIcon = SiteAvatar(20);
+        headIcon.Margin = new Thickness(0, 0, 8, 0);
+        headLeft.Children.Add(headIcon);
+        headLeft.Children.Add(new TextBlock { Text = host, Foreground = Res("FgMuted"), FontSize = 12.5, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
+        head.Children.Add(headLeft);
+        list.Children.Add(head);
+        list.Children.Add(new Border { Height = 1, Background = Res("Border"), Margin = new Thickness(6, 0, 6, 4) });
+
         if (origin.StartsWith("http://", StringComparison.Ordinal))
         {
-            list.Children.Add(new TextBlock
+            list.Children.Add(new Border
             {
-                Text = Loc.T("Dikkat: bağlantı şifreli değil (HTTP)"),
-                Foreground = Res("Danger"),
-                FontSize = 12,
-                FontWeight = FontWeights.SemiBold,
-                Margin = new Thickness(10, 6, 10, 4),
-                TextWrapping = TextWrapping.Wrap,
+                Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromArgb(30, 229, 83, 83)),
+                CornerRadius = new CornerRadius(8),
+                Padding = new Thickness(10, 6, 10, 6),
+                Margin = new Thickness(4, 2, 4, 4),
+                Child = new TextBlock
+                {
+                    Text = Loc.T("Dikkat: bağlantı şifreli değil (HTTP)"),
+                    Foreground = Res("Danger"), FontSize = 12, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap,
+                },
             });
         }
-        Border Row(string icon, string title, string sub, Action action)
+
+        Border AccountRow(FrameworkElement leading, string title, string sub, bool hasTotp, string trailingIcon, Action action, double titleSize = 13.5, FontWeight? weight = null)
         {
-            var row = new Border { CornerRadius = new CornerRadius(8), Padding = new Thickness(10, 8, 12, 8), Background = System.Windows.Media.Brushes.Transparent, Cursor = Cursors.Hand };
+            var row = new Border { CornerRadius = new CornerRadius(9), Padding = new Thickness(10, 8, 10, 8), Background = System.Windows.Media.Brushes.Transparent, Cursor = Cursors.Hand };
             var grid = new Grid();
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             grid.ColumnDefinitions.Add(new ColumnDefinition());
-            grid.Children.Add(new System.Windows.Shapes.Path { Data = (System.Windows.Media.Geometry)FindResource(icon), Fill = Res("FgMuted"), Width = 16, Height = 16, Stretch = System.Windows.Media.Stretch.Uniform, Margin = new Thickness(0, 0, 12, 0), VerticalAlignment = VerticalAlignment.Center });
-            var texts = new StackPanel();
-            texts.Children.Add(new TextBlock { Text = title, Foreground = Res("Fg"), FontSize = 13.5, TextTrimming = TextTrimming.CharacterEllipsis });
-            if (sub.Length > 0) texts.Children.Add(new TextBlock { Text = sub, Foreground = Res("FgDim"), FontSize = 12 });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            leading.Margin = new Thickness(0, 0, 11, 0);
+            grid.Children.Add(leading);
+            var texts = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+            texts.Children.Add(new TextBlock { Text = title, Foreground = Res("Fg"), FontSize = titleSize, FontWeight = weight ?? FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
+            if (sub.Length > 0 || hasTotp)
+            {
+                var subRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 1, 0, 0) };
+                if (sub.Length > 0) subRow.Children.Add(new TextBlock { Text = sub, Foreground = Res("FgDim"), FontSize = 12, VerticalAlignment = VerticalAlignment.Center });
+                if (hasTotp)
+                {
+                    subRow.Children.Add(new Border
+                    {
+                        Background = Res("BgField"), CornerRadius = new CornerRadius(4),
+                        Padding = new Thickness(5, 1, 5, 1), Margin = new Thickness(sub.Length > 0 ? 8 : 0, 0, 0, 0),
+                        VerticalAlignment = VerticalAlignment.Center,
+                        Child = new TextBlock { Text = Loc.T("2FA"), Foreground = Res("Accent"), FontSize = 10, FontWeight = FontWeights.SemiBold },
+                    });
+                }
+                texts.Children.Add(subRow);
+            }
             Grid.SetColumn(texts, 1);
             grid.Children.Add(texts);
+            var trailing = new System.Windows.Shapes.Path
+            {
+                Data = (System.Windows.Media.Geometry)FindResource(trailingIcon),
+                Fill = Res("FgDim"), Width = 13, Height = 13, Stretch = System.Windows.Media.Stretch.Uniform,
+                Margin = new Thickness(10, 0, 2, 0), VerticalAlignment = VerticalAlignment.Center,
+            };
+            Grid.SetColumn(trailing, 2);
+            grid.Children.Add(trailing);
             row.Child = grid;
             row.MouseEnter += (_, _) => row.Background = Res("BgHover");
             row.MouseLeave += (_, _) => row.Background = System.Windows.Media.Brushes.Transparent;
-            row.MouseLeftButtonUp += (_, _) => { HideFillPopup(); action(); };
+            row.MouseLeftButtonDown += (_, ev) => { ev.Handled = true; HideFillPopup(); action(); };
             System.Windows.Automation.AutomationProperties.SetName(row, title);
             return row;
         }
@@ -405,9 +518,27 @@ public partial class MainWindow
         if (!vault.IsUnlocked)
         {
             if (afterUnlock) return;
-            list.Children.Add(Row("IconLock", "Kayıtlı şifreleri kullan", "Şifre kasasının kilidini açın", async () =>
+            var lockBadge = new Border
             {
-                await ShowVaultAsync();
+                Width = 28, Height = 28, CornerRadius = new CornerRadius(8), Background = Res("BgField"), VerticalAlignment = VerticalAlignment.Center,
+                Child = new System.Windows.Shapes.Path { Data = (System.Windows.Media.Geometry)FindResource("IconLock"), Fill = Res("Accent"), Width = 14, Height = 14, Stretch = System.Windows.Media.Stretch.Uniform },
+            };
+            list.Children.Add(AccountRow(lockBadge, Loc.T("Kayıtlı şifreleri kullan"), Loc.T("Şifre kasasının kilidini açın"), false, "IconChevronRight", async () =>
+            {
+                if (QuickUnlock.IsEnrolled)
+                {
+                    var ok = await QuickUnlock.UnlockAsync(AppState.Vault);
+                    Activate();
+                    if (ok && AppState.Vault.IsUnlocked)
+                    {
+                        AppState.TouchVault();
+                        ShowFillPopup(json, afterUnlock: true);
+                        return;
+                    }
+                    if (QuickUnlock.LastError == Loc.T("iptal edildi") || !AppState.Vault.HasPassword) return;
+                }
+                await ShowVaultAsync(closeOnUnlock: true);
+                Activate();
                 if (AppState.Vault.IsUnlocked) ShowFillPopup(json, afterUnlock: true);
             }));
         }
@@ -416,12 +547,24 @@ public partial class MainWindow
             foreach (var entry in matches.Take(6))
             {
                 var e = entry;
-                list.Children.Add(Row("IconKey", e.Username.Length > 0 ? e.Username : "(kullanıcı adı yok)", "••••••••", () => FillAsync(e)));
+                list.Children.Add(AccountRow(SiteAvatar(28),
+                    e.Username.Length > 0 ? e.Username : Loc.T("(kullanıcı adı yok)"),
+                    "••••••••", !string.IsNullOrWhiteSpace(e.TotpSecret), "IconKey", () => FillAsync(e)));
             }
             AppState.TouchVault();
         }
-        list.Children.Add(new Border { Height = 1, Background = Res("Border"), Margin = new Thickness(4, 4, 4, 4) });
-        list.Children.Add(Row("IconSettings", "Şifreleri yönet", "", OpenVaultTab));
+        list.Children.Add(new Border { Height = 1, Background = Res("Border"), Margin = new Thickness(6, 4, 6, 4) });
+        var manageGlyph = new Border
+        {
+            Width = 28, Height = 20, VerticalAlignment = VerticalAlignment.Center,
+            Child = new System.Windows.Shapes.Path
+            {
+                Data = (System.Windows.Media.Geometry)FindResource("IconSettings"),
+                Fill = Res("FgMuted"), Width = 15, Height = 15, Stretch = System.Windows.Media.Stretch.Uniform,
+                HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+            },
+        };
+        list.Children.Add(AccountRow(manageGlyph, Loc.T("Şifreleri yönet"), "", false, "IconChevronRight", OpenVaultTab, titleSize: 12.5, weight: FontWeights.Normal));
 
         _fillPopup ??= new System.Windows.Controls.Primitives.Popup
         {
@@ -429,14 +572,16 @@ public partial class MainWindow
             Placement = System.Windows.Controls.Primitives.PlacementMode.Relative,
         };
         _fillPopup.IsOpen = false;
-        var minWidth = Math.Clamp(w * zoom, 260, 420);
+        var minWidth = Math.Clamp(w * zoom, 280, 420);
         _fillPopup.PlacementTarget = tab.View;
-        _fillPopup.HorizontalOffset = Math.Clamp(x * zoom, 0, Math.Max(0, viewW - 260));
-        _fillPopup.VerticalOffset = Math.Clamp((y + h) * zoom + 4, 0, Math.Max(0, viewH - 60));
+        _fillPopup.HorizontalOffset = Math.Clamp(x * zoom, 0, Math.Max(0, viewW - 280)) - 8;
+        _fillPopup.VerticalOffset = Math.Clamp((y + h) * zoom + 4, 0, Math.Max(0, viewH - 60)) - 8;
         _fillPopup.Child = new Border
         {
-            Background = Res("BgRaised"), BorderBrush = Res("Border"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(12),
+            Background = Res("BgRaised"), BorderBrush = Res("Border"), BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(14), Padding = new Thickness(4), Margin = new Thickness(8),
             MinWidth = minWidth, MaxWidth = 420, Child = list,
+            Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 20, ShadowDepth = 6, Opacity = 0.45, Color = System.Windows.Media.Colors.Black },
         };
         _fillPopup.IsOpen = true;
         Anim.FadeIn(_fillPopup.Child, -4, 120);

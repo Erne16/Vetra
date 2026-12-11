@@ -806,3 +806,95 @@ Vetra'ya hoş geldiniz	Welcome to Vetra
 Başla	Start
 Bağlantıyı tek kullanımlık sekmede aç	Open link in a disposable tab
 Sekme kapanınca bu sitenin verilerini sil	Delete this site's data when its tab closes
+
+Sekmeler ve görünüm	Tabs and view
+Sayfa araçları	Page tools
+Komut paleti	Command palette
+Son kapatılan sekmeler	Recently closed tabs
+Son kapatılanı aç	Reopen last closed
+Gruba ekle	Add to group
+Yeni grup…	New group…
+Yeni grup	New group
+Gruptan çıkar	Remove from group
+Grubu kapat	Close group
+Grup adı	Group name
+Grup rengi	Group color
+Mavi	Blue
+Mor	Purple
+Turuncu	Orange
+Pembe	Pink
+Bağlantıyı gizli pencerede aç	Open link in private window
+Tek kullanımlık sekmeler başka pencereye taşınamaz.	Disposable tabs cannot be moved to another window.
+Duraklat	Pause
+Aç	Open
+Tamam	OK
+Komut ara	Search commands
+Konteyner sekmesi	Container tab
+TARAYICI	BROWSER
+GİZLİLİK VE VERİ	PRIVACY & DATA
+ARAÇLAR	TOOLS
+DİĞER	OTHER
+Vetra'da aç	Open in Vetra
+Okuma listesi	Reading list
+Okuma listesine ekle (çevrimdışı)	Add to reading list (offline)
+Yalnızca okunmamışlar	Unread only
+Okuma listesi boş. İstediğiniz sayfayı hamburger menü veya Ctrl+K ile ekleyebilirsiniz.	Reading list is empty. You can add any page from the menu or Ctrl+K.
+Çevrimdışı aç	Open offline
+Okunmadı yap	Mark unread
+Okundu	Mark read
+Grubu aç	Expand group
+Grubu daralt	Collapse group
+Formu bilgilerimle doldur	Fill form with my info
+{0} alan dolduruldu.	{0} field(s) filled.
+Bu siteyi uygulama olarak kur…	Install this site as an app…
+Uygulama olarak kur	Install as app
+“{0}” masaüstüne uygulama kısayolu olarak eklendi. Şimdi uygulama penceresinde açılsın mı?	“{0}” was added as a desktop app shortcut. Open it in an app window now?
+“{0}” için {1} ile ara	Search {1} for “{0}”
+Kes	Cut
+Yapıştır	Paste
+Yapıştır ve git	Paste and go
+Tümünü seç	Select all
+Adresi kopyala	Copy address
+Yerel form doldurma (Adres ve iletişim)	Local autofill (Address & contact)
+Bilgileriniz yalnızca bu bilgisayarda durur; sayfa araçlarından ya da sağ tık menüsünden "Formu bilgilerimle doldur" deyince yazılır.	Your info stays only on this PC and is filled only when you choose "Fill form with my info" from Page tools or the right-click menu.
+Ad soyad	Full name
+E-posta	Email
+Telefon	Phone
+Adres	Address
+Şehir	City
+Posta kodu	Postal code
+Ülke	Country
+Şifreli klasör eşitleme (Sync)	Encrypted folder sync
+Sunucusuz eşitleme: OneDrive, Google Drive ya da Syncthing klasörünüzü seçin. Klasöre yalnızca şifreli kasa ve şifreli yer imleri yazılır; başka bilgisayarda aynı kasayla birleştirilir.	Serverless sync: pick your OneDrive, Google Drive or Syncthing folder. Only the encrypted vault and encrypted bookmarks are written; merged with the same vault on another PC.
+Klasör seç…	Choose folder…
+Şimdi eşitle	Sync now
+Eşitleme klasörü	Sync folder
+Eşitleme klasörünü seçin	Choose sync folder
+Kaydedildi.	Saved.
+Temizlendi.	Cleared.
+Önce eşitleme klasörünü seçin.	Choose a sync folder first.
+Eşitleme için şifre kasasının kilidini açın.	Unlock the password vault to sync.
+Başka bilgisayarda da açılabilmesi için kasaya ana parola ekleyin.	Add a master password to the vault so it can be opened on another PC.
+Klasördeki eşitleme kasası farklı bir anahtarla oluşturulmuş. Aynı kasayı iki cihazda kullanmak için şifreli yedekten içe aktarın.	The sync vault in that folder uses a different key. Import from an encrypted backup to share the same vault across devices.
+Eşitleme tamamlandı: +{0} şifre, {1} güncellendi, +{2} yer imi.	Sync complete: +{0} password(s), {1} updated, +{2} bookmark(s).
+Çerezler kapanışta Windows hesabınıza bağlı anahtarla AES-256-GCM şifreli saklanır ve tarayıcı profilinden silinir; açılışta parola sormadan otomatik geri yüklenir, oturumlarınız açık kalır.	On exit, cookies are saved encrypted with AES-256-GCM using a key bound to your Windows account and cleared from the browser profile; restored automatically at startup without a password so your accounts stay signed in.
+Ad	Name
+Dil	Language
+Arayüz dili. Yeniden başlatınca geçerli olur.	Interface language. Applies after restart.
+Otomatik (Windows dili)	Automatic (Windows language)
+Şifreli klasör eşitleme	Encrypted folder sync
+Siteyi unut	Forget site
+Adres kopyalandı.	Address copied.
+Siteye git	Go to site
+Çevrimdışı kopya bulunamadı.	Offline copy not found.
+Önce Ayarlar > Şifreler bölümünden iletişim bilgilerinizi girin.	Enter your contact info under Settings > Passwords first.
+Uygulama kısayolu oluşturulamadı: 	Could not create app shortcut: 
+Vetra (Gizli)	Vetra (Private)
+Tümü	All
+Bugün	Today
+Dün	Yesterday
+Son 7 gün	Last 7 days
+Bu hafta	This week
+Daha önce	Earlier
+Aramayı temizle	Clear search
+Kasa	Vault

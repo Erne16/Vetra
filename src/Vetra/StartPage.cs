@@ -106,10 +106,10 @@ public static class StartPage
 
         return $$"""
             <!DOCTYPE html>
-            <html lang="tr">
+            <html lang="{{(Loc.IsEnglish ? "en" : "tr")}}">
             <head>
             <meta charset="utf-8">
-            <title>Yeni sekme</title>
+            <title>{{(Loc.IsEnglish ? "New tab" : "Yeni sekme")}}</title>
             <style>
               :root{ {{vars}} }
               *{box-sizing:border-box}

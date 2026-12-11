@@ -1488,6 +1488,130 @@ Test("dil: koddaki her Loc.Fmt metninin İngilizce karşılığı var ve yer tut
     True(checkedCount > 40); Eq(problems.Count, 0);
 });
 
+Test("oturum: gruplu ve sabitlenmiş sekmeler kaydedilip geri okunur", () =>
+{
+    CleanData();
+    SessionStore.Save(new[]
+    {
+        new SessionTab { Url = "https://a.example/", GroupName = "İş", GroupColor = "#4C8BF5", Pinned = true },
+        new SessionTab { Url = "https://b.example/" },
+    }, selected: 1);
+    var loaded = SessionStore.Load();
+    Eq(loaded.Selected, 1);
+    Eq(loaded.Urls.Count, 2);
+    True(loaded.Tabs is not null && loaded.Tabs.Count == 2);
+    Eq(loaded.Tabs![0].GroupName, "İş");
+    Eq(loaded.Tabs[0].GroupColor, "#4C8BF5");
+    True(loaded.Tabs[0].Pinned);
+    True(!loaded.Tabs[1].Pinned && loaded.Tabs[1].GroupName is null);
+});
+
+Test("okuma listesi: ekleme, çevrimdışı HTML, okundu, not ve silme kalıcıdır", () =>
+{
+    CleanData();
+    var store = new ReadingListStore();
+    var item = store.Add("https://makale.example/1", "Başlık");
+    store.SaveOfflineHtml(item, "<html><body>Merhaba</body></html>");
+    True(item.HasOfflineCopy);
+    True(store.ReadOfflineHtml(item)!.Contains("Merhaba"));
+    store.ToggleRead(item); True(item.IsRead);
+    store.UpdateNote(item, "Önemli");
+    var reloaded = new ReadingListStore();
+    Eq(reloaded.Items.Count, 1);
+    True(reloaded.Items[0].IsRead);
+    Eq(reloaded.Items[0].Note, "Önemli");
+    var clipPath = reloaded.OfflinePath(item.Id);
+    True(File.Exists(clipPath));
+    reloaded.Remove(reloaded.Items[0]);
+    False(File.Exists(clipPath));
+    Eq(new ReadingListStore().Items.Count, 0);
+});
+
+Test("bellek içi gizleme: ProtectInMemory ve UnprotectInMemory anahtar sıfırlanınca açılmaz", () =>
+{
+    var mk = System.Security.Cryptography.RandomNumberGenerator.GetBytes(32);
+    var blob = PasswordVault.ProtectInMemory(mk, "cok-gizli-sifre");
+    False(System.Text.Encoding.UTF8.GetString(blob).Contains("cok-gizli-sifre"));
+    Eq(PasswordVault.UnprotectInMemory(mk, blob), "cok-gizli-sifre");
+    System.Security.Cryptography.CryptographicOperations.ZeroMemory(mk);
+    var threw = false;
+    try { PasswordVault.UnprotectInMemory(mk, blob); } catch (System.Security.Cryptography.CryptographicException) { threw = true; }
+    True(threw, "sıfırlanan bellek anahtarı eski veriyi çözmemeli");
+});
+
+Test("klasör eşitleme: şifreler ve yer imleri şifreli birleşir, düz metin yazılmaz", () =>
+{
+    CleanData();
+    var syncDir = Path.Combine(dataDir, "sync-cloud");
+    var v1Path = Path.Combine(dataDir, "v1.vetra");
+    var v1 = new PasswordVault(v1Path, new KdfParams(8192, 1, 1));
+    v1.Create("sync-parola-1");
+    v1.Add(new VaultEntry { Origin = "https://site1.example", Username = "u1", Password = "SIFRE-1" });
+    var b1 = new BookmarkStore();
+    b1.Toggle("https://bm1.example/", "BM1");
+
+    var msg1 = FolderSync.SyncNow(v1, b1, syncDir);
+    True(File.Exists(Path.Combine(syncDir, FolderSync.VaultFileName)));
+    True(File.Exists(Path.Combine(syncDir, FolderSync.BookmarksFileName)));
+    False(File.ReadAllText(Path.Combine(syncDir, FolderSync.VaultFileName)).Contains("SIFRE-1"));
+    False(File.ReadAllText(Path.Combine(syncDir, FolderSync.BookmarksFileName)).Contains("bm1.example"));
+
+    // İkinci cihaz: aynı şifreli yedekten kurulmuş kasa
+    var v2Path = Path.Combine(dataDir, "v2.vetra");
+    v1.ExportEncrypted(v2Path);
+    var v2 = new PasswordVault(v2Path, new KdfParams(8192, 1, 1));
+    True(v2.TryUnlock("sync-parola-1"));
+    v2.Add(new VaultEntry { Origin = "https://site2.example", Username = "u2", Password = "SIFRE-2" });
+    CleanData();
+    var b2 = new BookmarkStore();
+    b2.Toggle("https://bm2.example/", "BM2");
+
+    FolderSync.SyncNow(v2, b2, syncDir);
+    True(b2.Contains("https://bm1.example/"));
+    True(b2.Contains("https://bm2.example/"));
+    Eq(v2.Entries.Count, 2);
+
+    FolderSync.SyncNow(v1, b1, syncDir);
+    True(b1.Contains("https://bm2.example/"));
+    Eq(v1.Entries.Count, 2);
+});
+
+Test("başlangıç sayfası: İngilizce ve Türkçe başlık ile dil etiketi doğru üretilir", () =>
+{
+    var p = new Prefs();
+    try
+    {
+        Loc.SetDictionary(new(), "en");
+        var enHtml = StartPage.Build("tok1", "DuckDuckGo", Array.Empty<(string, string)>(), 0, p);
+        True(enHtml.Contains("<html lang=\"en\">", StringComparison.Ordinal));
+        True(enHtml.Contains("<title>New tab</title>", StringComparison.Ordinal));
+        False(enHtml.Contains("{(Loc.IsEnglish", StringComparison.Ordinal));
+
+        Loc.SetDictionary(new(), "tr");
+        var trHtml = StartPage.Build("tok2", "DuckDuckGo", Array.Empty<(string, string)>(), 0, p);
+        True(trHtml.Contains("<html lang=\"tr\">", StringComparison.Ordinal));
+        True(trHtml.Contains("<title>Yeni sekme</title>", StringComparison.Ordinal));
+    }
+    finally
+    {
+        Loc.SetDictionary(new(), "tr");
+    }
+});
+
+Test("çerez anahtar deposu (DPAPI): anahtar üretilir, kaydedilir ve aynı anahtar geri okunur", () =>
+{
+    CleanData();
+    False(CookieKeyStore.Exists);
+    var k1 = CookieKeyStore.GetOrCreate();
+    Eq(k1.Length, 32);
+    True(CookieKeyStore.Exists);
+    var k2 = CookieKeyStore.Load();
+    True(k2 is not null);
+    True(k1.SequenceEqual(k2!));
+    var k3 = CookieKeyStore.GetOrCreate();
+    True(k1.SequenceEqual(k3));
+});
+
 // ------------------------------------------------------------------ Sonuç
 try { Directory.Delete(dataDir, recursive: true); } catch { }
 Console.WriteLine();

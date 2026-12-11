@@ -22,20 +22,26 @@ public partial class App : Application
             return;
         }
 
-        // Vetra zaten açıksa adres ona iletilir, bu açılış kapanır.
-        if (!SingleInstance.Claim(e.Args))
+        // PWA uygulama penceresi (--app=https://...): tek örnek mekanizmasından bağımsız, sade pencerede açılır.
+        var appArg = e.Args.FirstOrDefault(a => a.StartsWith("--app=", StringComparison.OrdinalIgnoreCase));
+        var appUrl = appArg is not null ? SingleInstance.ToUrl(appArg["--app=".Length..]) : null;
+        if (appUrl is null)
         {
-            Shutdown();
-            return;
+            // Vetra zaten açıksa adres ona iletilir, bu açılış kapanır.
+            if (!SingleInstance.Claim(e.Args))
+            {
+                Shutdown();
+                return;
+            }
+            PendingUrl = e.Args.Select(SingleInstance.ToUrl).FirstOrDefault(u => u is not null);
+            SingleInstance.Listen(args => Dispatcher.BeginInvoke(() =>
+            {
+                var window = Windows.OfType<MainWindow>().FirstOrDefault(w => !w.IsPrivate && !w.IsAppMode) ?? Windows.OfType<MainWindow>().FirstOrDefault(w => !w.IsAppMode);
+                if (window is null) return;
+                var urls = args.Select(SingleInstance.ToUrl).Where(u => u is not null).ToList();
+                window.OpenFromOutside(urls);
+            }));
         }
-        PendingUrl = e.Args.Select(SingleInstance.ToUrl).FirstOrDefault(u => u is not null);
-        SingleInstance.Listen(args => Dispatcher.BeginInvoke(() =>
-        {
-            var window = Windows.OfType<MainWindow>().FirstOrDefault(w => !w.IsPrivate) ?? Windows.OfType<MainWindow>().FirstOrDefault();
-            if (window is null) return;
-            var urls = args.Select(SingleInstance.ToUrl).Where(u => u is not null).ToList();
-            window.OpenFromOutside(urls);
-        }));
 
         // Beklenmeyen hatalar tarayıcıyı sessizce kapatmasın: yerel bir günlüğe yazılır, kullanıcıya bildirilir.
         // Günlük hiçbir yere gönderilmez.
@@ -56,7 +62,10 @@ public partial class App : Application
         ThemeManager.Apply(AppState.Settings); // kayıtlı tema ve vurgu rengi, ilk pencere açılmadan uygulanır
 
         base.OnStartup(e);
-        new MainWindow().Show(); // tek örnek denetiminden sonra açılır (StartupUri kullanılmaz)
+        if (appUrl is not null)
+            new MainWindow(isPrivate: false, startUrl: appUrl, appMode: true).Show();
+        else
+            new MainWindow().Show(); // tek örnek denetiminden sonra açılır (StartupUri kullanılmaz)
     }
 
     private static void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)

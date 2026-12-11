@@ -88,54 +88,8 @@ public static class WindowsLogonUnlock
 
     // ------------------------------------------------------------------ DPAPI
 
-    [StructLayout(LayoutKind.Sequential)]
-    private struct DataBlob { public int cbData; public IntPtr pbData; }
-
-    [DllImport("crypt32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
-    private static extern bool CryptProtectData(ref DataBlob dataIn, string? description, ref DataBlob entropy, IntPtr reserved, IntPtr prompt, int flags, out DataBlob dataOut);
-
-    [DllImport("crypt32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
-    private static extern bool CryptUnprotectData(ref DataBlob dataIn, IntPtr description, ref DataBlob entropy, IntPtr reserved, IntPtr prompt, int flags, out DataBlob dataOut);
-
-    [DllImport("kernel32.dll")]
-    private static extern IntPtr LocalFree(IntPtr handle);
-
     private static byte[] Dpapi(byte[] input, bool protect)
-    {
-        var inPtr = Marshal.AllocHGlobal(input.Length);
-        var entPtr = Marshal.AllocHGlobal(Entropy.Length);
-        try
-        {
-            Marshal.Copy(input, 0, inPtr, input.Length);
-            Marshal.Copy(Entropy, 0, entPtr, Entropy.Length);
-            var dataIn = new DataBlob { cbData = input.Length, pbData = inPtr };
-            var entropy = new DataBlob { cbData = Entropy.Length, pbData = entPtr };
-            DataBlob dataOut;
-            var ok = protect
-                ? CryptProtectData(ref dataIn, "Vetra", ref entropy, IntPtr.Zero, IntPtr.Zero, 0, out dataOut)
-                : CryptUnprotectData(ref dataIn, IntPtr.Zero, ref entropy, IntPtr.Zero, IntPtr.Zero, 0, out dataOut);
-            if (!ok) throw new Win32Exception(Marshal.GetLastWin32Error());
-            try
-            {
-                var result = new byte[dataOut.cbData];
-                Marshal.Copy(dataOut.pbData, result, 0, result.Length);
-                return result;
-            }
-            finally
-            {
-                if (dataOut.pbData != IntPtr.Zero && dataOut.cbData > 0)
-                    Marshal.Copy(new byte[dataOut.cbData], 0, dataOut.pbData, dataOut.cbData);
-                LocalFree(dataOut.pbData);
-            }
-        }
-        finally
-        {
-            Marshal.Copy(new byte[input.Length], 0, inPtr, input.Length);
-            Marshal.Copy(new byte[Entropy.Length], 0, entPtr, Entropy.Length);
-            Marshal.FreeHGlobal(inPtr);
-            Marshal.FreeHGlobal(entPtr);
-        }
-    }
+        => protect ? Vetra.Dpapi.Protect(input, Entropy) : Vetra.Dpapi.Unprotect(input, Entropy);
 
     // ------------------------------------------------------------------ Windows giriş penceresi
 
@@ -180,6 +134,7 @@ public static class WindowsLogonUnlock
         {
             var w = System.Windows.Application.Current.Windows.OfType<System.Windows.Window>().FirstOrDefault(x => x.IsActive)
                     ?? System.Windows.Application.Current.MainWindow;
+            if (w is PopupWindow { Owner: { } popupOwner }) w = popupOwner;
             if (w is not null) owner = new System.Windows.Interop.WindowInteropHelper(w).Handle;
         });
 

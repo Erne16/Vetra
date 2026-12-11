@@ -127,19 +127,19 @@ public static class DownloadsPanel
             line.Children.Add(status);
             var buttons = new StackPanel { Orientation = Orientation.Horizontal };
             DockPanel.SetDock(buttons, Dock.Right);
-            var open = new Button { Content = "Aç", Padding = new Thickness(10, 3, 10, 3), Margin = new Thickness(6, 0, 0, 0) };
+            var open = new Button { Content = Loc.T("Aç"), Padding = new Thickness(10, 3, 10, 3), Margin = new Thickness(6, 0, 0, 0) };
             open.Click += (_, _) => DownloadOpener.Open(Window.GetWindow(open), item.Path);
             var show = new Button { Content = Loc.T("Klasörde göster"), Padding = new Thickness(10, 3, 10, 3), Margin = new Thickness(6, 0, 0, 0) };
             show.Click += (_, _) => OpenFolder(item.Path);
             var cancel = new Button { Content = Loc.T("İptal"), Padding = new Thickness(10, 3, 10, 3), Margin = new Thickness(6, 0, 0, 0), Visibility = item.InProgress ? Visibility.Visible : Visibility.Collapsed };
             cancel.Click += (_, _) => { try { item.Operation.Cancel(); } catch { } cancel.Visibility = Visibility.Collapsed; };
-            var pause = new Button { Content = item.Operation.State == CoreWebView2DownloadState.InProgress && item.Operation.CanResume ? "Duraklat" : "Sürdür", Padding = new Thickness(10, 3, 10, 3), Margin = new Thickness(6, 0, 0, 0), Visibility = item.InProgress || item.Operation.CanResume ? Visibility.Visible : Visibility.Collapsed };
+            var pause = new Button { Content = item.InProgress ? Loc.T("Duraklat") : Loc.T("Sürdür"), Padding = new Thickness(10, 3, 10, 3), Margin = new Thickness(6, 0, 0, 0), Visibility = item.InProgress || item.Operation.CanResume ? Visibility.Visible : Visibility.Collapsed };
             pause.Click += (_, _) =>
             {
                 try
                 {
                     if (item.InProgress) { item.Operation.Pause(); pause.Content = Loc.T("Sürdür"); }
-                    else if (item.Operation.CanResume) { item.Operation.Resume(); pause.Content = "Duraklat"; }
+                    else if (item.Operation.CanResume) { item.Operation.Resume(); pause.Content = Loc.T("Duraklat"); }
                 }
                 catch { }
             };

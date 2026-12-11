@@ -7,12 +7,20 @@
 
 <p align="center"><b>Türkçe</b> · <a href="README.en.md">English</a></p>
 
+<p align="center">
+  <a href="https://github.com/Erne16/vetra/releases/latest"><strong>⬇️ Vetra'yı İndir (Son Sürüm — Windows 64-bit)</strong></a>
+  <br>
+  <a href="https://github.com/Erne16/vetra/releases/download/v0.6.2/Vetra-Kurulum-0.6.2.exe">Kurulum (.exe)</a> ·
+  <a href="https://github.com/Erne16/vetra/releases/download/v0.6.2/Vetra-Tasinabilir-0.6.2.zip">Taşınabilir (.zip)</a> ·
+  <a href="https://github.com/Erne16/vetra/releases">Tüm Sürümler</a>
+</p>
+
 # Vetra
 
 Gizliliğe ve kullanıcı kontrolüne öncelik veren, **açık kaynaklı, Chromium tabanlı Windows tarayıcısı**.
 Arama Google (ya da seçtiğiniz motor) ile yapılır; geri kalan her şey (arayüz, gizlilik, şifre ve veri yönetimi) bu projede yazılmıştır.
 
-> **Durum: alfa (0.6.1).** Günlük kullanıma aday, ama henüz genç bir proje. "Bilinen sınırlar" bölümünü okuyun.
+> **Durum: alfa (0.6.2).** Günlük kullanıma aday, ama henüz genç bir proje. "Bilinen sınırlar" bölümünü okuyun.
 
 ## Neden?
 
@@ -33,7 +41,7 @@ Her özelliğin bir açma/kapama anahtarı var ve tarayıcının neye bağlandı
 | **Dil** | Arayüz Türkçe ve İngilizce (Ayarlar > Görünüm > Dil) |
 | **Gizli pencere** | Geçici, ayrı ve bellekte tutulan profil; geçmişe yazılmaz, kapanınca silinir |
 | **Şifre yöneticisi** | Sunucusuz, hesapsız, yerel kasa (AES-256-GCM). Varsayılan olarak Windows PIN'iyle açılır; isteğe bağlı ana parola (Argon2id) eklenip kaldırılabilir. Kaydetme, aynı sitede doldurma, otomatik kilit, parola üretici, Chrome/Edge/Firefox CSV içe aktarma, şifreli yedek |
-| **Çerez kasası** (isteğe bağlı) | Çerezler diskte kalıcı olarak yalnızca şifreli saklanır; tarayıcı açıkken profil yalnızca bellekte tutulur (geçici oturum klasörü yalnızca mevcut kullanıcıya izinlidir ve kapanınca silinir). Kayıt dayanıklıdır: yedekli, yarım ya da bozuk dosyada geçerli çerezlerin üzerine yazılmaz; son yarım dakikaya kadar kayıp olabilir. **Sınır:** yalnızca çerezler saklanır; localStorage, IndexedDB, önbellek ve site izinleri her açılışta sıfırlanır |
+| **Çerez kasası** (isteğe bağlı) | Çerezler kapanışta Windows hesabınıza bağlı anahtarla AES-256-GCM şifreli olarak (`cookies.vetra`) saklanır ve tarayıcı profilinden temizlenir; açılışta parola sormadan otomatik geri yüklenir. `localStorage`, `IndexedDB` ve uzantılar korunduğu için açık oturumlarınız sıfırlanmaz. Kayıt dayanıklıdır: yedekli, yarım ya da bozuk dosyada geçerli çerezlerin üzerine yazılmaz |
 | **Görünüm** | Koyu / gece / açık tema, vurgu rengi (renk seçici), animasyonlar, araç çubuğunda hangi düğmelerin görüneceği |
 | **Ana sayfa** | Kendi fotoğrafınız ya da düz renk arka plan, site kısayolları (sitenin kendi simgesiyle ya da seçtiğiniz resimle), en çok gezilen siteler |
 | **Uzantılar** | Chrome Web Mağazası bağlantısıyla ya da klasörden yükleme |
@@ -54,10 +62,11 @@ Verileriniz yalnızca bu bilgisayarda, `%LOCALAPPDATA%\Vetra` klasöründedir.
 
 ## Kurulum
 
-[Sürümler](https://github.com/Erne16/vetra/releases) sayfasından:
+👉 **[Son Sürümü İndir (v0.6.2)](https://github.com/Erne16/vetra/releases/latest)** — veya doğrudan dosya bağlantıları:
 
-- **Vetra Kurulum.exe**: çift tıklayıp "Kur"a basın. Kaldırmak için: Ayarlar > Uygulamalar > Vetra.
-- **Vetra Taşınabilir.zip**: kurmadan çalışır; çıkarıp `Vetra.exe`'yi açın.
+- **[Vetra-Kurulum-0.6.2.exe](https://github.com/Erne16/vetra/releases/download/v0.6.2/Vetra-Kurulum-0.6.2.exe)**: çift tıklayıp "Kur"a basın. Kaldırmak için: Ayarlar > Uygulamalar > Vetra.
+- **[Vetra-Tasinabilir-0.6.2.zip](https://github.com/Erne16/vetra/releases/download/v0.6.2/Vetra-Tasinabilir-0.6.2.zip)**: kurmadan çalışır; çıkarıp `Vetra.exe`'yi açın.
+- Önceki sürümler için: [Tüm Sürümler](https://github.com/Erne16/vetra/releases)
 
 Gereksinim: Windows 10/11 (64 bit) ve Microsoft Edge WebView2 Runtime (Windows 11'de hazır gelir).
 

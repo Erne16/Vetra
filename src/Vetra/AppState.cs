@@ -16,6 +16,7 @@ public static class AppState
     public static readonly CosmeticFilter Cosmetic = new();
     public static readonly BookmarkStore Bookmarks = new();
     public static readonly HistoryStore History = new();
+    public static readonly ReadingListStore ReadingList = new();
 
     /// <summary>Şifre kasası: ana parola olmadan açılamayan, yalnızca bu bilgisayardaki tek dosya.</summary>
     public static readonly PasswordVault Vault = new(Path.Combine(AppData.Folder, "vault.vetra"));
@@ -24,8 +25,11 @@ public static class AppState
 
     public static string CookieFile => Path.Combine(AppData.Folder, "cookies.vetra");
 
-    /// <summary>Çerez kasası modunda bu oturumun geçici profil klasörü (yoksa mod kapalı ya da kasa kullanılamadı).</summary>
+    /// <summary>Çerez kasası modunda bu oturumun geçici profil klasörü (eski sürüm artığı temizlikleri için).</summary>
     public static string? CookieSessionFolder { get; private set; }
+
+    /// <summary>Çerez şifreleme bu oturumda etkin (kapanışta çerezler şifreli kaydedilip profilden silinir).</summary>
+    public static bool CookieVaultActive { get; set; }
 
     /// <summary>Çerez dosyasını açan/kaydeden anahtar; kasa kilitlenince bile oturum boyunca bellekte kalır (çerezler zaten tarayıcı belleğinde).</summary>
     public static byte[]? CookieKey { get; set; }
@@ -76,6 +80,7 @@ public static class AppState
 
     public static void EndCookieSession()
     {
+        CookieVaultActive = false;
         var folder = CookieSessionFolder;
         CookieSessionFolder = null;
         if (CookieKey is not null) { System.Security.Cryptography.CryptographicOperations.ZeroMemory(CookieKey); CookieKey = null; }
@@ -172,6 +177,7 @@ public static class AppState
         Vault.KeyRotated += (oldKey, newKey) =>
         {
             QuickUnlock.OnKeyRotated(newKey);
+            if (CookieKeyStore.Exists) return;
             if (CookieKey is not null)
             {
                 CryptographicOperations.ZeroMemory(CookieKey);
@@ -184,7 +190,11 @@ public static class AppState
                 try
                 {
                     var cookies = CookieVault.Load(CookieFile, oldCookieKey);
-                    if (cookies is not null) CookieVault.Save(CookieFile, newCookieKey, cookies);
+                    if (cookies is not null)
+                    {
+                        CookieVault.Save(CookieFile, newCookieKey, cookies);
+                        try { File.Delete(CookieFile + ".bak"); } catch { }
+                    }
                 }
                 finally
                 {

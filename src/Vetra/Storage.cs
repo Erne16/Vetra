@@ -82,10 +82,20 @@ public static class AppData
     }
 }
 
+/// <summary>"Kaldığım yerden devam et" için tek bir sekmenin kayıtlı durumu.</summary>
+public sealed class SessionTab
+{
+    public string Url { get; set; } = "";
+    public string? GroupName { get; set; }
+    public string? GroupColor { get; set; }
+    public bool Pinned { get; set; }
+}
+
 /// <summary>"Kaldığım yerden devam et" için son oturumun sekme adresleri (yalnızca yerelde, session.json).</summary>
 public sealed class SessionData
 {
     public List<string> Urls { get; set; } = new();
+    public List<SessionTab>? Tabs { get; set; }
     public int Selected { get; set; }
 }
 
@@ -97,6 +107,17 @@ public static class SessionStore
 
     public static void Save(IEnumerable<string> urls, int selected)
         => AppData.Save(FileName, new SessionData { Urls = urls.ToList(), Selected = Math.Max(0, selected) });
+
+    public static void Save(IEnumerable<SessionTab> tabs, int selected)
+    {
+        var list = tabs.ToList();
+        AppData.Save(FileName, new SessionData
+        {
+            Urls = list.Select(t => t.Url).ToList(),
+            Tabs = list,
+            Selected = Math.Max(0, selected),
+        });
+    }
 
     /// <summary>Oturum kaydını siler (ör. çıkışta geçmiş silinecekse hiçbir adres bırakılmaz).</summary>
     public static void Clear() => AppData.Save(FileName, new SessionData());
@@ -242,5 +263,108 @@ public sealed class HistoryStore
     private void ScheduleSave()
     {
         if (!_saveTimer.IsEnabled) _saveTimer.Start();
+    }
+}
+
+/// <summary>Okuma listesi ve çevrimdışı sayfa arşivi kaydı.</summary>
+public sealed class ReadingItem
+{
+    public string Id { get; set; } = Guid.NewGuid().ToString("N");
+    public string Url { get; set; } = "";
+    public string Title { get; set; } = "";
+    public string Note { get; set; } = "";
+    public bool IsRead { get; set; }
+    public bool HasOfflineCopy { get; set; }
+    public DateTime Added { get; set; } = DateTime.Now;
+}
+
+/// <summary>Okuma listesi + yerel çevrimdışı HTML kopyaları (clips/*.html).</summary>
+public sealed class ReadingListStore
+{
+    private const string FileName = "reading-list.json";
+    private readonly List<ReadingItem> _items = AppData.Load<List<ReadingItem>>(FileName);
+
+    public IReadOnlyList<ReadingItem> Items => _items;
+    public event Action? Changed;
+
+    private static string ClipsFolder => Path.Combine(AppData.Folder, "clips");
+
+    public string OfflinePath(string id) => Path.Combine(ClipsFolder, id + ".html");
+
+    private void Save()
+    {
+        AppData.Save(FileName, _items);
+        Changed?.Invoke();
+    }
+
+    public ReadingItem Add(string url, string title, string note = "")
+    {
+        var existing = _items.FirstOrDefault(i => string.Equals(i.Url, url, StringComparison.OrdinalIgnoreCase));
+        if (existing is not null)
+        {
+            if (!string.IsNullOrWhiteSpace(title)) existing.Title = title;
+            if (!string.IsNullOrWhiteSpace(note)) existing.Note = note;
+            Save();
+            return existing;
+        }
+        var item = new ReadingItem
+        {
+            Url = url,
+            Title = string.IsNullOrWhiteSpace(title) ? url : title,
+            Note = note,
+            Added = DateTime.Now,
+        };
+        _items.Insert(0, item);
+        Save();
+        return item;
+    }
+
+    public void SaveOfflineHtml(ReadingItem item, string html)
+    {
+        try
+        {
+            Directory.CreateDirectory(ClipsFolder);
+            var path = OfflinePath(item.Id);
+            var tmp = path + ".tmp";
+            File.WriteAllText(tmp, html);
+            File.Move(tmp, path, overwrite: true);
+            item.HasOfflineCopy = true;
+            Save();
+        }
+        catch { }
+    }
+
+    public string? ReadOfflineHtml(ReadingItem item)
+    {
+        try
+        {
+            var path = OfflinePath(item.Id);
+            return File.Exists(path) ? File.ReadAllText(path) : null;
+        }
+        catch { return null; }
+    }
+
+    public void ToggleRead(ReadingItem item)
+    {
+        item.IsRead = !item.IsRead;
+        Save();
+    }
+
+    public void UpdateNote(ReadingItem item, string note)
+    {
+        item.Note = note ?? "";
+        Save();
+    }
+
+    public void Remove(ReadingItem item)
+    {
+        _items.Remove(item);
+        try
+        {
+            var path = OfflinePath(item.Id);
+            if (File.Exists(path)) File.Delete(path);
+        }
+        catch { }
+        Save();
     }
 }

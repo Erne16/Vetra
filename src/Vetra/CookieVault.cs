@@ -222,3 +222,48 @@ public static class CookieVault
     public static List<StoredCookie> DropExpired(IEnumerable<StoredCookie> cookies, DateTimeOffset now)
         => cookies.Where(c => c.Expires is null || c.Expires.Value > now.ToUnixTimeSeconds()).ToList();
 }
+
+/// <summary>
+/// Çerez kasası anahtarını Windows hesabına bağlı (DPAPI) olarak <c>cookies.key</c> dosyasında saklar;
+/// böylece açılışta parola/PIN sormadan çerezler şifreli kalır ve otomatik geri yüklenir.
+/// </summary>
+public static class CookieKeyStore
+{
+    private static readonly byte[] Entropy = Encoding.UTF8.GetBytes("vetra-cookie-key-v1");
+    private const int KeySize = 32;
+
+    public static string KeyFile => Path.Combine(AppData.Folder, "cookies.key");
+    public static bool Exists => File.Exists(KeyFile);
+
+    public static byte[]? Load()
+    {
+        try
+        {
+            var path = KeyFile;
+            if (!File.Exists(path)) return null;
+            var data = File.ReadAllBytes(path);
+            var key = Dpapi.Unprotect(data, Entropy);
+            if (key.Length == KeySize) return key;
+            CryptographicOperations.ZeroMemory(key);
+            return null;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    public static byte[] GetOrCreate()
+    {
+        if (Load() is { } existing) return existing;
+        var key = RandomNumberGenerator.GetBytes(KeySize);
+        var sealedKey = Dpapi.Protect(key, Entropy);
+        var path = KeyFile;
+        var dir = Path.GetDirectoryName(path);
+        if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+        var temp = path + ".tmp";
+        File.WriteAllBytes(temp, sealedKey);
+        File.Move(temp, path, overwrite: true);
+        return key;
+    }
+}

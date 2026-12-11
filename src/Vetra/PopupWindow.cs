@@ -75,7 +75,9 @@ public sealed class PopupWindow : Window
     {
         if (_closing) return;
         _closing = true;
+        var reactivate = IsActive && Owner is { IsVisible: true };
         try { Close(); } catch { /* zaten kapanmış olabilir */ }
+        if (reactivate) try { Owner?.Activate(); } catch { }
     }
 
     /// <summary>Düğmenin sağ kenarına hizalı, hemen altında; ekrandan taşarsa içeri çekilir.</summary>

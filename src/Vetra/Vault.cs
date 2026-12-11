@@ -105,6 +105,8 @@ public sealed class PasswordVault
     private readonly string _path;
     private readonly KdfParams _newVaultKdf;
     private byte[]? _key;
+    private byte[]? _memKey;
+    private readonly Dictionary<string, (byte[] Pass, byte[] Totp)> _memSecrets = new(StringComparer.Ordinal);
     private PasswordWrap? _wrap;
     private bool _pendingCreate;
     private List<VaultEntry> _entries = new();
@@ -267,6 +269,7 @@ public sealed class PasswordVault
             key = null; // artık nesnenin sahibi
             _entries = payload.Entries;
             _pendingCreate = false;
+            RefreshMemorySecrets();
             Unlocked?.Invoke();
             return true;
         }
@@ -280,16 +283,91 @@ public sealed class PasswordVault
         }
     }
 
-    /// <summary>Anahtarı bellekten siler ve kayıtları bırakır.</summary>
+    /// <summary>Anahtarı ve geçici bellek şifreleme anahtarını siler, kayıtların gizli alanlarını temizler.</summary>
     public void Lock()
     {
         var wasUnlocked = IsUnlocked;
         if (_key is not null) CryptographicOperations.ZeroMemory(_key);
+        if (_memKey is not null) CryptographicOperations.ZeroMemory(_memKey);
         _key = null;
+        _memKey = null;
         _wrap = null;
         _pendingCreate = false;
+        ScrubEntryStrings();
+        _memSecrets.Clear();
         _entries = new List<VaultEntry>();
         if (wasUnlocked) Locked?.Invoke();
+    }
+
+    /// <summary>Kasa kilitlenirken bellekteki entry nesnelerinin gizli metin alanlarını temizler.</summary>
+    public void ScrubEntryStrings()
+    {
+        foreach (var e in _entries)
+        {
+            e.Password = "";
+            e.TotpSecret = "";
+            e.Notes = "";
+        }
+    }
+
+    private void RefreshMemorySecrets()
+    {
+        _memKey ??= RandomNumberGenerator.GetBytes(KeySize);
+        _memSecrets.Clear();
+        foreach (var e in _entries)
+            _memSecrets[e.Id] = (ProtectInMemory(_memKey, e.Password), ProtectInMemory(_memKey, e.TotpSecret));
+    }
+
+    public string GetPassword(string entryId)
+    {
+        EnsureUnlocked();
+        if (_memKey is not null && _memSecrets.TryGetValue(entryId, out var pair))
+            return UnprotectInMemory(_memKey, pair.Pass);
+        return _entries.FirstOrDefault(e => e.Id == entryId)?.Password ?? "";
+    }
+
+    public string GetTotpSecret(string entryId)
+    {
+        EnsureUnlocked();
+        if (_memKey is not null && _memSecrets.TryGetValue(entryId, out var pair))
+            return UnprotectInMemory(_memKey, pair.Totp);
+        return _entries.FirstOrDefault(e => e.Id == entryId)?.TotpSecret ?? "";
+    }
+
+    /// <summary>Oturumluk bellek anahtarıyla tek bir gizli metni AES-256-GCM ile sarar (nonce + tag + cipher).</summary>
+    public static byte[] ProtectInMemory(byte[] memKey, string plain)
+    {
+        var data = Encoding.UTF8.GetBytes(plain ?? "");
+        var nonce = RandomNumberGenerator.GetBytes(NonceSize);
+        var cipher = new byte[data.Length];
+        var tag = new byte[TagSize];
+        try
+        {
+            using var aes = new AesGcm(memKey, TagSize);
+            aes.Encrypt(nonce, data, cipher, tag);
+            var blob = new byte[NonceSize + TagSize + cipher.Length];
+            Buffer.BlockCopy(nonce, 0, blob, 0, NonceSize);
+            Buffer.BlockCopy(tag, 0, blob, NonceSize, TagSize);
+            Buffer.BlockCopy(cipher, 0, blob, NonceSize + TagSize, cipher.Length);
+            return blob;
+        }
+        finally { CryptographicOperations.ZeroMemory(data); }
+    }
+
+    public static string UnprotectInMemory(byte[] memKey, byte[] blob)
+    {
+        if (blob.Length < NonceSize + TagSize) throw new CryptographicException("Geçersiz bellek verisi.");
+        var nonce = new ReadOnlySpan<byte>(blob, 0, NonceSize);
+        var tag = new ReadOnlySpan<byte>(blob, NonceSize, TagSize);
+        var cipher = new ReadOnlySpan<byte>(blob, NonceSize + TagSize, blob.Length - NonceSize - TagSize);
+        var plain = new byte[cipher.Length];
+        try
+        {
+            using var aes = new AesGcm(memKey, TagSize);
+            aes.Decrypt(nonce, cipher, tag, plain);
+            return Encoding.UTF8.GetString(plain);
+        }
+        finally { CryptographicOperations.ZeroMemory(plain); }
     }
 
     // ------------------------------------------------------------------ Kayıt işlemleri
@@ -300,6 +378,7 @@ public sealed class PasswordVault
         entry.Origin = string.IsNullOrEmpty(entry.Origin) ? "" : entry.Origin.Trim().ToLowerInvariant();
         entry.Created = entry.Modified = DateTime.UtcNow;
         _entries.Add(entry);
+        RefreshMemorySecrets();
         Save();
         return entry;
     }
@@ -332,6 +411,7 @@ public sealed class PasswordVault
         entry.Origin = (entry.Origin ?? "").Trim().ToLowerInvariant();
         entry.Modified = DateTime.UtcNow;
         _entries[index] = entry;
+        RefreshMemorySecrets();
         Save();
     }
 
@@ -339,8 +419,43 @@ public sealed class PasswordVault
     {
         EnsureUnlocked();
         var removed = _entries.RemoveAll(e => e.Id == id) > 0;
-        if (removed) Save();
+        if (removed) { RefreshMemorySecrets(); Save(); }
         return removed;
+    }
+
+    /// <summary>Dışarıdan gelen kayıtları kimlik veya kaynak+kullanıcı adına göre birleştirir (daha yeni tarih kazanır).</summary>
+    public (int Added, int Updated) MergeEntries(IEnumerable<VaultEntry> incoming)
+    {
+        EnsureUnlocked();
+        int added = 0, updated = 0;
+        foreach (var inc in incoming)
+        {
+            var normOrigin = (inc.Origin ?? "").Trim().ToLowerInvariant();
+            var existing = _entries.FirstOrDefault(e => e.Id == inc.Id)
+                        ?? (normOrigin.Length > 0 ? _entries.FirstOrDefault(e => e.Origin == normOrigin && e.Username == inc.Username) : null);
+            if (existing is null)
+            {
+                var copy = inc.Clone();
+                copy.Origin = normOrigin;
+                _entries.Add(copy);
+                added++;
+            }
+            else if (inc.Modified > existing.Modified && (inc.Password != existing.Password || inc.TotpSecret != existing.TotpSecret || inc.Title != existing.Title || inc.Notes != existing.Notes))
+            {
+                existing.Title = inc.Title;
+                existing.Password = inc.Password;
+                existing.TotpSecret = inc.TotpSecret;
+                existing.Notes = inc.Notes;
+                existing.Modified = inc.Modified;
+                updated++;
+            }
+        }
+        if (added + updated > 0)
+        {
+            RefreshMemorySecrets();
+            Save();
+        }
+        return (added, updated);
     }
 
     /// <summary>Doldurma için: yalnızca kaynağı birebir aynı olan kayıtlar (şema, alan adı ve port).</summary>

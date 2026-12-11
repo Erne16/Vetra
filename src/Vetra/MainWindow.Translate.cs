@@ -36,18 +36,25 @@ public partial class MainWindow
         _ = AddTabAsync(target);
     }
 
-    /// <summary>Bağlantıya sağ tık: "tek kullanımlık sekmede aç" (ayrı, geçici profil).</summary>
+    /// <summary>Bağlantıya sağ tık: "tek kullanımlık sekmede aç" ve "gizli pencerede aç".</summary>
     private void AddLinkMenuItems(CoreWebView2ContextMenuRequestedEventArgs e)
     {
-        if (_env is null || _isPrivate) return;
+        if (_env is null) return;
         try
         {
             var target = e.ContextMenuTarget;
             if (!target.HasLinkUri || !IsWebAddress(target.LinkUri)) return;
             var link = target.LinkUri;
-            var item = _env.CreateContextMenuItem(Loc.T("Bağlantıyı tek kullanımlık sekmede aç"), null, CoreWebView2ContextMenuItemKind.Command);
-            item.CustomItemSelected += (_, _) => Dispatcher.BeginInvoke(() => _ = AddTabAsync(link, disposable: true));
-            e.MenuItems.Insert(0, item);
+            var priv = _env.CreateContextMenuItem(Loc.T("Bağlantıyı gizli pencerede aç"), null, CoreWebView2ContextMenuItemKind.Command);
+            priv.CustomItemSelected += (_, _) => Dispatcher.BeginInvoke(() => new MainWindow(isPrivate: true, startUrl: link).Show());
+            e.MenuItems.Insert(0, priv);
+
+            if (!_isPrivate)
+            {
+                var disp = _env.CreateContextMenuItem(Loc.T("Bağlantıyı tek kullanımlık sekmede aç"), null, CoreWebView2ContextMenuItemKind.Command);
+                disp.CustomItemSelected += (_, _) => Dispatcher.BeginInvoke(() => _ = AddTabAsync(link, disposable: true));
+                e.MenuItems.Insert(0, disp);
+            }
         }
         catch { }
     }
@@ -64,11 +71,24 @@ public partial class MainWindow
             {
                 var text = target.SelectionText.Trim();
                 var shown = text.Length > 24 ? text[..24] + "…" : text;
+                var searchItem = _env.CreateContextMenuItem(Loc.Fmt("“{0}” için {1} ile ara", shown, SearchEngines.NameFor(_prefs)), null, CoreWebView2ContextMenuItemKind.Command);
+                searchItem.CustomItemSelected += (_, _) => Dispatcher.BeginInvoke(() =>
+                {
+                    if (Omnibox.Resolve(text) is { } dest) _ = AddTabAsync(dest);
+                });
+                e.MenuItems.Insert(0, searchItem);
+
                 item = _env.CreateContextMenuItem(Loc.Fmt("“{0}” metnini {1} diline çevir", shown, Languages.NameOf(TranslateTarget)), null, CoreWebView2ContextMenuItemKind.Command);
                 item.CustomItemSelected += (_, _) => Dispatcher.BeginInvoke(() => TranslateText(text));
             }
             else if (target.Kind == CoreWebView2ContextMenuTargetKind.Page && IsWebAddress(core.Source))
             {
+                if (_prefs.Profile.HasAny)
+                {
+                    var fillItem = _env.CreateContextMenuItem(Loc.T("Formu bilgilerimle doldur"), null, CoreWebView2ContextMenuItemKind.Command);
+                    fillItem.CustomItemSelected += (_, _) => Dispatcher.BeginInvoke(() => _ = FillProfileAsync());
+                    e.MenuItems.Insert(0, fillItem);
+                }
                 item = _env.CreateContextMenuItem(Loc.Fmt("Sayfayı {0} diline çevir", Languages.NameOf(TranslateTarget)), null, CoreWebView2ContextMenuItemKind.Command);
                 item.CustomItemSelected += (_, _) => Dispatcher.BeginInvoke(TranslatePage);
             }

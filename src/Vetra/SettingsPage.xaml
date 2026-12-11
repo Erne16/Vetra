@@ -22,16 +22,23 @@
             <Setter Property="FontSize" Value="14"/>
             <Setter Property="VerticalAlignment" Value="Center"/>
         </Style>
+        <Style x:Key="NavGroup" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource FgDim}"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Margin" Value="12,14,0,5"/>
+        </Style>
     </UserControl.Resources>
 
     <Grid>
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="262"/>
+            <ColumnDefinition Width="268"/>
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
 
         <!-- Kenar çubuğu: ayar arama kutusu ve kategoriler -->
-        <DockPanel Grid.Column="0" Margin="16,22,8,16">
+        <Border Grid.Column="0" Background="{DynamicResource BgToolbar}" BorderBrush="{DynamicResource Border}" BorderThickness="0,0,1,0">
+        <DockPanel Margin="16,22,12,16">
             <TextBlock DockPanel.Dock="Top" Text="Ayarlar" FontSize="22" Margin="10,0,0,16"/>
 
             <Border DockPanel.Dock="Top" Background="{DynamicResource BgField}" CornerRadius="19" Height="38">
@@ -57,7 +64,9 @@
                 </Grid>
             </Border>
 
-            <StackPanel x:Name="NavPanel" Margin="0,20,0,0">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,12,0,0">
+            <StackPanel x:Name="NavPanel">
+                <TextBlock Text="TARAYICI" Style="{StaticResource NavGroup}" Margin="12,4,0,5"/>
                 <RadioButton x:Name="NavGeneral" Style="{StaticResource NavItem}" GroupName="Nav" IsChecked="True" Tag="0"
                              Checked="Nav_Checked" AutomationProperties.Name="Genel">
                     <StackPanel Orientation="Horizontal">
@@ -72,6 +81,7 @@
                         <TextBlock Text="Görünüm ve ana sayfa" Style="{StaticResource NavText}"/>
                     </StackPanel>
                 </RadioButton>
+                <TextBlock Text="GİZLİLİK VE VERİ" Style="{StaticResource NavGroup}"/>
                 <RadioButton x:Name="NavPrivacy" Style="{StaticResource NavItem}" GroupName="Nav" Tag="1"
                              Checked="Nav_Checked" AutomationProperties.Name="Gizlilik ve güvenlik">
                     <StackPanel Orientation="Horizontal">
@@ -86,6 +96,21 @@
                         <TextBlock Text="Şifreler" Style="{StaticResource NavText}"/>
                     </StackPanel>
                 </RadioButton>
+                <RadioButton x:Name="NavPermissions" Style="{StaticResource NavItem}" GroupName="Nav" Tag="2"
+                             Checked="Nav_Checked" AutomationProperties.Name="Site izinleri">
+                    <StackPanel Orientation="Horizontal">
+                        <Path Style="{StaticResource Icon}" Data="{StaticResource IconGlobe}" Width="18" Height="18"/>
+                        <TextBlock Text="Site izinleri" Style="{StaticResource NavText}"/>
+                    </StackPanel>
+                </RadioButton>
+                <RadioButton x:Name="NavNetwork" Style="{StaticResource NavItem}" GroupName="Nav" Tag="11"
+                             Checked="Nav_Checked" AutomationProperties.Name="Ağ günlüğü">
+                    <StackPanel Orientation="Horizontal">
+                        <Path Style="{StaticResource Icon}" Data="{StaticResource IconShield}" Width="18" Height="18"/>
+                        <TextBlock Text="Ağ günlüğü" Style="{StaticResource NavText}"/>
+                    </StackPanel>
+                </RadioButton>
+                <TextBlock Text="ARAÇLAR" Style="{StaticResource NavGroup}"/>
                 <RadioButton x:Name="NavExtensions" Style="{StaticResource NavItem}" GroupName="Nav" Tag="7"
                              Checked="Nav_Checked" AutomationProperties.Name="Uzantılar">
                     <StackPanel Orientation="Horizontal">
@@ -114,20 +139,6 @@
                         <TextBlock Text="Yer imleri" Style="{StaticResource NavText}"/>
                     </StackPanel>
                 </RadioButton>
-                <RadioButton x:Name="NavNetwork" Style="{StaticResource NavItem}" GroupName="Nav" Tag="11"
-                             Checked="Nav_Checked" AutomationProperties.Name="Ağ günlüğü">
-                    <StackPanel Orientation="Horizontal">
-                        <Path Style="{StaticResource Icon}" Data="{StaticResource IconShield}" Width="18" Height="18"/>
-                        <TextBlock Text="Ağ günlüğü" Style="{StaticResource NavText}"/>
-                    </StackPanel>
-                </RadioButton>
-                <RadioButton x:Name="NavPermissions" Style="{StaticResource NavItem}" GroupName="Nav" Tag="2"
-                             Checked="Nav_Checked" AutomationProperties.Name="Site izinleri">
-                    <StackPanel Orientation="Horizontal">
-                        <Path Style="{StaticResource Icon}" Data="{StaticResource IconGlobe}" Width="18" Height="18"/>
-                        <TextBlock Text="Site izinleri" Style="{StaticResource NavText}"/>
-                    </StackPanel>
-                </RadioButton>
                 <RadioButton x:Name="NavDownloads" Style="{StaticResource NavItem}" GroupName="Nav" Tag="3"
                              Checked="Nav_Checked" AutomationProperties.Name="İndirmeler">
                     <StackPanel Orientation="Horizontal">
@@ -135,6 +146,7 @@
                         <TextBlock Text="İndirmeler" Style="{StaticResource NavText}"/>
                     </StackPanel>
                 </RadioButton>
+                <TextBlock Text="DİĞER" Style="{StaticResource NavGroup}"/>
                 <RadioButton x:Name="NavAbout" Style="{StaticResource NavItem}" GroupName="Nav" Tag="4"
                              Checked="Nav_Checked" AutomationProperties.Name="Vetra hakkında">
                     <StackPanel Orientation="Horizontal">
@@ -143,11 +155,13 @@
                     </StackPanel>
                 </RadioButton>
             </StackPanel>
+            </ScrollViewer>
         </DockPanel>
+        </Border>
 
         <!-- Sayfa içeriği -->
         <ScrollViewer Grid.Column="1" x:Name="Scroller" VerticalScrollBarVisibility="Auto">
-            <StackPanel MaxWidth="780" HorizontalAlignment="Left" Margin="12,24,32,36">
+            <StackPanel MaxWidth="800" HorizontalAlignment="Left" Margin="32,26,36,40">
                 <TextBlock x:Name="PageTitle" FontSize="22" Margin="0,0,0,20"/>
                 <TextBlock x:Name="NoResults" Style="{StaticResource Hint}" Visibility="Collapsed" FontSize="14"
                            Text="Aramanızla eşleşen bir ayar bulunamadı."/>
@@ -338,8 +352,8 @@
                         <TextBlock Text="Tema" Style="{StaticResource SectionHead}"/>
                         <Border Style="{StaticResource Card}">
                             <StackPanel>
-                                <local:SettingRow Title="Dil / Language" Description="Arayüz dili. Yeniden başlatınca geçerli olur. / Interface language. Applies after restart.">
-                                    <ComboBox x:Name="LangCombo" Width="190" AutomationProperties.Name="Dil / Language"/>
+                                <local:SettingRow Title="Dil" Description="Arayüz dili. Yeniden başlatınca geçerli olur.">
+                                    <ComboBox x:Name="LangCombo" Width="190" AutomationProperties.Name="Dil"/>
                                 </local:SettingRow>
                                 <Border Style="{StaticResource CardSeparator}"/>
                                 <local:SettingRow Title="Tema" Description="Tarayıcının koyu, siyah ya da açık görünmesi.">
@@ -667,9 +681,81 @@
                         <TextBlock Text="Çerez kasası" Style="{StaticResource SectionHead}"/>
                         <Border Style="{StaticResource Card}">
                             <local:SettingRow Title="Çerezleri şifreli sakla (yeniden başlatınca geçerli)"
-                                              Description="Çerezler diskte yalnızca kasa anahtarıyla şifreli bir dosyada durur; dosya çalınsa bile içindeki oturumlar okunamaz. Tarayıcı açıkken profil yalnızca bellekte tutulur. SINIR: yalnızca ÇEREZLER saklanır. localStorage, IndexedDB, önbellek ve site izinleri her açılışta sıfırlanır; bunlara dayanan oturumlarda tekrar giriş gerekebilir. Açılışta kasanın kilidi istenir; açmazsanız çerezler o oturumda geri yüklenmez (kasayı sonradan açarsanız yüklenir, mevcut dosya silinmez). Açtığınızda mevcut çerezler kasaya taşınır ve eski şifresiz profil silinir. Bilgisayar aniden kapanırsa son yarım dakikanın çerez değişiklikleri kaybolabilir.">
+                                              Description="Çerezler kapanışta Windows hesabınıza bağlı anahtarla AES-256-GCM şifreli saklanır ve tarayıcı profilinden silinir; açılışta parola sormadan otomatik geri yüklenir, oturumlarınız açık kalır.">
                                 <CheckBox x:Name="EncryptCookiesBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Çerezleri şifreli sakla"/>
                             </local:SettingRow>
+                        </Border>
+                    </StackPanel>
+
+                    <StackPanel Tag="yerel form doldurma adres telefon eposta iletişim profil" Margin="0,0,0,26">
+                        <TextBlock Text="Yerel form doldurma (Adres ve iletişim)" Style="{StaticResource SectionHead}"/>
+                        <Border Style="{StaticResource Card}" Padding="18,16">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,12"
+                                           Text="Bilgileriniz yalnızca bu bilgisayarda durur; sayfa araçlarından ya da sağ tık menüsünden &quot;Formu bilgilerimle doldur&quot; deyince yazılır."/>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="12"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+                                    <StackPanel Grid.Row="0" Grid.Column="0" Margin="0,0,0,10">
+                                        <TextBlock Text="Ad soyad" Style="{StaticResource Hint}" Margin="0,0,0,4"/>
+                                        <TextBox x:Name="ProfFullName" AutomationProperties.Name="Ad soyad"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Row="0" Grid.Column="2" Margin="0,0,0,10">
+                                        <TextBlock Text="E-posta" Style="{StaticResource Hint}" Margin="0,0,0,4"/>
+                                        <TextBox x:Name="ProfEmail" AutomationProperties.Name="E-posta"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Row="1" Grid.Column="0" Margin="0,0,0,10">
+                                        <TextBlock Text="Telefon" Style="{StaticResource Hint}" Margin="0,0,0,4"/>
+                                        <TextBox x:Name="ProfPhone" AutomationProperties.Name="Telefon"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Row="1" Grid.Column="2" Margin="0,0,0,10">
+                                        <TextBlock Text="Adres" Style="{StaticResource Hint}" Margin="0,0,0,4"/>
+                                        <TextBox x:Name="ProfAddress" AutomationProperties.Name="Adres"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Row="2" Grid.Column="0" Margin="0,0,0,10">
+                                        <TextBlock Text="Şehir" Style="{StaticResource Hint}" Margin="0,0,0,4"/>
+                                        <TextBox x:Name="ProfCity" AutomationProperties.Name="Şehir"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Row="2" Grid.Column="2" Margin="0,0,0,10">
+                                        <TextBlock Text="Posta kodu" Style="{StaticResource Hint}" Margin="0,0,0,4"/>
+                                        <TextBox x:Name="ProfPostal" AutomationProperties.Name="Posta kodu"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Row="3" Grid.Column="0" Margin="0,0,0,4">
+                                        <TextBlock Text="Ülke" Style="{StaticResource Hint}" Margin="0,0,0,4"/>
+                                        <TextBox x:Name="ProfCountry" AutomationProperties.Name="Ülke"/>
+                                    </StackPanel>
+                                </Grid>
+                                <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                                    <Button Content="Kaydet" Padding="18,7" Click="SaveProfile_Click"/>
+                                    <Button Content="Temizle" Padding="14,7" Margin="8,0,0,0" Click="ClearProfile_Click"/>
+                                    <TextBlock x:Name="ProfileStatus" Style="{StaticResource Hint}" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+
+                    <StackPanel Tag="şifreli klasör eşitleme sync onedrive drive syncthing" Margin="0,0,0,26">
+                        <TextBlock Text="Şifreli klasör eşitleme" Style="{StaticResource SectionHead}"/>
+                        <Border Style="{StaticResource Card}" Padding="18,16">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,10"
+                                           Text="Sunucusuz eşitleme: OneDrive, Google Drive ya da Syncthing klasörünüzü seçin. Klasöre yalnızca şifreli kasa ve şifreli yer imleri yazılır; başka bilgisayarda aynı kasayla birleştirilir."/>
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Content="Şimdi eşitle" Padding="16,7" Margin="8,0,0,0" Click="SyncNow_Click"/>
+                                    <Button DockPanel.Dock="Right" Content="Klasör seç…" Padding="14,7" Margin="8,0,0,0" Click="PickSyncFolder_Click"/>
+                                    <TextBox x:Name="SyncFolderBox" IsReadOnly="True" AutomationProperties.Name="Eşitleme klasörü"/>
+                                </DockPanel>
+                                <TextBlock x:Name="SyncStatus" Style="{StaticResource Hint}" Margin="0,8,0,0"/>
+                            </StackPanel>
                         </Border>
                     </StackPanel>
 

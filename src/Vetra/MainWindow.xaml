@@ -18,29 +18,45 @@
             <Grid x:Name="Root" Margin="12,0,6,0">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
-                <Grid Width="16" Height="16" VerticalAlignment="Center">
+                <Button x:Name="GroupBtn" Grid.Column="0" Click="GroupDot_Click" Style="{StaticResource IconButton}"
+                        Width="Auto" Height="22" Padding="5,0" Margin="0,0,6,0" VerticalAlignment="Center"
+                        Visibility="Collapsed" ToolTip="{Binding GroupName}">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Border Width="8" Height="8" CornerRadius="4" Background="{Binding GroupBrush}" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="GroupBadgeText" Text="{Binding GroupBadge}" Foreground="{DynamicResource Fg}"
+                                   FontSize="11" FontWeight="SemiBold" Margin="5,0,0,0" VerticalAlignment="Center" Visibility="Collapsed"/>
+                    </StackPanel>
+                </Button>
+                <Grid Grid.Column="1" Width="16" Height="16" VerticalAlignment="Center">
                     <Path x:Name="Globe" Data="{StaticResource IconGlobe}" Width="15" Height="15" Stretch="Uniform"
                           Fill="{DynamicResource FgDim}" Visibility="Collapsed"/>
                     <Image x:Name="Fav" Source="{Binding Favicon}" Width="16" Height="16"
                            RenderOptions.BitmapScalingMode="HighQuality"/>
                 </Grid>
-                <TextBlock x:Name="TitleText" Grid.Column="1" Text="{Binding DisplayTitle}" Margin="9,0,4,0" FontSize="12.5"
+                <TextBlock x:Name="TitleText" Grid.Column="2" Text="{Binding DisplayTitle}" Margin="9,0,4,0" FontSize="12.5"
                            TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
                            Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}"/>
-                <Button x:Name="AudioBtn" Grid.Column="2" Click="TabAudio_Click" Style="{StaticResource IconButton}" Width="22" Height="22" Margin="0"
+                <Button x:Name="AudioBtn" Grid.Column="3" Click="TabAudio_Click" Style="{StaticResource IconButton}" Width="22" Height="22" Margin="0"
                         Visibility="Collapsed" AutomationProperties.Name="Sekmenin sesini aç veya kapat" ToolTip="Sesi kapat / aç">
                     <Path x:Name="AudioIcon" Style="{StaticResource Icon}" Data="{StaticResource IconVolume}" Width="13" Height="13"/>
                 </Button>
-                <Button x:Name="CloseBtn" Grid.Column="3" AutomationProperties.Name="Sekmeyi kapat" Click="CloseTab_Click" Style="{StaticResource IconButton}"
+                <Button x:Name="CloseBtn" Grid.Column="4" AutomationProperties.Name="Sekmeyi kapat" Click="CloseTab_Click" Style="{StaticResource IconButton}"
                         Width="22" Height="22" Margin="0" ToolTip="Sekmeyi kapat (Ctrl+W)">
                     <Path Style="{StaticResource Icon}" Data="{StaticResource IconClose}" Width="10" Height="10"/>
                 </Button>
             </Grid>
             <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding HasGroup}" Value="True">
+                    <Setter TargetName="GroupBtn" Property="Visibility" Value="Visible"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding HasGroupBadge}" Value="True">
+                    <Setter TargetName="GroupBadgeText" Property="Visibility" Value="Visible"/>
+                </DataTrigger>
                 <DataTrigger Binding="{Binding Favicon}" Value="{x:Null}">
                     <Setter TargetName="Globe" Property="Visibility" Value="Visible"/>
                     <Setter TargetName="Fav" Property="Visibility" Value="Collapsed"/>
@@ -52,6 +68,8 @@
                     <Setter TargetName="AudioIcon" Property="Data" Value="{StaticResource IconMute}"/>
                 </DataTrigger>
                 <DataTrigger Binding="{Binding IsPinned}" Value="True">
+                    <Setter TargetName="GroupBtn" Property="Margin" Value="0,0,4,0"/>
+                    <Setter TargetName="GroupBadgeText" Property="Visibility" Value="Collapsed"/>
                     <Setter TargetName="TitleText" Property="Visibility" Value="Collapsed"/>
                     <Setter TargetName="CloseBtn" Property="Visibility" Value="Collapsed"/>
                     <Setter TargetName="AudioBtn" Property="Visibility" Value="Collapsed"/>
@@ -111,11 +129,25 @@
                             </ItemsPanelTemplate>
                         </ListBox.ItemsPanel>
                     </ListBox>
-                    <Button Grid.Column="1" AutomationProperties.Name="Yeni sekme" Click="NewTab_Click" Style="{StaticResource IconButton}"
+                    <Button x:Name="NewTabBtn" Grid.Column="1" AutomationProperties.Name="Yeni sekme" Click="NewTab_Click"
+                            PreviewMouseRightButtonUp="NewTab_RightClick" Style="{StaticResource IconButton}"
                             WindowChrome.IsHitTestVisibleInChrome="True" Width="30" Height="30"
                             HorizontalAlignment="Left" VerticalAlignment="Center" Margin="6,6,0,0" ToolTip="Yeni sekme (Ctrl+T)">
                         <Path Style="{StaticResource Icon}" Data="{StaticResource IconPlus}" Width="15" Height="15"/>
                     </Button>
+                    <!-- PWA uygulama modu başlık çubuğu -->
+                    <StackPanel x:Name="AppBar" Grid.ColumnSpan="2" Orientation="Horizontal" VerticalAlignment="Center"
+                                Visibility="Collapsed" WindowChrome.IsHitTestVisibleInChrome="True" Margin="4,0,0,0">
+                        <Button Click="Back_Click" Style="{StaticResource IconButton}" Width="28" Height="28" ToolTip="Geri">
+                            <Path Style="{StaticResource Icon}" Data="{StaticResource IconBack}" Width="13" Height="13"/>
+                        </Button>
+                        <Button Click="Reload_Click" Style="{StaticResource IconButton}" Width="28" Height="28" ToolTip="Yenile">
+                            <Path Style="{StaticResource Icon}" Data="{StaticResource IconRefresh}" Width="13" Height="13"/>
+                        </Button>
+                        <TextBlock x:Name="AppBarTitle" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource Fg}"
+                                   VerticalAlignment="Center" Margin="8,0,12,0" MaxWidth="520" TextTrimming="CharacterEllipsis"/>
+                        <Button Click="OpenAppInVetra_Click" Padding="10,4" FontSize="12" Content="Vetra'da aç" VerticalAlignment="Center"/>
+                    </StackPanel>
                     <!-- Sekmelerin sığabileceği alanı ölçmek için görünmez bir yer tutucu -->
                     <Grid x:Name="TabArea" Grid.ColumnSpan="2" Margin="0,0,40,0" IsHitTestVisible="False"/>
                 </Grid>
@@ -175,6 +207,7 @@
                               Fill="{DynamicResource FgMuted}" Data="{StaticResource IconSearch}" VerticalAlignment="Center"/>
                         <TextBox x:Name="AddressBox" Grid.Column="1" Style="{StaticResource BareTextBox}" FontSize="14"
                                  VerticalContentAlignment="Center" Padding="10,0,6,0"
+                                 ContextMenuOpening="AddressBox_ContextMenuOpening"
                                  KeyDown="AddressBox_KeyDown" GotKeyboardFocus="AddressBox_GotFocus" TextChanged="AddressBox_TextChanged" PreviewKeyDown="AddressBox_PreviewKeyDown" LostKeyboardFocus="AddressBox_LostFocus"/>
                         <StackPanel Grid.Column="2" Orientation="Horizontal">
                         <Button x:Name="ZoomBtn" Click="Zoom_Click" Style="{StaticResource IconButton}" Width="Auto" MinWidth="44" Height="28" Margin="0" Padding="8,0"
@@ -360,6 +393,7 @@
                     </Button>
                     <ListBox x:Name="VTabList" ItemTemplate="{StaticResource TabHeader}" ItemContainerStyle="{StaticResource VTabItemStyle}"
                              Background="Transparent" BorderThickness="0" SelectionChanged="VTabList_SelectionChanged"
+                             AllowDrop="True" PreviewMouseLeftButtonDown="TabList_DragStart" PreviewMouseMove="TabList_DragMove" DragOver="TabList_DragOver"
                              PreviewMouseDown="TabList_PreviewMouseDown" PreviewMouseRightButtonUp="TabList_RightClick"
                              ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Sekmeler"/>
                 </DockPanel>

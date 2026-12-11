@@ -11,7 +11,7 @@ namespace Vetra;
 /// </summary>
 public static class VaultPopup
 {
-    public static async Task ShowAsync(Window owner, FrameworkElement anchor, string? currentUrl, Action<VaultEntry> fill, Action openManager)
+    public static async Task ShowAsync(Window owner, FrameworkElement anchor, string? currentUrl, Action<VaultEntry> fill, Action openManager, bool closeOnUnlock = false)
     {
         var vault = AppState.Vault;
         var root = new StackPanel { Margin = new Thickness(18) };
@@ -23,15 +23,16 @@ public static class VaultPopup
         Brush Res(string key) => (Brush)Application.Current.FindResource(key);
         TextBlock Text(string text, double size = 13, string brush = "Fg", FontWeight? weight = null, Thickness? margin = null) => new()
         {
-            Text = text, FontSize = size, Foreground = Res(brush), FontWeight = weight ?? FontWeights.Normal,
+            Text = Loc.T(text), FontSize = size, Foreground = Res(brush), FontWeight = weight ?? FontWeights.Normal,
             TextWrapping = TextWrapping.Wrap, Margin = margin ?? new Thickness(0),
         };
         Button Btn(string label, Action action, bool primary = false)
         {
-            var b = new Button { Content = label, Padding = new Thickness(14, 7, 14, 7), Margin = new Thickness(0, 0, 8, 0) };
+            var t = Loc.T(label);
+            var b = new Button { Content = t, Padding = new Thickness(14, 7, 14, 7), Margin = new Thickness(0, 0, 8, 0) };
             if (primary) b.IsDefault = true;
             b.Click += (_, _) => action();
-            System.Windows.Automation.AutomationProperties.SetName(b, label);
+            System.Windows.Automation.AutomationProperties.SetName(b, t);
             return b;
         }
 
@@ -74,7 +75,7 @@ public static class VaultPopup
                     var password = box.Password;
                     var ok = await Task.Run(() => vault.TryUnlock(password));
                     busy = false; unlock.IsEnabled = true;
-                    if (ok) { AppState.ResetUnlockFailures(); AppState.TouchVault(); Render(); return; }
+                    if (ok) { AppState.ResetUnlockFailures(); AppState.TouchVault(); if (closeOnUnlock) { popup?.CloseOnce(); return; } Render(); return; }
                     AppState.RecordUnlockFailure();
                     box.Clear();
                     error.Text = Loc.T("Ana parola yanlış.");
@@ -93,7 +94,7 @@ public static class VaultPopup
                     finally { busy = false; popup.KeepOpen = false; }
                     if (!popup.IsVisible) return;
                     popup.Activate();
-                    if (ok) { AppState.TouchVault(); Render(); return; }
+                    if (ok) { AppState.TouchVault(); if (closeOnUnlock) { popup?.CloseOnce(); return; } Render(); return; }
                     error.Text = "Windows ile açılamadı" + (QuickUnlock.LastError.Length > 0 ? " (" + QuickUnlock.LastError + ")" : "") + ". Ana parolanızı yazabilirsiniz.";
                     error.Visibility = Visibility.Visible;
                     box.Focus();
@@ -107,7 +108,7 @@ public static class VaultPopup
                     root.Children.Add(hello);
                     if (vault.HasPassword) root.Children.Add(Text("ya da ana parola:", 12, "FgMuted", margin: new Thickness(0, 14, 0, 0)));
                     unlock.IsDefault = false;
-                    if (!autoTried) { autoTried = true; popup!.Loaded += (_, _) => popup.Dispatcher.BeginInvoke(TryHello, System.Windows.Threading.DispatcherPriority.Background); }
+                    if (!autoTried) { autoTried = true; popup!.KeepOpen = true; popup.Loaded += (_, _) => popup.Dispatcher.BeginInvoke(TryHello, System.Windows.Threading.DispatcherPriority.Background); }
                 }
                 if (vault.HasPassword)
                 {

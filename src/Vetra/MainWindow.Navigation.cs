@@ -173,6 +173,7 @@ public partial class MainWindow
                 case Key.R: return "hardreload";
                 case Key.W: return "closewindow";
                 case Key.I: case Key.J: return "devtools";
+                case Key.C: return "copyurl";
                 case Key.Delete: return "cleardata";
             }
         }
@@ -255,6 +256,12 @@ public partial class MainWindow
             case "zoomout": ChangeZoom(-0.1); break;
             case "zoomreset": ChangeZoom(0); break;
             case "screenshot": _ = SaveScreenshotAsync(); break;
+            case "copyurl":
+                if (IsWebAddress(CurrentCore?.Source))
+                {
+                    try { Clipboard.SetText(CurrentCore!.Source); ShowToast("Adres kopyalandı."); } catch { }
+                }
+                break;
             default:
                 // "tab1".."tab9": Ctrl+1..9. Diğer bilinmeyen komutlar yok sayılır.
                 if (command.Length == 4 && command.StartsWith("tab", StringComparison.Ordinal) && char.IsAsciiDigit(command[3]))

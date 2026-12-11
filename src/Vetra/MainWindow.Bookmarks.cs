@@ -123,7 +123,7 @@ public partial class MainWindow
     private string? AskFolderName(string label = "Klasör adı", string title = "Yeni klasör")
     {
         var box = new TextBox { Margin = new Thickness(0, 6, 0, 0), MaxLength = 60 };
-        var ok = new Button { Content = "Tamam", IsDefault = true, Padding = new Thickness(22, 8, 22, 8), Margin = new Thickness(0, 16, 8, 0) };
+        var ok = new Button { Content = Loc.T("Tamam"), IsDefault = true, Padding = new Thickness(22, 8, 22, 8), Margin = new Thickness(0, 16, 8, 0) };
         var cancel = new Button { Content = Loc.T("Vazgeç"), IsCancel = true, Padding = new Thickness(22, 8, 22, 8), Margin = new Thickness(0, 16, 0, 0) };
         var buttons = new StackPanel { Orientation = Orientation.Horizontal };
         buttons.Children.Add(ok); buttons.Children.Add(cancel);

@@ -31,6 +31,12 @@
     <Compile Include="..\..\src\Vetra\Updater.cs" Link="Src\Updater.cs" />
     <Compile Include="..\..\src\Vetra\Commands.cs" Link="Src\Commands.cs" />
     <Compile Include="..\..\src\Vetra\ThirdParties.cs" Link="Src\ThirdParties.cs" />
+    <Compile Include="..\..\src\Vetra\FolderSync.cs" Link="Src\FolderSync.cs" />
+    <Compile Include="..\..\src\Vetra\Dpapi.cs" Link="Src\Dpapi.cs" />
+    <Compile Include="..\..\src\Vetra\ThemeManager.cs" Link="Src\ThemeManager.cs" />
+    <Compile Include="..\..\src\Vetra\SiteIcons.cs" Link="Src\SiteIcons.cs" />
+    <Compile Include="..\..\src\Vetra\StartPage.cs" Link="Src\StartPage.cs" />
+    <Compile Include="..\..\src\Vetra\SettingRow.cs" Link="Src\SettingRow.cs" />
   </ItemGroup>
 
   <ItemGroup>

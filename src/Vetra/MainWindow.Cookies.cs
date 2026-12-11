@@ -13,22 +13,38 @@ public partial class MainWindow
     // ---------------------------------------------------------------- Çerez kasası
 
     /// <summary>
-    /// Çerez kasası açıksa geçici profil klasörünü hazırlar ve anahtarı kasadan alır; kapalıysa ya da kasa yoksa null döner.
-    /// Kasa kilitliyse önce kilidin açılması istenir; açılmazsa bu oturum çerezleri kaydetmez.
+    /// Çerez şifreleme açıksa şifreleme anahtarını hazırlar; şifre sormaz.
+    /// Kalıcı tarayıcı profili kullanılır (böylece localStorage, IndexedDB ve eklentiler bozulmaz);
+    /// yalnızca kapanışta çerezler AES-256-GCM ile kaydedilip profilden temizlenir.
     /// </summary>
-    private async Task<string?> PrepareCookieVaultAsync()
+    private async Task PrepareCookieVaultAsync()
     {
-        if (_isPrivate || !_prefs.EncryptCookies || !AppState.Vault.Exists) return null;
-        if (AppState.CookieSessionFolder is not null) return AppState.CookieSessionFolder;
+        if (_isPrivate || !_prefs.EncryptCookies || AppState.CookieVaultActive) return;
 
-        if (!AppState.Vault.IsUnlocked)
+        var key = CookieKeyStore.GetOrCreate();
+        // Eski sürümden kalma kasa-anahtarlı çerez dosyası varsa bir kerelik kasa kilidini açıp DPAPI anahtarına taşırız.
+        if (File.Exists(AppState.CookieFile) &&
+            CookieVault.Open(AppState.CookieFile, key).Status == CookieLoadStatus.WrongKey &&
+            AppState.Vault.Exists)
         {
-            // Kasa kilitli: çerezleri geri yüklemek için açılır panelden kilit açılır; açılmazsa bu oturumda çerezler kaydedilmez.
-            await ShowVaultAsync();
+            if (!AppState.Vault.IsUnlocked) await ShowVaultAsync();
+            if (AppState.Vault.IsUnlocked)
+            {
+                var oldKey = AppState.Vault.DeriveSubKey(CookieVault.KeyPurpose);
+                try
+                {
+                    var old = CookieVault.Open(AppState.CookieFile, oldKey);
+                    if (old.Status == CookieLoadStatus.Ok)
+                    {
+                        CookieVault.Save(AppState.CookieFile, key, old.Cookies!);
+                        try { File.Delete(AppState.CookieFile + ".bak"); } catch { }
+                    }
+                }
+                finally { System.Security.Cryptography.CryptographicOperations.ZeroMemory(oldKey); }
+            }
         }
-        if (AppState.Vault.IsUnlocked) AppState.CookieKey = AppState.Vault.DeriveSubKey(CookieVault.KeyPurpose);
-
-        return AppState.StartCookieSession();
+        AppState.CookieKey = key;
+        AppState.CookieVaultActive = true;
     }
 
     /// <summary>
@@ -43,7 +59,8 @@ public partial class MainWindow
 
         try
         {
-            var env = await CoreWebView2Environment.CreateAsync(null, legacy);
+            var env = await CoreWebView2Environment.CreateAsync(null, legacy,
+                new CoreWebView2EnvironmentOptions { AreBrowserExtensionsEnabled = true });
             var view = new WebView2 { Width = 1, Height = 1, IsHitTestVisible = false, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top };
             ContentHost.Children.Add(view);
             try
@@ -70,8 +87,9 @@ public partial class MainWindow
                 view.Dispose();
             }
         }
-        catch
+        catch (Exception ex)
         {
+            DebugTrace.Write("cookie-migrate: " + ex.Message);
             return; // taşınamadıysa eski profil silinmez; kullanıcı çerezlerini kaybetmesin
         }
 
@@ -87,9 +105,22 @@ public partial class MainWindow
     private static List<StoredCookie> ToStored(IEnumerable<CoreWebView2Cookie> cookies) => cookies.Select(c => new StoredCookie
     {
         Name = c.Name, Value = c.Value, Domain = c.Domain, Path = c.Path,
-        Expires = c.IsSession ? null : new DateTimeOffset(c.Expires.ToUniversalTime()).ToUnixTimeSeconds(),
+        Expires = SafeUnixSeconds(c),
         HttpOnly = c.IsHttpOnly, Secure = c.IsSecure, SameSite = c.SameSite.ToString(),
     }).ToList();
+
+    private static double? SafeUnixSeconds(CoreWebView2Cookie c)
+    {
+        if (c.IsSession) return null;
+        var dt = c.Expires;
+        if (dt.Year < 1970 || dt.Year > 9999) return null;
+        try
+        {
+            var utc = dt.Kind == DateTimeKind.Unspecified ? DateTime.SpecifyKind(dt, DateTimeKind.Utc) : dt.ToUniversalTime();
+            return new DateTimeOffset(utc).ToUnixTimeSeconds();
+        }
+        catch { return null; }
+    }
 
     /// <summary>Kayıtlı çerezleri profile ekler. <paramref name="skip"/> doluysa o anahtarlara sahip (zaten canlı) çerezlere dokunulmaz.</summary>
     private static void AddCookies(CoreWebView2 core, IEnumerable<StoredCookie> list, HashSet<string>? skip = null)
@@ -99,13 +130,21 @@ public partial class MainWindow
             if (skip is not null && skip.Contains(CookieKey(c))) continue;
             try
             {
-                var cookie = core.CookieManager.CreateCookie(c.Name, c.Value, c.Domain, c.Path);
-                if (c.Expires is { } e) cookie.Expires = DateTimeOffset.FromUnixTimeSeconds((long)e).UtcDateTime;
+                var isHost = c.Name.StartsWith("__Host-", StringComparison.Ordinal);
+                var isSecurePrefix = isHost || c.Name.StartsWith("__Secure-", StringComparison.Ordinal);
+                var domain = isHost ? c.Domain.TrimStart('.') : c.Domain;
+                var path = isHost ? "/" : c.Path;
+                var cookie = core.CookieManager.CreateCookie(c.Name, c.Value, domain, path);
+                if (c.Expires is { } e && double.IsFinite(e))
+                {
+                    var clamped = (long)Math.Clamp(e, 0, 253402300799);
+                    cookie.Expires = DateTimeOffset.FromUnixTimeSeconds(clamped).UtcDateTime;
+                }
                 cookie.IsHttpOnly = c.HttpOnly;
-                cookie.IsSecure = c.Secure;
+                cookie.IsSecure = c.Secure || isSecurePrefix;
                 cookie.SameSite = c.SameSite switch
                 {
-                    "None" => CoreWebView2CookieSameSiteKind.None,
+                    "None" => cookie.IsSecure ? CoreWebView2CookieSameSiteKind.None : CoreWebView2CookieSameSiteKind.Lax,
                     "Strict" => CoreWebView2CookieSameSiteKind.Strict,
                     _ => CoreWebView2CookieSameSiteKind.Lax,
                 };
@@ -114,6 +153,9 @@ public partial class MainWindow
             catch { /* tek bir bozuk çerez diğerlerini engellemesin */ }
         }
     }
+
+    private CoreWebView2? MainProfileCore()
+        => _tabs.Where(t => !t.NoTrace && t.Page is null).Select(t => t.View.CoreWebView2).FirstOrDefault(c => c is not null);
 
     private static string CookieKey(StoredCookie c) => c.Domain.TrimStart('.').ToLowerInvariant() + "|" + c.Path + "|" + c.Name;
 
@@ -148,10 +190,40 @@ public partial class MainWindow
                 live = current.Select(c => CookieKey(new StoredCookie { Name = c.Name, Domain = c.Domain, Path = c.Path })).ToHashSet();
             }
             AddCookies(core, plan.ToRestore, live);
+            try { await core.CookieManager.GetCookiesAsync(null); } catch { }
         }
         AppState.CookiesRestored = plan.AllowSave;
         if (plan.Notice is not null) ShowToast(plan.Notice);
         return plan.AllowSave;
+    }
+
+    /// <summary>
+    /// Çerez şifreleme kapatıldıysa önceki şifreli dosyadaki çerezleri normal WebView2 profiline geri yükler
+    /// ve şifreli çerez dosyasını kaldırır; böylece ayar kapatılınca da açık hesaplar kaybolmaz.
+    /// </summary>
+    private async Task RestoreEncryptedCookiesToPlainProfileAsync(CoreWebView2 core)
+    {
+        if (_isPrivate || _prefs.EncryptCookies || !File.Exists(AppState.CookieFile)) return;
+        var key = CookieKeyStore.Load();
+        if (key is null) return;
+        try
+        {
+            var res = CookieVault.Open(AppState.CookieFile, key);
+            if (res.Status != CookieLoadStatus.Ok || res.Cookies is null) return;
+            var list = CookieVault.DropExpired(res.Cookies, DateTimeOffset.UtcNow);
+            if (list.Count > 0)
+            {
+                AddCookies(core, list);
+                try { await core.CookieManager.GetCookiesAsync(null); } catch { }
+            }
+            try { File.Delete(AppState.CookieFile); } catch { }
+            try { File.Delete(AppState.CookieFile + ".bak"); } catch { }
+        }
+        catch { }
+        finally
+        {
+            System.Security.Cryptography.CryptographicOperations.ZeroMemory(key);
+        }
     }
 
     /// <summary>
@@ -180,8 +252,8 @@ public partial class MainWindow
 
     private void OnVaultUnlockedForCookies() => Dispatcher.BeginInvoke(async () =>
     {
-        if (_isPrivate || AppState.CookieSessionFolder is null || AppState.CookiesRestored) return;
-        var core = _tabs.Select(t => t.View.CoreWebView2).FirstOrDefault(c => c is not null);
+        if (_isPrivate || !AppState.CookieVaultActive || AppState.CookiesRestored) return;
+        var core = MainProfileCore();
         if (core is null || !AppState.Vault.IsUnlocked) return;
         AppState.CookieKey ??= AppState.Vault.DeriveSubKey(CookieVault.KeyPurpose);
         try { await EnsureCookiesRestoredAsync(core, AppState.CookieKey, late: true); } catch { }
@@ -206,17 +278,18 @@ public partial class MainWindow
             if (final) { try { File.Delete(AppState.CookieFile); } catch { } }
             return;
         }
-        var core = _tabs.Select(t => t.View.CoreWebView2).FirstOrDefault(c => c is not null);
+        var core = MainProfileCore();
         if (core is null) return;
 
         await _cookieGate.WaitAsync();
         byte[]? derived = null;
         try
         {
-            // Kasa açıksa güncel anahtar (ana parola değişmiş olabilir); kilitliyse oturum başında alınan anahtar.
-            derived = AppState.Vault.IsUnlocked ? AppState.Vault.DeriveSubKey(CookieVault.KeyPurpose) : null;
-            var key = derived ?? AppState.CookieKey;
-            if (key is null) return; // kasa hiç açılmadı: eski şifreli dosya olduğu gibi kalır
+            // Çerez kasası cookies.key (DPAPI) kullanıyorsa anahtarı ondan al; yalnızca eski kasa-bağlı kipte kasadan türet.
+            var hasKeyStore = CookieKeyStore.Exists;
+            derived = !hasKeyStore && AppState.Vault.IsUnlocked ? AppState.Vault.DeriveSubKey(CookieVault.KeyPurpose) : null;
+            var key = derived ?? AppState.CookieKey ?? CookieKeyStore.Load();
+            if (key is null) return; // anahtar yok: eski şifreli dosya olduğu gibi kalır
 
             // Geri yükleme tamamlanmadıysa (kasa açılışta kilitliydi) önce yapılır; olmazsa dosyanın üzerine YAZILMAZ.
             if (!AppState.CookiesRestored && !await EnsureCookiesRestoredAsync(core, key, late: true)) return;
@@ -229,6 +302,12 @@ public partial class MainWindow
             if (!final && hash == _lastCookieHash) return;
             CookieVault.Save(AppState.CookieFile, key, stored);
             _lastCookieHash = hash;
+            if (final && !_prefs.ClearCookiesOnExit)
+            {
+                // Kalıcı profildeki çerezler şifreli yedeklendikten sonra düz profil veritabanından silinir;
+                // localStorage / IndexedDB / uzantılar korunur, böylece oturumlar hiçbir sitede kapanmaz.
+                try { await core.Profile.ClearBrowsingDataAsync(CoreWebView2BrowsingDataKinds.Cookies); } catch { }
+            }
         }
         finally
         {
@@ -270,7 +349,7 @@ public partial class MainWindow
 
     private async Task ClearDataAsync(bool cookies, bool cache, bool history)
     {
-        var core = _tabs.Select(t => t.View.CoreWebView2).FirstOrDefault(c => c is not null);
+        var core = MainProfileCore();
         if (core is not null)
         {
             var kinds = (CoreWebView2BrowsingDataKinds)0;

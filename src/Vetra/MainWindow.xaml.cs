@@ -1775,7 +1775,10 @@ public partial class MainWindow : Window
 
     private const string FillScript = """
         (function (args) {
-          var u = args[0], p = args[1];
+          var u = args[0], p = args[1], expected = args[2];
+          // Sayfa, doldurma sırasında başka bir siteye geçtiyse (ya da bu üst çerçeve değilse) hiçbir şey yazılmaz:
+          // adres denetimi betiğin içinde, doldurmayla aynı anda yapılır.
+          if (window !== window.top || String(location.origin).toLowerCase() !== expected) return false;
           window.__vetraFilling = true;
           setTimeout(function () { window.__vetraFilling = false; }, 400);
           function visible(el) {
@@ -2090,7 +2093,7 @@ public partial class MainWindow : Window
         // Sayfa bu arada değiştiyse (başka bir siteye geçildiyse) şifre o sayfaya asla gönderilmez.
         if (core is null || VaultEntry.OriginOf(core.Source) != entry.Origin) return;
 
-        var args = System.Text.Json.JsonSerializer.Serialize(new[] { entry.Username, entry.Password });
+        var args = System.Text.Json.JsonSerializer.Serialize(new[] { entry.Username, entry.Password, entry.Origin });
         string result;
         try { result = await core.ExecuteScriptAsync(FillScript.Replace("__ARGS__", args)); }
         catch { result = "false"; }
@@ -2298,11 +2301,6 @@ public partial class MainWindow : Window
         }
     }
 
-    private static readonly HashSet<string> RiskyExtensions = new(StringComparer.OrdinalIgnoreCase)
-    {
-        ".exe", ".msi", ".msix", ".appx", ".bat", ".cmd", ".com", ".scr", ".ps1", ".vbs", ".vbe", ".js", ".jse",
-        ".wsf", ".hta", ".jar", ".lnk", ".reg", ".dll", ".docm", ".xlsm", ".pptm",
-    };
 
     /// <summary>Çalıştırılabilir ya da şifresiz (http) indirmelerde, başlamadan önce kullanıcıya sorar.</summary>
     private void OnDownloadStarting(CoreWebView2DownloadStartingEventArgs e)
@@ -2323,7 +2321,7 @@ public partial class MainWindow : Window
     {
         if (!_prefs.WarnRiskyDownloads) return; // kullanıcı uyarıyı Ayarlar'dan kapatmış
         var name = Path.GetFileName(e.ResultFilePath ?? "");
-        var risky = RiskyExtensions.Contains(Path.GetExtension(name));
+        var risky = SafePaths.IsRisky(name);
         var uri = e.DownloadOperation.Uri;
         var host = HostOf(uri);
         var insecure = uri.StartsWith("http://", StringComparison.OrdinalIgnoreCase) &&
@@ -2712,7 +2710,7 @@ public partial class MainWindow : Window
     /// </summary>
     private async Task<List<Suggestion>?> WithRemoteSuggestionsAsync(string text, CancellationToken token)
     {
-        if (_isPrivate || !_prefs.SearchSuggestions || text.Contains("://")) return null;
+        if (_isPrivate || !_prefs.SearchSuggestions || Omnibox.IsAddressLike(text)) return null; // yazılan adresler motora gönderilmez
         var remote = await SearchSuggest.GetAsync(_prefs.SearchEngine, text, token);
         if (token.IsCancellationRequested || remote.Count == 0) return null;
         return await Dispatcher.InvokeAsync(() =>

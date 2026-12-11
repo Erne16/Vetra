@@ -444,7 +444,7 @@ public partial class SettingsPage : UserControl
             var row = new SettingRow { Title = item.Name, Description = item.Status };
             var buttons = new StackPanel { Orientation = Orientation.Horizontal };
             var open = new Button { Content = "Aç", Padding = new Thickness(14, 6, 14, 6), Margin = new Thickness(0, 0, 8, 0) };
-            open.Click += (_, _) => { try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(item.Path) { UseShellExecute = true }); } catch { } };
+            open.Click += (_, _) => DownloadOpener.Open(Window.GetWindow(this), item.Path);
             var show = new Button { Content = "Klasörde göster", Padding = new Thickness(14, 6, 14, 6) };
             show.Click += (_, _) => { try { System.Diagnostics.Process.Start("explorer.exe", $"/select,\"{item.Path}\""); } catch { } };
             buttons.Children.Add(open);
@@ -502,7 +502,8 @@ public partial class SettingsPage : UserControl
                 try { if (live is not null) await live.RemoveAsync(); } catch { }
                 _prefs.Extensions.Remove(ext);
                 _prefs.Save();
-                try { Directory.Delete(ext.Folder, recursive: true); } catch { }
+                // Yalnızca Vetra'nın uzantı klasörünün altındakiler silinir (ayar dosyasındaki yol başka bir yeri gösterse bile).
+                if (SafePaths.IsStrictlyUnder(ext.Folder, Extensions.Root)) { try { Directory.Delete(ext.Folder, recursive: true); } catch { } }
                 await RefreshExtensionsAsync();
             };
             buttons.Children.Insert(0, toggle);
@@ -531,7 +532,7 @@ public partial class SettingsPage : UserControl
             var folder = await getFolder();
             if (!Extensions.ConfirmPermissions(Window.GetWindow(this), folder))
             {
-                if (folder.StartsWith(Extensions.Root, StringComparison.OrdinalIgnoreCase) && Directory.Exists(folder))
+                if (SafePaths.IsStrictlyUnder(folder, Extensions.Root) && Directory.Exists(folder))
                 {
                     try { Directory.Delete(folder, recursive: true); } catch { }
                 }

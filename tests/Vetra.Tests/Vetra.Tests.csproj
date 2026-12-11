@@ -23,6 +23,7 @@
     <Compile Include="..\..\src\Vetra\Vault.cs" Link="Src\Vault.cs" />
     <Compile Include="..\..\src\Vetra\CookieVault.cs" Link="Src\CookieVault.cs" />
     <Compile Include="..\..\src\Vetra\Extensions.Package.cs" Link="Src\Extensions.Package.cs" />
+    <Compile Include="..\..\src\Vetra\SafePaths.cs" Link="Src\SafePaths.cs" />
   </ItemGroup>
 
   <ItemGroup>

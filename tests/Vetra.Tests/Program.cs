@@ -1025,6 +1025,62 @@ Test("kasa: eski biçim (sürüm 1) ana parolayla açılır ve yeni biçime taş
     var v2 = new PasswordVault(f); True(v2.TryUnlock("eski-parola-1")); v2.Lock(); True(new PasswordVault(f).TryUnlockWithKey(rotatedNew!));
 });
 
+Test("güvenli yollar: yalnızca klasörün kesin altı, '..' ve benzer adlı kardeş klasör geçmez", () =>
+{
+    var root = Path.Combine(dataDir, "kok");
+    True(SafePaths.IsStrictlyUnder(Path.Combine(root, "a", "b"), root));
+    False(SafePaths.IsStrictlyUnder(root, root)); // klasörün kendisi
+    False(SafePaths.IsStrictlyUnder(root + "Eski", root)); // "kok" ile "kokEski"
+    False(SafePaths.IsStrictlyUnder(Path.Combine(root, "..", "baska"), root));
+    False(SafePaths.IsStrictlyUnder(Path.Combine(root, "a", "..", "..", "x"), root));
+    False(SafePaths.IsStrictlyUnder(null, root)); False(SafePaths.IsStrictlyUnder(root, ""));
+    False(SafePaths.IsStandardDataFolder(Path.Combine(dataDir, "ozel"))); // VETRA_DATA gibi özel klasör silinmez
+    True(SafePaths.IsStandardDataFolder(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Vetra")));
+    False(SafePaths.IsStandardDataFolder(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)));
+});
+Test("indirilen dosya: riskli türler (exe, betik, lnk, makro) uyarılır, düz dosyalar uyarılmaz", () =>
+{
+    foreach (var f in new[] { "a.exe", "B.PS1", "c.lnk", "d.url", "e.msi", "f.js", "g.docm", "h.CMD" }) True(SafePaths.IsRisky(f), f);
+    foreach (var f in new[] { "a.pdf", "b.png", "c.zip", "d.txt", "e.mp4", "arsiv", "" }) False(SafePaths.IsRisky(f), f);
+});
+Test("arama önerisi: adres benzeri girdiler motora gönderilmez, normal aramalar gönderilir", () =>
+{
+    foreach (var s in new[] { "github.com", "sirket.local/panel", "192.168.1.1:8080", "localhost:3000", "https://x.com/a", "ornek.com/yol?x=1", "www.banka.com.tr" })
+        True(Omnibox.IsAddressLike(s), s);
+    foreach (var s in new[] { "hava durumu", "github", "kedi videoları", "nasıl yapılır", "", "a b.com" })
+        False(Omnibox.IsAddressLike(s), s);
+});
+Test("uzantı paketi: zip bombası ve yol kaçırma reddedilir, geçerli paket açılır", () =>
+{
+    byte[] Crx(Action<System.IO.Compression.ZipArchive> fill)
+    {
+        using var zipStream = new MemoryStream();
+        using (var zip = new System.IO.Compression.ZipArchive(zipStream, System.IO.Compression.ZipArchiveMode.Create, leaveOpen: true)) fill(zip);
+        var body = zipStream.ToArray();
+        var header = new byte[12]; "Cr24"u8.ToArray().CopyTo(header, 0); BitConverter.GetBytes(3u).CopyTo(header, 4); BitConverter.GetBytes(0u).CopyTo(header, 8);
+        return header.Concat(body).ToArray();
+    }
+    void Put(System.IO.Compression.ZipArchive z, string name, byte[] data)
+    {
+        using var s = z.CreateEntry(name, System.IO.Compression.CompressionLevel.Optimal).Open(); s.Write(data, 0, data.Length);
+    }
+    var good = Path.Combine(dataDir, "ext-iyi");
+    Extensions.ExtractCrx(Crx(z => Put(z, "manifest.json", System.Text.Encoding.UTF8.GetBytes("{\"name\":\"t\",\"manifest_version\":3}"))), good);
+    True(File.Exists(Path.Combine(good, "manifest.json")));
+
+    var bomb = Path.Combine(dataDir, "ext-bomba");
+    var threw = false;
+    try { Extensions.ExtractCrx(Crx(z => { Put(z, "manifest.json", System.Text.Encoding.UTF8.GetBytes("{}")); Put(z, "buyuk.bin", new byte[320 * 1024 * 1024]); }), bomb); }
+    catch (InvalidDataException) { threw = true; }
+    True(threw, "zip bombası reddedilmeli"); False(Directory.Exists(bomb), "yarım klasör kalmamalı");
+
+    var escape = Path.Combine(dataDir, "ext-kacis");
+    threw = false;
+    try { Extensions.ExtractCrx(Crx(z => { Put(z, "manifest.json", System.Text.Encoding.UTF8.GetBytes("{}")); Put(z, "../../kacti.txt", new byte[] { 1 }); }), escape); }
+    catch (Exception) { threw = true; }
+    True(threw, "klasör dışına yazma reddedilmeli"); False(File.Exists(Path.Combine(dataDir, "kacti.txt")));
+});
+
 // ------------------------------------------------------------------ Sonuç
 try { Directory.Delete(dataDir, recursive: true); } catch { }
 Console.WriteLine();

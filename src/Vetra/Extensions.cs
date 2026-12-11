@@ -86,7 +86,7 @@ public static partial class Extensions
             var present = await profile.GetBrowserExtensionsAsync();
             foreach (var ext in prefs.Extensions.ToList())
             {
-                if (!Directory.Exists(ext.Folder)) continue;
+                if (!Directory.Exists(ext.Folder) || !SafePaths.IsStrictlyUnder(ext.Folder, Root)) continue; // ayar dosyası başka bir klasörü gösteriyorsa yüklenmez
                 var found = present.FirstOrDefault(p => p.Id == ext.WebViewId);
                 try
                 {

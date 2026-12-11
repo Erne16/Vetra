@@ -44,6 +44,20 @@ public static class Omnibox
                IPAddress.TryParse(host.Trim('[', ']'), out _);
     }
 
+    /// <summary>
+    /// Girdi bir site adresine benziyor mu (ör. "github.com", "sirket.local/panel", "192.168.1.1:8080")? Öneri için arama
+    /// motoruna gönderilmemesi gereken girdileri ayıklamakta kullanılır: yazılan adresler motora sızmasın.
+    /// </summary>
+    public static bool IsAddressLike(string? input)
+    {
+        if (string.IsNullOrWhiteSpace(input)) return false;
+        input = input.Trim();
+        if (input.Contains("://", StringComparison.Ordinal)) return true;
+        // "yol/dosya" biçimi ve host:port da adrestir.
+        var firstPart = input.Split('/', '?', '#')[0];
+        return LooksLikeHost(firstPart) || (input.Contains('/') && !input.Any(char.IsWhiteSpace) && LooksLikeHost(firstPart));
+    }
+
     private static bool LooksLikeHost(string input)
     {
         if (input.Any(char.IsWhiteSpace)) return false;

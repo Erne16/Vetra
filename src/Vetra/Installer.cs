@@ -74,7 +74,8 @@ public static class Installer
             try { Registry.CurrentUser.DeleteSubKeyTree(path, throwOnMissingSubKey: false); } catch { }
         try { using var reg = Registry.CurrentUser.OpenSubKey(@"Software\RegisteredApplications", writable: true); reg?.DeleteValue("Vetra", false); } catch { }
 
-        if (deleteUserData)
+        // Veriler yalnızca standart klasörse (%LOCALAPPDATA%\Vetra) silinir; VETRA_DATA ile verilen özel klasöre dokunulmaz.
+        if (deleteUserData && SafePaths.IsStandardDataFolder(AppData.Folder))
             try { Directory.Delete(AppData.Folder, recursive: true); } catch { }
 
         // Çalışan dosya kendini silemez: kapandıktan birkaç saniye sonra klasörü ayrı, görünmez bir komut siler.

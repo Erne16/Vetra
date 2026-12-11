@@ -33,6 +33,18 @@ public static partial class Extensions
         try
         {
             using var zip = new ZipArchive(new MemoryStream(crx, (int)zipStart, crx.Length - (int)zipStart), ZipArchiveMode.Read);
+
+            // Zip bombası koruması: açılmış toplam boyut, dosya sayısı ve tek dosya boyutu sınırlıdır (sıkıştırılmış paket küçük
+            // görünse de açılınca gigabaytlara çıkamaz).
+            const long MaxTotal = 300L * 1024 * 1024, MaxEntry = 100L * 1024 * 1024;
+            const int MaxEntries = 20000;
+            long total = 0;
+            if (zip.Entries.Count > MaxEntries) throw new InvalidDataException("Pakette çok fazla dosya var.");
+            foreach (var entry in zip.Entries)
+            {
+                if (entry.Length > MaxEntry || (total += entry.Length) > MaxTotal)
+                    throw new InvalidDataException("Paket açılınca çok büyük (en çok 300 MB). Güvenlik nedeniyle yüklenmedi.");
+            }
             zip.ExtractToDirectory(folder); // klasör dışına yazmaya çalışan girdiler reddedilir
             if (!File.Exists(Path.Combine(folder, "manifest.json")))
                 throw new InvalidDataException("Pakette manifest.json yok.");

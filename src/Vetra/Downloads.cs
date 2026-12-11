@@ -71,6 +71,28 @@ public sealed class DownloadItem : INotifyPropertyChanged
     private void Raise(string name) => Application.Current?.Dispatcher.BeginInvoke(() => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name)));
 }
 
+/// <summary>İndirilen bir dosyayı açar; çalıştırılabilir ya da betik türündeyse önce sorar (varsayılan: Hayır).</summary>
+public static class DownloadOpener
+{
+    public static void Open(Window? owner, string path)
+    {
+        try
+        {
+            if (!File.Exists(path)) return;
+            if (SafePaths.IsRisky(path))
+            {
+                var answer = MessageBox.Show(owner,
+                    $"“{System.IO.Path.GetFileName(path)}” çalıştırılabilir bir dosya. Çalıştırırsanız bilgisayarınızda istediğini yapabilir.\n\n" +
+                    "Yalnızca güvendiğiniz bir kaynaktan indirdiyseniz çalıştırın. Devam edilsin mi?",
+                    "Dosya açılıyor", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
+                if (answer != MessageBoxResult.Yes) return;
+            }
+            Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+        }
+        catch { /* açılamadı */ }
+    }
+}
+
 /// <summary>İndirmeler paneli (araç çubuğundaki indirme düğmesinin altında açılır).</summary>
 public static class DownloadsPanel
 {
@@ -106,7 +128,7 @@ public static class DownloadsPanel
             var buttons = new StackPanel { Orientation = Orientation.Horizontal };
             DockPanel.SetDock(buttons, Dock.Right);
             var open = new Button { Content = "Aç", Padding = new Thickness(10, 3, 10, 3), Margin = new Thickness(6, 0, 0, 0) };
-            open.Click += (_, _) => { try { Process.Start(new ProcessStartInfo(item.Path) { UseShellExecute = true }); } catch { } };
+            open.Click += (_, _) => DownloadOpener.Open(Window.GetWindow(open), item.Path);
             var show = new Button { Content = "Klasörde göster", Padding = new Thickness(10, 3, 10, 3), Margin = new Thickness(6, 0, 0, 0) };
             show.Click += (_, _) => OpenFolder(item.Path);
             var cancel = new Button { Content = "İptal", Padding = new Thickness(10, 3, 10, 3), Margin = new Thickness(6, 0, 0, 0), Visibility = item.InProgress ? Visibility.Visible : Visibility.Collapsed };

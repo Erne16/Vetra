@@ -20,8 +20,8 @@ public static partial class Extensions
     /// </summary>
     public static async Task<string> DownloadFromStoreAsync(string id, bool preferEdge = false)
     {
-        using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(90) };
-        http.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36 Edg/130.0");
+        using var http = AppNet.CreateClient("Uzantı indirme (mağaza)", userInitiated: true, TimeSpan.FromSeconds(90),
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36 Edg/130.0");
         var chrome = "https://clients2.google.com/service/update2/crx?response=redirect&acceptformat=crx2,crx3&prodversion=130.0&x=id%3D" + id + "%26installsource%3Dondemand%26uc";
         var edge = "https://edge.microsoft.com/extensionwebstorebase/v1/crx?response=redirect&x=id%3D" + id + "%26installsource%3Dondemand%26uc";
         Exception? last = null;
@@ -52,12 +52,12 @@ public static partial class Extensions
             ? "• Ek izin bildirilmemiş."
             : string.Join("\n", perms.Take(12).Select(p => "• " + p)) + (perms.Count > 12 ? $"\n• … ve {perms.Count - 12} izin daha" : "");
 
-        var message = $"“{name}” uzantısı aşağıdaki izinleri istiyor:\n\n{listText}\n\n" +
-                      "Sayfalara erişebilen uzantılar sayfadaki formları ve doldurulan verileri okuyabilir. Yüklemek istiyor musunuz?";
+        var message = Loc.Fmt("“{0}” uzantısı aşağıdaki izinleri istiyor:\n\n{1}\n\n", name, listText) +
+                      Loc.T("Sayfalara erişebilen uzantılar sayfadaki formları ve doldurulan verileri okuyabilir. Yüklemek istiyor musunuz?");
         var icon = broad ? MessageBoxImage.Warning : MessageBoxImage.Question;
         var result = owner is not null
-            ? MessageBox.Show(owner, message, "Uzantı izinleri", MessageBoxButton.YesNo, icon, MessageBoxResult.No)
-            : MessageBox.Show(message, "Uzantı izinleri", MessageBoxButton.YesNo, icon, MessageBoxResult.No);
+            ? Msg.Show(owner, message, "Uzantı izinleri", MessageBoxButton.YesNo, icon, MessageBoxResult.No)
+            : Msg.Show(message, "Uzantı izinleri", MessageBoxButton.YesNo, icon, MessageBoxResult.No);
         return result == MessageBoxResult.Yes;
     }
 

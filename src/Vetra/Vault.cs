@@ -20,6 +20,9 @@ public sealed class VaultEntry
     public string Username { get; set; } = "";
     public string Password { get; set; } = "";
     public string Notes { get; set; } = "";
+
+    /// <summary>İsteğe bağlı TOTP sırrı (base32) ya da otpauth:// bağlantısı. Kasanın şifreli yükünde durur.</summary>
+    public string TotpSecret { get; set; } = "";
     public DateTime Created { get; set; } = DateTime.UtcNow;
     public DateTime Modified { get; set; } = DateTime.UtcNow;
 
@@ -134,6 +137,9 @@ public sealed class PasswordVault
     /// <summary>Kasa kilitlendiğinde (elle, süre dolunca ya da Windows kilitlenince) tetiklenir.</summary>
     public event Action? Locked;
 
+    /// <summary>Kasa başarıyla açıldığında (ana parola, Windows ile açma ya da eski biçimden taşıma) tetiklenir. Arka plan iş parçacığından gelebilir.</summary>
+    public event Action? Unlocked;
+
     /// <summary>
     /// Kasa anahtarı değişti (eski biçimden taşınırken veya ana parola değiştirilirken): (eski anahtar, yeni anahtar).
     /// Çerez kasası ve Windows ile açma kayıtları bununla yeni anahtara aktarılır.
@@ -238,6 +244,7 @@ public sealed class PasswordVault
                 _entries = legacy.Entries;
                 Save();
                 KeyRotated?.Invoke(key, newKey);
+                Unlocked?.Invoke();
                 return true;
             }
 
@@ -260,6 +267,7 @@ public sealed class PasswordVault
             key = null; // artık nesnenin sahibi
             _entries = payload.Entries;
             _pendingCreate = false;
+            Unlocked?.Invoke();
             return true;
         }
         catch (Exception ex) when (ex is CryptographicException or JsonException or FormatException or IOException or ArgumentException)

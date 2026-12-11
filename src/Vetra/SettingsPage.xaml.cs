@@ -13,7 +13,7 @@ namespace Vetra;
 /// </summary>
 public partial class SettingsPage : UserControl
 {
-    private static readonly string[] PageTitles = { "Genel", "Gizlilik ve güvenlik", "Site izinleri", "İndirmeler", "Vetra hakkında", "Şifreler", "Görünüm ve ana sayfa", "Uzantılar", "Çeviri", "Geçmiş", "Yer imleri" };
+    private static readonly string[] PageTitles = { "Genel", "Gizlilik ve güvenlik", "Site izinleri", "İndirmeler", "Vetra hakkında", "Şifreler", "Görünüm ve ana sayfa", "Uzantılar", "Çeviri", "Geçmiş", "Yer imleri", "Ağ günlüğü" };
     private static readonly int[] AutoLockMinutes = { 0, 1, 5, 15, 30, 60 };
     private static readonly string[] AutoLockLabels = { "Hiçbir zaman (önerilmez)", "1 dakika", "5 dakika", "15 dakika", "30 dakika", "1 saat" };
     private static readonly string[] PermissionLabels = { "Sor", "Engelle", "İzin ver" };
@@ -39,7 +39,8 @@ public partial class SettingsPage : UserControl
         _prefs = prefs;
         _clearNow = clearNow;
         _openVault = openVault;
-        _pages = new[] { Page0, Page1, Page2, Page3, Page4, Page5, Page6, Page7, Page8, Page9, Page10 };
+        _pages = new[] { Page0, Page1, Page2, Page3, Page4, Page5, Page6, Page7, Page8, Page9, Page10, Page11 };
+        BindToggle(SilentBox, () => prefs.SilentMode, v => { prefs.SilentMode = v; AppNet.SilentMode = v; });
 
         // ---- Çeviri
         BindToggle(OfferTranslateBox, () => prefs.OfferTranslate, v => prefs.OfferTranslate = v);
@@ -53,6 +54,9 @@ public partial class SettingsPage : UserControl
         _refreshers.Add(() => _ = RefreshExtensionsAsync());
 
         // ---- Görünüm ve ana sayfa
+        BindCombo(LangCombo, new[] { "Otomatik / Automatic", "Türkçe", "English" },
+            () => prefs.Language switch { "tr" => 1, "en" => 2, _ => 0 },
+            i => prefs.Language = i switch { 1 => "tr", 2 => "en", _ => "auto" });
         BindCombo(ThemeCombo, ThemeManager.Themes.Select(t => t.Label).ToArray(),
             () => Math.Max(0, Array.FindIndex(ThemeManager.Themes, t => t.Id == prefs.ThemeName)),
             i => prefs.ThemeName = ThemeManager.Themes[i].Id);
@@ -65,8 +69,12 @@ public partial class SettingsPage : UserControl
         });
         BindToggle(SuggestBox, () => prefs.SearchSuggestions, v => prefs.SearchSuggestions = v);
         BindToggle(AutoListsBox, () => prefs.AutoUpdateLists, v => prefs.AutoUpdateLists = v);
+        BindToggle(TurkishListBox, () => prefs.TurkishList, v => { prefs.TurkishList = v; ReloadFilters(); });
+        BindToggle(CookieListBox, () => prefs.CookieNoticeList, v => { prefs.CookieNoticeList = v; ReloadFilters(); });
+        CustomRulesBox.Text = ListUpdater.LoadCustom();
         BindToggle(SleepTabsBox, () => prefs.SleepingTabs, v => prefs.SleepingTabs = v);
         BindToggle(PipBox, () => prefs.PipButton, v => prefs.PipButton = v);
+        BindToggle(AttentionBox, () => prefs.AttentionShield, v => prefs.AttentionShield = v);
         BindToggle(AnimationsBox, () => prefs.Animations, v => prefs.Animations = v);
         BindToggle(ShowShieldBox, () => prefs.ShowShieldButton, v => prefs.ShowShieldButton = v);
         BindToggle(ShowVaultBox, () => prefs.ShowVaultButton, v => prefs.ShowVaultButton = v);
@@ -109,7 +117,7 @@ public partial class SettingsPage : UserControl
         {
             if (v && !AppState.Vault.Exists)
             {
-                MessageBox.Show(Window.GetWindow(this), "Çerez kasası için önce bir şifre kasası (ana parola) oluşturun.", "Vetra", MessageBoxButton.OK, MessageBoxImage.Information);
+                Msg.Show(Window.GetWindow(this), "Çerez kasası için önce bir şifre kasası (ana parola) oluşturun.", "Vetra", MessageBoxButton.OK, MessageBoxImage.Information);
                 v = false;
                 Dispatcher.BeginInvoke(() => { _refreshing = true; EncryptCookiesBox.IsChecked = false; _refreshing = false; });
             }
@@ -152,6 +160,8 @@ public partial class SettingsPage : UserControl
 
         // ---- İndirmeler
         BindToggle(WarnDownloadBox, () => prefs.WarnRiskyDownloads, v => prefs.WarnRiskyDownloads = v);
+        BindToggle(AskDownloadBox, () => prefs.AskDownloadLocation, v => prefs.AskDownloadLocation = v);
+        ProxyBox.Text = prefs.ProxyServer;
 
         // ---- Vetra hakkında
         var version = typeof(SettingsPage).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
@@ -160,14 +170,14 @@ public partial class SettingsPage : UserControl
         EngineText.Text = string.IsNullOrWhiteSpace(engineVersion) ? "bilinmiyor" : engineVersion;
         DataFolderText.Text = AppData.Folder;
         Transparency.Text =
-            "Bu tarayıcı kendi başına hiçbir yere bağlanmaz: telemetri, hesap ve analiz yok.\n\n" +
-            "Yalnızca sizin yaptığınız şeylerde bağlantı kurulur:\n" +
-            "• Gezdiğiniz siteler.\n" +
-            "• Seçtiğiniz arama motoru, bir şey aradığınızda (sorgunuzu o motor görür).\n" +
-            "• easylist.to: reklam/izleyici listeleri için ilk açılışta ve haftada bir (Gizlilik ayarlarından kapatılabilir), bir de \"Listeleri güncelle\"ye bastığınızda.\n\n" +
-            "Web motoru olarak Microsoft Edge WebView2 kullanılır. Güvenlik güncellemelerini Microsoft getirir; " +
-            "motorun kendi tanılama ve güncelleme bağlantıları olabilir ve bunları bu uygulama kapatamaz.\n\n" +
-            "DNS-over-HTTPS bu sürümde yok: WebView2 bunu uygulamadan ayarlamaya izin vermiyor.";
+            Loc.T("Bu tarayıcı kendi başına hiçbir yere bağlanmaz: telemetri, hesap ve analiz yok.\n\n") +
+            Loc.T("Yalnızca sizin yaptığınız şeylerde bağlantı kurulur:\n") +
+            Loc.T("• Gezdiğiniz siteler.\n") +
+            Loc.T("• Seçtiğiniz arama motoru, bir şey aradığınızda (sorgunuzu o motor görür).\n") +
+            Loc.T("• easylist.to: reklam/izleyici listeleri için ilk açılışta ve haftada bir (Gizlilik ayarlarından kapatılabilir), bir de \"Listeleri güncelle\"ye bastığınızda.\n\n") +
+            Loc.T("Web motoru olarak Microsoft Edge WebView2 kullanılır. Güvenlik güncellemelerini Microsoft getirir; ") +
+            Loc.T("motorun kendi tanılama ve güncelleme bağlantıları olabilir ve bunları bu uygulama kapatamaz.\n\n") +
+            Loc.T("DNS-over-HTTPS bu sürümde yok: WebView2 bunu uygulamadan ayarlamaya izin vermiyor.");
 
         RefreshFromPrefs();
         ApplyView();
@@ -303,12 +313,12 @@ public partial class SettingsPage : UserControl
             _prefs.CustomSearchTemplate = text;
             _prefs.Save();
             CustomHint.Foreground = (System.Windows.Media.Brush)FindResource("FgMuted");
-            CustomHint.Text = "http(s) ile başlamalı ve aranacak yeri {0} ile göstermeli. Örnek: https://ornek.com/ara?q={0}";
+            CustomHint.Text = Loc.T("http(s) ile başlamalı ve aranacak yeri {0} ile göstermeli. Örnek: https://ornek.com/ara?q={0}");
         }
         else
         {
             CustomHint.Foreground = (System.Windows.Media.Brush)FindResource("Danger");
-            CustomHint.Text = "Geçersiz adres, kaydedilmedi. http:// veya https:// ile başlamalı ve {0} içermeli.";
+            CustomHint.Text = Loc.T("Geçersiz adres, kaydedilmedi. http:// veya https:// ile başlamalı ve {0} içermeli.");
         }
     }
 
@@ -343,9 +353,9 @@ public partial class SettingsPage : UserControl
             return;
         }
 
-        var answer = MessageBox.Show(Window.GetWindow(this),
-            "Seçilen veriler bu bilgisayardan silinecek. Bu işlem geri alınamaz.\n\nDevam edilsin mi?",
-            "Verileri temizle", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
+        var answer = Msg.Show(Window.GetWindow(this),
+            Loc.T("Seçilen veriler bu bilgisayardan silinecek. Bu işlem geri alınamaz.\n\nDevam edilsin mi?"),
+            Loc.T("Verileri temizle"), MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
         if (answer != MessageBoxResult.Yes) return;
 
         ClearNowBtn.IsEnabled = false;
@@ -371,10 +381,21 @@ public partial class SettingsPage : UserControl
         ClearStatus.Visibility = Visibility.Visible;
     }
 
+    private static void ReloadFilters() => _ = Task.Run(() => { try { ListUpdater.LoadInto(AppState.Filters, AppState.Cosmetic); } catch { } });
+
+    private void ApplyCustomRules_Click(object sender, RoutedEventArgs e)
+    {
+        try { ListUpdater.SaveCustom(CustomRulesBox.Text); CustomRulesBox.Text = ListUpdater.LoadCustom(); }
+        catch (Exception ex) { Msg.Show(Window.GetWindow(this), "Kaydedilemedi: " + ex.Message, "Kendi kurallarım", MessageBoxButton.OK, MessageBoxImage.Warning); return; }
+        ReloadFilters();
+        ListStatus.Text = Loc.T("Kendi kurallarınız uygulandı.");
+        ListStatus.Visibility = Visibility.Visible;
+    }
+
     private async void UpdateLists_Click(object sender, RoutedEventArgs e)
     {
         UpdateListsBtn.IsEnabled = false;
-        ListStatus.Text = "İndiriliyor…";
+        ListStatus.Text = Loc.T("İndiriliyor…");
         ListStatus.Visibility = Visibility.Visible;
         try
         {
@@ -400,6 +421,59 @@ public partial class SettingsPage : UserControl
         if (page == 9 && HistoryHost.Child is null) HistoryHost.Child = EmbeddedListFactory?.Invoke("gecmis");
         if (page == 10 && BookmarksHost.Child is null) BookmarksHost.Child = EmbeddedListFactory?.Invoke("yerimleri");
         if (page == 3) RefreshDownloads();
+        if (page == 11) RefreshNetLog();
+        if (page == 2) RefreshSitePerms();
+    }
+
+    private static readonly Dictionary<string, string> KindNames = new() { ["camera"] = "Kamera", ["microphone"] = "Mikrofon", ["geolocation"] = "Konum", ["notifications"] = "Bildirimler" };
+
+    private void RefreshSitePerms()
+    {
+        SitePermList.Items.Clear();
+        foreach (var (key, value) in _prefs.SitePermissions.Where(p => p.Key.Contains('|')).OrderBy(p => p.Key))
+        {
+            var i = key.LastIndexOf('|');
+            var kind = KindNames.TryGetValue(key[(i + 1)..], out var n) ? n : key[(i + 1)..];
+            SitePermList.Items.Add(new ListBoxItem { Tag = key, Content = $"{key[..i]}  —  {kind}: {(value == "allow" ? Loc.T("izin ver") : Loc.T("engelle"))}" });
+        }
+        SitePermEmpty.Visibility = SitePermList.Items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        SitePermList.Visibility = SitePermList.Items.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+        SitePermRemove.Visibility = SitePermList.Visibility;
+    }
+
+    private void SitePermRemove_Click(object sender, RoutedEventArgs e)
+    {
+        if (SitePermList.SelectedItem is not ListBoxItem { Tag: string key }) return;
+        _prefs.SetPermission(key, "ask");
+        try { _prefs.Save(); } catch { }
+        RefreshSitePerms();
+    }
+
+    private void RefreshNetLog()
+    {
+        NetList.Items.Clear();
+        var entries = AppNet.Snapshot();
+        NetEmpty.Visibility = entries.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        NetList.Visibility = entries.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+        foreach (var e in entries.AsEnumerable().Reverse())
+            NetList.Items.Add($"{e.Time:HH:mm:ss}  {(e.UserInitiated ? Loc.T("sizin isteğiniz") : Loc.T("kendiliğinden") + "  ")}  {e.Purpose}  {e.Url}  [{e.Outcome}]");
+    }
+
+    private void ProxyBox_LostFocus(object sender, RoutedEventArgs e)
+    {
+        var text = ProxyBox.Text.Trim();
+        if (text.Length == 0) _prefs.ProxyServer = "";
+        else if (Prefs.NormalizeProxy(text) is { } ok) { _prefs.ProxyServer = ok; ProxyBox.Text = ok; }
+        else { ProxyBox.Text = _prefs.ProxyServer; Msg.Show(Window.GetWindow(this), "Geçersiz adres. Örnek: 127.0.0.1:8080 ya da socks5://127.0.0.1:1080 (kullanıcı adı/parola olmadan).", "Vekil sunucu", MessageBoxButton.OK, MessageBoxImage.Warning); return; }
+        try { _prefs.Save(); } catch { }
+    }
+
+    private void RefreshNet_Click(object sender, RoutedEventArgs e) => RefreshNetLog();
+
+    private void ClearNet_Click(object sender, RoutedEventArgs e)
+    {
+        AppNet.Clear();
+        RefreshNetLog();
     }
 
     private void RefreshLanguageLists()
@@ -411,7 +485,7 @@ public partial class SettingsPage : UserControl
             foreach (var code in codes.ToList())
             {
                 var row = new SettingRow { Title = Languages.NameOf(code) };
-                var remove = new Button { Content = "Kaldır", Padding = new Thickness(14, 6, 14, 6) };
+                var remove = new Button { Content = Loc.T("Kaldır"), Padding = new Thickness(14, 6, 14, 6) };
                 remove.Click += (_, _) => { codes.Remove(code); _prefs.Save(); RefreshLanguageLists(); };
                 row.Content = remove;
                 panel.Children.Add(row);
@@ -436,7 +510,7 @@ public partial class SettingsPage : UserControl
         DownloadList.Children.Clear();
         if (DownloadsPanel.Items.Count == 0)
         {
-            DownloadList.Children.Add(new TextBlock { Text = "Bu oturumda indirme yok.", Style = (Style)FindResource("Hint") });
+            DownloadList.Children.Add(new TextBlock { Text = Loc.T("Bu oturumda indirme yok."), Style = (Style)FindResource("Hint") });
             return;
         }
         foreach (var item in DownloadsPanel.Items.Reverse())
@@ -445,7 +519,7 @@ public partial class SettingsPage : UserControl
             var buttons = new StackPanel { Orientation = Orientation.Horizontal };
             var open = new Button { Content = "Aç", Padding = new Thickness(14, 6, 14, 6), Margin = new Thickness(0, 0, 8, 0) };
             open.Click += (_, _) => DownloadOpener.Open(Window.GetWindow(this), item.Path);
-            var show = new Button { Content = "Klasörde göster", Padding = new Thickness(14, 6, 14, 6) };
+            var show = new Button { Content = Loc.T("Klasörde göster"), Padding = new Thickness(14, 6, 14, 6) };
             show.Click += (_, _) => { try { System.Diagnostics.Process.Start("explorer.exe", $"/select,\"{item.Path}\""); } catch { } };
             buttons.Children.Add(open);
             buttons.Children.Add(show);
@@ -473,7 +547,7 @@ public partial class SettingsPage : UserControl
         var profile = ProfileProvider?.Invoke();
         if (_prefs.Extensions.Count == 0)
         {
-            ExtList.Children.Add(new TextBlock { Text = "Henüz uzantı yüklenmedi.", Style = (Style)FindResource("Hint") });
+            ExtList.Children.Add(new TextBlock { Text = Loc.T("Henüz uzantı yüklenmedi."), Style = (Style)FindResource("Hint") });
             return;
         }
         IReadOnlyList<Microsoft.Web.WebView2.Core.CoreWebView2BrowserExtension> present = Array.Empty<Microsoft.Web.WebView2.Core.CoreWebView2BrowserExtension>();
@@ -496,7 +570,7 @@ public partial class SettingsPage : UserControl
                 open.Click += (_, _) => OpenUrl?.Invoke(url);
                 buttons.Children.Add(open);
             }
-            var remove = new Button { Content = "Kaldır", Padding = new Thickness(14, 6, 14, 6) };
+            var remove = new Button { Content = Loc.T("Kaldır"), Padding = new Thickness(14, 6, 14, 6) };
             remove.Click += async (_, _) =>
             {
                 try { if (live is not null) await live.RemoveAsync(); } catch { }
@@ -523,9 +597,9 @@ public partial class SettingsPage : UserControl
     private async Task InstallAsync(Func<Task<string>> getFolder)
     {
         var profile = ProfileProvider?.Invoke();
-        if (profile is null) { ExtStatus.Text = "Uzantı yüklemek için normal bir pencerede en az bir sayfa (ör. yeni sekme) açık olmalı."; return; }
+        if (profile is null) { ExtStatus.Text = Loc.T("Uzantı yüklemek için normal bir pencerede en az bir sayfa (ör. yeni sekme) açık olmalı."); return; }
         AddStoreBtn.IsEnabled = AddFolderBtn.IsEnabled = false;
-        ExtStatus.Text = "İndiriliyor ve yükleniyor…";
+        ExtStatus.Text = Loc.T("İndiriliyor ve yükleniyor…");
         ExtStatus.Foreground = (System.Windows.Media.Brush)FindResource("FgMuted");
         try
         {
@@ -536,14 +610,14 @@ public partial class SettingsPage : UserControl
                 {
                     try { Directory.Delete(folder, recursive: true); } catch { }
                 }
-                ExtStatus.Text = "Kurulum iptal edildi.";
+                ExtStatus.Text = Loc.T("Kurulum iptal edildi.");
                 return;
             }
             var added = await profile.AddBrowserExtensionAsync(folder);
             _prefs.Extensions.RemoveAll(e => e.WebViewId == added.Id || e.Folder.Equals(folder, StringComparison.OrdinalIgnoreCase));
             _prefs.Extensions.Add(new InstalledExtension { Folder = folder, Name = added.Name, WebViewId = added.Id, Enabled = true });
             _prefs.Save();
-            ExtStatus.Text = $"“{added.Name}” yüklendi. Sayfalarda tam çalışması için Vetra'yı kapatıp yeniden açın.";
+            ExtStatus.Text = Loc.Fmt("“{0}” yüklendi. Sayfalarda tam çalışması için Vetra'yı kapatıp yeniden açın.", added.Name);
             StoreBox.Clear();
             await RefreshExtensionsAsync();
         }
@@ -561,7 +635,7 @@ public partial class SettingsPage : UserControl
     private async void AddStore_Click(object sender, RoutedEventArgs e)
     {
         var id = Extensions.ParseStoreId(StoreBox.Text);
-        if (id is null) { ExtStatus.Text = "Bağlantıda uzantı kimliği bulunamadı. Chrome Web Mağazası ya da Edge Eklentileri'nde uzantının sayfasını açıp adres çubuğundaki bağlantının tamamını yapıştırın."; return; }
+        if (id is null) { ExtStatus.Text = Loc.T("Bağlantıda uzantı kimliği bulunamadı. Chrome Web Mağazası ya da Edge Eklentileri'nde uzantının sayfasını açıp adres çubuğundaki bağlantının tamamını yapıştırın."); return; }
         var edge = StoreBox.Text.Contains("microsoftedge.microsoft.com", StringComparison.OrdinalIgnoreCase);
         await InstallAsync(() => Extensions.DownloadFromStoreAsync(id, edge));
     }
@@ -573,10 +647,10 @@ public partial class SettingsPage : UserControl
 
     private async void AddFolder_Click(object sender, RoutedEventArgs e)
     {
-        var dialog = new Microsoft.Win32.OpenFolderDialog { Title = "Uzantı klasörünü seçin (içinde manifest.json olan)" };
+        var dialog = new Microsoft.Win32.OpenFolderDialog { Title = Loc.T("Uzantı klasörünü seçin (içinde manifest.json olan)") };
         if (dialog.ShowDialog(Window.GetWindow(this)) != true) return;
         var source = dialog.FolderName;
-        if (!File.Exists(Path.Combine(source, "manifest.json"))) { ExtStatus.Text = "Seçilen klasörde manifest.json yok."; return; }
+        if (!File.Exists(Path.Combine(source, "manifest.json"))) { ExtStatus.Text = Loc.T("Seçilen klasörde manifest.json yok."); return; }
         await InstallAsync(() => Task.Run(() =>
         {
             // Kaynak klasör taşınsa da çalışsın diye Vetra'nın veri klasörüne kopyalanır.
@@ -594,7 +668,7 @@ public partial class SettingsPage : UserControl
     private void MakeDefault_Click(object sender, RoutedEventArgs e)
     {
         MainWindow.MakeDefaultBrowser();
-        MessageBox.Show(Window.GetWindow(this), "Windows'un “Varsayılan uygulamalar” sayfası açıldı. Orada Vetra'yı seçip “Varsayılan olarak ayarla”ya basın.", "Vetra", MessageBoxButton.OK, MessageBoxImage.Information);
+        Msg.Show(Window.GetWindow(this), "Windows'un “Varsayılan uygulamalar” sayfası açıldı. Orada Vetra'yı seçip “Varsayılan olarak ayarla”ya basın.", "Vetra", MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
     private void OpenStore_Click(object sender, RoutedEventArgs e) => OpenUrl?.Invoke("https://chromewebstore.google.com/");
@@ -684,7 +758,7 @@ public partial class SettingsPage : UserControl
         _prefs.Save();
         RefreshShortcuts();
         Changed?.Invoke();
-        _ = SiteIcons.FetchAsync(site.Url).ContinueWith(t => { if (t.Result) Dispatcher.BeginInvoke(() => Changed?.Invoke()); });
+        _ = SiteIcons.FetchAsync(site.Url, userInitiated: true).ContinueWith(t => { if (t.Result) Dispatcher.BeginInvoke(() => Changed?.Invoke()); });
     }
 
     private void RemoveShortcut_Click(object sender, RoutedEventArgs e)
@@ -701,7 +775,7 @@ public partial class SettingsPage : UserControl
     {
         var dialog = new Microsoft.Win32.OpenFileDialog
         {
-            Title = "Ana sayfa arka planı için fotoğraf seçin",
+            Title = Loc.T("Ana sayfa arka planı için fotoğraf seçin"),
             Filter = "Resimler (*.jpg;*.jpeg;*.png;*.bmp;*.webp)|*.jpg;*.jpeg;*.png;*.bmp;*.webp",
         };
         if (dialog.ShowDialog(Window.GetWindow(this)) != true) return;
@@ -715,7 +789,7 @@ public partial class SettingsPage : UserControl
         }
         catch (Exception ex)
         {
-            MessageBox.Show(Window.GetWindow(this), "Fotoğraf kullanılamadı: " + ex.Message, "Vetra", MessageBoxButton.OK, MessageBoxImage.Warning);
+            Msg.Show(Window.GetWindow(this), "Fotoğraf kullanılamadı: " + ex.Message, "Vetra", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
@@ -759,7 +833,7 @@ public partial class SettingsPage : UserControl
     {
         var vault = AppState.Vault;
         VaultStateRow.Description = !vault.Exists ? "Henüz bir kasa oluşturulmadı. Şifre yöneticisini açıp ana parolanızı belirleyin."
-            : vault.IsUnlocked ? $"Kasa açık, {vault.Entries.Count} şifre kayıtlı."
+            : vault.IsUnlocked ? Loc.Fmt("Kasa açık, {0} şifre kayıtlı.", vault.Entries.Count)
             : "Kasa kilitli.";
         OpenVaultBtn.Content = !vault.Exists ? "Kasa oluştur" : "Şifre yöneticisini aç";
         HelloToggleBtn.Content = QuickUnlock.IsEnrolled ? "Kapat" : "Etkinleştir";
@@ -772,20 +846,20 @@ public partial class SettingsPage : UserControl
         {
             if (!AppState.Vault.HasPassword)
             {
-                MessageBox.Show(Window.GetWindow(this), "Kasanızın ana parolası yok: Windows PIN'iyle açmayı kapatırsanız kasaya giremezsiniz. Önce şifre yöneticisinden bir ana parola ekleyin.", "Vetra", MessageBoxButton.OK, MessageBoxImage.Warning);
+                Msg.Show(Window.GetWindow(this), "Kasanızın ana parolası yok: Windows PIN'iyle açmayı kapatırsanız kasaya giremezsiniz. Önce şifre yöneticisinden bir ana parola ekleyin.", "Vetra", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
             QuickUnlock.Disable(); RefreshVaultState(); return;
         }
         if (!AppState.Vault.IsUnlocked)
         {
-            MessageBox.Show(Window.GetWindow(this), "Önce kasanın kilidini açın (ana parolayla), sonra Windows PIN'iyle açmayı etkinleştirin.", "Vetra", MessageBoxButton.OK, MessageBoxImage.Information);
+            Msg.Show(Window.GetWindow(this), "Önce kasanın kilidini açın (ana parolayla), sonra Windows PIN'iyle açmayı etkinleştirin.", "Vetra", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
         HelloToggleBtn.IsEnabled = false;
         var ok = await QuickUnlock.EnrollAsync(AppState.Vault);
         HelloToggleBtn.IsEnabled = true;
-        if (!ok) MessageBox.Show(Window.GetWindow(this), "Windows ile açma etkinleştirilemedi" + (QuickUnlock.LastError.Length > 0 ? ": " + QuickUnlock.LastError : "") + ".", "Vetra", MessageBoxButton.OK, MessageBoxImage.Warning);
+        if (!ok) Msg.Show(Window.GetWindow(this), "Windows ile açma etkinleştirilemedi" + (QuickUnlock.LastError.Length > 0 ? ": " + QuickUnlock.LastError : "") + ".", "Vetra", MessageBoxButton.OK, MessageBoxImage.Warning);
         RefreshVaultState();
     }
 
@@ -830,9 +904,9 @@ public partial class SettingsPage : UserControl
 
     private void Reset_Click(object sender, RoutedEventArgs e)
     {
-        var answer = MessageBox.Show(Window.GetWindow(this),
-            "Tüm ayarlar varsayılan değerlere dönecek. Geçmişiniz, yer imleriniz ve verileriniz silinmez.\n\nDevam edilsin mi?",
-            "Ayarları sıfırla", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
+        var answer = Msg.Show(Window.GetWindow(this),
+            Loc.T("Tüm ayarlar varsayılan değerlere dönecek. Geçmişiniz, yer imleriniz ve verileriniz silinmez.\n\nDevam edilsin mi?"),
+            Loc.T("Ayarları sıfırla"), MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
         if (answer != MessageBoxResult.Yes) return;
 
         _prefs.CopyFrom(new Prefs());

@@ -1081,6 +1081,413 @@ Test("uzantı paketi: zip bombası ve yol kaçırma reddedilir, geçerli paket a
     True(threw, "klasör dışına yazma reddedilmeli"); False(File.Exists(Path.Combine(dataDir, "kacti.txt")));
 });
 
+Test("çerez kasası: okuma durumları (yok / tamam / bozuk / yanlış anahtar) ayırt edilir", () =>
+{
+    var f = Path.Combine(dataDir, "ck-durum.vetra"); var key = System.Security.Cryptography.RandomNumberGenerator.GetBytes(32);
+    Eq(CookieVault.Open(f, key).Status, CookieLoadStatus.Missing);
+    CookieVault.Save(f, key, new List<StoredCookie> { new() { Name = "a", Value = "b", Domain = "x.com" } });
+    var ok = CookieVault.Open(f, key); Eq(ok.Status, CookieLoadStatus.Ok); Eq(ok.Cookies!.Count, 1);
+    Eq(CookieVault.Open(f, System.Security.Cryptography.RandomNumberGenerator.GetBytes(32)).Status, CookieLoadStatus.WrongKey);
+    var raw = File.ReadAllText(f);
+    File.WriteAllText(f, raw[..(raw.Length / 2)]); Eq(CookieVault.Open(f, key).Status, CookieLoadStatus.Corrupt); // yarım yazılmış
+    File.WriteAllText(f, ""); Eq(CookieVault.Open(f, key).Status, CookieLoadStatus.Corrupt);                      // boş dosya
+    File.WriteAllText(f, "{ bozuk"); Eq(CookieVault.Open(f, key).Status, CookieLoadStatus.Corrupt);
+    File.WriteAllText(f, raw.Replace("\"Tag\":\"", "\"Tag\":\"AAAA")); True(CookieVault.Open(f, key).Status is CookieLoadStatus.Corrupt or CookieLoadStatus.WrongKey);
+});
+Test("çerez kasası: kayıt .bak yedeği alır; bozuk dosya iyi yedeğin yerine geçmez", () =>
+{
+    var f = Path.Combine(dataDir, "ck-yedek.vetra"); var key = System.Security.Cryptography.RandomNumberGenerator.GetBytes(32);
+    CookieVault.Save(f, key, new List<StoredCookie> { new() { Name = "ilk", Value = "1", Domain = "x.com" } });
+    False(File.Exists(f + ".bak")); // ilk kayıtta yedeklenecek bir şey yok
+    CookieVault.Save(f, key, new List<StoredCookie> { new() { Name = "ikinci", Value = "2", Domain = "x.com" } });
+    Eq(CookieVault.Open(f + ".bak", key).Cookies![0].Name, "ilk");
+    File.WriteAllText(f, "bozuk içerik");
+    CookieVault.Save(f, key, new List<StoredCookie> { new() { Name = "ucuncu", Value = "3", Domain = "x.com" } });
+    Eq(CookieVault.Open(f + ".bak", key).Cookies![0].Name, "ilk"); // bozuk dosya yedeği ezmedi
+    Eq(CookieVault.Open(f, key).Cookies![0].Name, "ucuncu");
+    False(File.Exists(f + ".tmp"));
+});
+Test("çerez kasası: açılış planı: yoksa izin, tamsa geri yükle, bozuksa yedek, yanlış anahtarda KAYDETME", () =>
+{
+    var key = System.Security.Cryptography.RandomNumberGenerator.GetBytes(32);
+    var other = System.Security.Cryptography.RandomNumberGenerator.GetBytes(32);
+    var cookie = new StoredCookie { Name = "sid", Value = "v", Domain = "a.com" };
+
+    var none = CookieVault.PlanRestore(Path.Combine(dataDir, "plan-yok.vetra"), key);
+    True(none.AllowSave); Eq(none.ToRestore.Count, 0); True(none.Notice is null);
+
+    var good = Path.Combine(dataDir, "plan-iyi.vetra"); CookieVault.Save(good, key, new List<StoredCookie> { cookie });
+    var okPlan = CookieVault.PlanRestore(good, key); True(okPlan.AllowSave); Eq(okPlan.ToRestore.Count, 1);
+
+    // yanlış anahtar: yükleme yok, kaydetme KAPALI (geçerli dosyanın üzerine yazılmasın), dosya yerinde
+    var wrong = CookieVault.PlanRestore(good, other); False(wrong.AllowSave); Eq(wrong.ToRestore.Count, 0); True(wrong.Notice is not null);
+    Eq(CookieVault.Open(good, key).Status, CookieLoadStatus.Ok);
+
+    // bozuk ana dosya + geçerli yedek: yedekten döner, bozuk dosya kenara alınır
+    var broken = Path.Combine(dataDir, "plan-bozuk.vetra");
+    CookieVault.Save(broken, key, new List<StoredCookie> { cookie });
+    CookieVault.Save(broken, key, new List<StoredCookie> { cookie, new() { Name = "ek", Value = "x", Domain = "a.com" } }); // yedek oluşur
+    File.WriteAllText(broken, "{ yarım");
+    var fromBak = CookieVault.PlanRestore(broken, key);
+    True(fromBak.AllowSave); Eq(fromBak.ToRestore.Count, 1); True(fromBak.Notice is not null);
+    False(File.Exists(broken)); True(Directory.GetFiles(dataDir, "plan-bozuk.vetra.bozuk-*").Length == 1);
+
+    // bozuk ve yedek de yok: sıfırdan başla ama kaydetmeye izin (zaten kurtarılacak bir şey yok), dosya kenara alınır
+    var lost = Path.Combine(dataDir, "plan-kayip.vetra"); File.WriteAllText(lost, "çöp");
+    var fresh = CookieVault.PlanRestore(lost, key); True(fresh.AllowSave); Eq(fresh.ToRestore.Count, 0); True(fresh.Notice is not null);
+});
+Test("çerez kasası: eşzamanlı kayıtlar dosyayı bozmaz", () =>
+{
+    var f = Path.Combine(dataDir, "ck-esz.vetra"); var key = System.Security.Cryptography.RandomNumberGenerator.GetBytes(32);
+    var tasks = Enumerable.Range(0, 12).Select(i => Task.Run(() =>
+        CookieVault.Save(f, key, Enumerable.Range(0, 50).Select(n => new StoredCookie { Name = $"c{i}-{n}", Value = new string('x', 200), Domain = "x.com" }).ToList()))).ToArray();
+    Task.WaitAll(tasks);
+    var r = CookieVault.Open(f, key); Eq(r.Status, CookieLoadStatus.Ok); Eq(r.Cookies!.Count, 50);
+    False(File.Exists(f + ".tmp"));
+});
+
+Test("filtre eşleştirici: doğrusal algoritma eski özyinelemeli sürümle birebir aynı sonuç verir", () =>
+{
+    // Eski (özyinelemeli) sürüm, karşılaştırma için testte tutulur.
+    static bool IsSep(char ch) => !(char.IsLetterOrDigit(ch) || ch is '_' or '-' or '.' or '%');
+    static bool Old(string p, int pi, string s, int si, bool end)
+    {
+        while (pi < p.Length)
+        {
+            var c = p[pi];
+            if (c == '*')
+            {
+                while (pi < p.Length && p[pi] == '*') pi++;
+                if (pi == p.Length) return true;
+                for (var k = si; k <= s.Length; k++) if (Old(p, pi, s, k, end)) return true;
+                return false;
+            }
+            if (c == '^') { if (si == s.Length) { pi++; continue; } if (!IsSep(s[si])) return false; si++; pi++; continue; }
+            if (si >= s.Length || s[si] != c) return false;
+            si++; pi++;
+        }
+        return !end || si == s.Length;
+    }
+    var rng = new Random(12345); const string pa = "ab/.*^*^"; const string sa = "ab/.-_1";
+    var checkedCount = 0;
+    for (var n = 0; n < 60000; n++)
+    {
+        var p = new string(Enumerable.Range(0, rng.Next(1, 9)).Select(_ => pa[rng.Next(pa.Length)]).ToArray());
+        var s = new string(Enumerable.Range(0, rng.Next(0, 13)).Select(_ => sa[rng.Next(sa.Length)]).ToArray());
+        var end = rng.Next(2) == 0; var start = rng.Next(0, s.Length + 1);
+        var a = Old(p, 0, s, start, end); var b = FilterEngine.MatchHere(p, 0, s, start, end);
+        if (a != b) throw new Exception($"fark: desen '{p}' adres '{s}' başlangıç {start} son {end}: eski {a}, yeni {b}");
+        checkedCount++;
+    }
+    True(checkedCount == 60000);
+});
+Test("filtre eşleştirici: çok yıldızlı kötü desen uzun adreste hızlı biter", () =>
+{
+    var url = new string('a', 20000);
+    var sw = System.Diagnostics.Stopwatch.StartNew();
+    False(FilterEngine.MatchHere("*a*a*a*a*a*a*a*a*a*a*b", 0, url, 0, false));
+    True(FilterEngine.MatchHere("*a*a*a*a*a*a*a*a*a*a", 0, url, 0, true));
+    sw.Stop();
+    True(sw.ElapsedMilliseconds < 1500, $"çok yavaş: {sw.ElapsedMilliseconds} ms");
+});
+
+Test("ağ kapısı: istek kayda alınır, sorgu (?…) günlükte durmaz, sessizlik modunda kullanıcı başlatmayan istek HİÇ gitmez", () =>
+{
+    var listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0); listener.Start();
+    var port = ((System.Net.IPEndPoint)listener.LocalEndpoint).Port; var served = 0;
+    var server = Task.Run(() =>
+    {
+        while (true)
+        {
+            System.Net.Sockets.TcpClient c;
+            try { c = listener.AcceptTcpClient(); } catch { return; }
+            using (c) { var ns = c.GetStream(); var buf = new byte[4096]; ns.Read(buf, 0, buf.Length); Interlocked.Increment(ref served);
+                var body = "ok"u8.ToArray(); var head = System.Text.Encoding.ASCII.GetBytes($"HTTP/1.1 200 OK\r\nContent-Length: {body.Length}\r\nConnection: close\r\n\r\n");
+                ns.Write(head); ns.Write(body); }
+        }
+    });
+    try
+    {
+        AppNet.Clear(); AppNet.SilentMode = false;
+        using (var http = AppNet.CreateClient("deneme", userInitiated: false, TimeSpan.FromSeconds(5)))
+            Eq(http.GetStringAsync($"http://127.0.0.1:{port}/yol/dosya?gizli=sifre123&q=yazdigim").GetAwaiter().GetResult(), "ok");
+        var log = AppNet.Snapshot(); Eq(log.Count, 1);
+        True(log[0].Url.EndsWith("/yol/dosya")); False(log[0].Url.Contains("sifre123")); False(log[0].Url.Contains("?"));
+        Eq(log[0].Purpose, "deneme"); False(log[0].UserInitiated); Eq(log[0].Outcome, "200");
+        Eq(served, 1);
+
+        // Sessizlik: kendiliğinden istek gönderilmez (sunucuya hiç ulaşmaz) ve günlüğe "gönderilmedi" yazılır
+        AppNet.SilentMode = true;
+        var threw = false;
+        using (var http = AppNet.CreateClient("otomatik", userInitiated: false, TimeSpan.FromSeconds(5)))
+        { try { http.GetStringAsync($"http://127.0.0.1:{port}/x").GetAwaiter().GetResult(); } catch (NetBlockedException) { threw = true; } }
+        True(threw, "sessizlikte engellenmeli"); Eq(served, 1);
+        True(AppNet.Snapshot().Last().Outcome.StartsWith("gönderilmedi"));
+
+        // Kullanıcı başlatan istek sessizlik modunda da gider
+        using (var http = AppNet.CreateClient("kullanıcı", userInitiated: true, TimeSpan.FromSeconds(5)))
+            Eq(http.GetStringAsync($"http://127.0.0.1:{port}/y").GetAwaiter().GetResult(), "ok");
+        Eq(served, 2); True(AppNet.Snapshot().Last().UserInitiated);
+    }
+    finally { AppNet.SilentMode = false; listener.Stop(); }
+});
+Test("ağ kapısı: günlük en çok 500 satır tutar, adres temizleme kullanıcı bilgisi/sorgu/parçayı atar", () =>
+{
+    AppNet.Clear();
+    for (var i = 0; i < 620; i++) AppNet.LogManual("deneme", $"https://ornek.com/a{i}?x=1");
+    var snap = AppNet.Snapshot(); Eq(snap.Count, 500); True(snap.Last().Url.EndsWith("/a619")); True(snap.First().Url.EndsWith("/a120"));
+    Eq(AppNet.Sanitize("https://kullanici:parola@ornek.com:8443/yol?token=abc#bolum"), "https://ornek.com:8443/yol");
+    False(AppNet.Sanitize("https://ornek.com/" + new string('z', 300)).Length > 120);
+    Eq(AppNet.Sanitize("bozuk"), "(adres yok)"); Eq(AppNet.Sanitize(null), "(adres yok)");
+    AppNet.Clear(); Eq(AppNet.Snapshot().Count, 0);
+});
+
+Test("yer imi HTML: Chrome biçimi okunur (çubuk köke, iç içe klasörler düzleşir, tehlikeli adresler atlanır)", () =>
+{
+    var html = """
+    <!DOCTYPE NETSCAPE-Bookmark-file-1>
+    <DL><p>
+        <DT><H3 ADD_DATE="1" PERSONAL_TOOLBAR_FOLDER="true">Bookmarks bar</H3>
+        <DL><p>
+            <DT><A HREF="https://ornek.com/a?x=1&amp;y=2" ADD_DATE="1">Örnek &amp; Site</A>
+            <DT><H3>İş</H3>
+            <DL><p>
+                <DT><A HREF="https://is.example/panel">Panel</A>
+                <DT><H3>Alt</H3>
+                <DL><p>
+                    <DT><A HREF='http://alt.example/x'>Alt <b>kalın</b> sayfa</A>
+                </DL><p>
+            </DL><p>
+            <DT><A HREF="javascript:alert(1)">kötü</A>
+            <DT><A HREF="place:sort=8">firefox</A>
+            <DT><A HREF="file:///c:/x.txt">dosya</A>
+            <DT><A HREF="">boş</A>
+        </DL><p>
+        <DT><H3>Diğer</H3>
+        <DL><p>
+            <DT><A HREF="https://diger.example/">Diğer yer imi</A>
+        </DL><p>
+    </DL><p>
+    """;
+    var items = BookmarkHtml.Parse(html);
+    Eq(items.Count, 4);
+    Eq(items[0].Url, "https://ornek.com/a?x=1&y=2"); Eq(items[0].Title, "Örnek & Site"); True(items[0].Folder is null);
+    Eq(items[1].Folder, "İş"); Eq(items[1].Title, "Panel");
+    Eq(items[2].Folder, "İş / Alt"); Eq(items[2].Title, "Alt kalın sayfa"); Eq(items[2].Url, "http://alt.example/x");
+    Eq(items[3].Folder, "Diğer");
+    Eq(BookmarkHtml.Parse("").Count, 0); Eq(BookmarkHtml.Parse("düz metin <a>bozuk").Count, 0);
+});
+Test("yer imi HTML: yaz → oku gidiş dönüş (kök, klasör, özel karakterler)", () =>
+{
+    var entries = new List<PageEntry>
+    {
+        new() { Url = "https://a.example/?q=1&r=%222%22", Title = "A <b> & \"c\"", Time = new DateTime(2026, 1, 2, 3, 4, 5) },
+        new() { Url = "https://b.example/", Title = "", Folder = "Klasör 1" },
+        new() { Url = "https://c.example/yol", Title = "C", Folder = "Klasör 1" },
+        new() { Url = "https://d.example/", Title = "D", Folder = "İkinci" },
+    };
+    var back = BookmarkHtml.Parse(BookmarkHtml.Write(entries));
+    Eq(back.Count, 4);
+    Eq(back[0].Url, entries[0].Url); Eq(back[0].Title, entries[0].Title); True(back[0].Folder is null);
+    Eq(back[1].Folder, "Klasör 1"); Eq(back[1].Title, "https://b.example/"); // başlıksız yer imi adresiyle yazılır
+    Eq(back[2].Url, "https://c.example/yol"); Eq(back[3].Folder, "İkinci");
+});
+Test("yer imi deposu: klasör, içe aktarma (aynı adres atlanır), değişiklik olayı", () =>
+{
+    CleanData();
+    var store = new BookmarkStore(); var changes = 0; store.Changed += () => changes++;
+    store.Toggle("https://x.example/", "X"); Eq(changes, 1);
+    var (added, skipped) = store.Import(new[] { new BookmarkHtml.Item("İş", "Y", "https://y.example/"), new BookmarkHtml.Item(null, "X yine", "https://x.example/") });
+    Eq(added, 1); Eq(skipped, 1); Eq(changes, 2);
+    Eq(store.Folders.Count, 1); Eq(store.Folders[0], "İş");
+    var y = store.Items.First(i => i.Url == "https://y.example/"); store.SetFolder(y, "  "); True(y.Folder is null); Eq(store.Folders.Count, 0);
+    store.SetFolder(y, "Yeni"); Eq(new BookmarkStore().Items.First(i => i.Url == "https://y.example/").Folder, "Yeni"); // kalıcı
+});
+
+Test("vekil adresi doğrulama", () =>
+{
+    Eq(Prefs.NormalizeProxy("127.0.0.1:8080"), "http://127.0.0.1:8080");
+    Eq(Prefs.NormalizeProxy("socks5://proxy.example:1080"), "socks5://proxy.example:1080");
+    True(Prefs.NormalizeProxy("user:pass@host:80") is null);
+    True(Prefs.NormalizeProxy("http://user:pw@host:80") is null);
+    True(Prefs.NormalizeProxy("host:80 --evil-flag") is null);
+    True(Prefs.NormalizeProxy("ftp://host:21") is null);
+    True(Prefs.NormalizeProxy("host:80/yol?x=1") is null);
+    True(Prefs.NormalizeProxy("") is null); True(Prefs.NormalizeProxy("a;b:80") is null);
+});
+
+Test("TOTP: RFC 6238 test vektörleri (SHA1/SHA256/SHA512, 8 hane)", () =>
+{
+    // RFC 6238 Ek B: sırlar ASCII "12345678901234567890" (SHA1), ...32 bayt (SHA256), ...64 bayt (SHA512)
+    string B32(string ascii) { const string a = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"; var bytes = System.Text.Encoding.ASCII.GetBytes(ascii); var sb = new System.Text.StringBuilder(); int buf = 0, bits = 0; foreach (var b in bytes) { buf = (buf << 8) | b; bits += 8; while (bits >= 5) { bits -= 5; sb.Append(a[(buf >> bits) & 31]); } } if (bits > 0) sb.Append(a[(buf << (5 - bits)) & 31]); return sb.ToString(); }
+    var s1 = B32("12345678901234567890");
+    var s256 = B32("12345678901234567890123456789012");
+    var s512 = B32("1234567890123456789012345678901234567890123456789012345678901234");
+    (long t, string sha1, string sha256, string sha512)[] v =
+    {
+        (59, "94287082", "46119246", "90693936"), (1111111109, "07081804", "68084774", "25091201"),
+        (1111111111, "14050471", "67062674", "99943326"), (1234567890, "89005924", "91819424", "93441116"),
+        (2000000000, "69279037", "90698825", "38618901"), (20000000000, "65353130", "77737706", "47863826"),
+    };
+    foreach (var x in v)
+    {
+        var now = DateTimeOffset.FromUnixTimeSeconds(x.t);
+        Eq(Totp.Code(Totp.Parse($"otpauth://totp/x?secret={s1}&digits=8")!, now), x.sha1);
+        Eq(Totp.Code(Totp.Parse($"otpauth://totp/x?secret={s256}&digits=8&algorithm=SHA256")!, now), x.sha256);
+        Eq(Totp.Code(Totp.Parse($"otpauth://totp/x?secret={s512}&digits=8&algorithm=SHA512")!, now), x.sha512);
+    }
+});
+Test("TOTP: ayrıştırma (düz sır, boşluklu, otpauth, geçersizler) ve geri sayım", () =>
+{
+    var c = Totp.Parse("jbsw y3dp ehpk 3pxp")!; Eq(c.Digits, 6); Eq(c.Period, 30);
+    Eq(Totp.Code(c, DateTimeOffset.FromUnixTimeSeconds(59)).Length, 6);
+    True(Totp.Parse("otpauth://hotp/x?secret=JBSWY3DPEHPK3PXP") is null);
+    True(Totp.Parse("otpauth://totp/x?secret=JBSWY3DPEHPK3PXP&digits=12") is null);
+    True(Totp.Parse("otpauth://totp/x?secret=JBSWY3DPEHPK3PXP&algorithm=MD5") is null);
+    True(Totp.Parse("") is null); True(Totp.Parse("abc") is null); True(Totp.Parse("1111111111111111") is null);
+    Eq(Totp.SecondsLeft(c, DateTimeOffset.FromUnixTimeSeconds(60)), 30); Eq(Totp.SecondsLeft(c, DateTimeOffset.FromUnixTimeSeconds(89)), 1);
+});
+
+Test("gerçek listeler (varsa): AdGuard Türkçe + çerez bildirimi hatasız yüklenir ve kural verir", () =>
+{
+    var dir = Environment.GetEnvironmentVariable("VETRA_LIST_DIR");
+    if (dir is null) return; // yalnızca elle verilen klasörle çalışır (ağ kullanılmaz)
+    var lines = new List<string>();
+    foreach (var f in new[] { "tr.txt", "ck.txt" }) lines.AddRange(File.ReadLines(Path.Combine(dir, f)));
+    var engine = new FilterEngine(); var cosmetic = new CosmeticFilter();
+    var sw = System.Diagnostics.Stopwatch.StartNew(); engine.Load(lines); cosmetic.Load(lines); sw.Stop();
+    Console.WriteLine($"        ({engine.RuleCount} ağ + {cosmetic.RuleCount} kozmetik kural, {sw.ElapsedMilliseconds} ms)");
+    True(engine.RuleCount > 1000); True(sw.ElapsedMilliseconds < 20000);
+});
+
+Test("üçüncü taraf: kayıtlı alan adı, üçüncü taraf kararı, şirket gruplama", () =>
+{
+    Eq(ThirdParties.Registrable("www.ornek.com"), "ornek.com"); Eq(ThirdParties.Registrable("a.b.ornek.com.tr"), "ornek.com.tr");
+    Eq(ThirdParties.Registrable("bbc.co.uk"), "bbc.co.uk"); Eq(ThirdParties.Registrable("127.0.0.1"), "127.0.0.1"); Eq(ThirdParties.Registrable(""), "");
+    True(!ThirdParties.IsThirdParty("www.ornek.com", "cdn.ornek.com")); True(ThirdParties.IsThirdParty("ornek.com", "ornek.net"));
+    True(!ThirdParties.IsThirdParty(null, "x.com"));
+    Eq(ThirdParties.CompanyOf("www.google-analytics.com"), "Google"); True(ThirdParties.CompanyOf("bilinmeyen.example") is null);
+    var g = ThirdParties.Group(new Dictionary<string, (int, int)> { ["doubleclick.net"] = (3, 3), ["google-analytics.com"] = (2, 0), ["tekil.example"] = (9, 1) });
+    Eq(g[0].Name, "tekil.example"); Eq(g[1].Name, "Google"); Eq(g[1].Requests, 5); Eq(g[1].Blocked, 3); Eq(g[1].Domains.Count, 2);
+});
+
+Test("komut paleti: bulanık eşleştirme (Türkçe harfler, sözcük başı, sıralı harfler, sıralama)", () =>
+{
+    True(Fuzzy.Score("gizli", "Gizli pencere aç") > 0); True(Fuzzy.Score("GİZLİ", "gizli pencere") > 0);
+    True(Fuzzy.Score("sifre", "Şifre kasası") > 0); True(Fuzzy.Score("cerez", "Çerez ve site verilerini temizle") > 0);
+    True(Fuzzy.Score("xyz", "Gizli pencere") == 0); True(Fuzzy.Score("gp", "Gizli pencere") == 0); // 2 harfli sıralı eşleşme gürültüdür
+    True(Fuzzy.Score("gzlpncr", "Gizli pencere") > 0);
+    True(Fuzzy.Score("", "herhangi") > 0); True(Fuzzy.Score("a", "") == 0);
+    True(Fuzzy.Score("yer imi", "Yer imlerini içe aktar") > 0); True(Fuzzy.Score("yer xyz", "Yer imlerini içe aktar") == 0);
+    var ranked = Fuzzy.Rank(new[] { "Ayarlar", "Sayfa kaydet", "Yeni sekme", "Yeni pencere" }, "yeni se", s => s, 5);
+    Eq(ranked[0], "Yeni sekme");
+    var ranked2 = Fuzzy.Rank(new[] { "Dosya ayarları", "Ayarlar" }, "ayar", s => s, 5); Eq(ranked2[0], "Ayarlar"); // başta eşleşen önde
+});
+
+Test("güncelleme: sürüm karşılaştırma ve sürüm yanıtı ayrıştırma (güvenilmez adres/taslak/ön sürüm reddedilir)", () =>
+{
+    True(Updater.ParseVersion("v0.6.1") is { } v && v == new Version(0, 6, 1)); True(Updater.ParseVersion("0.10.0")! > Updater.ParseVersion("0.9.9")!);
+    True(Updater.ParseVersion("v1.0-beta") is null); True(Updater.ParseVersion("") is null); True(Updater.ParseVersion("evil") is null);
+    True(Updater.IsNewer(new Version(0, 6, 0), new Version(0, 5, 0))); True(!Updater.IsNewer(new Version(0, 5, 0), new Version(0, 5, 0)));
+    const string baseUrl = "https://github.com/Erne16/vetra/releases/download/v0.6.0/";
+    string Rel(string exeUrl, bool draft = false, bool pre = false, string tag = "v0.6.0") =>
+        "{\"tag_name\":\"" + tag + "\",\"draft\":" + (draft ? "true" : "false") + ",\"prerelease\":" + (pre ? "true" : "false") + ",\"body\":\"notlar\",\"assets\":[" +
+        "{\"name\":\"Vetra-Kurulum-0.6.0.exe\",\"browser_download_url\":\"" + exeUrl + "\"}," +
+        "{\"name\":\"SHA256SUMS.txt\",\"browser_download_url\":\"" + baseUrl + "SHA256SUMS.txt\"}," +
+        "{\"name\":\"SHA256SUMS.txt.sig\",\"browser_download_url\":\"" + baseUrl + "SHA256SUMS.txt.sig\"}]}";
+    var ok = Updater.ParseRelease(Rel(baseUrl + "Vetra-Kurulum-0.6.0.exe"));
+    True(ok is not null); Eq(ok!.Notes, "notlar"); Eq(ok.InstallerName, "Vetra-Kurulum-0.6.0.exe");
+    True(Updater.ParseRelease(Rel("https://evil.example/Vetra-Kurulum-0.6.0.exe")) is null);
+    True(Updater.ParseRelease(Rel("https://github.com/baska/depo/releases/download/v1/Vetra-Kurulum-0.6.0.exe")) is null);
+    True(Updater.ParseRelease(Rel("http://github.com/Erne16/vetra/releases/download/v0.6.0/Vetra-Kurulum-0.6.0.exe")) is null);
+    True(Updater.ParseRelease(Rel(baseUrl + "x.exe", draft: true)) is null); True(Updater.ParseRelease(Rel(baseUrl + "x.exe", pre: true)) is null);
+    True(Updater.ParseRelease(Rel(baseUrl + "x.exe", tag: "sürüm")) is null); True(Updater.ParseRelease("{bozuk") is null);
+    True(Updater.IsTrustedAssetUrl("https://github.com/erne16/VETRA/releases/download/v1/a.exe")); // büyük/küçük harf fark etmez
+    True(!Updater.IsTrustedAssetUrl("https://user@github.com/Erne16/vetra/releases/download/v1/a.exe"));
+});
+Test("güncelleme: ECDSA imza + SHA-256 özet doğrulama (değiştirilmiş veri/imza/dosya reddedilir)", () =>
+{
+    using var ec = System.Security.Cryptography.ECDsa.Create(System.Security.Cryptography.ECCurve.NamedCurves.nistP256);
+    var pub = Convert.ToBase64String(ec.ExportSubjectPublicKeyInfo());
+    var dir = Path.Combine(Path.GetTempPath(), "vetra-upd-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(dir);
+    try
+    {
+        var exe = Path.Combine(dir, "Vetra-Kurulum-0.6.0.exe"); File.WriteAllBytes(exe, new byte[] { 1, 2, 3, 4, 5 });
+        var sums = System.Text.Encoding.ASCII.GetBytes(Updater.Sha256Hex(exe) + "  Vetra-Kurulum-0.6.0.exe\n" + new string('a', 64) + "  baska.zip\n");
+        var sig = ec.SignData(sums, System.Security.Cryptography.HashAlgorithmName.SHA256);
+        True(Updater.VerifySignature(sums, sig, pub));
+        var tampered = (byte[])sums.Clone(); tampered[0] ^= 1; True(!Updater.VerifySignature(tampered, sig, pub));
+        var badSig = (byte[])sig.Clone(); badSig[5] ^= 1; True(!Updater.VerifySignature(sums, badSig, pub));
+        True(!Updater.VerifySignature(sums, sig[..32], pub)); True(!Updater.VerifySignature(sums, sig, "bozuk-anahtar"));
+        using var other = System.Security.Cryptography.ECDsa.Create(System.Security.Cryptography.ECCurve.NamedCurves.nistP256);
+        True(!Updater.VerifySignature(sums, sig, Convert.ToBase64String(other.ExportSubjectPublicKeyInfo()))); // başka anahtar
+        True(!Updater.VerifySignature(sums, sig)); // gömülü gerçek anahtar bu sahte imzayı kabul etmez
+        var text = System.Text.Encoding.ASCII.GetString(sums);
+        var want = Updater.ExpectedHash(text, "Vetra-Kurulum-0.6.0.exe")!; True(Updater.HashMatches(exe, want));
+        Eq(Updater.ExpectedHash(text, "yok.exe"), null); File.WriteAllBytes(exe, new byte[] { 9 }); True(!Updater.HashMatches(exe, want));
+    }
+    finally { Directory.Delete(dir, true); }
+});
+
+Test("dil: dil seçimi, sözlük ayrıştırma, önek çevirisi, Türkçede dokunmama", () =>
+{
+    Eq(Loc.Resolve("tr", "en"), "tr"); Eq(Loc.Resolve("en", "tr"), "en"); Eq(Loc.Resolve("auto", "tr"), "tr"); Eq(Loc.Resolve("auto", "de"), "en"); Eq(Loc.Resolve(null, "fr"), "en"); Eq(Loc.Resolve("xx", "tr"), "tr");
+    var d = Loc.Parse("# yorum\nYeni sekme\tNew tab\nİki\\nsatır\tTwo\\nlines\nbozuk satır\n\tboş anahtar\nHata: \tError: \n");
+    Eq(d.Count, 3); Eq(d["İki\nsatır"], "Two\nlines"); Eq(d["Yeni sekme"], "New tab");
+    Loc.SetDictionary(d, "en");
+    Eq(Loc.T("Yeni sekme"), "New tab"); Eq(Loc.T("Bilinmeyen metin"), "Bilinmeyen metin"); Eq(Loc.T("Hata: dosya yok"), "Error: dosya yok"); Eq(Loc.T(""), "");
+    Eq(Loc.T("Hata: "), "Error: ");
+    Loc.SetDictionary(d, "tr"); Eq(Loc.T("Yeni sekme"), "Yeni sekme"); Eq(Loc.T("Hata: x"), "Hata: x");
+});
+Test("dil: gömülü İngilizce sözlük sağlam (boş çeviri yok, yer tutucular ve satır sonları korunmuş, XAML metinlerinin çoğu çevrili)", () =>
+{
+    var root = AppContext.BaseDirectory;
+    string? path = null; for (var dir = new DirectoryInfo(root); dir != null; dir = dir.Parent) { var c = Path.Combine(dir.FullName, "src", "Vetra", "Assets", "Strings.en.tsv"); if (File.Exists(c)) { path = c; break; } }
+    True(path is not null); var text = File.ReadAllText(path!);
+    var lines = text.Replace("\r", "").Split('\n').Where(l => l.Length > 0 && l[0] != '#').ToList();
+    var d = Loc.Parse(text); Eq(d.Count, lines.Count); // yinelenen ya da bozuk satır yok
+    True(d.Count > 500);
+    foreach (var (k, v) in d)
+    {
+        True(v.Trim().Length > 0);
+        Eq(System.Text.RegularExpressions.Regex.Matches(k, @"\{\d\}").Count, System.Text.RegularExpressions.Regex.Matches(v, @"\{\d\}").Count); // {0} sayısı aynı
+        Eq(k.Split("\n").Length, v.Split("\n").Length); // satır sonu sayısı aynı
+        True(!v.Contains('\t'));
+    }
+    // XAML'daki sabit metinlerin hemen hepsi sözlükte olmalı
+    var xaml = Directory.GetFiles(Path.GetDirectoryName(path!)!.Replace("Assets", ""), "*.xaml").Where(f => !f.EndsWith("Theme.xaml") && !f.EndsWith("App.xaml"));
+    int total = 0, missing = 0; var miss = new List<string>();
+    foreach (var f in xaml)
+        foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(f), "\\b(?:Text|Content|Header|ToolTip|Title|Description|AutomationProperties\\.Name)=\"([^\"{][^\"]*)\""))
+        {
+            var v = System.Net.WebUtility.HtmlDecode(m.Groups[1].Value).Trim();
+            if (!System.Text.RegularExpressions.Regex.IsMatch(v, "[A-Za-zÇĞİÖŞÜçğıöşü]{3}") || v.StartsWith("M ") || v.StartsWith("#")) continue;
+            total++; if (!d.ContainsKey(v.Replace("\n", "\\n")) && !d.ContainsKey(v)) { missing++; if (miss.Count < 8) miss.Add(v); }
+        }
+    Console.WriteLine($"        (XAML metni {total}, çevirisi olmayan {missing}: {string.Join(" | ", miss)})");
+    True(missing * 20 <= total); // en fazla %5
+});
+
+Test("dil: koddaki her Loc.Fmt metninin İngilizce karşılığı var ve yer tutucuları aynı", () =>
+{
+    string? root = null; for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir != null; dir = dir.Parent) { var c = Path.Combine(dir.FullName, "src", "Vetra"); if (Directory.Exists(c)) { root = c; break; } }
+    True(root is not null);
+    var dict = Loc.Parse(File.ReadAllText(Path.Combine(root!, "Assets", "Strings.en.tsv")));
+    int checkedCount = 0; var problems = new List<string>();
+    foreach (var f in Directory.GetFiles(root!, "*.cs"))
+        foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(f), "Loc\\.Fmt\\(\"((?:[^\"\\\\\\n]|\\\\.)*)\""))
+        {
+            var key = m.Groups[1].Value.Replace("\\\"", "\"").Replace("\\n", "\n");
+            checkedCount++;
+            if (!dict.TryGetValue(key, out var en)) { problems.Add("eksik: " + key); continue; }
+            var a = System.Text.RegularExpressions.Regex.Matches(key, @"\{(\d+)").Select(x => x.Groups[1].Value).OrderBy(x => x).ToList();
+            var b = System.Text.RegularExpressions.Regex.Matches(en, @"\{(\d+)").Select(x => x.Groups[1].Value).OrderBy(x => x).ToList();
+            if (!a.SequenceEqual(b)) problems.Add("yer tutucu: " + key);
+        }
+    if (problems.Count > 0) Console.WriteLine("        " + string.Join("\n        ", problems.Take(10)));
+    True(checkedCount > 40); Eq(problems.Count, 0);
+});
+
 // ------------------------------------------------------------------ Sonuç
 try { Directory.Delete(dataDir, recursive: true); } catch { }
 Console.WriteLine();

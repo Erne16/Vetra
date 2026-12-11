@@ -13,24 +13,24 @@ public static class SiteDialog
         System.Windows.Automation.AutomationProperties.SetName(url, "Site adresi");
         System.Windows.Automation.AutomationProperties.SetName(title, "Kısayol adı");
         var error = new TextBlock { Foreground = (System.Windows.Media.Brush)Application.Current.FindResource("Danger"), Margin = new Thickness(0, 8, 0, 0), Visibility = Visibility.Collapsed };
-        var ok = new Button { Content = "Ekle", IsDefault = true, Padding = new Thickness(22, 8, 22, 8), Margin = new Thickness(0, 16, 8, 0) };
-        var cancel = new Button { Content = "Vazgeç", IsCancel = true, Padding = new Thickness(22, 8, 22, 8), Margin = new Thickness(0, 16, 0, 0) };
+        var ok = new Button { Content = Loc.T("Ekle"), IsDefault = true, Padding = new Thickness(22, 8, 22, 8), Margin = new Thickness(0, 16, 8, 0) };
+        var cancel = new Button { Content = Loc.T("Vazgeç"), IsCancel = true, Padding = new Thickness(22, 8, 22, 8), Margin = new Thickness(0, 16, 0, 0) };
         var buttons = new StackPanel { Orientation = Orientation.Horizontal };
         buttons.Children.Add(ok);
         buttons.Children.Add(cancel);
 
         var muted = (System.Windows.Media.Brush)Application.Current.FindResource("FgMuted");
         var panel = new StackPanel { Margin = new Thickness(24) };
-        panel.Children.Add(new TextBlock { Text = "Site adresi", Foreground = muted });
+        panel.Children.Add(new TextBlock { Text = Loc.T("Site adresi"), Foreground = muted });
         panel.Children.Add(url);
-        panel.Children.Add(new TextBlock { Text = "Ad (isteğe bağlı)", Foreground = muted });
+        panel.Children.Add(new TextBlock { Text = Loc.T("Ad (isteğe bağlı)"), Foreground = muted });
         panel.Children.Add(title);
         panel.Children.Add(error);
         panel.Children.Add(buttons);
 
         var window = new Window
         {
-            Title = "Siteyi ana sayfaya ekle", Content = panel, Width = 420, SizeToContent = SizeToContent.Height, ResizeMode = ResizeMode.NoResize,
+            Title = Loc.T("Siteyi ana sayfaya ekle"), Content = panel, Width = 420, SizeToContent = SizeToContent.Height, ResizeMode = ResizeMode.NoResize,
             Owner = owner, WindowStartupLocation = owner is null ? WindowStartupLocation.CenterScreen : WindowStartupLocation.CenterOwner,
             ShowInTaskbar = false, Style = (Style)Application.Current.FindResource("AppWindow"),
         };
@@ -39,7 +39,7 @@ public static class SiteDialog
         ok.Click += (_, _) =>
         {
             var address = Normalize(url.Text);
-            if (address is null) { error.Text = "Geçerli bir site adresi yazın (ör. youtube.com)."; error.Visibility = Visibility.Visible; return; }
+            if (address is null) { error.Text = Loc.T("Geçerli bir site adresi yazın (ör. youtube.com)."); error.Visibility = Visibility.Visible; return; }
             var name = title.Text.Trim();
             if (name.Length == 0) name = new Uri(address).Host.Replace("www.", "");
             result = new SiteShortcut { Title = name.Length > 40 ? name[..40] : name, Url = address };

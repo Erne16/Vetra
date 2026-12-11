@@ -42,31 +42,36 @@ public static class AppState
     {
         if (CookieSessionFolder is not null) return CookieSessionFolder;
         var folder = Path.Combine(Path.GetTempPath(), "Vetra-session-" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(folder);
-        RestrictToCurrentUser(folder);
+        CreateRestrictedDirectory(folder);
         _cookieLock = new FileStream(Path.Combine(folder, "alive.lock"), FileMode.Create, FileAccess.ReadWrite, FileShare.None, 1, FileOptions.DeleteOnClose);
         CookieSessionFolder = folder;
         return folder;
     }
 
-    /// <summary>Geçici oturum klasörünün izinlerini yalnızca geçerli Windows kullanıcısıyla sınırlar.</summary>
-    private static void RestrictToCurrentUser(string folder)
+    /// <summary>
+    /// Geçici oturum klasörünü, izinleri yalnızca geçerli Windows kullanıcısına verilmiş olarak TEK ADIMDA oluşturur
+    /// (önce oluşturup sonra kısıtlamak, arada başkalarının okuyabileceği kısa bir aralık bırakırdı).
+    /// </summary>
+    private static void CreateRestrictedDirectory(string folder)
     {
         try
         {
-            if (WindowsIdentity.GetCurrent().User is not { } sid) return;
-            var info = new DirectoryInfo(folder);
-            var acl = new DirectorySecurity();
-            acl.SetAccessRuleProtection(isProtected: true, preserveInheritance: false);
-            acl.AddAccessRule(new FileSystemAccessRule(
-                sid,
-                FileSystemRights.FullControl,
-                InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit,
-                PropagationFlags.None,
-                AccessControlType.Allow));
-            info.SetAccessControl(acl);
+            if (WindowsIdentity.GetCurrent().User is { } sid)
+            {
+                var acl = new DirectorySecurity();
+                acl.SetAccessRuleProtection(isProtected: true, preserveInheritance: false);
+                acl.AddAccessRule(new FileSystemAccessRule(
+                    sid,
+                    FileSystemRights.FullControl,
+                    InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit,
+                    PropagationFlags.None,
+                    AccessControlType.Allow));
+                new DirectoryInfo(folder).Create(acl);
+                return;
+            }
         }
-        catch { /* NTFS dışındaki dosya sistemlerinde açılışı durdurma */ }
+        catch { /* NTFS dışındaki dosya sistemlerinde açılışı durdurma: aşağıda normal oluşturulur */ }
+        Directory.CreateDirectory(folder);
     }
 
     public static void EndCookieSession()
@@ -127,9 +132,9 @@ public static class AppState
         {
             ListUpdater.LoadInto(Filters, Cosmetic);
             // İlk açılışta ve haftada bir: EasyList / EasyPrivacy easylist.to'dan arka planda indirilir (ayarlardan kapatılabilir).
-            if (Settings.AutoUpdateLists && ListUpdater.NeedsUpdate())
+            if (Settings.AutoUpdateLists && !AppNet.SilentMode && ListUpdater.NeedsUpdate())
             {
-                try { await ListUpdater.UpdateAsync(Filters, Cosmetic); } catch { /* çevrimdışı: bir sonraki açılışta yeniden denenir */ }
+                try { await ListUpdater.UpdateAsync(Filters, Cosmetic, userInitiated: false); } catch { /* çevrimdışı: bir sonraki açılışta yeniden denenir */ }
             }
         });
     }

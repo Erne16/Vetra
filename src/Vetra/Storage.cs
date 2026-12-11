@@ -10,6 +10,9 @@ public sealed class PageEntry
     public string Url { get; set; } = "";
     public string Title { get; set; } = "";
     public DateTime Time { get; set; } = DateTime.Now;
+
+    /// <summary>Yalnızca yer imlerinde: klasör adı (boşsa kök, yani yer imleri çubuğu).</summary>
+    public string? Folder { get; set; }
 }
 
 /// <summary>Kullanıcı verisi yalnızca %LOCALAPPDATA%\Vetra altında, düz JSON olarak saklanır.</summary>
@@ -106,7 +109,21 @@ public sealed class BookmarkStore
 
     public IReadOnlyList<PageEntry> Items => _items;
 
+    /// <summary>Yer imleri değişti (ekleme, silme, klasöre taşıma, içe aktarma): yer imleri çubuğu yenilenir.</summary>
+    public event Action? Changed;
+
+    private void Save()
+    {
+        AppData.Save(FileName, _items);
+        Changed?.Invoke();
+    }
+
     public bool Contains(string url) => _items.Any(b => b.Url == url);
+
+    /// <summary>Kullanılan klasör adları (alfabetik).</summary>
+    public IReadOnlyList<string> Folders
+        => _items.Select(b => b.Folder).Where(f => !string.IsNullOrEmpty(f)).Select(f => f!)
+                 .Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(f => f, StringComparer.CurrentCultureIgnoreCase).ToList();
 
     /// <summary>Varsa kaldırır, yoksa ekler. Eklendiyse true döner.</summary>
     public bool Toggle(string url, string title)
@@ -115,24 +132,49 @@ public sealed class BookmarkStore
         if (existing is not null)
         {
             _items.Remove(existing);
-            AppData.Save(FileName, _items);
+            Save();
             return false;
         }
         _items.Insert(0, new PageEntry { Url = url, Title = string.IsNullOrWhiteSpace(title) ? url : title, Time = DateTime.Now });
-        AppData.Save(FileName, _items);
+        Save();
         return true;
     }
 
     public void Remove(PageEntry entry)
     {
         _items.Remove(entry);
-        AppData.Save(FileName, _items);
+        Save();
     }
 
     public void Clear()
     {
         _items.Clear();
-        AppData.Save(FileName, _items);
+        Save();
+    }
+
+    /// <summary>Yer imini bir klasöre taşır; <paramref name="folder"/> boş/null ise köke (yer imleri çubuğuna) alır.</summary>
+    public void SetFolder(PageEntry entry, string? folder)
+    {
+        entry.Folder = string.IsNullOrWhiteSpace(folder) ? null : folder.Trim();
+        Save();
+    }
+
+    /// <summary>
+    /// İçe aktarılan yer imlerini ekler; aynı adres zaten varsa atlanır. (eklenen, atlanan) döner.
+    /// Toplam yer imi sayısı 20.000'i geçmez.
+    /// </summary>
+    public (int Added, int Skipped) Import(IEnumerable<BookmarkHtml.Item> items)
+    {
+        int added = 0, skipped = 0;
+        var known = new HashSet<string>(_items.Select(i => i.Url), StringComparer.Ordinal);
+        foreach (var item in items)
+        {
+            if (_items.Count >= BookmarkHtml.MaxItems || !known.Add(item.Url)) { skipped++; continue; }
+            _items.Add(new PageEntry { Url = item.Url, Title = item.Title, Folder = item.Folder, Time = DateTime.Now });
+            added++;
+        }
+        if (added > 0) Save();
+        return (added, skipped);
     }
 }
 

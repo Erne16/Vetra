@@ -148,6 +148,7 @@
                                     <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
                                         <Button Content="Göster" Style="{StaticResource SmallBtn}" Click="Row_Reveal_Click"/>
                                         <Button Content="Kopyala" Style="{StaticResource SmallBtn}" Click="Row_Copy_Click"/>
+                                        <Button Content="Kod" Style="{StaticResource SmallBtn}" Click="Row_Totp_Click" Visibility="{Binding TotpVisibility}" ToolTip="Doğrulama kodunu kopyala"/>
                                         <Button Content="Düzenle" Style="{StaticResource SmallBtn}" Click="Row_Edit_Click"/>
                                         <Button Content="Sil" Style="{StaticResource SmallBtn}" Click="Row_Delete_Click"/>
                                     </StackPanel>

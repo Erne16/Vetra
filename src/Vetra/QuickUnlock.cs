@@ -37,13 +37,13 @@ public static class QuickUnlock
     {
         if (await HelloUnlock.IsAvailableAsync()) return await HelloUnlock.EnrollAsync(vault);
 
-        var answer = MessageBox.Show(Application.Current.Windows.OfType<Window>().FirstOrDefault(w => w.IsActive),
-            "Kasa Windows'un giriş penceresiyle (PIN ya da şifre) açılacak. Bu bilgisayarda Windows Hello (güvenlik çipi) olmadığı için bilmeniz gereken bir sınır var: " +
+        var answer = Msg.Show(Application.Current.Windows.OfType<Window>().FirstOrDefault(w => w.IsActive),
+            Loc.T("Kasa Windows'un giriş penceresiyle (PIN ya da şifre) açılacak. Bu bilgisayarda Windows Hello (güvenlik çipi) olmadığı için bilmeniz gereken bir sınır var: ") +
             "\n\n" +
-            "• Kasa dosyanız çalınırsa başka bilgisayarda yine açılamaz.\n" +
-            "• Ancak bu bilgisayarda sizin hesabınızla çalışan bir zararlı yazılım, PIN sormadan kasayı açabilir.\n\n" +
-            "Daha güçlü koruma için kasaya sonradan ana parola ekleyebilirsiniz. Devam edilsin mi?",
-            "Vetra", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
+            Loc.T("• Kasa dosyanız çalınırsa başka bilgisayarda yine açılamaz.\n") +
+            Loc.T("• Ancak bu bilgisayarda sizin hesabınızla çalışan bir zararlı yazılım, PIN sormadan kasayı açabilir.\n\n") +
+            Loc.T("Daha güçlü koruma için kasaya sonradan ana parola ekleyebilirsiniz. Devam edilsin mi?"),
+            Loc.T("Vetra"), MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
         return answer == MessageBoxResult.Yes && await WindowsLogonUnlock.EnrollAsync(vault);
     }
 }

@@ -26,18 +26,18 @@ public partial class PrivacyPanel : UserControl
 
         if (host is null)
         {
-            SiteBox.Content = "Bu sitede korumayı kapat";
+            SiteBox.Content = Loc.T("Bu sitede korumayı kapat");
             SiteBox.IsEnabled = false;
         }
         else
         {
-            SiteBox.Content = $"Bu sitede korumayı kapat ({host})";
+            SiteBox.Content = Loc.Fmt("Bu sitede korumayı kapat ({0})", host);
             _siteWasDisabled = prefs.IsDisabledFor(host);
             SiteBox.IsChecked = _siteWasDisabled;
         }
 
-        Stats.Text = $"Bu sekmede engellenen: {tabBlocked}   •   Bu oturumda engellenen: {sessionBlocked}\n" +
-                     $"Etkin kural sayısı: {engine.RuleCount:N0} (ağ) + {AppState.Cosmetic.RuleCount:N0} (kozmetik)";
+        Stats.Text = Loc.Fmt("Bu sekmede engellenen: {0}   •   Bu oturumda engellenen: {1}\n", tabBlocked, sessionBlocked) +
+                     Loc.Fmt("Etkin kural sayısı: {0:N0} (ağ) + {1:N0} (kozmetik)", engine.RuleCount, AppState.Cosmetic.RuleCount);
         TopList.Text = topBlocked.Count == 0
             ? "Bu oturumda henüz engellenen bir şey yok."
             : "En çok engellenen alanlar:\n" + string.Join("\n", topBlocked.Select(kv => $"  {kv.Key}  ({kv.Value})"));
@@ -49,7 +49,7 @@ public partial class PrivacyPanel : UserControl
     private async void Update_Click(object sender, RoutedEventArgs e)
     {
         UpdateBtn.IsEnabled = false;
-        Status.Text = "İndiriliyor…";
+        Status.Text = Loc.T("İndiriliyor…");
         try
         {
             Status.Text = await ListUpdater.UpdateAsync(_engine, AppState.Cosmetic);

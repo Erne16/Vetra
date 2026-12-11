@@ -9,13 +9,36 @@ namespace Vetra;
 /// </summary>
 public static class ListUpdater
 {
-    public static readonly (string File, string Url)[] Sources =
+    public static readonly (string File, string Url)[] AllSources =
     {
         ("easylist.txt", "https://easylist.to/easylist/easylist.txt"),
         ("easyprivacy.txt", "https://easylist.to/easylist/easyprivacy.txt"),
+        ("adguard-turkish.txt", "https://filters.adtidy.org/extension/ublock/filters/13.txt"),
+        ("cookie-notices.txt", "https://secure.fanboy.co.nz/fanboy-cookiemonster.txt"),
     };
 
+    /// <summary>Şu an etkin listeler: ilk ikisi hep, diğerleri ayara göre.</summary>
+    public static (string File, string Url)[] Sources
+        => AllSources.Where(s => s.File switch
+        {
+            "adguard-turkish.txt" => AppState.Settings.TurkishList,
+            "cookie-notices.txt" => AppState.Settings.CookieNoticeList,
+            _ => true,
+        }).ToArray();
+
     private static string ListsFolder => Path.Combine(AppData.Folder, "lists");
+    public static string CustomFile => Path.Combine(AppData.Folder, "custom-filters.txt");
+    public const int MaxCustomLines = 2000;
+
+    /// <summary>Kullanıcının kendi kuralları (satır başına bir kural). Sınırlar aşılırsa fazlası atılır.</summary>
+    public static string LoadCustom() { try { return File.Exists(CustomFile) ? File.ReadAllText(CustomFile) : ""; } catch { return ""; } }
+
+    public static void SaveCustom(string text)
+    {
+        var lines = text.Replace("\r", "").Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0 && l.Length <= 500).Take(MaxCustomLines);
+        Directory.CreateDirectory(AppData.Folder);
+        File.WriteAllText(CustomFile, string.Join("\n", lines));
+    }
 
     /// <summary>Listeler hiç indirilmemiş ya da bir haftadan eskiyse true (otomatik güncelleme için).</summary>
     public static bool NeedsUpdate()
@@ -35,21 +58,23 @@ public static class ListUpdater
         var lines = new List<string>(BuiltinRules.Text.Split('\n'));
         if (Directory.Exists(ListsFolder))
         {
+            var enabled = Sources.Select(s => s.File).ToHashSet(StringComparer.OrdinalIgnoreCase);
             foreach (var file in Directory.EnumerateFiles(ListsFolder, "*.txt"))
             {
+                if (!enabled.Contains(Path.GetFileName(file))) continue; // kapatılan liste yüklenmez
                 try { lines.AddRange(File.ReadLines(file)); } catch { /* bozuk dosyayı atla */ }
             }
         }
+        try { if (File.Exists(CustomFile)) lines.AddRange(File.ReadLines(CustomFile).Take(MaxCustomLines)); } catch { }
         engine.Load(lines);
         cosmetic.Load(lines);
     }
 
     /// <summary>Tüm listeleri indirir. Başarılı olanların sayısını ve bir durum metni döndürür.</summary>
-    public static async Task<string> UpdateAsync(FilterEngine engine, CosmeticFilter cosmetic)
+    public static async Task<string> UpdateAsync(FilterEngine engine, CosmeticFilter cosmetic, bool userInitiated = true)
     {
         Directory.CreateDirectory(ListsFolder);
-        using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(60) };
-        http.DefaultRequestHeaders.UserAgent.ParseAdd("Vetra-ListUpdater/1.0");
+        using var http = AppNet.CreateClient("Filtre listesi (EasyList/EasyPrivacy)", userInitiated, TimeSpan.FromSeconds(60), "Vetra-ListUpdater/1.0");
 
         var ok = 0;
         var errors = new List<string>();
@@ -62,7 +87,7 @@ public static class ListUpdater
                 if (!text.TrimStart().StartsWith("[Adblock", StringComparison.OrdinalIgnoreCase) &&
                     !text.Contains("! Title:", StringComparison.Ordinal))
                 {
-                    errors.Add($"{file}: geçerli bir filtre listesi değil");
+                    errors.Add(Loc.Fmt("{0}: geçerli bir filtre listesi değil", file));
                     continue;
                 }
                 var path = Path.Combine(ListsFolder, file);
@@ -78,7 +103,7 @@ public static class ListUpdater
         }
 
         await Task.Run(() => LoadInto(engine, cosmetic));
-        var status = $"{ok}/{Sources.Length} liste güncellendi. Etkin kural sayısı: {engine.RuleCount:N0} (ağ) + {cosmetic.RuleCount:N0} (kozmetik).";
+        var status = Loc.Fmt("{0}/{1} liste güncellendi. Etkin kural sayısı: {2:N0} (ağ) + {3:N0} (kozmetik).", ok, Sources.Length, engine.RuleCount, cosmetic.RuleCount);
         return errors.Count == 0 ? status : status + "\n" + string.Join("\n", errors);
     }
 }

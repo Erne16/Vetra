@@ -19,6 +19,7 @@ public sealed class VaultRow : INotifyPropertyChanged
     public VaultEntry Entry { get; }
     public string Title => string.IsNullOrWhiteSpace(Entry.Title) ? Entry.Origin : Entry.Title;
     public string Origin => Entry.Origin;
+    public Visibility TotpVisibility => Totp.Parse(Entry.TotpSecret) is null ? Visibility.Collapsed : Visibility.Visible;
     public string Username => Entry.Username;
     public string PasswordDisplay => _revealed ? Entry.Password : "••••••••••"; // gerçek uzunluğu belli etmesin
 
@@ -143,7 +144,7 @@ public partial class VaultPage : UserControl
             }
             _vault.Lock(); // vazgeçildi: erişilemeyecek bir kasa oluşmasın
             ShowError(CreateWinError, "Windows doğrulaması yapılamadı" + (QuickUnlock.LastError.Length > 0 ? " (" + QuickUnlock.LastError + ")" : "") +
-                ". Tekrar deneyin ya da ana parolayla oluşturun.");
+                Loc.T(". Tekrar deneyin ya da ana parolayla oluşturun."));
         }
         catch (Exception ex)
         {
@@ -168,7 +169,7 @@ public partial class VaultPage : UserControl
 
         _busy = true;
         CreateBtn.IsEnabled = false;
-        CreateBtn.Content = "Oluşturuluyor…";
+        CreateBtn.Content = Loc.T("Oluşturuluyor…");
         try
         {
             await Task.Run(() => _vault.Create(p1)); // Argon2id yarım saniye kadar sürer: arayüzü dondurma
@@ -185,7 +186,7 @@ public partial class VaultPage : UserControl
         {
             _busy = false;
             CreateBtn.IsEnabled = true;
-            CreateBtn.Content = "Kasayı oluştur";
+            CreateBtn.Content = Loc.T("Kasayı oluştur");
         }
     }
 
@@ -219,7 +220,7 @@ public partial class VaultPage : UserControl
         var wait = AppState.UnlockRetryRemaining();
         if (wait > TimeSpan.Zero)
         {
-            ShowError(UnlockError, $"Çok fazla yanlış deneme. {Math.Ceiling(wait.TotalSeconds)} saniye bekleyin.");
+            ShowError(UnlockError, Loc.Fmt("Çok fazla yanlış deneme. {0} saniye bekleyin.", Math.Ceiling(wait.TotalSeconds)));
             return;
         }
 
@@ -283,9 +284,9 @@ public partial class VaultPage : UserControl
 
         var weak = entries.Count(x => PasswordTools.Strength(x.Password) < 2);
         var mode = ProtectionModeLabel();
-        StatsText.Text = $"{entries.Count} şifre" +
-                         (reused.Count > 0 ? $"  •  {reused.Count} tanesi başka sitelerle aynı" : "") +
-                         (weak > 0 ? $"  •  {weak} zayıf" : "") +
+        StatsText.Text = Loc.Fmt("{0} şifre", entries.Count) +
+                         (reused.Count > 0 ? Loc.Fmt("  •  {0} tanesi başka sitelerle aynı", reused.Count) : "") +
+                         (weak > 0 ? Loc.Fmt("  •  {0} zayıf", weak) : "") +
                          (mode.Length > 0 ? $"  •  {mode}" : "");
         EmptyText.Visibility = entries.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
@@ -323,6 +324,18 @@ public partial class VaultPage : UserControl
         if (RowOf(sender) is { } row) SecretClipboard.Copy(row.Entry.Password);
     }
 
+    private void Row_Totp_Click(object sender, RoutedEventArgs e)
+    {
+        AppState.TouchVault();
+        if (RowOf(sender) is not { } row || Totp.Parse(row.Entry.TotpSecret) is not { } cfg || sender is not Button button) return;
+        var code = Totp.Code(cfg, DateTimeOffset.UtcNow);
+        SecretClipboard.Copy(code);
+        button.Content = Loc.Fmt("{0} {1}  ({2} sn)", code[..(code.Length / 2)], code[(code.Length / 2)..], Totp.SecondsLeft(cfg, DateTimeOffset.UtcNow));
+        var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(6) };
+        timer.Tick += (_, _) => { timer.Stop(); button.Content = Loc.T("Kod"); };
+        timer.Start();
+    }
+
     private void Row_Edit_Click(object sender, RoutedEventArgs e)
     {
         AppState.TouchVault();
@@ -337,9 +350,9 @@ public partial class VaultPage : UserControl
     {
         AppState.TouchVault();
         if (RowOf(sender) is not { } row) return;
-        var answer = MessageBox.Show(Window.GetWindow(this),
-            $"\"{row.Title}\" ({row.Username}) kaydı silinsin mi? Bu işlem geri alınamaz.",
-            "Şifreyi sil", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
+        var answer = Msg.Show(Window.GetWindow(this),
+            Loc.Fmt("\"{0}\" ({1}) kaydı silinsin mi? Bu işlem geri alınamaz.", row.Title, row.Username),
+            Loc.T("Şifreyi sil"), MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
         if (answer != MessageBoxResult.Yes) return;
         _vault.Remove(row.Entry.Id);
         Reload();
@@ -361,7 +374,7 @@ public partial class VaultPage : UserControl
         AppState.TouchVault();
         var dialog = new OpenFileDialog
         {
-            Title = "Şifre dosyasını seçin (Chrome, Edge, Brave veya Firefox'tan dışa aktarılan CSV)",
+            Title = Loc.T("Şifre dosyasını seçin (Chrome, Edge, Brave veya Firefox'tan dışa aktarılan CSV)"),
             Filter = "CSV dosyaları (*.csv)|*.csv|Tüm dosyalar (*.*)|*.*",
         };
         if (dialog.ShowDialog(Window.GetWindow(this)) != true) return;
@@ -370,20 +383,20 @@ public partial class VaultPage : UserControl
         {
             var (added, updated, skipped) = _vault.ImportCsv(dialog.FileName);
             Reload();
-            var answer = MessageBox.Show(Window.GetWindow(this),
-                $"{added} şifre eklendi, {updated} güncellendi, {skipped} atlandı.\n\n" +
-                "Bu CSV dosyası şifrelerinizi düz metin olarak içeriyor; bilgisayarınızda kalması güvenli değil.\n" +
-                "Dosya şimdi silinsin mi?",
-                "İçe aktarma tamamlandı", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.Yes);
+            var answer = Msg.Show(Window.GetWindow(this),
+                Loc.Fmt("{0} şifre eklendi, {1} güncellendi, {2} atlandı.\n\n", added, updated, skipped) +
+                Loc.T("Bu CSV dosyası şifrelerinizi düz metin olarak içeriyor; bilgisayarınızda kalması güvenli değil.\n") +
+                Loc.T("Dosya şimdi silinsin mi?"),
+                Loc.T("İçe aktarma tamamlandı"), MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.Yes);
             if (answer == MessageBoxResult.Yes)
             {
                 try { File.Delete(dialog.FileName); }
-                catch (Exception ex) { MessageBox.Show(Window.GetWindow(this), "Dosya silinemedi: " + ex.Message, "Vetra"); }
+                catch (Exception ex) { Msg.Show(Window.GetWindow(this), "Dosya silinemedi: " + ex.Message, "Vetra"); }
             }
         }
         catch (Exception ex)
         {
-            MessageBox.Show(Window.GetWindow(this), "İçe aktarılamadı: " + ex.Message, "Vetra", MessageBoxButton.OK, MessageBoxImage.Error);
+            Msg.Show(Window.GetWindow(this), "İçe aktarılamadı: " + ex.Message, "Vetra", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -392,9 +405,9 @@ public partial class VaultPage : UserControl
         AppState.TouchVault();
         var menu = new ContextMenu { PlacementTarget = ExportBtn, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
 
-        var encrypted = new MenuItem { Header = "Şifreli yedek (.vetra)  —  önerilen" };
+        var encrypted = new MenuItem { Header = Loc.T("Şifreli yedek (.vetra)  —  önerilen") };
         encrypted.Click += (_, _) => ExportEncrypted();
-        var csv = new MenuItem { Header = "Düz metin CSV (güvensiz)…" };
+        var csv = new MenuItem { Header = Loc.T("Düz metin CSV (güvensiz)…") };
         csv.Click += (_, _) => ExportCsv();
         menu.Items.Add(encrypted);
         menu.Items.Add(csv);
@@ -405,7 +418,7 @@ public partial class VaultPage : UserControl
     {
         var dialog = new SaveFileDialog
         {
-            Title = "Şifreli yedeği kaydet",
+            Title = Loc.T("Şifreli yedeği kaydet"),
             Filter = "Vetra şifreli yedek (*.vetra)|*.vetra",
             FileName = $"vetra-yedek-{DateTime.Now:yyyyMMdd}.vetra",
         };
@@ -416,30 +429,30 @@ public partial class VaultPage : UserControl
             // Windows PIN'i başka bilgisayarda işe yaramaz: yedek, yalnızca yedeğe ait bir parolayla açılabilir.
             backupPassword = AskPassword("Yedek parolası", "Kasanızın ana parolası yok. Yedeği açmak için kullanılacak bir parola belirleyin (en az 8 karakter). Bu parolayı unutursanız yedek açılamaz.");
             if (backupPassword is null) return;
-            if (backupPassword.Length < 8) { MessageBox.Show(Window.GetWindow(this), "Yedek parolası en az 8 karakter olmalı.", "Vetra"); return; }
-            if (AskPassword("Yedek parolası (tekrar)", "Aynı parolayı yeniden yazın.") != backupPassword) { MessageBox.Show(Window.GetWindow(this), "Parolalar aynı değil.", "Vetra"); return; }
+            if (backupPassword.Length < 8) { Msg.Show(Window.GetWindow(this), "Yedek parolası en az 8 karakter olmalı.", "Vetra"); return; }
+            if (AskPassword("Yedek parolası (tekrar)", "Aynı parolayı yeniden yazın.") != backupPassword) { Msg.Show(Window.GetWindow(this), "Parolalar aynı değil.", "Vetra"); return; }
         }
         try
         {
             _vault.ExportEncrypted(dialog.FileName, backupPassword);
-            MessageBox.Show(Window.GetWindow(this),
+            Msg.Show(Window.GetWindow(this),
                 backupPassword is null ? "Şifreli yedek kaydedildi. İçinde düz metin yoktur; açmak için bu kasanın ana parolası gerekir."
                                        : "Şifreli yedek kaydedildi. İçinde düz metin yoktur; açmak için az önce belirlediğiniz yedek parolası gerekir.",
                 "Yedek", MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex)
         {
-            MessageBox.Show(Window.GetWindow(this), "Yedek alınamadı: " + ex.Message, "Vetra", MessageBoxButton.OK, MessageBoxImage.Error);
+            Msg.Show(Window.GetWindow(this), "Yedek alınamadı: " + ex.Message, "Vetra", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
     private async void ExportCsv()
     {
-        var warning = MessageBox.Show(Window.GetWindow(this),
-            "Düz metin CSV, tüm şifrelerinizi şifresiz bir dosyaya yazar. Bu dosyayı ele geçiren herkes hepsini okuyabilir; " +
-            "bilgisayarınıza giren bir zararlı da bu dosyayı kolayca bulur.\n\n" +
-            "Yalnızca başka bir tarayıcıya geçmek için gerekiyorsa dışa aktarın ve işiniz bitince dosyayı hemen silin.\n\nDevam edilsin mi?",
-            "Düz metin dışa aktarma", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
+        var warning = Msg.Show(Window.GetWindow(this),
+            Loc.T("Düz metin CSV, tüm şifrelerinizi şifresiz bir dosyaya yazar. Bu dosyayı ele geçiren herkes hepsini okuyabilir; ") +
+            Loc.T("bilgisayarınıza giren bir zararlı da bu dosyayı kolayca bulur.\n\n") +
+            Loc.T("Yalnızca başka bir tarayıcıya geçmek için gerekiyorsa dışa aktarın ve işiniz bitince dosyayı hemen silin.\n\nDevam edilsin mi?"),
+            Loc.T("Düz metin dışa aktarma"), MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
         if (warning != MessageBoxResult.Yes) return;
 
         bool ok;
@@ -452,13 +465,13 @@ public partial class VaultPage : UserControl
         else ok = await QuickUnlock.VerifyUserAsync("Vetra: şifreleri düz metin olarak dışa aktarmak için kimliğinizi doğrulayın.");
         if (!ok)
         {
-            MessageBox.Show(Window.GetWindow(this), "Kimlik doğrulanamadı.", "Vetra", MessageBoxButton.OK, MessageBoxImage.Error);
+            Msg.Show(Window.GetWindow(this), "Kimlik doğrulanamadı.", "Vetra", MessageBoxButton.OK, MessageBoxImage.Error);
             return;
         }
 
         var dialog = new SaveFileDialog
         {
-            Title = "Düz metin CSV olarak kaydet",
+            Title = Loc.T("Düz metin CSV olarak kaydet"),
             Filter = "CSV dosyaları (*.csv)|*.csv",
             FileName = "vetra-sifreler.csv",
         };
@@ -466,11 +479,11 @@ public partial class VaultPage : UserControl
         try
         {
             _vault.ExportCsv(dialog.FileName);
-            MessageBox.Show(Window.GetWindow(this), "CSV kaydedildi. İşiniz bitince bu dosyayı silmeyi unutmayın.", "Dışa aktarma", MessageBoxButton.OK, MessageBoxImage.Information);
+            Msg.Show(Window.GetWindow(this), "CSV kaydedildi. İşiniz bitince bu dosyayı silmeyi unutmayın.", "Dışa aktarma", MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex)
         {
-            MessageBox.Show(Window.GetWindow(this), "Dışa aktarılamadı: " + ex.Message, "Vetra", MessageBoxButton.OK, MessageBoxImage.Error);
+            Msg.Show(Window.GetWindow(this), "Dışa aktarılamadı: " + ex.Message, "Vetra", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -479,7 +492,7 @@ public partial class VaultPage : UserControl
     {
         var box = new PasswordBox { Margin = new Thickness(0, 12, 0, 0) };
         var ok = new Button { Content = "Tamam", IsDefault = true, Padding = new Thickness(22, 8, 22, 8), Margin = new Thickness(0, 18, 8, 0) };
-        var cancel = new Button { Content = "Vazgeç", IsCancel = true, Padding = new Thickness(22, 8, 22, 8), Margin = new Thickness(0, 18, 0, 0) };
+        var cancel = new Button { Content = Loc.T("Vazgeç"), IsCancel = true, Padding = new Thickness(22, 8, 22, 8), Margin = new Thickness(0, 18, 0, 0) };
         var buttons = new StackPanel { Orientation = Orientation.Horizontal };
         buttons.Children.Add(ok);
         buttons.Children.Add(cancel);
@@ -548,18 +561,18 @@ public partial class VaultPage : UserControl
                 : "Ana parola eklendi. Kasa Windows PIN'iyle de açılmaya devam eder.";
             if (hadPassword && hadHello)
             {
-                var reEnroll = MessageBox.Show(Window.GetWindow(this),
+                var reEnroll = Msg.Show(Window.GetWindow(this),
                     msg + "\n\nAnahtar yenilendiği için Windows Hello (TPM) PIN kaydı sıfırlandı. Şimdi Windows PIN'inizle açmayı yeniden etkinleştirmek ister misiniz?",
-                    "Vetra", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.Yes);
+                    Loc.T("Vetra"), MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.Yes);
                 if (reEnroll == MessageBoxResult.Yes)
                 {
                     if (!await HelloUnlock.EnrollAsync(_vault))
-                        MessageBox.Show(Window.GetWindow(this), "Windows Hello yeniden etkinleştirilemedi; Ayarlar > Şifreler'den tekrar açabilirsiniz.", "Vetra", MessageBoxButton.OK, MessageBoxImage.Warning);
+                        Msg.Show(Window.GetWindow(this), "Windows Hello yeniden etkinleştirilemedi; Ayarlar > Şifreler'den tekrar açabilirsiniz.", "Vetra", MessageBoxButton.OK, MessageBoxImage.Warning);
                 }
             }
             else
             {
-                MessageBox.Show(Window.GetWindow(this), msg, "Vetra", MessageBoxButton.OK, MessageBoxImage.Information);
+                Msg.Show(Window.GetWindow(this), msg, "Vetra", MessageBoxButton.OK, MessageBoxImage.Information);
             }
             Reload();
         }
@@ -590,7 +603,7 @@ public partial class VaultPage : UserControl
             await Task.Run(() => _vault.RemovePassword());
             ChangePanel.Visibility = Visibility.Collapsed;
             Reload();
-            MessageBox.Show(Window.GetWindow(this), "Ana parola kaldırıldı. Kasa artık yalnızca Windows PIN'inizle açılır.", "Vetra", MessageBoxButton.OK, MessageBoxImage.Information);
+            Msg.Show(Window.GetWindow(this), "Ana parola kaldırıldı. Kasa artık yalnızca Windows PIN'inizle açılır.", "Vetra", MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex) { ShowError(ChangeError, "Kaldırılamadı: " + ex.Message); }
         finally { _busy = false; }

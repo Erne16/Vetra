@@ -19,5 +19,5 @@ public static class Languages
         ["id"] = "Endonezce", ["vi"] = "Vietnamca", ["th"] = "Tayca", ["da"] = "Danca", ["fi"] = "Fince", ["no"] = "Norveççe",
     };
 
-    public static string NameOf(string code) => Names.TryGetValue(code, out var name) ? name : code.ToUpperInvariant();
+    public static string NameOf(string code) => Names.TryGetValue(code, out var name) ? Loc.T(name) : code.ToUpperInvariant();
 }

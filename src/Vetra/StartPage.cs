@@ -68,12 +68,12 @@ public static class StartPage
             tiles.Append($"""<a class="tile" href="#" data-url="{WebUtility.HtmlEncode(url)}">{face}<span class="lb">{label}</span></a>""");
         }
         var addTile = prefs.StartShowShortcuts
-            ? """<div class="addrow"><a class="tile add" href="#" data-add="1"><span class="av">+</span><span class="lb">Site ekle</span></a></div>"""
+            ? $"""<div class="addrow"><a class="tile add" href="#" data-add="1"><span class="av">+</span><span class="lb">{Loc.T("Site ekle")}</span></a></div>"""
             : "";
         var tileSection = tiles.Length == 0 && addTile.Length == 0 ? "" : $"""<div class="grid"><nav class="tiles">{tiles}</nav>{addTile}</div>""";
 
         var blockedLine = blockedThisSession > 0
-            ? $" Bu oturumda <b>{blockedThisSession}</b> reklam ve izleyici isteği engellendi."
+            ? " " + (Loc.IsEnglish ? $"<b>{blockedThisSession}</b> ad and tracker requests were blocked in this session." : $"Bu oturumda <b>{blockedThisSession}</b> reklam ve izleyici isteği engellendi.")
             : "";
 
         // Arka plan
@@ -98,11 +98,11 @@ public static class StartPage
         var search = prefs.StartShowSearch ? $"""
               <form id="f">
                 <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
-                <input id="q" type="search" placeholder="{name} ile ara ya da adres yaz" autofocus autocomplete="off" spellcheck="false">
+                <input id="q" type="search" placeholder="{(Loc.IsEnglish ? $"Search with {name} or type an address" : $"{name} ile ara ya da adres yaz")}" autofocus autocomplete="off" spellcheck="false">
                 <div id="sg"></div>
               </form>
             """ : "";
-        var footer = prefs.StartShowFooter ? $"<footer>Aramalar {name} ile yapılır. Vetra başka hiçbir yere veri göndermez.{blockedLine}</footer>" : "";
+        var footer = prefs.StartShowFooter ? $"<footer>{(Loc.IsEnglish ? $"Searches are made with {name}. Vetra sends data nowhere else." : $"Aramalar {name} ile yapılır. Vetra başka hiçbir yere veri göndermez.")}{blockedLine}</footer>" : "";
 
         return $$"""
             <!DOCTYPE html>

@@ -9,7 +9,8 @@ namespace Vetra;
 /// </summary>
 public static class SearchSuggest
 {
-    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(3) };
+    // Yazarken kendiliğinden gider: kullanıcı bir düğmeye basmadığı için Mutlak Sessizlik Modu'nda gönderilmez.
+    private static readonly HttpClient Http = AppNet.CreateClient("Arama önerisi", userInitiated: false, TimeSpan.FromSeconds(3));
 
     private static string? EndpointFor(string engine, string query)
     {

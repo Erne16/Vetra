@@ -189,8 +189,8 @@ public static class WindowsLogonUnlock
             switch (result)
             {
                 case Windows.Security.Credentials.UI.UserConsentVerificationResult.Verified: return true;
-                case Windows.Security.Credentials.UI.UserConsentVerificationResult.Canceled: LastError = "iptal edildi"; return false;
-                case Windows.Security.Credentials.UI.UserConsentVerificationResult.RetriesExhausted: LastError = "çok fazla deneme"; return false;
+                case Windows.Security.Credentials.UI.UserConsentVerificationResult.Canceled: LastError = Loc.T("iptal edildi"); return false;
+                case Windows.Security.Credentials.UI.UserConsentVerificationResult.RetriesExhausted: LastError = Loc.T("çok fazla deneme"); return false;
                 // DeviceNotPresent, NotConfiguredForUser, DisabledByPolicy, DeviceBusy: klasik pencereye geç
             }
         }
@@ -217,8 +217,8 @@ public static class WindowsLogonUnlock
         const int CREDUIWIN_ENUMERATE_CURRENT_USER = 0x200;
         var result = CredUIPromptForWindowsCredentials(ref info, 0, ref package, IntPtr.Zero, 0, out var buffer, out var size, ref save,
             CREDUIWIN_ENUMERATE_CURRENT_USER);
-        if (result == 1223) { LastError = "iptal edildi"; return false; } // ERROR_CANCELLED
-        if (result != 0 || buffer == IntPtr.Zero) { LastError = "pencere açılamadı (" + result + ")"; return false; }
+        if (result == 1223) { LastError = Loc.T("iptal edildi"); return false; } // ERROR_CANCELLED
+        if (result != 0 || buffer == IntPtr.Zero) { LastError = Loc.T("pencere açılamadı (") + result + ")"; return false; }
 
         try
         {
@@ -234,7 +234,7 @@ public static class WindowsLogonUnlock
                 {
                     if (!LogonUser(user, domain.Length > 0 ? domain : null, password, logonType, 0, out var token))
                     {
-                        LastError = "Windows doğrulamadı (" + Marshal.GetLastWin32Error() + ")";
+                        LastError = Loc.T("Windows doğrulamadı (") + Marshal.GetLastWin32Error() + ")";
                         continue;
                     }
                     try
@@ -242,7 +242,7 @@ public static class WindowsLogonUnlock
                         // Doğrulanan hesap gerçekten şu anki Windows kullanıcısı mı? (Başka bir hesabın şifresi kabul edilmez.)
                         using var identity = new System.Security.Principal.WindowsIdentity(token);
                         if (identity.User is not null && current.User is not null && identity.User.Equals(current.User)) { LastError = ""; return true; }
-                        LastError = "başka bir hesap";
+                        LastError = Loc.T("başka bir hesap");
                         return false;
                     }
                     finally { CloseHandle(token); }
@@ -289,7 +289,7 @@ public static class WindowsLogonUnlock
     /// <summary>CredUI'nin verdiği girdiyi (PIN dahil) Windows'un kendisine doğrulatır; doğrulanan hesap şu anki kullanıcı olmalıdır.</summary>
     private static bool LsaVerify(IntPtr buffer, uint size, uint package, System.Security.Principal.WindowsIdentity current)
     {
-        if (LsaConnectUntrusted(out var lsa) != 0) { LastError = "LSA bağlanamadı"; return false; }
+        if (LsaConnectUntrusted(out var lsa) != 0) { LastError = Loc.T("LSA bağlanamadı"); return false; }
         var name = Marshal.StringToHGlobalAnsi("Vetra");
         try
         {
@@ -300,12 +300,12 @@ public static class WindowsLogonUnlock
                 var status = LsaLogonUser(lsa, ref origin, logonType, package, buffer, size, IntPtr.Zero, ref source,
                     out var profile, out _, out _, out var token, out _, out _);
                 if (profile != IntPtr.Zero) LsaFreeReturnBuffer(profile);
-                if (status != 0) { LastError = "Windows doğrulamadı (" + LsaNtStatusToWinError(status) + ")"; continue; }
+                if (status != 0) { LastError = Loc.T("Windows doğrulamadı (") + LsaNtStatusToWinError(status) + ")"; continue; }
                 try
                 {
                     using var identity = new System.Security.Principal.WindowsIdentity(token);
                     if (identity.User is not null && current.User is not null && identity.User.Equals(current.User)) return true;
-                    LastError = "başka bir hesap";
+                    LastError = Loc.T("başka bir hesap");
                     return false;
                 }
                 finally { CloseHandle(token); }
@@ -343,7 +343,7 @@ public static class WindowsLogonUnlock
                 if (Marshal.GetLastWin32Error() != 122) break; // ERROR_INSUFFICIENT_BUFFER değilse bu bayrakla olmaz
             }
         }
-        LastError = "girdi okunamadı (" + Marshal.GetLastWin32Error() + ")";
+        LastError = Loc.T("girdi okunamadı (") + Marshal.GetLastWin32Error() + ")";
         return false;
     }
 }

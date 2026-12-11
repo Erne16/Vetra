@@ -13,16 +13,13 @@ namespace Vetra;
 public static class SiteIcons
 {
     private static readonly string Folder = Path.Combine(AppData.Folder, "icons");
-    private static readonly HttpClient Http = CreateClient();
     private static readonly HashSet<string> InFlight = new(StringComparer.OrdinalIgnoreCase);
     private static readonly HashSet<string> Tried = new(StringComparer.OrdinalIgnoreCase); // oturum başına bir deneme
 
-    private static HttpClient CreateClient()
-    {
-        var client = new HttpClient(new HttpClientHandler { AllowAutoRedirect = true }) { Timeout = TimeSpan.FromSeconds(8) };
-        client.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36");
-        return client;
-    }
+    /// <summary>İstemci her çağrıda oluşturulur: isteği kullanıcı mı başlattı (kısayol eklendi) bilgisi günlüğe ve sessizlik moduna yansısın.</summary>
+    private static HttpClient CreateClient(bool userInitiated)
+        => AppNet.CreateClient("Site simgesi (ana sayfa kutucuğu)", userInitiated, TimeSpan.FromSeconds(8),
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36");
 
     private static string? HostOf(string url)
         => Uri.TryCreate(url, UriKind.Absolute, out var uri) && (uri.Scheme == "https" || uri.Scheme == "http") ? uri.Host.ToLowerInvariant() : null;
@@ -80,10 +77,12 @@ public static class SiteIcons
     /// Sitenin büyük simgesini (apple-touch-icon / en büyük "icon", yoksa favicon.ico) indirip 128 piksele küçültür.
     /// Yalnızca kullanıcının eklediği ya da sık gezdiği sitelere, o sitenin kendisinden istenir. Başarılıysa true.
     /// </summary>
-    public static async Task<bool> FetchAsync(string url)
+    public static async Task<bool> FetchAsync(string url, bool userInitiated = false)
     {
         if (HostOf(url) is not { } host) return false;
+        if (AppNet.SilentMode && !userInitiated) return false; // Mutlak Sessizlik Modu: otomatik simge indirme yok (ve "denendi" sayılmaz)
         lock (InFlight) { if (!Tried.Add(host) || !InFlight.Add(host)) return false; }
+        using var http = CreateClient(userInitiated);
         try
         {
             var page = new Uri(url);
@@ -91,7 +90,7 @@ public static class SiteIcons
             var candidates = new List<(Uri Uri, int Score)>();
             try
             {
-                using var response = await Http.GetAsync(origin, HttpCompletionOption.ResponseHeadersRead);
+                using var response = await http.GetAsync(origin, HttpCompletionOption.ResponseHeadersRead);
                 var html = await ReadLimitedAsync(response, 512 * 1024);
                 foreach (Match link in Regex.Matches(html, @"<link\b[^>]*>", RegexOptions.IgnoreCase))
                 {
@@ -114,7 +113,7 @@ public static class SiteIcons
             {
                 try
                 {
-                    using var response = await Http.GetAsync(iconUri, HttpCompletionOption.ResponseHeadersRead);
+                    using var response = await http.GetAsync(iconUri, HttpCompletionOption.ResponseHeadersRead);
                     if (!response.IsSuccessStatusCode) continue;
                     var bytes = await ReadBytesLimitedAsync(response, 400 * 1024);
                     var png = ToPng(bytes, 128);

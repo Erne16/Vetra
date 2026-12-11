@@ -275,31 +275,48 @@ public sealed class FilterEngine
         return false;
     }
 
-    /// <summary>* herhangi bir dizi, ^ ayırıcı (harf/rakam/_-.% dışı) ya da adres sonu.</summary>
-    private static bool MatchHere(string p, int pi, string s, int si, bool endAnchor)
+    /// <summary>
+    /// * herhangi bir dizi, ^ ayırıcı (harf/rakam/_-.% dışı) ya da adres sonu.
+    /// Doğrusal (özyinelemesiz): son yıldıza dönerek geri izler. Eskiden her * için ayrı özyineleme vardı ve çok yıldızlı
+    /// desenler uzun adreslerde üstel/çok terimli sürede çalışabiliyordu; sonuçlar birebir aynıdır, en kötü süre O(n·m).
+    /// </summary>
+    internal static bool MatchHere(string p, int pi, string s, int si, bool endAnchor)
     {
-        while (pi < p.Length)
+        int starPi = -1, starSi = 0; // en son görülen * ve onun şu ana kadar yuttuğu konum
+        while (true)
         {
-            var c = p[pi];
-            if (c == '*')
+            var failed = false;
+            while (pi < p.Length)
             {
-                while (pi < p.Length && p[pi] == '*') pi++;
-                if (pi == p.Length) return true;
-                for (var k = si; k <= s.Length; k++)
-                    if (MatchHere(p, pi, s, k, endAnchor)) return true;
-                return false;
+                var c = p[pi];
+                if (c == '*')
+                {
+                    while (pi < p.Length && p[pi] == '*') pi++;
+                    if (pi == p.Length) return true; // sondaki * her şeyi (adres sonu dahil) yutar
+                    starPi = pi;
+                    starSi = si;
+                    continue;
+                }
+                if (c == '^')
+                {
+                    if (si == s.Length) { pi++; continue; }          // adres sonu da ayırıcıdır (karakter tüketmez)
+                    if (IsSeparator(s[si])) { si++; pi++; continue; }
+                    failed = true;
+                    break;
+                }
+                if (si < s.Length && s[si] == c) { si++; pi++; continue; }
+                failed = true;
+                break;
             }
-            if (c == '^')
-            {
-                if (si == s.Length) { pi++; continue; }
-                if (!IsSeparator(s[si])) return false;
-                si++; pi++;
-                continue;
-            }
-            if (si >= s.Length || s[si] != c) return false;
-            si++; pi++;
+            if (!failed && (!endAnchor || si == s.Length)) return true;
+
+            // Uymadı: son * bir karakter daha yutsun ve desenin geri kalanını oradan yeniden dene.
+            if (starPi < 0) return false;
+            starSi++;
+            if (starSi > s.Length) return false;
+            pi = starPi;
+            si = starSi;
         }
-        return !endAnchor || si == s.Length;
     }
 
     private static bool IsAlnum(char c) => (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9');

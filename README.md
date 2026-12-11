@@ -12,7 +12,7 @@
 Gizliliğe ve kullanıcı kontrolüne öncelik veren, **açık kaynaklı, Chromium tabanlı Windows tarayıcısı**.
 Arama Google (ya da seçtiğiniz motor) ile yapılır; geri kalan her şey (arayüz, gizlilik, şifre ve veri yönetimi) bu projede yazılmıştır.
 
-> **Durum: alfa (0.5.0).** Günlük kullanıma aday, ama henüz genç bir proje. "Bilinen sınırlar" bölümünü okuyun.
+> **Durum: alfa (0.6.1).** Günlük kullanıma aday, ama henüz genç bir proje. "Bilinen sınırlar" bölümünü okuyun.
 
 ## Neden?
 
@@ -25,9 +25,15 @@ Her özelliğin bir açma/kapama anahtarı var ve tarayıcının neye bağlandı
 |---|---|
 | **Gezinme** | Sekmeler (sabitleme, sesi kapatma, çoğaltma), adres çubuğu önerileri (yer imi, geçmiş ve isteğe bağlı arama motoru önerileri), sayfada bul, indirme paneli, yer imleri, geçmiş, resim içinde resim, sayfa ekran görüntüsü, çeviri (Google Çeviri, yalnızca istenince) |
 | **Koruma** | Reklam ve izleyici engelleme (EasyList / EasyPrivacy, kendiliğinden güncellenir), HTTPS yükseltme, adreslerden izleme parametresi temizleme, sıkı izleme koruması, site başına koruma kapatma, riskli indirme uyarısı |
+| **Ağ günlüğü ve Mutlak Sessizlik Modu** | Vetra'nın kendi kodunun yaptığı her dış isteği (filtre listesi, simgeler, öneriler, çeviri) Ayarlar > Ağ günlüğü'nde görürsünüz. Sessizlik modu açıkken siz bir düğmeye basmadıkça hiçbir bağlantı kurulmaz. Yalnızca Vetra'nın kendi istekleri: gezdiğiniz siteler ve web motorunun kendi bağlantıları görünmez |
+| **Sekmeler ve çalışma alanı** | Sekme sürükle-bırak (pencere dışına bırakınca yeni pencere), dikey sekmeler, bölünmüş ekran (iki sekme yan yana), komut paleti (`Ctrl+K`), yer imleri çubuğu (`Ctrl+Shift+B`) ve HTML içe/dışa aktarma, site başına yakınlaştırma, okuma modu |
+| **Yalıtılmış sekmeler** | Tek kullanımlık sekme (kapanınca silinen ayrı profil) ve konteyner sekmeleri (İş, Banka gibi kalıcı ayrı profiller). Gizlilik röntgeni: sayfanın hangi üçüncü taraflara istek attığını gösterir, siteyi unutturur |
+| **Doğrulama kodları** | Şifre kasasında TOTP (iki adımlı doğrulama) kodları; RFC 6238 test vektörleriyle doğrulanmıştır |
+| **Güncelleme** | "Güncellemeleri denetle" yalnızca siz basınca bağlanır; sürüm dosyası ECDSA imzası ve SHA-256 ile doğrulanmadan hiçbir şey çalıştırılmaz (bkz. `docs/RELEASING.md`) |
+| **Dil** | Arayüz Türkçe ve İngilizce (Ayarlar > Görünüm > Dil) |
 | **Gizli pencere** | Geçici, ayrı ve bellekte tutulan profil; geçmişe yazılmaz, kapanınca silinir |
 | **Şifre yöneticisi** | Sunucusuz, hesapsız, yerel kasa (AES-256-GCM). Varsayılan olarak Windows PIN'iyle açılır; isteğe bağlı ana parola (Argon2id) eklenip kaldırılabilir. Kaydetme, aynı sitede doldurma, otomatik kilit, parola üretici, Chrome/Edge/Firefox CSV içe aktarma, şifreli yedek |
-| **Çerez kasası** (isteğe bağlı) | Çerezler diskte kalıcı olarak yalnızca şifreli saklanır; tarayıcı açıkken yalnızca mevcut kullanıcıya izinli geçici bir oturum klasöründe tutulur ve kapanınca silinir |
+| **Çerez kasası** (isteğe bağlı) | Çerezler diskte kalıcı olarak yalnızca şifreli saklanır; tarayıcı açıkken profil yalnızca bellekte tutulur (geçici oturum klasörü yalnızca mevcut kullanıcıya izinlidir ve kapanınca silinir). Kayıt dayanıklıdır: yedekli, yarım ya da bozuk dosyada geçerli çerezlerin üzerine yazılmaz; son yarım dakikaya kadar kayıp olabilir. **Sınır:** yalnızca çerezler saklanır; localStorage, IndexedDB, önbellek ve site izinleri her açılışta sıfırlanır |
 | **Görünüm** | Koyu / gece / açık tema, vurgu rengi (renk seçici), animasyonlar, araç çubuğunda hangi düğmelerin görüneceği |
 | **Ana sayfa** | Kendi fotoğrafınız ya da düz renk arka plan, site kısayolları (sitenin kendi simgesiyle ya da seçtiğiniz resimle), en çok gezilen siteler |
 | **Uzantılar** | Chrome Web Mağazası bağlantısıyla ya da klasörden yükleme |

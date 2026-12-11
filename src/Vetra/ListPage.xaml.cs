@@ -39,7 +39,7 @@ public partial class ListPage : UserControl
             : all.Where(e => e.Title.Contains(q, StringComparison.CurrentCultureIgnoreCase) ||
                              e.Url.Contains(q, StringComparison.OrdinalIgnoreCase)).ToList();
         Items.ItemsSource = shown;
-        CountText.Text = shown.Count == all.Count ? $"{all.Count} kayıt" : $"{shown.Count} / {all.Count} kayıt";
+        CountText.Text = shown.Count == all.Count ? Loc.Fmt("{0} kayıt", all.Count) : Loc.Fmt("{0} / {1} kayıt", shown.Count, all.Count);
     }
 
     private void OpenSelected()
@@ -66,7 +66,7 @@ public partial class ListPage : UserControl
     private void Clear_Click(object sender, RoutedEventArgs e)
     {
         if (_source().Count == 0) return;
-        var answer = MessageBox.Show(Window.GetWindow(this), _clearQuestion, Title, MessageBoxButton.YesNo, MessageBoxImage.Warning);
+        var answer = Msg.Show(Window.GetWindow(this), _clearQuestion, Title, MessageBoxButton.YesNo, MessageBoxImage.Warning);
         if (answer == MessageBoxResult.Yes)
         {
             _clear();

@@ -23,6 +23,7 @@ public partial class EntryWindow : Window
         UserBox.Text = entry.Username;
         SetPassword(entry.Password);
         NotesBox.Text = entry.Notes;
+        TotpBox.Text = entry.TotpSecret;
         Loaded += (_, _) => (isNew ? UrlBox : PassHidden as UIElement).Focus();
     }
 
@@ -100,6 +101,14 @@ public partial class EntryWindow : Window
             return;
         }
 
+        var totp = TotpBox.Text.Trim();
+        if (totp.Length > 0 && Totp.Parse(totp) is null)
+        {
+            Fail("Doğrulama kodu sırrı geçersiz. Base32 anahtarı (harfler ve 2-7 rakamları) ya da otpauth://totp/... bağlantısı olmalı.");
+            return;
+        }
+
+        _entry.TotpSecret = totp;
         _entry.Origin = origin;
         _entry.Title = TitleBox.Text.Trim();
         _entry.Username = UserBox.Text;

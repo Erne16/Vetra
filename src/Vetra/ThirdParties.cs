@@ -1,0 +1,80 @@
+namespace Vetra;
+
+/// <summary>
+/// Sayfanın hangi üçüncü taraf alan adlarına istek attığını gruplamak için saf yardımcılar. Şirket tablosu elle derlenmiş
+/// küçük bir listedir (herkesçe bilinen büyük reklam/ölçüm/sosyal hizmetler); tabloda olmayan alan adı kendi adıyla gösterilir.
+/// </summary>
+public static class ThirdParties
+{
+    // Basit kayıtlı-alan-adı kuralı: son iki etiket, ama aşağıdaki iki parçalı sonekler için son üç etiket.
+    private static readonly HashSet<string> TwoPartSuffixes = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "com.tr", "org.tr", "net.tr", "gov.tr", "edu.tr", "gen.tr", "web.tr", "co.uk", "org.uk", "ac.uk", "gov.uk",
+        "com.au", "net.au", "org.au", "co.jp", "co.kr", "co.in", "com.br", "com.mx", "co.za", "com.cn", "com.sg", "co.nz",
+    };
+
+    public static string Registrable(string? host)
+    {
+        if (string.IsNullOrWhiteSpace(host)) return "";
+        host = host.Trim().TrimEnd('.').ToLowerInvariant();
+        if (System.Net.IPAddress.TryParse(host.Trim('[', ']'), out _)) return host;
+        var parts = host.Split('.');
+        if (parts.Length <= 2) return host;
+        var lastTwo = parts[^2] + "." + parts[^1];
+        return TwoPartSuffixes.Contains(lastTwo) ? string.Join('.', parts[^3..]) : lastTwo;
+    }
+
+    public static bool IsThirdParty(string? pageHost, string? requestHost)
+    {
+        var a = Registrable(pageHost); var b = Registrable(requestHost);
+        return a.Length > 0 && b.Length > 0 && !string.Equals(a, b, StringComparison.Ordinal);
+    }
+
+    private static readonly Dictionary<string, string> Companies = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["google-analytics.com"] = "Google", ["googletagmanager.com"] = "Google", ["doubleclick.net"] = "Google", ["googlesyndication.com"] = "Google",
+        ["googleadservices.com"] = "Google", ["gstatic.com"] = "Google", ["googleapis.com"] = "Google", ["google.com"] = "Google", ["youtube.com"] = "Google",
+        ["ytimg.com"] = "Google", ["googlevideo.com"] = "Google", ["g.doubleclick.net"] = "Google", ["admob.com"] = "Google",
+        ["facebook.com"] = "Meta", ["facebook.net"] = "Meta", ["fbcdn.net"] = "Meta", ["instagram.com"] = "Meta", ["whatsapp.com"] = "Meta",
+        ["twitter.com"] = "X", ["twimg.com"] = "X", ["t.co"] = "X", ["x.com"] = "X",
+        ["linkedin.com"] = "Microsoft", ["licdn.com"] = "Microsoft", ["bing.com"] = "Microsoft", ["clarity.ms"] = "Microsoft", ["msn.com"] = "Microsoft",
+        ["microsoft.com"] = "Microsoft", ["live.com"] = "Microsoft", ["office.com"] = "Microsoft",
+        ["amazon-adsystem.com"] = "Amazon", ["amazonaws.com"] = "Amazon", ["cloudfront.net"] = "Amazon",
+        ["tiktok.com"] = "TikTok", ["tiktokcdn.com"] = "TikTok", ["byteoversea.com"] = "TikTok",
+        ["criteo.com"] = "Criteo", ["criteo.net"] = "Criteo", ["taboola.com"] = "Taboola", ["outbrain.com"] = "Outbrain",
+        ["adnxs.com"] = "Xandr (Microsoft)", ["rubiconproject.com"] = "Magnite", ["pubmatic.com"] = "PubMatic", ["openx.net"] = "OpenX",
+        ["casalemedia.com"] = "Index Exchange", ["adsrvr.org"] = "The Trade Desk", ["scorecardresearch.com"] = "Comscore",
+        ["hotjar.com"] = "Hotjar", ["hotjar.io"] = "Hotjar", ["segment.com"] = "Twilio Segment", ["segment.io"] = "Twilio Segment",
+        ["mixpanel.com"] = "Mixpanel", ["amplitude.com"] = "Amplitude", ["optimizely.com"] = "Optimizely", ["newrelic.com"] = "New Relic",
+        ["nr-data.net"] = "New Relic", ["sentry.io"] = "Sentry", ["cloudflare.com"] = "Cloudflare", ["cloudflareinsights.com"] = "Cloudflare",
+        ["yandex.ru"] = "Yandex", ["yandex.com"] = "Yandex", ["yandex.net"] = "Yandex", ["mc.yandex.ru"] = "Yandex",
+        ["pinterest.com"] = "Pinterest", ["pinimg.com"] = "Pinterest", ["snapchat.com"] = "Snap", ["sc-static.net"] = "Snap",
+        ["adobe.com"] = "Adobe", ["demdex.net"] = "Adobe", ["omtrdc.net"] = "Adobe", ["typekit.net"] = "Adobe",
+        ["yahoo.com"] = "Yahoo", ["adtech.com"] = "Yahoo", ["quantserve.com"] = "Quantcast", ["quantcount.com"] = "Quantcast",
+        ["hubspot.com"] = "HubSpot", ["hs-analytics.net"] = "HubSpot", ["hsforms.com"] = "HubSpot", ["intercom.io"] = "Intercom",
+        ["zendesk.com"] = "Zendesk", ["stripe.com"] = "Stripe", ["paypal.com"] = "PayPal", ["recaptcha.net"] = "Google",
+        ["jsdelivr.net"] = "jsDelivr", ["unpkg.com"] = "unpkg", ["bootstrapcdn.com"] = "BootstrapCDN", ["fontawesome.com"] = "Font Awesome",
+        ["akamaihd.net"] = "Akamai", ["akamaized.net"] = "Akamai", ["fastly.net"] = "Fastly", ["smartadserver.com"] = "Equativ",
+        ["adform.net"] = "Adform", ["bidswitch.net"] = "IPONWEB", ["3lift.com"] = "TripleLift", ["sharethrough.com"] = "Sharethrough",
+        ["teads.tv"] = "Teads", ["moatads.com"] = "Oracle", ["bluekai.com"] = "Oracle", ["addthis.com"] = "Oracle", ["sharethis.com"] = "ShareThis",
+        ["gemius.pl"] = "Gemius", ["gemius.com"] = "Gemius", ["hit.gemius.pl"] = "Gemius", ["onesignal.com"] = "OneSignal",
+        ["disqus.com"] = "Disqus", ["vimeo.com"] = "Vimeo", ["vimeocdn.com"] = "Vimeo", ["spotify.com"] = "Spotify", ["scdn.co"] = "Spotify",
+    };
+
+    /// <summary>Alan adının şirketi; tabloda yoksa null.</summary>
+    public static string? CompanyOf(string? host)
+    {
+        var reg = Registrable(host);
+        return Companies.TryGetValue(reg, out var c) ? c : null;
+    }
+
+    /// <summary>İstekleri şirkete (yoksa kayıtlı alan adına) göre toplar, en çok istek atan önce.</summary>
+    public static List<(string Name, int Requests, int Blocked, List<string> Domains)> Group(IReadOnlyDictionary<string, (int Total, int Blocked)> byDomain)
+    {
+        return byDomain
+            .GroupBy(kv => CompanyOf(kv.Key) ?? kv.Key)
+            .Select(g => (Name: g.Key, Requests: g.Sum(x => x.Value.Total), Blocked: g.Sum(x => x.Value.Blocked), Domains: g.Select(x => x.Key).OrderBy(x => x).ToList()))
+            .OrderByDescending(x => x.Requests).ThenBy(x => x.Name, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+}

@@ -1,0 +1,58 @@
+name: release
+
+# Bir "v*" etiketi itildiğinde: derler, testleri çalıştırır, tek dosyalık paketi üretir ve TASLAK bir GitHub sürümü açar.
+# Sürüm imzası (SHA256SUMS.txt.sig) bu iş akışında ÜRETİLMEZ: imza anahtarı CI'a konmaz. Sürümü yayımlamadan önce
+# kendi bilgisayarınızda scripts/sign-release.ps1 ile imzalayıp dosyayı taslağa ekleyin (bkz. docs/RELEASING.md).
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Testler
+        run: dotnet run --project tests/Vetra.Tests -c Release
+
+      - name: Sürüm numarası
+        id: ver
+        shell: pwsh
+        run: |
+          $v = "${{ github.ref_name }}".TrimStart("v")
+          "version=$v" >> $env:GITHUB_OUTPUT
+
+      - name: Yayın paketi
+        shell: pwsh
+        run: |
+          $v = "${{ steps.ver.outputs.version }}"
+          dotnet publish src/Vetra -c Release -r win-x64 --self-contained true `
+            -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true `
+            -p:DebugType=none -p:GenerateDocumentationFile=false -p:Version=$v -o publish
+          New-Item -ItemType Directory -Force out, portable | Out-Null
+          Copy-Item publish/Vetra.exe "out/Vetra-Kurulum-$v.exe"
+          Copy-Item publish/Vetra.exe portable/Vetra.exe
+          "Vetra Taşınabilir: Vetra.exe dosyasını istediğiniz klasörden çalıştırın. Kurmak için dosya adını 'Vetra Kurulum.exe' yapıp açın ya da --install ile çalıştırın." |
+            Set-Content portable/README.txt -Encoding utf8
+          Compress-Archive -Path portable/* -DestinationPath "out/Vetra-Tasinabilir-$v.zip"
+          Get-ChildItem out -File | Sort-Object Name | ForEach-Object {
+            "{0}  {1}" -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower(), $_.Name
+          } | Set-Content out/SHA256SUMS.txt -Encoding ascii
+          Get-Content out/SHA256SUMS.txt
+
+      - name: Taslak sürüm
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $notes = "Vetra ${{ steps.ver.outputs.version }}`n`nDoğrulama: SHA256SUMS.txt ve (varsa) SHA256SUMS.txt.sig. İmza kontrolü Vetra'nın 'Güncellemeleri denetle' menüsünde yapılır."
+          gh release create "${{ github.ref_name }}" out/* --draft --title "Vetra ${{ steps.ver.outputs.version }}" --notes $notes

@@ -51,6 +51,8 @@ public partial class App : Application
             new RoutedEventHandler((s, _) => { if (s is Window w) WindowStyling.Apply(w); }));
 
         Anim.HookToggles(); // anahtar düğmelerinin topuzu kayarak hareket eder
+        Loc.Init(AppState.Settings.Language); Loc.Install(); // arayüz dili (yeniden başlatınca geçerli)
+        AppNet.SilentMode = AppState.Settings.SilentMode; // Mutlak Sessizlik Modu ilk istekten önce uygulanır
         ThemeManager.Apply(AppState.Settings); // kayıtlı tema ve vurgu rengi, ilk pencere açılmadan uygulanır
 
         base.OnStartup(e);
@@ -61,10 +63,10 @@ public partial class App : Application
     {
         LogCrash(e.Exception);
         e.Handled = true; // sekmeleriniz açık kalsın
-        MessageBox.Show(
-            "Beklenmeyen bir hata oldu, ancak tarayıcı çalışmaya devam ediyor.\n\n" +
+        Msg.Show(
+            Loc.T("Beklenmeyen bir hata oldu, ancak tarayıcı çalışmaya devam ediyor.\n\n") +
             e.Exception.Message + "\n\nAyrıntılar şu dosyaya yazıldı (hiçbir yere gönderilmez):\n" + CrashLogPath,
-            "Vetra", MessageBoxButton.OK, MessageBoxImage.Warning);
+            Loc.T("Vetra"), MessageBoxButton.OK, MessageBoxImage.Warning);
     }
 
     public static string CrashLogPath => Path.Combine(AppData.Folder, "crash.log");

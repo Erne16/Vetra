@@ -33,6 +33,9 @@
         <TextBlock Text="Not (isteğe bağlı)" Margin="0,14,0,6"/>
         <TextBox x:Name="NotesBox" Height="64" TextWrapping="Wrap" AcceptsReturn="True" VerticalContentAlignment="Top" AutomationProperties.Name="Not"/>
 
+        <TextBlock Text="Doğrulama kodu sırrı (isteğe bağlı)" Margin="0,14,0,6"/>
+        <TextBox x:Name="TotpBox" AutomationProperties.Name="TOTP sırrı" ToolTip="İki adımlı doğrulama için QR kodun yanındaki gizli anahtarı ya da otpauth:// bağlantısını yapıştırın."/>
+
         <TextBlock x:Name="ErrorText" Foreground="{DynamicResource Danger}" FontSize="12.5" Margin="0,12,0,0" Visibility="Collapsed" TextWrapping="Wrap"/>
 
         <StackPanel Orientation="Horizontal" Margin="0,20,0,0">

@@ -46,6 +46,63 @@ public sealed class Prefs
     /// <summary>Reklam/izleyici listeleri ilk açılışta ve haftada bir kendiliğinden indirilir.</summary>
     public bool AutoUpdateLists { get; set; } = true;
 
+    /// <summary>Mutlak Sessizlik Modu: açıkken Vetra'nın kendi kodu, kullanıcı bir düğmeye basmadıkça hiçbir dış bağlantı kurmaz.</summary>
+    public bool SilentMode { get; set; }
+    public bool ShowBookmarksBar { get; set; }
+    public bool VerticalTabs { get; set; }
+
+    /// <summary>Son sekmesi kapanınca çerezleri ve site verileri silinen siteler (kayıtlı alan adı, ör. ornek.com).</summary>
+    public List<string> ClearOnCloseSites { get; set; } = new();
+
+    /// <summary>İlk açılış karşılama penceresi gösterildi.</summary>
+    public bool FirstRunDone { get; set; }
+
+    /// <summary>Dikkat kalkanı: otomatik oynatmayı ve bülten/çerez/uygulama örtülerini engeller. Varsayılan kapalı (yanlış pozitif riski).</summary>
+    public bool AttentionShield { get; set; }
+
+    /// <summary>Konteyner (adlı profil) adları. Her biri ayrı çerez/depolama alanıdır.</summary>
+    public List<string> Containers { get; set; } = new();
+
+    /// <summary>Konteyner adı → rastgele profil kimliği. Silinen bir konteyneri aynı adla yeniden açmak yeni (boş) bir profil verir.</summary>
+    public Dictionary<string, string> ContainerIds { get; set; } = new();
+
+    public string ContainerProfile(string name)
+    {
+        if (!ContainerIds.TryGetValue(name, out var id) || id.Length < 8)
+        {
+            id = "kon" + Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(8)).ToLowerInvariant();
+            ContainerIds[name] = id;
+        }
+        return id;
+    }
+
+    /// <summary>Arayüz dili: "auto" (Windows diline göre), "tr" ya da "en". Yeniden başlatınca geçerli olur.</summary>
+    public string Language { get; set; } = "auto";
+
+    /// <summary>İsteğe bağlı filtre listeleri: AdGuard Türkçe filtresi ve EasyList çerez bildirimi listesi.</summary>
+    public bool TurkishList { get; set; } = true;
+    public bool CookieNoticeList { get; set; }
+
+    /// <summary>Her indirmede nereye kaydedileceği sorulur.</summary>
+    public bool AskDownloadLocation { get; set; }
+
+    /// <summary>Vekil sunucu: "host:port", "http://host:port" ya da "socks5://host:port". Boşsa kullanılmaz. Yeniden başlatınca geçerli olur.</summary>
+    public string ProxyServer { get; set; } = "";
+
+    /// <summary>Vekil adresini doğrular ve normalleştirir; geçersizse null. Kimlik bilgisi (kullanıcı:parola@) kabul edilmez.</summary>
+    public static string? NormalizeProxy(string? text)
+    {
+        var s = (text ?? "").Trim();
+        if (s.Length == 0 || s.Length > 200 || s.Any(c => char.IsWhiteSpace(c) || c == '"' || c == ';' || c == ',')) return null;
+        if (!s.Contains("://")) s = "http://" + s;
+        if (!Uri.TryCreate(s, UriKind.Absolute, out var u) || u.Scheme is not ("http" or "https" or "socks5" or "socks4")) return null;
+        if (u.UserInfo.Length > 0 || u.Host.Length == 0 || u.IsDefaultPort && !text!.Contains(':') || u.AbsolutePath != "/" || u.Query.Length > 0 || u.Fragment.Length > 0) return null;
+        return $"{u.Scheme}://{u.Host}:{u.Port}";
+    }
+
+    /// <summary>Site başına yakınlaştırma: alan adı → oran (1.0 olanlar tutulmaz). En çok 500 site.</summary>
+    public Dictionary<string, double> SiteZoom { get; set; } = new();
+
     /// <summary>Adres çubuğunda yazarken arama motorundan öneri al (yazılanlar motora gider; gizli pencerede kapalı).</summary>
     public bool SearchSuggestions { get; set; } = true;
 

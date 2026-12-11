@@ -114,6 +114,13 @@
                         <TextBlock Text="Yer imleri" Style="{StaticResource NavText}"/>
                     </StackPanel>
                 </RadioButton>
+                <RadioButton x:Name="NavNetwork" Style="{StaticResource NavItem}" GroupName="Nav" Tag="11"
+                             Checked="Nav_Checked" AutomationProperties.Name="Ağ günlüğü">
+                    <StackPanel Orientation="Horizontal">
+                        <Path Style="{StaticResource Icon}" Data="{StaticResource IconShield}" Width="18" Height="18"/>
+                        <TextBlock Text="Ağ günlüğü" Style="{StaticResource NavText}"/>
+                    </StackPanel>
+                </RadioButton>
                 <RadioButton x:Name="NavPermissions" Style="{StaticResource NavItem}" GroupName="Nav" Tag="2"
                              Checked="Nav_Checked" AutomationProperties.Name="Site izinleri">
                     <StackPanel Orientation="Horizontal">
@@ -299,6 +306,23 @@
                                     <CheckBox x:Name="AutoListsBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Listeleri kendiliğinden güncelle"/>
                                 </local:SettingRow>
                                 <Border Style="{StaticResource CardSeparator}"/>
+                                <local:SettingRow Title="Türkçe site reklam listesi"
+                                                  Description="AdGuard Türkçe filtresi: Türkiye'deki sitelerin reklamları. Listeyi indirmek için bir kez &quot;Güncelle&quot;ye basın.">
+                                    <CheckBox x:Name="TurkishListBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Türkçe reklam listesi"/>
+                                </local:SettingRow>
+                                <Border Style="{StaticResource CardSeparator}"/>
+                                <local:SettingRow Title="Çerez bildirimi listesi"
+                                                  Description="EasyList Cookie List: &quot;çerezleri kabul edin&quot; pencerelerini gizler. Bazı sitelerde sayfa düzenini bozabilir.">
+                                    <CheckBox x:Name="CookieListBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Çerez bildirimi listesi"/>
+                                </local:SettingRow>
+                                <Border Style="{StaticResource CardSeparator}"/>
+                                <StackPanel Margin="18,12,18,14">
+                                    <TextBlock Text="Kendi kurallarım" FontWeight="SemiBold" Foreground="{DynamicResource Fg}"/>
+                                    <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,6" Text="Her satıra bir kural (EasyList söz dizimi): ||reklam.example^ ağ isteğini, ornek.com##.baslik bir öğeyi gizler. En çok 2000 satır."/>
+                                    <TextBox x:Name="CustomRulesBox" Height="110" AcceptsReturn="True" TextWrapping="NoWrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" FontFamily="Consolas" AutomationProperties.Name="Kendi filtre kurallarım"/>
+                                    <Button Content="Kuralları uygula" Padding="16,7" Margin="0,8,0,0" HorizontalAlignment="Left" Click="ApplyCustomRules_Click"/>
+                                </StackPanel>
+                                <Border Style="{StaticResource CardSeparator}"/>
                                 <local:SettingRow Title="Listeleri şimdi güncelle" Description="Engelleme kurallarını hemen yeniler.">
                                     <Button x:Name="UpdateListsBtn" Content="Güncelle" Padding="18,8" Click="UpdateLists_Click"/>
                                 </local:SettingRow>
@@ -314,6 +338,10 @@
                         <TextBlock Text="Tema" Style="{StaticResource SectionHead}"/>
                         <Border Style="{StaticResource Card}">
                             <StackPanel>
+                                <local:SettingRow Title="Dil / Language" Description="Arayüz dili. Yeniden başlatınca geçerli olur. / Interface language. Applies after restart.">
+                                    <ComboBox x:Name="LangCombo" Width="190" AutomationProperties.Name="Dil / Language"/>
+                                </local:SettingRow>
+                                <Border Style="{StaticResource CardSeparator}"/>
                                 <local:SettingRow Title="Tema" Description="Tarayıcının koyu, siyah ya da açık görünmesi.">
                                     <ComboBox x:Name="ThemeCombo" Width="190" AutomationProperties.Name="Tema"/>
                                 </local:SettingRow>
@@ -329,6 +357,11 @@
                                             </StackPanel>
                                         </Button>
                                     </StackPanel>
+                                </local:SettingRow>
+                                <Border Style="{StaticResource CardSeparator}"/>
+                                <local:SettingRow Title="Dikkat kalkanı"
+                                                  Description="Kendiliğinden başlayan video/ses oynatmayı ve ekranı kaplayan bülten, çerez, bildirim ve uygulama indirme pencerelerini engeller. Bazı sitelerde yanlışlıkla işe yarar bir pencereyi kaldırabilir; bu yüzden varsayılan kapalıdır. Yeni açılan sayfalarda geçerli olur.">
+                                    <CheckBox x:Name="AttentionBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Dikkat kalkanı"/>
                                 </local:SettingRow>
                                 <Border Style="{StaticResource CardSeparator}"/>
                                 <local:SettingRow Title="Videolarda resim içinde resim düğmesi"
@@ -551,6 +584,34 @@
                     </StackPanel>
                 </StackPanel>
 
+                <!-- ============ 11: Ağ günlüğü ============ -->
+                <StackPanel x:Name="Page11">
+                    <StackPanel Tag="ağ günlüğü sessizlik modu bağlantı gizlilik dış istek" Margin="0,0,0,26">
+                        <TextBlock Text="Mutlak Sessizlik Modu" Style="{StaticResource SectionHead}"/>
+                        <Border Style="{StaticResource Card}">
+                            <local:SettingRow Title="Kullanıcı başlatmadıkça hiçbir bağlantı kurma"
+                                              Description="Açıkken Vetra'nın kendi kodu yalnızca siz bir düğmeye bastığınızda dışarı bağlanır: filtre listesi güncelleme, ana sayfa simgeleri, adres çubuğu arama önerileri ve kendiliğinden çeviri durur. Gezdiğiniz siteler ve web motorunun (WebView2) kendi bağlantıları bu ayardan etkilenmez.">
+                                <CheckBox x:Name="SilentBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Mutlak Sessizlik Modu"/>
+                            </local:SettingRow>
+                        </Border>
+                    </StackPanel>
+                    <StackPanel Tag="ağ günlüğü bağlantılar liste" Margin="0,0,0,26">
+                        <TextBlock Text="Vetra'nın bu oturumdaki bağlantıları" Style="{StaticResource SectionHead}"/>
+                        <Border Style="{StaticResource Card}" Padding="18,14">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,10"
+                                           Text="Yalnızca bu uygulamanın kendi kodunun yaptığı istekler. Adresin sorgu kısmı (?…) kaydedilmez; günlük yalnızca bellekte durur, diske yazılmaz ve Vetra kapanınca silinir."/>
+                                <TextBlock x:Name="NetEmpty" Style="{StaticResource Hint}" Text="Bu oturumda Vetra'nın kendi kodundan dışarı bir bağlantı kurulmadı."/>
+                                <ListBox x:Name="NetList" MaxHeight="380" FontFamily="Consolas" FontSize="12.5" AutomationProperties.Name="Ağ günlüğü"/>
+                                <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                    <Button Content="Yenile" Padding="16,7" Click="RefreshNet_Click"/>
+                                    <Button Content="Temizle" Padding="16,7" Margin="8,0,0,0" Click="ClearNet_Click"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </StackPanel>
+
                 <!-- ============ 5: Şifreler ============ -->
                 <StackPanel x:Name="Page5">
                     <StackPanel Tag="şifre yöneticisi kasa ana parola kilit otomatik kilit parolalar" Margin="0,0,0,26">
@@ -606,7 +667,7 @@
                         <TextBlock Text="Çerez kasası" Style="{StaticResource SectionHead}"/>
                         <Border Style="{StaticResource Card}">
                             <local:SettingRow Title="Çerezleri şifreli sakla (yeniden başlatınca geçerli)"
-                                              Description="Çerezler diskte yalnızca ana parolayla şifreli bir dosyada durur. Dosya çalınsa bile oturumlarınız ele geçirilemez. Açılışta kasanın kilidi istenir. Sınır: kasa kullanmayan sitelerin localStorage tabanlı oturumları korunmaz (tekrar giriş gerekebilir). Açtığınızda mevcut çerezler kasaya taşınır ve eski şifresiz profil silinir. Tarayıcı açıkken çerezler yalnızca bellekte tutulur.">
+                                              Description="Çerezler diskte yalnızca kasa anahtarıyla şifreli bir dosyada durur; dosya çalınsa bile içindeki oturumlar okunamaz. Tarayıcı açıkken profil yalnızca bellekte tutulur. SINIR: yalnızca ÇEREZLER saklanır. localStorage, IndexedDB, önbellek ve site izinleri her açılışta sıfırlanır; bunlara dayanan oturumlarda tekrar giriş gerekebilir. Açılışta kasanın kilidi istenir; açmazsanız çerezler o oturumda geri yüklenmez (kasayı sonradan açarsanız yüklenir, mevcut dosya silinmez). Açtığınızda mevcut çerezler kasaya taşınır ve eski şifresiz profil silinir. Bilgisayar aniden kapanırsa son yarım dakikanın çerez değişiklikleri kaybolabilir.">
                                 <CheckBox x:Name="EncryptCookiesBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Çerezleri şifreli sakla"/>
                             </local:SettingRow>
                         </Border>
@@ -646,6 +707,14 @@
                         </Border>
                         <TextBlock Style="{StaticResource Hint}" Margin="6,8,0,0"
                                    Text="Sor: site her seferinde izin ister. Engelle: istek sormadan reddedilir. İzin ver: sormadan kabul edilir (önerilmez)."/>
+                        <TextBlock Text="Site istisnaları" FontWeight="SemiBold" Margin="6,18,0,6" Foreground="{DynamicResource Fg}"/>
+                        <Border Style="{StaticResource Card}" Padding="8">
+                            <StackPanel>
+                                <TextBlock x:Name="SitePermEmpty" Style="{StaticResource Hint}" Margin="8,6" Text="Henüz istisna yok. Bir sitede menüden &quot;Bu sitenin izinleri&quot;ni seçerek ekleyebilirsiniz."/>
+                                <ListBox x:Name="SitePermList" MaxHeight="260" AutomationProperties.Name="Site izin istisnaları"/>
+                                <Button x:Name="SitePermRemove" Content="Seçili istisnayı kaldır" Click="SitePermRemove_Click" HorizontalAlignment="Left" Margin="8,8,0,4" Padding="14,6"/>
+                            </StackPanel>
+                        </Border>
                     </StackPanel>
                 </StackPanel>
 
@@ -658,6 +727,16 @@
                                 <local:SettingRow Title="Riskli indirmeler için uyar"
                                                   Description="Çalıştırılabilir dosyalar (.exe, .msi, .ps1 …) ve şifresiz (http) kaynaklardan inenler için indirmeden önce sorar.">
                                     <CheckBox x:Name="WarnDownloadBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Riskli indirmeler için uyar"/>
+                                </local:SettingRow>
+                                <Border Style="{StaticResource CardSeparator}"/>
+                                <local:SettingRow Title="Her indirmede nereye kaydedileceğini sor"
+                                                  Description="Açıksa her indirmeden önce kaydetme penceresi çıkar.">
+                                    <CheckBox x:Name="AskDownloadBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Her indirmede konum sor"/>
+                                </local:SettingRow>
+                                <Border Style="{StaticResource CardSeparator}"/>
+                                <local:SettingRow Title="Vekil sunucu (proxy)"
+                                                  Description="Örnek: 127.0.0.1:8080 ya da socks5://127.0.0.1:1080. Kullanıcı adı/parola içeren adresler kabul edilmez. Boş bırakırsanız kullanılmaz. Yeniden başlatınca geçerli olur.">
+                                    <TextBox x:Name="ProxyBox" Width="230" AutomationProperties.Name="Vekil sunucu adresi" LostFocus="ProxyBox_LostFocus"/>
                                 </local:SettingRow>
                                 <Border Style="{StaticResource CardSeparator}"/>
                                 <local:SettingRow Title="İndirme konumu"

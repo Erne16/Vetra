@@ -57,6 +57,9 @@ public sealed class BrowserTab : INotifyPropertyChanged
     /// <summary>Bu sayfada engellenen istek sayısı.</summary>
     public int BlockedCount { get; set; }
 
+    /// <summary>Bu sayfanın istek attığı üçüncü taraf alan adları (kayıtlı alan adı → toplam, engellenen). Gezinince sıfırlanır.</summary>
+    public Dictionary<string, (int Total, int Blocked)> ThirdParty { get; } = new();
+
     /// <summary>Üst düzey gezinmenin başladığı an (Stopwatch ticks); yalnızca ölçüm izi için.</summary>
     public long NavStartTicks { get; set; }
 
@@ -90,6 +93,22 @@ public sealed class BrowserTab : INotifyPropertyChanged
         }
     }
 
+    /// <summary>Tek kullanımlık sekme: kendine ait, yalnızca bellekte tutulan ayrı bir profili vardır; geçmişe, oturuma ve "kapatılan sekmeler"e yazılmaz.</summary>
+    public bool IsDisposable { get; set; }
+
+    /// <summary>Bölünmüş ekranda yan yana gösterilen eş sekme (karşılıklı). Null = bölünmemiş.</summary>
+    public BrowserTab? SplitPartner { get; set; }
+
+    /// <summary>Konteyner sekmesi: adlı, kalıcı ve diğerlerinden yalıtılmış bir profil (ör. "İş", "Banka"). Null = normal sekme.</summary>
+    public string? ContainerName { get; set; }
+
+    /// <summary>Geçmişe, oturum geri yüklemeye ve kapatılan sekmeler listesine yazılmayan sekme.</summary>
+    public bool NoTrace => IsDisposable || ContainerName is not null;
+    public string? DisposableProfile { get; set; }
+
+    /// <summary>Sekme çubuğunda gösterilen ad (tek kullanımlıkta işaretli).</summary>
+    public string DisplayTitle => IsDisposable ? "◐ " + _title : ContainerName is not null ? "◆ " + ContainerName + " · " + _title : _title;
+
     public string Title
     {
         get => _title;
@@ -98,6 +117,7 @@ public sealed class BrowserTab : INotifyPropertyChanged
             if (_title == value) return;
             _title = value;
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Title)));
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(DisplayTitle)));
         }
     }
 

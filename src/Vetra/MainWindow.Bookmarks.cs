@@ -1,0 +1,406 @@
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using Microsoft.Web.WebView2.Core;
+
+namespace Vetra;
+
+/// <summary>Yer imleri çubuğu (Ctrl+Shift+B), klasörler ve HTML içe/dışa aktarma.</summary>
+public partial class MainWindow
+{
+    private bool _bookmarksBarHooked;
+
+    private void ApplyBookmarksBar()
+    {
+        if (!_bookmarksBarHooked)
+        {
+            _bookmarksBarHooked = true;
+            _bookmarks.Changed += () => Dispatcher.BeginInvoke(RebuildBookmarksBar);
+        }
+        BookmarksBar.Visibility = _prefs.ShowBookmarksBar && !_fullscreen ? Visibility.Visible : Visibility.Collapsed;
+        if (_prefs.ShowBookmarksBar) RebuildBookmarksBar();
+    }
+
+    private void ToggleBookmarksBar()
+    {
+        _prefs.ShowBookmarksBar = !_prefs.ShowBookmarksBar;
+        try { _prefs.Save(); } catch { }
+        ApplyBookmarksBar();
+    }
+
+    private Button BarButton(string text, bool folder)
+    {
+        var b = new Button
+        {
+            Content = text.Length > 24 ? text[..24] + "…" : text, ToolTip = text, Padding = new Thickness(10, 3, 10, 3), Margin = new Thickness(0, 0, 2, 0),
+            Background = System.Windows.Media.Brushes.Transparent, BorderThickness = new Thickness(0), Foreground = (System.Windows.Media.Brush)FindResource("Fg"),
+            FontSize = 12.5, Cursor = Cursors.Hand,
+        };
+        if (folder) b.Content = "📁 " + b.Content;
+        return b;
+    }
+
+    private void RebuildBookmarksBar()
+    {
+        if (!_prefs.ShowBookmarksBar) return;
+        BookmarksBarPanel.Children.Clear();
+        var items = _bookmarks.Items;
+        if (items.Count == 0)
+        {
+            BookmarksBarPanel.Children.Add(new TextBlock { Text = Loc.T("Yer imleri burada görünür: bir sayfada Ctrl+D'ye basın."), Foreground = (System.Windows.Media.Brush)FindResource("FgDim"), FontSize = 12, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 0, 0) });
+            return;
+        }
+        foreach (var entry in items.Where(i => string.IsNullOrEmpty(i.Folder)))
+        {
+            var b = BarButton(entry.Title, false);
+            var e = entry;
+            b.Click += (_, _) => OpenBookmark(e.Url, false);
+            b.PreviewMouseDown += (_, ev) => { if (ev.ChangedButton == MouseButton.Middle) { OpenBookmark(e.Url, true); ev.Handled = true; } };
+            b.ContextMenu = BookmarkMenu(e);
+            BookmarksBarPanel.Children.Add(b);
+        }
+        foreach (var folder in _bookmarks.Folders)
+        {
+            var b = BarButton(folder, true);
+            var name = folder;
+            b.Click += (_, _) =>
+            {
+                var menu = new ContextMenu { PlacementTarget = b, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
+                foreach (var e in _bookmarks.Items.Where(i => string.Equals(i.Folder, name, StringComparison.OrdinalIgnoreCase)))
+                {
+                    var entry = e;
+                    var mi = new MenuItem { Header = entry.Title.Length > 50 ? entry.Title[..50] + "…" : entry.Title, ToolTip = entry.Url, MinWidth = 220 };
+                    mi.Click += (_, _) => OpenBookmark(entry.Url, false);
+                    mi.ContextMenu = BookmarkMenu(entry);
+                    menu.Items.Add(mi);
+                }
+                menu.IsOpen = true;
+            };
+            BookmarksBarPanel.Children.Add(b);
+        }
+    }
+
+    private void OpenBookmark(string url, bool newTab)
+    {
+        if (!IsWebAddress(url)) return;
+        if (newTab || Current is null || CurrentCore is null) _ = AddTabAsync(url);
+        else CurrentCore.Navigate(url);
+    }
+
+    private ContextMenu BookmarkMenu(PageEntry entry)
+    {
+        var menu = new ContextMenu();
+        var open = new MenuItem { Header = Loc.T("Yeni sekmede aç") };
+        open.Click += (_, _) => OpenBookmark(entry.Url, true);
+        var move = new MenuItem { Header = Loc.T("Klasöre taşı") };
+        var root = new MenuItem { Header = Loc.T("Klasörsüz (çubukta göster)") };
+        root.Click += (_, _) => _bookmarks.SetFolder(entry, null);
+        move.Items.Add(root);
+        foreach (var f in _bookmarks.Folders)
+        {
+            var name = f;
+            var mi = new MenuItem { Header = name };
+            mi.Click += (_, _) => _bookmarks.SetFolder(entry, name);
+            move.Items.Add(mi);
+        }
+        var fresh = new MenuItem { Header = Loc.T("Yeni klasör…") };
+        fresh.Click += (_, _) =>
+        {
+            var name = AskFolderName();
+            if (name is not null) _bookmarks.SetFolder(entry, name);
+        };
+        move.Items.Add(fresh);
+        var del = new MenuItem { Header = Loc.T("Sil") };
+        del.Click += (_, _) => { _bookmarks.Remove(entry); UpdateStar(); };
+        menu.Items.Add(open);
+        menu.Items.Add(move);
+        menu.Items.Add(new Separator());
+        menu.Items.Add(del);
+        return menu;
+    }
+
+    private string? AskFolderName(string label = "Klasör adı", string title = "Yeni klasör")
+    {
+        var box = new TextBox { Margin = new Thickness(0, 6, 0, 0), MaxLength = 60 };
+        var ok = new Button { Content = "Tamam", IsDefault = true, Padding = new Thickness(22, 8, 22, 8), Margin = new Thickness(0, 16, 8, 0) };
+        var cancel = new Button { Content = Loc.T("Vazgeç"), IsCancel = true, Padding = new Thickness(22, 8, 22, 8), Margin = new Thickness(0, 16, 0, 0) };
+        var buttons = new StackPanel { Orientation = Orientation.Horizontal };
+        buttons.Children.Add(ok); buttons.Children.Add(cancel);
+        var panel = new StackPanel { Margin = new Thickness(24) };
+        panel.Children.Add(new TextBlock { Text = Loc.T(label), Foreground = (System.Windows.Media.Brush)FindResource("FgMuted") });
+        panel.Children.Add(box); panel.Children.Add(buttons);
+        var w = new Window
+        {
+            Title = Loc.T(title), Content = panel, Width = 360, SizeToContent = SizeToContent.Height, ResizeMode = ResizeMode.NoResize, Owner = this,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner, ShowInTaskbar = false, Style = (Style)FindResource("AppWindow"),
+        };
+        string? result = null;
+        ok.Click += (_, _) => { if (box.Text.Trim().Length > 0) { result = box.Text.Trim(); w.DialogResult = true; } };
+        w.Loaded += (_, _) => box.Focus();
+        w.ShowDialog();
+        return result;
+    }
+
+    // ---- Gizlilik röntgeni: sayfanın istek attığı üçüncü taraflar + "bu siteyi unut"
+
+    private void ShowXray()
+    {
+        if (Current is not { } tab || CurrentCore is not { } core) return;
+        var host = HostOf(core.Source);
+        if (host is null) return;
+        var groups = ThirdParties.Group(tab.ThirdParty.ToDictionary(k => k.Key, v => v.Value));
+        System.Windows.Media.Brush Res(string k) => (System.Windows.Media.Brush)FindResource(k);
+
+        var win = new Window
+        {
+            Title = Loc.T("Gizlilik röntgeni"), Width = 520, Height = 560, Owner = this, WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            ShowInTaskbar = false, Style = (Style)FindResource("AppWindow"),
+        };
+        var root = new DockPanel { Margin = new Thickness(22) };
+        var head = new StackPanel();
+        DockPanel.SetDock(head, Dock.Top);
+        head.Children.Add(new TextBlock { Text = host, FontSize = 16, FontWeight = FontWeights.SemiBold, Foreground = Res("Fg") });
+        head.Children.Add(new TextBlock
+        {
+            Text = groups.Count == 0 ? "Bu sayfa başka alan adlarına istek atmadı (ya da sayfa henüz yüklenmedi)."
+                : Loc.Fmt("Bu sayfa {0} farklı üçüncü tarafa istek attı. Engellenenler kırmızıyla işaretli.", groups.Count),
+            TextWrapping = TextWrapping.Wrap, Foreground = Res("FgMuted"), Margin = new Thickness(0, 4, 0, 12),
+        });
+        root.Children.Add(head);
+
+        var forget = new Button { Content = Loc.T("Bu sitenin çerez ve verilerini temizle"), Padding = new Thickness(16, 8, 16, 8), Margin = new Thickness(0, 12, 0, 0), HorizontalAlignment = HorizontalAlignment.Left };
+        DockPanel.SetDock(forget, Dock.Bottom);
+        forget.Click += async (_, _) =>
+        {
+            if (Msg.Show(win, Loc.Fmt("{0} için çerezler, yerel depolama ve önbellek silinsin mi? Bu sitede oturumunuz kapanır.", ThirdParties.Registrable(host)), "Siteyi unut", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+            forget.IsEnabled = false;
+            var n = await ForgetSiteAsync(core, host);
+            forget.Content = Loc.Fmt("Temizlendi ({0} çerez)", n);
+        };
+        root.Children.Add(forget);
+        var reg0 = ThirdParties.Registrable(host);
+        var auto = new CheckBox { Content = Loc.T("Sekme kapanınca bu sitenin verilerini sil"), Margin = new Thickness(0, 12, 0, 0), Foreground = Res("Fg"), IsChecked = _prefs.ClearOnCloseSites.Contains(reg0, StringComparer.OrdinalIgnoreCase) };
+        auto.Click += (_, _) =>
+        {
+            _prefs.ClearOnCloseSites.RemoveAll(s => string.Equals(s, reg0, StringComparison.OrdinalIgnoreCase));
+            if (auto.IsChecked == true && _prefs.ClearOnCloseSites.Count < 200) _prefs.ClearOnCloseSites.Add(reg0);
+            try { _prefs.Save(); } catch { }
+        };
+        DockPanel.SetDock(auto, Dock.Bottom);
+        root.Children.Add(auto);
+
+        var list = new StackPanel();
+        foreach (var g in groups)
+        {
+            var row = new Border { Background = Res("BgField"), CornerRadius = new CornerRadius(8), Padding = new Thickness(12, 8, 12, 8), Margin = new Thickness(0, 0, 0, 5) };
+            var s = new StackPanel();
+            var line = new DockPanel();
+            var count = new TextBlock { Text = g.Blocked > 0 ? Loc.Fmt("{0} istek · {1} engellendi", g.Requests, g.Blocked) : Loc.Fmt("{0} istek", g.Requests), FontSize = 12, Foreground = g.Blocked > 0 ? Res("Danger") : Res("FgMuted"), VerticalAlignment = VerticalAlignment.Center };
+            DockPanel.SetDock(count, Dock.Right);
+            line.Children.Add(count);
+            line.Children.Add(new TextBlock { Text = g.Name, FontWeight = FontWeights.SemiBold, Foreground = Res("Fg"), TextTrimming = TextTrimming.CharacterEllipsis });
+            s.Children.Add(line);
+            if (g.Domains.Count > 1 || g.Domains[0] != g.Name)
+                s.Children.Add(new TextBlock { Text = string.Join(", ", g.Domains), FontSize = 11.5, Foreground = Res("FgDim"), TextTrimming = TextTrimming.CharacterEllipsis });
+            row.Child = s;
+            list.Children.Add(row);
+        }
+        root.Children.Add(new ScrollViewer { Content = list, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
+        win.Content = root;
+        win.ShowDialog();
+    }
+
+    /// <summary>Sekme kapanırken: site "kapanınca sil" listesindeyse ve aynı sitenin başka sekmesi yoksa verileri silinir.</summary>
+    private void ForgetOnCloseIfListed(BrowserTab tab)
+    {
+        try
+        {
+            if (_prefs.ClearOnCloseSites.Count == 0 || tab.View.CoreWebView2 is not { } core) return;
+            var host = HostOf(core.Source);
+            var reg = ThirdParties.Registrable(host);
+            if (host is null || !_prefs.ClearOnCloseSites.Contains(reg, StringComparer.OrdinalIgnoreCase)) return;
+            if (_tabs.Any(t => t != tab && t.View.CoreWebView2 is { } c && ThirdParties.Registrable(HostOf(c.Source)) == reg)) return;
+            RunBlocking(ForgetSiteAsync(core, host), TimeSpan.FromSeconds(3));
+        }
+        catch { }
+    }
+
+    /// <summary>Sitenin (ve alt alan adlarının) çerezlerini siler; CDP ile yerel depolama, IndexedDB, önbellek vb. temizlenir. Silinen çerez sayısını döner.</summary>
+    private async Task<int> ForgetSiteAsync(CoreWebView2 core, string host)
+    {
+        var reg = ThirdParties.Registrable(host);
+        var removed = 0;
+        try
+        {
+            foreach (var c in await core.CookieManager.GetCookiesAsync(null))
+            {
+                var d = c.Domain.TrimStart('.');
+                if (ThirdParties.Registrable(d) != reg) continue;
+                core.CookieManager.DeleteCookie(c);
+                removed++;
+            }
+        }
+        catch { }
+        try
+        {
+            var origin = VaultEntry.OriginOf(core.Source);
+            if (origin.Length > 0)
+                await core.CallDevToolsProtocolMethodAsync("Storage.clearDataForOrigin", System.Text.Json.JsonSerializer.Serialize(new { origin, storageTypes = "all" }));
+        }
+        catch { }
+        return removed;
+    }
+
+    // ---- Site izinleri paneli (bu site için kamera, mikrofon, konum, bildirim)
+
+    private void ShowSitePermissions()
+    {
+        var origin = VaultEntry.OriginOf(CurrentCore?.Source);
+        if (origin is null) return;
+        var win = new Window
+        {
+            Title = Loc.T("Site izinleri"), Width = 420, SizeToContent = SizeToContent.Height, ResizeMode = ResizeMode.NoResize, Owner = this,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner, ShowInTaskbar = false, Style = (Style)FindResource("AppWindow"),
+        };
+        var panel = new StackPanel { Margin = new Thickness(24) };
+        panel.Children.Add(new TextBlock { Text = origin, FontWeight = FontWeights.SemiBold, Foreground = (System.Windows.Media.Brush)FindResource("Fg"), Margin = new Thickness(0, 0, 0, 4) });
+        panel.Children.Add(new TextBlock { Text = Loc.T("Bu siteye özel ayar, genel ayarın önüne geçer. \"Genel ayar\" seçeneği istisnayı kaldırır."), TextWrapping = TextWrapping.Wrap, Foreground = (System.Windows.Media.Brush)FindResource("FgMuted"), Margin = new Thickness(0, 0, 0, 12) });
+        foreach (var (kind, label) in new[] { ("camera", "Kamera"), ("microphone", "Mikrofon"), ("geolocation", "Konum"), ("notifications", "Bildirimler") })
+        {
+            var row = new Grid { Margin = new Thickness(0, 4, 0, 4) };
+            row.ColumnDefinitions.Add(new ColumnDefinition()); row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            row.Children.Add(new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center, Foreground = (System.Windows.Media.Brush)FindResource("Fg") });
+            var combo = new ComboBox { Width = 160, ItemsSource = new[] { "Genel ayar", "Engelle", "İzin ver" } };
+            combo.SelectedIndex = _prefs.GetPermission(origin + "|" + kind) switch { "block" => 1, "allow" => 2, _ => 0 };
+            combo.SelectionChanged += (_, _) =>
+            {
+                _prefs.SetPermission(origin + "|" + kind, combo.SelectedIndex switch { 1 => "block", 2 => "allow", _ => "ask" });
+                try { _prefs.Save(); } catch { }
+            };
+            Grid.SetColumn(combo, 1); row.Children.Add(combo);
+            panel.Children.Add(row);
+        }
+        panel.Children.Add(new TextBlock { Text = Loc.T("Değişiklik, sayfa bir sonraki izin istediğinde geçerli olur."), Foreground = (System.Windows.Media.Brush)FindResource("FgDim"), FontSize = 12, Margin = new Thickness(0, 10, 0, 0) });
+        win.Content = panel;
+        win.ShowDialog();
+    }
+
+    // ---- Ses çalan sekmeler (susturma / duraklatma)
+
+    private void Media_Click(object sender, RoutedEventArgs e) => ShowMediaTabs();
+
+    /// <summary>Araç çubuğundaki hoparlör düğmesi yalnızca ses çalan (ya da susturulmuş) bir sekme varken görünür.</summary>
+    private void UpdateMediaButton()
+        => MediaBtn.Visibility = _tabs.Any(t => t.IsAudible || t.IsMuted) && !_fullscreen ? Visibility.Visible : Visibility.Collapsed;
+
+    private void ShowMediaTabs()
+    {
+        var list = _tabs.Where(t => t.IsAudible || t.IsMuted).ToList();
+        if (list.Count == 0) return;
+        var win = new Window
+        {
+            Title = Loc.T("Ses çalan sekmeler"), Width = 440, SizeToContent = SizeToContent.Height, ResizeMode = ResizeMode.NoResize, Owner = this,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner, ShowInTaskbar = false, Style = (Style)FindResource("AppWindow"),
+        };
+        var panel = new StackPanel { Margin = new Thickness(20) };
+        foreach (var tab in list)
+        {
+            var row = new DockPanel { Margin = new Thickness(0, 4, 0, 4), LastChildFill = true };
+            var t = tab;
+            var mute = new Button { Content = t.IsMuted ? "Sesi aç" : "Sustur", Padding = new Thickness(10, 4, 10, 4), Margin = new Thickness(6, 0, 0, 0) };
+            mute.Click += (_, _) => { if (t.View.CoreWebView2 is { } c) { c.IsMuted = !c.IsMuted; mute.Content = c.IsMuted ? "Sesi aç" : "Sustur"; } };
+            var pause = new Button { Content = "Duraklat", Padding = new Thickness(10, 4, 10, 4), Margin = new Thickness(6, 0, 0, 0) };
+            pause.Click += async (_, _) =>
+            {
+                try { await t.View.CoreWebView2.ExecuteScriptAsync("document.querySelectorAll('video,audio').forEach(function(m){try{m.pause()}catch(e){}})"); } catch { }
+            };
+            var go = new Button { Content = "Git", Padding = new Thickness(10, 4, 10, 4), Margin = new Thickness(6, 0, 0, 0) };
+            go.Click += (_, _) => { TabList.SelectedItem = t; win.Close(); };
+            DockPanel.SetDock(go, Dock.Right); DockPanel.SetDock(pause, Dock.Right); DockPanel.SetDock(mute, Dock.Right);
+            row.Children.Add(go); row.Children.Add(pause); row.Children.Add(mute);
+            row.Children.Add(new TextBlock { Text = string.IsNullOrWhiteSpace(t.Title) ? "(başlıksız)" : t.Title, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center, Foreground = (System.Windows.Media.Brush)FindResource("Fg") });
+            panel.Children.Add(row);
+        }
+        win.Content = panel;
+        win.ShowDialog();
+    }
+
+    // ---- Başka tarayıcıdan yer imi alma (yalnızca düz JSON "Bookmarks" dosyası; şifrelere dokunulmaz)
+
+    private void ImportBrowserBookmarks()
+    {
+        var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        var sources = new (string Name, string Path)[]
+        {
+            ("Chrome", Path.Combine(local, "Google", "Chrome", "User Data", "Default", "Bookmarks")),
+            ("Edge", Path.Combine(local, "Microsoft", "Edge", "User Data", "Default", "Bookmarks")),
+            ("Brave", Path.Combine(local, "BraveSoftware", "Brave-Browser", "User Data", "Default", "Bookmarks")),
+        }.Where(s => File.Exists(s.Path)).ToList();
+        if (sources.Count == 0) { ShowToast("Chrome, Edge ya da Brave yer imi dosyası bulunamadı."); return; }
+
+        var items = new List<BookmarkHtml.Item>();
+        foreach (var (name, path) in sources)
+        {
+            try
+            {
+                if (new FileInfo(path).Length > 64 * 1024 * 1024) continue;
+                using var doc = System.Text.Json.JsonDocument.Parse(File.ReadAllText(path));
+                if (!doc.RootElement.TryGetProperty("roots", out var roots)) continue;
+                foreach (var root in roots.EnumerateObject())
+                    if (root.Value.ValueKind == System.Text.Json.JsonValueKind.Object) Walk(root.Value, null, true, items);
+            }
+            catch { /* bozuk dosya: atlanır */ }
+        }
+        var (added, skipped) = _bookmarks.Import(items);
+        ShowToast(items.Count == 0 ? "Alınacak yer imi bulunamadı." : Loc.Fmt("{0} yer imi eklendi", added) + (skipped > 0 ? Loc.Fmt(", {0} tanesi zaten vardı.", skipped) : "."));
+        UpdateStar();
+
+        static void Walk(System.Text.Json.JsonElement node, string? folder, bool top, List<BookmarkHtml.Item> into)
+        {
+            if (into.Count >= BookmarkHtml.MaxItems) return;
+            var type = node.TryGetProperty("type", out var t) ? t.GetString() : null;
+            var name = node.TryGetProperty("name", out var n) ? n.GetString() ?? "" : "";
+            if (type == "url" && node.TryGetProperty("url", out var u) && u.GetString() is { } url &&
+                Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https")
+            {
+                into.Add(new BookmarkHtml.Item(folder, name.Length > 0 ? name : uri.AbsoluteUri, uri.AbsoluteUri));
+            }
+            else if (node.TryGetProperty("children", out var kids) && kids.ValueKind == System.Text.Json.JsonValueKind.Array)
+            {
+                var next = top ? (node.TryGetProperty("name", out _) && name is "Diğer yer işaretleri" or "Other bookmarks" or "Mobile bookmarks" ? name : null)
+                               : (folder is null ? name : folder + " / " + name);
+                foreach (var k in kids.EnumerateArray()) Walk(k, next, false, into);
+            }
+        }
+    }
+
+    // ---- HTML içe / dışa aktarma (Chrome, Edge, Brave, Firefox "yer imlerini dışa aktar" dosyası)
+
+    private void ImportBookmarksHtml()
+    {
+        var dlg = new Microsoft.Win32.OpenFileDialog { Title = Loc.T("Yer imleri dosyası seç"), Filter = "Yer imi dosyası (*.html;*.htm)|*.html;*.htm" };
+        if (dlg.ShowDialog(this) != true) return;
+        try
+        {
+            if (new FileInfo(dlg.FileName).Length > 64 * 1024 * 1024) { ShowToast("Dosya çok büyük."); return; }
+            var items = BookmarkHtml.Parse(File.ReadAllText(dlg.FileName));
+            var (added, skipped) = _bookmarks.Import(items);
+            ShowToast(items.Count == 0 ? "Dosyada geçerli yer imi bulunamadı." : Loc.Fmt("{0} yer imi eklendi", added) + (skipped > 0 ? Loc.Fmt(", {0} tanesi zaten vardı.", skipped) : "."));
+            UpdateStar();
+        }
+        catch (Exception ex) { ShowToast("İçe aktarılamadı: " + ex.Message); }
+    }
+
+    private void ExportBookmarksHtml()
+    {
+        var dlg = new Microsoft.Win32.SaveFileDialog { Title = Loc.T("Yer imlerini dışa aktar"), Filter = "Yer imi dosyası (*.html)|*.html", FileName = "vetra-yer-imleri.html" };
+        if (dlg.ShowDialog(this) != true) return;
+        try
+        {
+            File.WriteAllText(dlg.FileName, BookmarkHtml.Write(_bookmarks.Items), new System.Text.UTF8Encoding(false));
+            ShowToast("Yer imleri kaydedildi.");
+        }
+        catch (Exception ex) { ShowToast("Kaydedilemedi: " + ex.Message); }
+    }
+}

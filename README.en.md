@@ -12,7 +12,7 @@
 An **open-source, Chromium-based Windows browser** that puts privacy and user control first.
 Search goes to Google (or the engine you pick); everything else (the interface, privacy, password and data management) is written in this project.
 
-> **Status: alpha (0.5.0).** Ready for daily use, but still young. Please read "Known limitations".
+> **Status: alpha (0.6.1).** Ready for daily use, but still young. Please read "Known limitations".
 
 ## Why?
 
@@ -25,9 +25,15 @@ Every feature has an on/off switch, and the settings page says exactly what the 
 |---|---|
 | **Browsing** | Tabs (pin, mute, duplicate), address bar suggestions (bookmarks, history and optional search engine suggestions), find in page, downloads panel, bookmarks, history, picture-in-picture, page screenshots, translation (Google Translate, only on request) |
 | **Protection** | Ad and tracker blocking (EasyList / EasyPrivacy, updated automatically), HTTPS upgrade, tracking-parameter removal, strict tracking prevention, per-site protection toggle, risky download warnings |
+| **Network log and Absolute Silence Mode** | Every outbound request Vetra's own code makes (filter lists, icons, suggestions, translation) is listed under Settings > Network log. With Silence Mode on, nothing connects unless you press a button. Only Vetra's own requests: the sites you visit and the web engine's own connections are not shown |
+| **Tabs and workspace** | Tab drag-and-drop (drop outside to open a new window), vertical tabs, split screen (two tabs side by side), command palette (`Ctrl+K`), bookmarks bar (`Ctrl+Shift+B`) with HTML import/export, per-site zoom, reader mode |
+| **Isolated tabs** | Disposable tabs (a separate profile deleted on close) and container tabs (persistent separate profiles such as Work or Banking). Privacy x-ray shows which third parties a page contacted and can make the browser forget a site |
+| **Verification codes** | TOTP (two-step verification) codes in the password vault; verified against the RFC 6238 test vectors |
+| **Updates** | "Check for updates" connects only when you press it; nothing is run until the release file's ECDSA signature and SHA-256 are verified (see `docs/RELEASING.md`) |
+| **Language** | Turkish and English interface (Settings > Appearance > Language) |
 | **Private window** | Temporary, separate, in-memory profile; nothing written to history, deleted on close |
 | **Password manager** | Serverless, account-free local vault (AES-256-GCM). Opens with your Windows PIN by default; an optional master password (Argon2id) can be added or removed at any time. Saving, filling on the exact same site, auto-lock, password generator, Chrome/Edge/Firefox CSV import, encrypted backup |
-| **Cookie vault** (optional) | Cookies are persisted on disk only in encrypted form; while the browser runs, the session lives in a temporary user-restricted folder and is deleted on exit |
+| **Cookie vault** (optional) | Cookies are persisted on disk only in encrypted form; while the browser runs, the profile is kept in memory (the temporary session folder is restricted to the current user and deleted on exit). Saving is durable and backed up; a damaged or unreadable file is never overwritten, and up to the last 30 seconds of changes can be lost on a sudden shutdown. **Limit:** only cookies are kept; localStorage, IndexedDB, cache and site permissions are reset on every start |
 | **Appearance** | Dark / night / light theme, accent colour (colour picker), animations, choose which toolbar buttons are shown |
 | **New tab page** | Your own photo or a solid background, site shortcuts (with the site's own icon or an image you choose), most visited sites |
 | **Extensions** | Install from a Chrome Web Store link or from a folder |

@@ -28,7 +28,7 @@
                     <Image x:Name="Fav" Source="{Binding Favicon}" Width="16" Height="16"
                            RenderOptions.BitmapScalingMode="HighQuality"/>
                 </Grid>
-                <TextBlock x:Name="TitleText" Grid.Column="1" Text="{Binding Title}" Margin="9,0,4,0" FontSize="12.5"
+                <TextBlock x:Name="TitleText" Grid.Column="1" Text="{Binding DisplayTitle}" Margin="9,0,4,0" FontSize="12.5"
                            TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
                            Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}"/>
                 <Button x:Name="AudioBtn" Grid.Column="2" Click="TabAudio_Click" Style="{StaticResource IconButton}" Width="22" Height="22" Margin="0"
@@ -102,6 +102,7 @@
                     <ListBox x:Name="TabList" Grid.Column="0" ItemTemplate="{StaticResource TabHeader}"
                              ItemContainerStyle="{StaticResource TabItemStyle}" SelectionChanged="TabList_SelectionChanged"
                              WindowChrome.IsHitTestVisibleInChrome="True" PreviewMouseDown="TabList_PreviewMouseDown" PreviewMouseRightButtonUp="TabList_RightClick"
+                             AllowDrop="True" PreviewMouseLeftButtonDown="TabList_DragStart" PreviewMouseMove="TabList_DragMove" DragOver="TabList_DragOver"
                              ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                              ScrollViewer.VerticalScrollBarVisibility="Disabled" MaxWidth="{Binding ActualWidth, ElementName=TabArea}">
                         <ListBox.ItemsPanel>
@@ -148,10 +149,10 @@
                 </Grid.ColumnDefinitions>
 
                 <StackPanel Orientation="Horizontal" Grid.Column="0">
-                    <Button x:Name="BackBtn" AutomationProperties.Name="Geri"  Click="Back_Click" Style="{StaticResource IconButton}" ToolTip="Geri (Alt+←)">
+                    <Button x:Name="BackBtn" AutomationProperties.Name="Geri"  Click="Back_Click" PreviewMouseRightButtonUp="Back_RightClick" Style="{StaticResource IconButton}" ToolTip="Geri (Alt+←)">
                         <Path Style="{StaticResource Icon}" Data="{StaticResource IconBack}"/>
                     </Button>
-                    <Button x:Name="ForwardBtn" AutomationProperties.Name="İleri"  Click="Forward_Click" Style="{StaticResource IconButton}" ToolTip="İleri (Alt+→)">
+                    <Button x:Name="ForwardBtn" AutomationProperties.Name="İleri"  Click="Forward_Click" PreviewMouseRightButtonUp="Forward_RightClick" Style="{StaticResource IconButton}" ToolTip="İleri (Alt+→)">
                         <Path Style="{StaticResource Icon}" Data="{StaticResource IconForward}"/>
                     </Button>
                     <Button x:Name="ReloadBtn" AutomationProperties.Name="Yenile"  Click="Reload_Click" Style="{StaticResource IconButton}" ToolTip="Yenile (F5)">
@@ -170,12 +171,16 @@
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
-                        <Path x:Name="SecurityIcon" Grid.Column="0" Margin="15,0,0,0" Width="14" Height="14" Stretch="Uniform"
+                        <Path x:Name="SecurityIcon" Grid.Column="0" MouseLeftButtonUp="SecurityIcon_Click" Cursor="Hand" ToolTip="Site bilgisi" Margin="15,0,0,0" Width="14" Height="14" Stretch="Uniform"
                               Fill="{DynamicResource FgMuted}" Data="{StaticResource IconSearch}" VerticalAlignment="Center"/>
                         <TextBox x:Name="AddressBox" Grid.Column="1" Style="{StaticResource BareTextBox}" FontSize="14"
                                  VerticalContentAlignment="Center" Padding="10,0,6,0"
                                  KeyDown="AddressBox_KeyDown" GotKeyboardFocus="AddressBox_GotFocus" TextChanged="AddressBox_TextChanged" PreviewKeyDown="AddressBox_PreviewKeyDown" LostKeyboardFocus="AddressBox_LostFocus"/>
                         <StackPanel Grid.Column="2" Orientation="Horizontal">
+                        <Button x:Name="ZoomBtn" Click="Zoom_Click" Style="{StaticResource IconButton}" Width="Auto" MinWidth="44" Height="28" Margin="0" Padding="8,0"
+                                Visibility="Collapsed" AutomationProperties.Name="Yakınlaştırma düzeyi" ToolTip="Yakınlaştırma düzeyi (sıfırlamak için tıklayın)">
+                            <TextBlock x:Name="ZoomText" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource FgMuted}"/>
+                        </Button>
                         <Button x:Name="AddrTranslateBtn" AutomationProperties.Name="Çeviri" Click="AddrTranslate_Click" Style="{StaticResource IconButton}"
                                 Width="30" Height="28" Margin="0" ToolTip="Bu sayfayı çevir" Visibility="Collapsed">
                             <Path x:Name="AddrTranslateIcon" Style="{StaticResource Icon}" Data="{StaticResource IconTranslate}" Width="15" Height="15"/>
@@ -219,6 +224,10 @@
                     <Button x:Name="PrivateBtn" Click="Private_Click" AutomationProperties.Name="Yeni gizli pencere" Style="{StaticResource IconButton}" ToolTip="Yeni gizli pencere (Ctrl+Shift+N)" Visibility="Collapsed">
                         <Path Style="{StaticResource Icon}" Data="{StaticResource IconPrivate}"/>
                     </Button>
+                    <Button x:Name="MediaBtn" Click="Media_Click" AutomationProperties.Name="Ses çalan sekmeler" Style="{StaticResource IconButton}"
+                            ToolTip="Ses çalan sekmeler" Visibility="Collapsed">
+                        <Path Style="{StaticResource Icon}" Data="{StaticResource IconVolume}"/>
+                    </Button>
                     <Button x:Name="DownloadsBtn" Click="Downloads_Click" AutomationProperties.Name="İndirmeler" Style="{StaticResource IconButton}"
                             ToolTip="İndirmeler (Ctrl+J)" Visibility="Collapsed">
                         <Grid>
@@ -250,6 +259,11 @@
 
         <!-- Bilgi çubuğu (şifre önerileri) ve sayfada bul çubuğu -->
         <StackPanel Grid.Row="2">
+        <Border x:Name="BookmarksBar" Visibility="Collapsed" Background="{DynamicResource BgToolbar}" BorderBrush="{DynamicResource Border}" BorderThickness="0,0,0,1" Padding="8,3" Height="32">
+            <ScrollViewer HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled">
+                <StackPanel x:Name="BookmarksBarPanel" Orientation="Horizontal"/>
+            </ScrollViewer>
+        </Border>
         <Border x:Name="InfoBar" Visibility="Collapsed" Background="{DynamicResource InfoBg}" BorderBrush="{DynamicResource InfoBorder}"
                 BorderThickness="0,0,0,1" Padding="14,8">
             <Grid>
@@ -329,6 +343,34 @@
         </Popup>
 
         <!-- Sayfa alanı: her sekmenin WebView2'si burada -->
-        <Grid x:Name="ContentHost" Grid.Row="3" Background="{DynamicResource BgFrame}"/>
+        <Grid Grid.Row="3">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <!-- Dikey sekmeler (Ayarlar'dan ya da menüden açılır): yatay şeritle aynı sekme listesini gösterir -->
+            <Border x:Name="VTabPanel" Grid.Column="0" Width="230" Visibility="Collapsed" Background="{DynamicResource BgFrame}" BorderBrush="{DynamicResource Border}" BorderThickness="0,0,1,0">
+                <DockPanel>
+                    <Button DockPanel.Dock="Bottom" Click="NewTab_Click" Style="{StaticResource IconButton}" Height="34" Margin="6" HorizontalContentAlignment="Left" Padding="10,0"
+                            AutomationProperties.Name="Yeni sekme" ToolTip="Yeni sekme (Ctrl+T)">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Style="{StaticResource Icon}" Data="{StaticResource IconPlus}" Width="13" Height="13"/>
+                            <TextBlock Text="Yeni sekme" Margin="8,0,0,0" FontSize="12.5" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                    <ListBox x:Name="VTabList" ItemTemplate="{StaticResource TabHeader}" ItemContainerStyle="{StaticResource VTabItemStyle}"
+                             Background="Transparent" BorderThickness="0" SelectionChanged="VTabList_SelectionChanged"
+                             PreviewMouseDown="TabList_PreviewMouseDown" PreviewMouseRightButtonUp="TabList_RightClick"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Sekmeler"/>
+                </DockPanel>
+            </Border>
+            <Grid x:Name="ContentHost" Grid.Column="1" Background="{DynamicResource BgFrame}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+            </Grid>
+        </Grid>
     </Grid>
 </Window>

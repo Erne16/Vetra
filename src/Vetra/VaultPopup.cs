@@ -66,7 +66,7 @@ public static class VaultPopup
                     var wait = AppState.UnlockRetryRemaining();
                     if (wait > TimeSpan.Zero)
                     {
-                        error.Text = $"Çok fazla deneme. {Math.Ceiling(wait.TotalSeconds)} sn bekleyin.";
+                        error.Text = Loc.Fmt("Çok fazla deneme. {0} sn bekleyin.", Math.Ceiling(wait.TotalSeconds));
                         error.Visibility = Visibility.Visible;
                         return;
                     }
@@ -77,7 +77,7 @@ public static class VaultPopup
                     if (ok) { AppState.ResetUnlockFailures(); AppState.TouchVault(); Render(); return; }
                     AppState.RecordUnlockFailure();
                     box.Clear();
-                    error.Text = "Ana parola yanlış.";
+                    error.Text = Loc.T("Ana parola yanlış.");
                     error.Visibility = Visibility.Visible;
                     box.Focus();
                 }
@@ -131,7 +131,7 @@ public static class VaultPopup
             header.ColumnDefinitions.Add(new ColumnDefinition());
             header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             header.Children.Add(Text("Şifre kasası", 16, weight: FontWeights.SemiBold));
-            var count = Text($"{vault.Entries.Count} şifre", 12.5, "FgMuted");
+            var count = Text(Loc.Fmt("{0} şifre", vault.Entries.Count), 12.5, "FgMuted");
             Grid.SetColumn(count, 1);
             count.VerticalAlignment = VerticalAlignment.Center;
             header.Children.Add(count);

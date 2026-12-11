@@ -81,10 +81,10 @@ public static class DownloadOpener
             if (!File.Exists(path)) return;
             if (SafePaths.IsRisky(path))
             {
-                var answer = MessageBox.Show(owner,
-                    $"“{System.IO.Path.GetFileName(path)}” çalıştırılabilir bir dosya. Çalıştırırsanız bilgisayarınızda istediğini yapabilir.\n\n" +
-                    "Yalnızca güvendiğiniz bir kaynaktan indirdiyseniz çalıştırın. Devam edilsin mi?",
-                    "Dosya açılıyor", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
+                var answer = Msg.Show(owner,
+                    Loc.Fmt("“{0}” çalıştırılabilir bir dosya. Çalıştırırsanız bilgisayarınızda istediğini yapabilir.\n\n", System.IO.Path.GetFileName(path)) +
+                    Loc.T("Yalnızca güvendiğiniz bir kaynaktan indirdiyseniz çalıştırın. Devam edilsin mi?"),
+                    Loc.T("Dosya açılıyor"), MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
                 if (answer != MessageBoxResult.Yes) return;
             }
             Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
@@ -103,15 +103,15 @@ public static class DownloadsPanel
         Brush Res(string key) => (Brush)Application.Current.FindResource(key);
         var root = new StackPanel { Margin = new Thickness(16) };
         var header = new DockPanel { LastChildFill = false, Margin = new Thickness(0, 0, 0, 8) };
-        header.Children.Add(new TextBlock { Text = "İndirmeler", FontSize = 16, FontWeight = FontWeights.SemiBold, Foreground = Res("Fg") });
-        var folder = new Button { Content = "Klasörü aç", Padding = new Thickness(12, 5, 12, 5) };
+        header.Children.Add(new TextBlock { Text = Loc.T("İndirmeler"), FontSize = 16, FontWeight = FontWeights.SemiBold, Foreground = Res("Fg") });
+        var folder = new Button { Content = Loc.T("Klasörü aç"), Padding = new Thickness(12, 5, 12, 5) };
         DockPanel.SetDock(folder, Dock.Right);
         folder.Click += (_, _) => OpenFolder(Items.LastOrDefault()?.Path);
         header.Children.Add(folder);
         root.Children.Add(header);
 
         if (Items.Count == 0)
-            root.Children.Add(new TextBlock { Text = "Bu oturumda indirme yok.", Foreground = Res("FgMuted") });
+            root.Children.Add(new TextBlock { Text = Loc.T("Bu oturumda indirme yok."), Foreground = Res("FgMuted") });
 
         foreach (var item in Items.Reverse().Take(8))
         {
@@ -129,11 +129,21 @@ public static class DownloadsPanel
             DockPanel.SetDock(buttons, Dock.Right);
             var open = new Button { Content = "Aç", Padding = new Thickness(10, 3, 10, 3), Margin = new Thickness(6, 0, 0, 0) };
             open.Click += (_, _) => DownloadOpener.Open(Window.GetWindow(open), item.Path);
-            var show = new Button { Content = "Klasörde göster", Padding = new Thickness(10, 3, 10, 3), Margin = new Thickness(6, 0, 0, 0) };
+            var show = new Button { Content = Loc.T("Klasörde göster"), Padding = new Thickness(10, 3, 10, 3), Margin = new Thickness(6, 0, 0, 0) };
             show.Click += (_, _) => OpenFolder(item.Path);
-            var cancel = new Button { Content = "İptal", Padding = new Thickness(10, 3, 10, 3), Margin = new Thickness(6, 0, 0, 0), Visibility = item.InProgress ? Visibility.Visible : Visibility.Collapsed };
+            var cancel = new Button { Content = Loc.T("İptal"), Padding = new Thickness(10, 3, 10, 3), Margin = new Thickness(6, 0, 0, 0), Visibility = item.InProgress ? Visibility.Visible : Visibility.Collapsed };
             cancel.Click += (_, _) => { try { item.Operation.Cancel(); } catch { } cancel.Visibility = Visibility.Collapsed; };
-            buttons.Children.Add(cancel); buttons.Children.Add(open); buttons.Children.Add(show);
+            var pause = new Button { Content = item.Operation.State == CoreWebView2DownloadState.InProgress && item.Operation.CanResume ? "Duraklat" : "Sürdür", Padding = new Thickness(10, 3, 10, 3), Margin = new Thickness(6, 0, 0, 0), Visibility = item.InProgress || item.Operation.CanResume ? Visibility.Visible : Visibility.Collapsed };
+            pause.Click += (_, _) =>
+            {
+                try
+                {
+                    if (item.InProgress) { item.Operation.Pause(); pause.Content = Loc.T("Sürdür"); }
+                    else if (item.Operation.CanResume) { item.Operation.Resume(); pause.Content = "Duraklat"; }
+                }
+                catch { }
+            };
+            buttons.Children.Add(pause); buttons.Children.Add(cancel); buttons.Children.Add(open); buttons.Children.Add(show);
             line.Children.Add(buttons);
             stack.Children.Add(line);
             row.Child = stack;

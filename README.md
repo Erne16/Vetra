@@ -10,8 +10,8 @@
 <p align="center">
   <a href="https://github.com/Erne16/vetra/releases/latest"><strong>⬇️ Vetra'yı İndir (Son Sürüm — Windows 64-bit)</strong></a>
   <br>
-  <a href="https://github.com/Erne16/vetra/releases/download/v0.6.2/Vetra-Kurulum-0.6.2.exe">Kurulum (.exe)</a> ·
-  <a href="https://github.com/Erne16/vetra/releases/download/v0.6.2/Vetra-Tasinabilir-0.6.2.zip">Taşınabilir (.zip)</a> ·
+  <a href="https://github.com/Erne16/vetra/releases/download/v0.6.3/Vetra-Kurulum-0.6.3.exe">Kurulum (.exe)</a> ·
+  <a href="https://github.com/Erne16/vetra/releases/download/v0.6.3/Vetra-Tasinabilir-0.6.3.zip">Taşınabilir (.zip)</a> ·
   <a href="https://github.com/Erne16/vetra/releases">Tüm Sürümler</a>
 </p>
 
@@ -20,7 +20,7 @@
 Gizliliğe ve kullanıcı kontrolüne öncelik veren, **açık kaynaklı, Chromium tabanlı Windows tarayıcısı**.
 Arama Google (ya da seçtiğiniz motor) ile yapılır; geri kalan her şey (arayüz, gizlilik, şifre ve veri yönetimi) bu projede yazılmıştır.
 
-> **Durum: alfa (0.6.2).** Günlük kullanıma aday, ama henüz genç bir proje. "Bilinen sınırlar" bölümünü okuyun.
+> **Durum: alfa (0.6.3).** Günlük kullanıma aday, ama henüz genç bir proje. "Bilinen sınırlar" bölümünü okuyun.
 
 ## Neden?
 
@@ -62,10 +62,10 @@ Verileriniz yalnızca bu bilgisayarda, `%LOCALAPPDATA%\Vetra` klasöründedir.
 
 ## Kurulum
 
-👉 **[Son Sürümü İndir (v0.6.2)](https://github.com/Erne16/vetra/releases/latest)** — veya doğrudan dosya bağlantıları:
+👉 **[Son Sürümü İndir (v0.6.3)](https://github.com/Erne16/vetra/releases/latest)** — veya doğrudan dosya bağlantıları:
 
-- **[Vetra-Kurulum-0.6.2.exe](https://github.com/Erne16/vetra/releases/download/v0.6.2/Vetra-Kurulum-0.6.2.exe)**: çift tıklayıp "Kur"a basın. Kaldırmak için: Ayarlar > Uygulamalar > Vetra.
-- **[Vetra-Tasinabilir-0.6.2.zip](https://github.com/Erne16/vetra/releases/download/v0.6.2/Vetra-Tasinabilir-0.6.2.zip)**: kurmadan çalışır; çıkarıp `Vetra.exe`'yi açın.
+- **[Vetra-Kurulum-0.6.3.exe](https://github.com/Erne16/vetra/releases/download/v0.6.3/Vetra-Kurulum-0.6.3.exe)**: çift tıklayıp "Kur"a basın. Kaldırmak için: Ayarlar > Uygulamalar > Vetra.
+- **[Vetra-Tasinabilir-0.6.3.zip](https://github.com/Erne16/vetra/releases/download/v0.6.3/Vetra-Tasinabilir-0.6.3.zip)**: kurmadan çalışır; çıkarıp `Vetra.exe`'yi açın.
 - Önceki sürümler için: [Tüm Sürümler](https://github.com/Erne16/vetra/releases)
 
 Gereksinim: Windows 10/11 (64 bit) ve Microsoft Edge WebView2 Runtime (Windows 11'de hazır gelir).

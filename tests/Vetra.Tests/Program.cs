@@ -1612,6 +1612,48 @@ Test("çerez anahtar deposu (DPAPI): anahtar üretilir, kaydedilir ve aynı anah
     True(k1.SequenceEqual(k3));
 });
 
+Test("tuzak dosyalar: yalnızca olmayan tarayıcı klasörüne kurulur, gerçek veriye dokunmaz, kapatınca temizler", () =>
+{
+    var root = Path.Combine(dataDir, "honey");
+    try { Directory.Delete(root, true); } catch { }
+    var local = Path.Combine(root, "local"); var roaming = Path.Combine(root, "roaming");
+    // Gerçek bir Chrome varmış gibi: dokunulmamalı
+    var realChrome = Path.Combine(local, "Google", "Chrome", "User Data", "Default");
+    Directory.CreateDirectory(realChrome);
+    File.WriteAllText(Path.Combine(realChrome, "Login Data"), "GERCEK");
+    var h = new Honeypot(local, roaming, Path.Combine(root, "m.txt"), Path.Combine(root, "log.txt"));
+    var n = h.Arm();
+    True(n >= 12); // Edge, Brave, Vivaldi, Opera: 4 x 3
+    Eq(File.ReadAllText(Path.Combine(realChrome, "Login Data")), "GERCEK");
+    False(File.Exists(Path.Combine(realChrome, "Network", "Cookies")));
+    var edge = Path.Combine(local, "Microsoft", "Edge", "User Data", "Default", "Login Data");
+    True(File.Exists(edge));
+    True(File.ReadAllBytes(edge).Length > 20000);
+    Eq(System.Text.Encoding.ASCII.GetString(File.ReadAllBytes(edge), 0, 15), "SQLite format 3");
+    // Değişince uyarı gelir
+    var hits = new List<string>();
+    h.Triggered += (p, k) => { lock (hits) hits.Add(k + "|" + p); };
+    File.AppendAllText(edge, "x");
+    for (int i = 0; i < 40 && hits.Count == 0; i++) Thread.Sleep(100);
+    True(hits.Count > 0);
+    h.Dispose();
+    // Yeniden başlatma: aynı tuzaklar korunur; sonra gerçek tarayıcı gelirse çekilir
+    var h2 = new Honeypot(local, roaming, Path.Combine(root, "m.txt"), Path.Combine(root, "log.txt"));
+    True(h2.Arm() >= 12);
+    h2.Dispose();
+    Directory.CreateDirectory(Path.Combine(local, "Microsoft", "Edge", "User Data", "Default", "Cache"));
+    File.WriteAllText(Path.Combine(local, "Microsoft", "Edge", "User Data", "Preferences"), "{}");
+    var h3 = new Honeypot(local, roaming, Path.Combine(root, "m.txt"), Path.Combine(root, "log.txt"));
+    h3.Arm();
+    False(File.Exists(edge));
+    True(File.Exists(Path.Combine(local, "Microsoft", "Edge", "User Data", "Preferences")));
+    h3.Disarm();
+    False(Directory.Exists(Path.Combine(local, "BraveSoftware")));
+    False(Directory.Exists(Path.Combine(roaming, "Opera Software")));
+    True(File.Exists(Path.Combine(realChrome, "Login Data")));
+    try { Directory.Delete(root, true); } catch { }
+});
+
 // ------------------------------------------------------------------ Sonuç
 try { Directory.Delete(dataDir, recursive: true); } catch { }
 Console.WriteLine();

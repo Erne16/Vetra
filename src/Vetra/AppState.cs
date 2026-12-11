@@ -21,6 +21,40 @@ public static class AppState
     /// <summary>Şifre kasası: ana parola olmadan açılamayan, yalnızca bu bilgisayardaki tek dosya.</summary>
     public static readonly PasswordVault Vault = new(Path.Combine(AppData.Folder, "vault.vetra"));
 
+    // ------------------------------------------------------------------ Tuzak dosyalar
+
+    public static Honeypot? Decoys { get; private set; }
+
+    /// <summary>Tuzak dosyaları açar/kapatır. Açılırken dosya işlemleri arka planda yapılır.</summary>
+    public static void SetDecoys(bool on)
+    {
+        var old = Decoys;
+        if (!on)
+        {
+            Decoys = null;
+            if (old is not null) Task.Run(() => { old.Disarm(); old.Dispose(); });
+            else Task.Run(() => MakeDecoys().Disarm());
+            return;
+        }
+        if (old is not null) return;
+        var h = MakeDecoys();
+        h.Triggered += (path, kind) => System.Windows.Application.Current?.Dispatcher.BeginInvoke(new Action(() =>
+        {
+            var w = System.Windows.Application.Current.Windows.OfType<MainWindow>().FirstOrDefault(x => x.IsActive)
+                    ?? System.Windows.Application.Current.Windows.OfType<MainWindow>().FirstOrDefault();
+            w?.ShowDecoyAlert(path, kind);
+        }));
+        Decoys = h;
+        Task.Run(() => { try { h.Arm(); } catch { } });
+    }
+
+    private static Honeypot MakeDecoys() => new(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+        Path.Combine(AppData.Folder, "decoys.txt"), DecoyLogFile);
+
+    public static string DecoyLogFile => Path.Combine(AppData.Folder, "decoy-alerts.log");
+
     // ------------------------------------------------------------------ Çerez kasası
 
     public static string CookieFile => Path.Combine(AppData.Folder, "cookies.vetra");

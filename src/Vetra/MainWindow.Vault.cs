@@ -302,6 +302,14 @@ public partial class MainWindow
         if (wasHidden && InfoBar.Visibility == Visibility.Visible) Anim.FadeIn(InfoBar, -8, 200);
     }
 
+    /// <summary>Tuzak dosya değişti: hangi programın yaptığı bilinmez, bu yüzden dürüstçe söylenir.</summary>
+    public void ShowDecoyAlert(string path, string kind)
+    {
+        ShowInfoBar(Loc.Fmt("Tuzak dosya {0}: {1}. Bunu bir program yaptı; hangisi olduğunu Windows söylemiyor. Virüs taraması yapmanız önerilir.", Loc.T(kind), path),
+            "Windows Güvenlik'i aç", () => { try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("windowsdefender://threat") { UseShellExecute = true }); } catch { } },
+            "Kapat", HideInfoBar, "IconShield");
+    }
+
     private void HideInfoBar()
     {
         InfoBar.Visibility = Visibility.Collapsed;

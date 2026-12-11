@@ -74,6 +74,7 @@ public partial class SettingsPage : UserControl
         CustomRulesBox.Text = ListUpdater.LoadCustom();
         BindToggle(SleepTabsBox, () => prefs.SleepingTabs, v => prefs.SleepingTabs = v);
         BindToggle(PipBox, () => prefs.PipButton, v => prefs.PipButton = v);
+        BindToggle(DecoyBox, () => prefs.DecoyFiles, v => { prefs.DecoyFiles = v; AppState.SetDecoys(v); });
         BindToggle(AttentionBox, () => prefs.AttentionShield, v => prefs.AttentionShield = v);
         BindToggle(AnimationsBox, () => prefs.Animations, v => prefs.Animations = v);
         BindToggle(ShowShieldBox, () => prefs.ShowShieldButton, v => prefs.ShowShieldButton = v);

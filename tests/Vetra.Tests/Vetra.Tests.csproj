@@ -18,6 +18,7 @@
     <Compile Include="..\..\src\Vetra\Omnibox.cs" Link="Src\Omnibox.cs" />
     <Compile Include="..\..\src\Vetra\SearchEngines.cs" Link="Src\SearchEngines.cs" />
     <Compile Include="..\..\src\Vetra\Prefs.cs" Link="Src\Prefs.cs" />
+    <Compile Include="..\..\src\Vetra\Honeypot.cs" Link="Src\Honeypot.cs" />
     <Compile Include="..\..\src\Vetra\Storage.cs" Link="Src\Storage.cs" />
     <Compile Include="..\..\src\Vetra\BuiltinRules.cs" Link="Src\BuiltinRules.cs" />
     <Compile Include="..\..\src\Vetra\Vault.cs" Link="Src\Vault.cs" />

@@ -60,6 +60,9 @@ public sealed class Prefs
     /// <summary>Dikkat kalkanı: otomatik oynatmayı ve bülten/çerez/uygulama örtülerini engeller. Varsayılan kapalı (yanlış pozitif riski).</summary>
     public bool AttentionShield { get; set; }
 
+    /// <summary>Tuzak dosyalar: bilinen tarayıcı yollarına sahte veri dosyaları konur, değişirse uyarılır (varsayılan kapalı).</summary>
+    public bool DecoyFiles { get; set; }
+
     /// <summary>Konteyner (adlı profil) adları. Her biri ayrı çerez/depolama alanıdır.</summary>
     public List<string> Containers { get; set; } = new();
 

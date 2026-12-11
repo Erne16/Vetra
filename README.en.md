@@ -10,8 +10,8 @@
 <p align="center">
   <a href="https://github.com/Erne16/vetra/releases/latest"><strong>⬇️ Download Vetra (Latest — Windows 64-bit)</strong></a>
   <br>
-  <a href="https://github.com/Erne16/vetra/releases/download/v0.6.2/Vetra-Kurulum-0.6.2.exe">Installer (.exe)</a> ·
-  <a href="https://github.com/Erne16/vetra/releases/download/v0.6.2/Vetra-Tasinabilir-0.6.2.zip">Portable (.zip)</a> ·
+  <a href="https://github.com/Erne16/vetra/releases/download/v0.6.3/Vetra-Kurulum-0.6.3.exe">Installer (.exe)</a> ·
+  <a href="https://github.com/Erne16/vetra/releases/download/v0.6.3/Vetra-Tasinabilir-0.6.3.zip">Portable (.zip)</a> ·
   <a href="https://github.com/Erne16/vetra/releases">All Releases</a>
 </p>
 
@@ -20,7 +20,7 @@
 An **open-source, Chromium-based Windows browser** that puts privacy and user control first.
 Search goes to Google (or the engine you pick); everything else (the interface, privacy, password and data management) is written in this project.
 
-> **Status: alpha (0.6.2).** Ready for daily use, but still young. Please read "Known limitations".
+> **Status: alpha (0.6.3).** Ready for daily use, but still young. Please read "Known limitations".
 
 ## Why?
 
@@ -62,10 +62,10 @@ Your data stays on this computer, in `%LOCALAPPDATA%\Vetra`.
 
 ## Installation
 
-👉 **[Download Latest Release (v0.6.2)](https://github.com/Erne16/vetra/releases/latest)** — or direct file links:
+👉 **[Download Latest Release (v0.6.3)](https://github.com/Erne16/vetra/releases/latest)** — or direct file links:
 
-- **[Vetra-Kurulum-0.6.2.exe](https://github.com/Erne16/vetra/releases/download/v0.6.2/Vetra-Kurulum-0.6.2.exe)** (installer): double-click and press "Install". To remove: Settings > Apps > Vetra.
-- **[Vetra-Tasinabilir-0.6.2.zip](https://github.com/Erne16/vetra/releases/download/v0.6.2/Vetra-Tasinabilir-0.6.2.zip)** (portable): runs without installing; extract it and open `Vetra.exe`.
+- **[Vetra-Kurulum-0.6.3.exe](https://github.com/Erne16/vetra/releases/download/v0.6.3/Vetra-Kurulum-0.6.3.exe)** (installer): double-click and press "Install". To remove: Settings > Apps > Vetra.
+- **[Vetra-Tasinabilir-0.6.3.zip](https://github.com/Erne16/vetra/releases/download/v0.6.3/Vetra-Tasinabilir-0.6.3.zip)** (portable): runs without installing; extract it and open `Vetra.exe`.
 - Previous releases: [All Releases](https://github.com/Erne16/vetra/releases)
 
 Requirements: Windows 10/11 (64-bit) and Microsoft Edge WebView2 Runtime (included with Windows 11).

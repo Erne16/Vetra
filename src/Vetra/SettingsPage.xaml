@@ -373,6 +373,11 @@
                                     </StackPanel>
                                 </local:SettingRow>
                                 <Border Style="{StaticResource CardSeparator}"/>
+                                <local:SettingRow Title="Tuzak dosyalar"
+                                                  Description="Bilgi çalan zararlıların taradığı Chrome, Edge, Brave, Vivaldi ve Opera yollarına, o tarayıcı bilgisayarınızda kurulu değilse, içinde gerçek veri olmayan sahte dosyalar konur. Biri bu dosyaları değiştirir, siler ya da yeniden adlandırırsa uyarılırsınız. Sınır: yalnızca Vetra açıkken çalışır; dosyanın salt okunması ya da kopyalanması görülmez ve hangi programın yaptığı bilinmez. Kapatınca dosyalar silinir.">
+                                    <CheckBox x:Name="DecoyBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Tuzak dosyalar"/>
+                                </local:SettingRow>
+                                <Border Style="{StaticResource CardSeparator}"/>
                                 <local:SettingRow Title="Dikkat kalkanı"
                                                   Description="Kendiliğinden başlayan video/ses oynatmayı ve ekranı kaplayan bülten, çerez, bildirim ve uygulama indirme pencerelerini engeller. Bazı sitelerde yanlışlıkla işe yarar bir pencereyi kaldırabilir; bu yüzden varsayılan kapalıdır. Yeni açılan sayfalarda geçerli olur.">
                                     <CheckBox x:Name="AttentionBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Dikkat kalkanı"/>

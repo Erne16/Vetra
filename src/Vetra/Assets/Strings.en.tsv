@@ -898,3 +898,11 @@ Bu hafta	This week
 Daha önce	Earlier
 Aramayı temizle	Clear search
 Kasa	Vault
+Tuzak dosyalar	Decoy files
+Bilgi çalan zararlıların taradığı Chrome, Edge, Brave, Vivaldi ve Opera yollarına, o tarayıcı bilgisayarınızda kurulu değilse, içinde gerçek veri olmayan sahte dosyalar konur. Biri bu dosyaları değiştirir, siler ya da yeniden adlandırırsa uyarılırsınız. Sınır: yalnızca Vetra açıkken çalışır; dosyanın salt okunması ya da kopyalanması görülmez ve hangi programın yaptığı bilinmez. Kapatınca dosyalar silinir.	If Chrome, Edge, Brave, Vivaldi or Opera is not installed on your computer, fake files with no real data are placed in the paths that information-stealing malware scans. You are warned if someone modifies, deletes or renames them. Limits: it only works while Vetra is open; merely reading or copying a file is not detected, and which program did it is unknown. The files are deleted when you turn this off.
+Tuzak dosya {0}: {1}. Bunu bir program yaptı; hangisi olduğunu Windows söylemiyor. Virüs taraması yapmanız önerilir.	Decoy file {0}: {1}. A program did this; Windows does not say which one. A virus scan is recommended.
+Windows Güvenlik'i aç	Open Windows Security
+değiştirildi	was modified
+silindi	was deleted
+yeniden adlandırıldı	was renamed
+oluşturuldu	was created

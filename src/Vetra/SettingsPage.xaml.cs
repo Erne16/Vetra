@@ -83,6 +83,7 @@ public partial class SettingsPage : UserControl
         BindToggle(ShowHomeBox, () => prefs.ShowHomeButton, v => prefs.ShowHomeButton = v);
         BindToggle(ShowHistoryBox, () => prefs.ShowHistoryButton, v => prefs.ShowHistoryButton = v);
         BindToggle(ShowBookmarksBox, () => prefs.ShowBookmarksButton, v => prefs.ShowBookmarksButton = v);
+        BindToggle(ShowExtensionsBox, () => prefs.ShowExtensionsButton, v => prefs.ShowExtensionsButton = v);
         BindToggle(ShowDownloadsBox, () => prefs.ShowDownloadsButton, v => prefs.ShowDownloadsButton = v);
         BindToggle(ShowTranslateBox, () => prefs.ShowTranslateButton, v => prefs.ShowTranslateButton = v);
         BindToggle(ShowPipBox, () => prefs.ShowPipButton, v => prefs.ShowPipButton = v);

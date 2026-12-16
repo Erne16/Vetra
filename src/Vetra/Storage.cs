@@ -103,6 +103,7 @@ public sealed class SessionTab
     public string? GroupName { get; set; }
     public string? GroupColor { get; set; }
     public bool Pinned { get; set; }
+    public string? Title { get; set; }
 }
 
 /// <summary>"Kaldığım yerden devam et" için son oturumun sekme adresleri (yalnızca yerelde, session.json).</summary>

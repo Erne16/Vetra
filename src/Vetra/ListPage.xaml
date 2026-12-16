@@ -5,61 +5,6 @@
         FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13" UseLayoutRounding="True"
         PreviewKeyDown="Window_PreviewKeyDown">
     <UserControl.Resources>
-        <Style x:Key="FilterPill" TargetType="RadioButton">
-            <Setter Property="Foreground" Value="{DynamicResource FgMuted}"/>
-            <Setter Property="Background" Value="{DynamicResource BgField}"/>
-            <Setter Property="BorderBrush" Value="Transparent"/>
-            <Setter Property="Padding" Value="13,6"/>
-            <Setter Property="Margin" Value="0,0,8,0"/>
-            <Setter Property="FontSize" Value="12.5"/>
-            <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="RadioButton">
-                        <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="1" CornerRadius="16" Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BgHover}"/>
-                                <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
-                            </Trigger>
-                            <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BgRaised}"/>
-                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource Accent}"/>
-                                <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
-                                <Setter Property="FontWeight" Value="SemiBold"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
-        <Style x:Key="RowDeleteButton" TargetType="Button">
-            <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="Width" Value="28"/>
-            <Setter Property="Height" Value="28"/>
-            <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="Opacity" Value="0.45"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="7">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BgPressed}"/>
-                                <Setter Property="Opacity" Value="1"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
     </UserControl.Resources>
 
     <Grid>
@@ -72,7 +17,7 @@
 
             <!-- Üst başlık ve eylem çubuğu -->
             <DockPanel Grid.Row="0" Margin="2,0,2,16">
-                <Button DockPanel.Dock="Right" Content="Tümünü temizle" Padding="15,7" Click="Clear_Click" VerticalAlignment="Center"/>
+                <Button x:Name="ClearBtn" DockPanel.Dock="Right" Content="Tümünü temizle" Padding="15,7" Click="Clear_Click" VerticalAlignment="Center"/>
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                     <TextBlock x:Name="TitleText" FontSize="22" FontWeight="SemiBold" Foreground="{DynamicResource Fg}" VerticalAlignment="Center"/>
                     <Border Background="{DynamicResource BgField}" CornerRadius="10" Padding="10,3" Margin="12,2,0,0" VerticalAlignment="Center">
@@ -120,6 +65,7 @@
                     <RadioButton Content="Bugün" Tag="today" GroupName="HistRange" Style="{StaticResource FilterPill}" Checked="DateFilter_Checked"/>
                     <RadioButton Content="Dün" Tag="yesterday" GroupName="HistRange" Style="{StaticResource FilterPill}" Checked="DateFilter_Checked"/>
                     <RadioButton Content="Son 7 gün" Tag="week" GroupName="HistRange" Style="{StaticResource FilterPill}" Checked="DateFilter_Checked"/>
+                    <RadioButton Content="Son 30 gün" Tag="month" GroupName="HistRange" Style="{StaticResource FilterPill}" Checked="DateFilter_Checked"/>
                 </StackPanel>
             </StackPanel>
 
@@ -128,7 +74,7 @@
                 <ListBox x:Name="Items" Background="Transparent" BorderThickness="0"
                          Foreground="{DynamicResource Fg}" HorizontalContentAlignment="Stretch"
                          ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                         VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.ScrollUnit="Pixel"
+                         SelectionMode="Extended" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.ScrollUnit="Pixel"
                          MouseDoubleClick="Items_MouseDoubleClick">
                     <ListBox.ItemContainerStyle>
                         <Style TargetType="ListBoxItem">

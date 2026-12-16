@@ -427,6 +427,10 @@
                                     <CheckBox x:Name="ShowDownloadsBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="İndirmeler düğmesi"/>
                                 </local:SettingRow>
                                 <Border Style="{StaticResource CardSeparator}"/>
+                                <local:SettingRow Title="Uzantılar" Description="Araç çubuğunda uzantılar düğmesi (yüklü uzantılar, mağazadan ekleme).">
+                                    <CheckBox x:Name="ShowExtensionsBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Uzantılar düğmesi"/>
+                                </local:SettingRow>
+                                <Border Style="{StaticResource CardSeparator}"/>
                                 <local:SettingRow Title="Sayfayı çevir">
                                     <CheckBox x:Name="ShowTranslateBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Çeviri düğmesi"/>
                                 </local:SettingRow>

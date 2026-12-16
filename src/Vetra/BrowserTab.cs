@@ -27,8 +27,15 @@ public sealed class BrowserTab : INotifyPropertyChanged
     /// <summary>Sekme uyutuldu (sayfa donduruldu, bellek geri verildi); seçilince kaldığı yerden devam eder.</summary>
     public bool IsSleeping { get; set; }
 
+    /// <summary>Oturum geri yüklenirken henüz web motoru başlatılmamış sekmenin adresi; sekme seçilince yüklenir (açılış hızlı olsun).</summary>
+    public string? LazyUrl { get; set; }
+
     /// <summary>Sayfanın bildirdiği dil (iki harf); hedef dilden farklıysa adres çubuğunda çeviri simgesi çıkar.</summary>
     public string? PageLanguage { get; set; }
+
+    /// <summary>Sayfa içi çeviri bu belgede açık mı (gezinince sıfırlanır) ve hangi dile.</summary>
+    public bool InPageTranslated { get; set; }
+    public string? TranslatedTo { get; set; }
 
     private bool _pinned, _audible, _muted;
 

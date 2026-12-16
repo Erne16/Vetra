@@ -1712,6 +1712,17 @@ Test("çoklu profil: doğrulama, oluşturma, güncelleme, silme ve veri klasör�
     }
 });
 
+Test("sayfa içi çeviri: uç nokta yanıtı ayrıştırılır, sayı uyuşmazsa ya da bozuksa reddedilir", () =>
+{
+    var ok = PageTranslator.ParseResponse("[[\"Selam Dünya\",\"en\"],[\"Sepete ekle\",\"en\"]]", 2);
+    True(ok is not null && ok[0] == "Selam Dünya" && ok[1] == "Sepete ekle");
+    var single = PageTranslator.ParseResponse("[\"Merhaba\"]", 1);
+    True(single is not null && single[0] == "Merhaba");
+    True(PageTranslator.ParseResponse("[[\"a\",\"en\"]]", 2) is null);
+    True(PageTranslator.ParseResponse("bozuk", 1) is null);
+    True(PageTranslator.ParseResponse("{}", 1) is null);
+});
+
 // ------------------------------------------------------------------ Sonuç
 try { Directory.Delete(dataDir, recursive: true); } catch { }
 Console.WriteLine();

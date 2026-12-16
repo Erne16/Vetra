@@ -67,21 +67,6 @@ public partial class MainWindow
         menu.Items.Add(MakeItem("IconWindow", "Yeni pencere", "Ctrl+N", () => HandleShortcut("newwindow")));
         menu.Items.Add(MakeItem("IconPrivate", "Yeni gizli pencere", "Ctrl+Shift+N", OpenPrivateWindow));
 
-        if (!_isPrivate)
-        {
-            var profilesMenu = MakeSubmenu("IconUser", "Profiller");
-            var activeId = AppData.CurrentProfileId;
-            foreach (var p in ProfileStore.Load())
-            {
-                var id = p.Id;
-                var label = ProfileDisplayName(p) + (id == activeId ? " ✓" : "");
-                profilesMenu.Items.Add(MakeItem("IconUser", label, "", () => ProfileStore.Launch(id), enabled: id != activeId, translate: false));
-            }
-            profilesMenu.Items.Add(Sep());
-            profilesMenu.Items.Add(MakeItem("IconPlus", "Yeni profil…", "", CreateProfileAndLaunch));
-            menu.Items.Add(profilesMenu);
-        }
-
         var tabsMenu = MakeSubmenu("IconSidebar", "Sekmeler ve görünüm");
         tabsMenu.Items.Add(MakeItem("IconIncognitoTab", "Yeni tek kullanımlık sekme", "", () => _ = AddTabAsync(null, disposable: true), !_isPrivate));
 
@@ -135,7 +120,7 @@ public partial class MainWindow
 
         menu.Items.Add(Sep());
         menu.Items.Add(MakeItem("IconHistory", "Geçmiş", "Ctrl+H", ShowHistory));
-        menu.Items.Add(MakeItem("IconDownload", "İndirmeler", "Ctrl+J", () => _ = ShowDownloadsAsync()));
+        menu.Items.Add(MakeItem("IconDownload", "İndirmeler", "Ctrl+J", ShowDownloadsPage));
 
         var bmMenu = MakeSubmenu("IconBookmarks", "Yer imleri");
         bmMenu.Items.Add(MakeItem("IconBookmarks", "Yer imleri", "Ctrl+Shift+O", ShowBookmarks));
@@ -325,7 +310,7 @@ public partial class MainWindow
         e.Handled = true;
         if (_prefs.AskDownloadLocation) AskDownloadLocation(e);
         if (e.Cancel) return;
-        var item = new DownloadItem(e.DownloadOperation);
+        var item = new DownloadItem(e.DownloadOperation, persist: !_isPrivate && Current?.NoTrace != true);
         DownloadsPanel.Items.Add(item);
         e.DownloadOperation.StateChanged += (_, _) => Dispatcher.BeginInvoke(UpdateDownloadsButton);
         UpdateDownloadsButton();

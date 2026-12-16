@@ -12,8 +12,19 @@ public partial class MainWindow
 {
     // ---------------------------------------------------------------- Sekme yönetimi
 
-    private async Task AddTabAsync(string? url, bool disposable = false, string? container = null, string? sharedProfile = null)
+    private async Task AddTabAsync(string? url, bool disposable = false, string? container = null, string? sharedProfile = null, bool lazy = false, string? lazyTitle = null)
     {
+        if (lazy && url is not null)
+        {
+            var lazyView = new WebView2 { Visibility = Visibility.Collapsed, DefaultBackgroundColor = ThemeBackground() };
+            var lazyTab = new BrowserTab(lazyView) { LazyUrl = url };
+            lazyTab.Title = string.IsNullOrWhiteSpace(lazyTitle) ? (HostOf(url) ?? url) : lazyTitle;
+            Grid.SetColumnSpan(lazyView, 3);
+            ContentHost.Children.Add(lazyView);
+            _tabs.Add(lazyTab);
+            return;
+        }
+
         // Sayfa çizilene kadar WebView2 beyaz görünür: arka planı temanın rengine boyanır, yeni sekmede flaş olmaz.
         var view = new WebView2 { Visibility = Visibility.Collapsed, DefaultBackgroundColor = ThemeBackground() };
         var tab = new BrowserTab(view) { IsDisposable = disposable, ContainerName = container };
@@ -49,6 +60,23 @@ public partial class MainWindow
             view.CoreWebView2.Navigate(url);
         }
         RefreshChrome(forceAddress: true);
+    }
+
+    /// <summary>Tembel geri yüklenen sekme ilk kez seçilince web motoru başlatılır ve adres açılır.</summary>
+    private async Task EnsureTabLoadedAsync(BrowserTab tab)
+    {
+        var url = tab.LazyUrl;
+        if (url is null) return;
+        tab.LazyUrl = null; // ikinci kez başlatılmasın
+        try
+        {
+            await tab.View.EnsureCoreWebView2Async(_env);
+            await ConfigureTabAsync(tab);
+            HookSplitFocus(tab);
+            tab.View.CoreWebView2.Navigate(url);
+            RefreshChrome(forceAddress: true);
+        }
+        catch { tab.LazyUrl = url; }
     }
 
     private void ShowStartPage(BrowserTab tab)
@@ -244,6 +272,37 @@ public partial class MainWindow
             }
         };
 
+        // Dış uygulama açma ("bu site şunu açmak istiyor"): WebView2'nin kendi penceresinde "her zaman izin ver" yok; kendi çubuğumuzla soruyoruz.
+        core.LaunchingExternalUriScheme += (_, e) =>
+        {
+            string scheme;
+            try { scheme = new Uri(e.Uri).Scheme.ToLowerInvariant(); } catch { e.Cancel = true; return; }
+            if (scheme is "file" or "javascript" or "data" or "vbscript" or "ms-msdt" or "search-ms" or "ms-officecmd") { e.Cancel = true; return; }
+            var originKey = VaultEntry.OriginOf(e.InitiatingOrigin);
+            var key = (originKey.Length > 0 ? originKey : e.InitiatingOrigin) + "|" + scheme;
+            if (_prefs.ExternalAllowed.Contains(key, StringComparer.OrdinalIgnoreCase)) return; // daha önce "her zaman" denmiş: açılır
+            if (tab != Current) { e.Cancel = true; return; }
+            e.Cancel = true; // karar gelene kadar açılmaz
+            var deferral = e.GetDeferral();
+            var decided = false;
+            void Finish(bool open, bool always)
+            {
+                if (decided) return;
+                decided = true;
+                if (always && !_prefs.ExternalAllowed.Contains(key, StringComparer.OrdinalIgnoreCase)) { _prefs.ExternalAllowed.Add(key); _prefs.Save(); }
+                try { e.Cancel = !open; deferral.Complete(); } catch { }
+                HideInfoBar();
+            }
+            Dispatcher.BeginInvoke(() =>
+            {
+                var site = HostOf(e.InitiatingOrigin) ?? e.InitiatingOrigin;
+                ShowInfoBar(Loc.Fmt("{0}, “{1}” uygulamasını açmak istiyor.", site, scheme), "Aç", () => Finish(true, false), "Her zaman izin ver", () => Finish(true, true), "IconWindow");
+                var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(30) };
+                timer.Tick += (_, _) => { timer.Stop(); Finish(false, false); };
+                timer.Start();
+            });
+        };
+
         // target=_blank ve window.open: yeni sekmede aç.
         core.NewWindowRequested += (_, e) =>
         {
@@ -389,6 +448,7 @@ public partial class MainWindow
             }
             else tab.View.Visibility = shown ? Visibility.Visible : Visibility.Collapsed;
         }
+        if (Current is { LazyUrl: not null } lazyActive) _ = EnsureTabLoadedAsync(lazyActive);
         ApplySplitLayout();
         RefreshGroupVisibility();
         if (e.RemovedItems.OfType<BrowserTab>().Any(t => t.InternalKey == "ayarlar")) ApplySettingsEffects();
@@ -481,6 +541,7 @@ public partial class MainWindow
         HistoryBtn.Visibility = V(_prefs.ShowHistoryButton);
         BookmarksBtn.Visibility = V(_prefs.ShowBookmarksButton);
         TranslateBtn.Visibility = V(_prefs.ShowTranslateButton);
+        ExtensionsBtn.Visibility = V(_prefs.ShowExtensionsButton && !_isPrivate && !_appMode); // gizli pencerede uzantı yok
         PipBtn.Visibility = V(_prefs.ShowPipButton);
         ScreenshotBtn.Visibility = V(_prefs.ShowScreenshotButton);
         PrivateBtn.Visibility = V(_prefs.ShowPrivateButton && !_isPrivate);

@@ -93,6 +93,7 @@ public partial class MainWindow
 
         if (IsWebAddress(uri)) tab.IsStartPage = false; // başlangıç sayfasından bir siteye geçildi
         tab.PageLanguage = null;
+        tab.InPageTranslated = false; // yeni belge: sayfa içi çeviri sıfırlanır
         if (tab == Current) UpdateTranslateIcon();
         if (!IsWebAddress(uri))
         {

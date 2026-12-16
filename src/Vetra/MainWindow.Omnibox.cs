@@ -54,12 +54,20 @@ public partial class MainWindow
         {
             var search = (System.Windows.Media.Geometry)FindResource("IconSearch");
             var engine = SearchEngines.NameFor(_prefs);
-            var merged = LocalSuggestions(text);
+            // Tarayıcıların alışık olduğu sıra: önce yazdığınız (ara/git), sonra arama önerileri, en sonda yer imi ve geçmiş adresleri.
+            var local = LocalSuggestions(text);
+            var merged = new List<Suggestion>();
+            if (local.Count > 0) merged.Add(local[0]);
             foreach (var r in remote)
             {
-                if (merged.Count >= 10) break;
+                if (merged.Count >= 6) break;
                 if (merged.Any(m => m.Title.Equals(r, StringComparison.CurrentCultureIgnoreCase))) continue;
                 merged.Add(new Suggestion(r, engine + " ile ara", search, Omnibox.Resolve(r) ?? r));
+            }
+            foreach (var l in local.Skip(1))
+            {
+                if (merged.Count >= 10) break;
+                merged.Add(l);
             }
             return merged;
         });

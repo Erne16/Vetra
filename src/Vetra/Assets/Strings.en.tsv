@@ -928,3 +928,56 @@ Profil rengi	Profile color
 Bu profili sil…	Delete this profile…
 Profili sil	Delete profile
 "{0}" profili ve tüm yer imleri, geçmişi, ayarları ve oturumları silinsin mi? Bu işlem geri alınamaz.	Delete profile "{0}" along with all its bookmarks, history, settings, and sessions? This cannot be undone.
+{0}, “{1}” uygulamasını açmak istiyor.	{0} wants to open “{1}”.
+Her zaman izin ver	Always allow
+Bu sekmede engellenen	Blocked in this tab
+Bu oturumda engellenen	Blocked this session
+Adreslerden utm_, fbclid, gclid gibi parametreler silinir.	Parameters such as utm_, fbclid and gclid are removed from addresses.
+Bilinen izleyicilerin çerez ve depolaması engellenir.	Cookies and storage of known trackers are blocked.
+Bu site	This site
+En çok engellenen alanlar	Most blocked domains
+Listeler ilk açılışta ve haftada bir kendiliğinden, ya da bu düğmeyle indirilir.	Lists are downloaded on first run and weekly, or with this button.
+Açık bir site yok	No site open
+Duraklatıldı · {0}	Paused · {0}
+{0}/sn	{0}/s
+{0} kaldı	{0} left
+Dosya silinmiş ya da taşınmış	File deleted or moved
+{0} sn	{0} s
+{0} dk	{0} min
+{0} sa {1} dk	{0} h {1} min
+Tümünü göster	Show all
+Henüz indirme yok.	No downloads yet.
+Listeyi temizle	Clear list
+Listeden kaldır	Remove from list
+Bağlantıyı kopyala	Copy link
+Dosyayı sil	Delete file
+“{0}” dosyası bilgisayarınızdan silinsin mi?	Delete “{0}” from your computer?
+Bitmiş indirmelerin listesi temizlensin mi? Dosyalar silinmez.	Clear the list of finished downloads? Files are not deleted.
+İndirmelerde ara	Search downloads
+Devam eden	In progress
+Tamamlanan	Completed
+Başarısız	Failed
+İndirme bulunamadı.	No downloads found.
+Geçmişi temizle	Clear history
+Son 1 saat	Last hour
+Son 30 gün	Last 30 days
+Tüm geçmiş	All history
+{0} kayıt silinsin mi? Bu işlem geri alınamaz.	Delete {0} records? This cannot be undone.
+{0} kez	{0} times
+Bu siteden tüm kayıtları sil	Delete all records from this site
+Seçilenleri sil	Delete selected
+{0} sitesinden {1} kayıt silinsin mi?	Delete {1} records from {0}?
+Sayfa {0} diline çevrildi.	Page translated to {0}.
+Çeviri yapılamadı. İnternet bağlantınızı kontrol edin.	Translation failed. Check your internet connection.
+Çevirirken sayfadaki görünen metinler Google Çeviri'ye gönderilir; adres ve çerezler gönderilmez. Ayarlar > Çeviri.	While translating, the visible text on the page is sent to Google Translate; the address and cookies are not sent. Settings > Translation.
++ Ekle	+ Add
+Göster / gizle	Show / hide
+Şifreyi göster veya gizle	Show or hide password
+Yönet	Manage
+Bu mağaza sayfasındaki uzantıyı Vetra'ya ekleyebilirsiniz. (Mağazanın kendi “ekle” düğmesi Vetra'da çalışmaz.)	You can add the extension on this store page to Vetra. (The store's own “Add” button does not work in Vetra.)
+Henüz uzantı yok.	No extensions yet.
+Kapalı	Off
+Chrome Web Mağazası	Chrome Web Store
+Edge Eklentileri	Edge Add-ons
+Araç çubuğunda uzantılar düğmesi (yüklü uzantılar, mağazadan ekleme).	Extensions button in the toolbar (installed extensions, add from store).
+Uzantılar düğmesi	Extensions button

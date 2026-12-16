@@ -28,11 +28,8 @@ public partial class MainWindow
 
     private void RefreshProfileBadge()
     {
-        if (_isPrivate || _appMode)
-        {
-            ProfileBtn.Visibility = Visibility.Collapsed;
-            return;
-        }
+        ProfileBtn.Visibility = Visibility.Collapsed; // profil düğmesi kaldırıldı (kullanıcı isteği); yalnızca başlık güncellenir
+        if (_isPrivate || _appMode) return;
 
         var active = ProfileStore.GetActive();
         var displayName = ProfileDisplayName(active);

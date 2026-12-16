@@ -16,7 +16,7 @@
             <Setter Property="Margin" Value="0,10,0,0"/>
             <Setter Property="Visibility" Value="Collapsed"/>
         </Style>
-        <Style x:Key="SmallBtn" TargetType="Button">
+        <Style x:Key="SmallBtn" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
             <Setter Property="Padding" Value="11,6"/>
             <Setter Property="FontSize" Value="12.5"/>
             <Setter Property="Margin" Value="4,0,0,0"/>
@@ -26,7 +26,7 @@
     <Grid>
         <!-- ================= Kasa yok: oluştur ================= -->
         <ScrollViewer x:Name="CreatePanel" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
-            <Border Style="{StaticResource Card}" Width="500" Padding="30,28" Margin="20,40,20,40" HorizontalAlignment="Center">
+            <Border Style="{StaticResource Card}" Width="500" Padding="30,28" Margin="20,40,20,40" HorizontalAlignment="Center" VerticalAlignment="Top">
                 <StackPanel>
                     <Path Data="{StaticResource IconKey}" Fill="{DynamicResource Accent}" Width="34" Height="34" Stretch="Uniform" HorizontalAlignment="Left"/>
                     <TextBlock Text="Şifre kasanı oluştur" FontSize="22" Margin="0,14,0,8"/>
@@ -85,7 +85,7 @@
 
             <DockPanel Grid.Row="0">
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                    <Button Content="Ekle" Padding="18,8" IsDefault="False" Click="Add_Click" AutomationProperties.Name="Şifre ekle"/>
+                    <Button Content="+ Ekle" Style="{StaticResource PrimaryButton}" Padding="18,8" Click="Add_Click" AutomationProperties.Name="Şifre ekle"/>
                     <Button Content="İçe aktar" Padding="14,8" Margin="8,0,0,0" Click="Import_Click" AutomationProperties.Name="CSV içe aktar"/>
                     <Button x:Name="ExportBtn" Content="Dışa aktar ▾" Padding="14,8" Margin="8,0,0,0" Click="Export_Click" AutomationProperties.Name="Dışa aktar"/>
                     <Button Content="Ana parola" Padding="14,8" Margin="8,0,0,0" Click="ChangeMaster_Click" AutomationProperties.Name="Ana parolayı değiştir"/>
@@ -121,15 +121,19 @@
                     <ListBox x:Name="Items" Margin="6" HorizontalContentAlignment="Stretch" AutomationProperties.Name="Kayıtlı şifreler">
                         <ListBox.ItemTemplate>
                             <DataTemplate>
-                                <Grid Margin="10,8">
+                                <Grid Margin="8,8">
                                     <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
                                         <ColumnDefinition Width="*"/>
                                         <ColumnDefinition Width="190"/>
-                                        <ColumnDefinition Width="170"/>
+                                        <ColumnDefinition Width="160"/>
                                         <ColumnDefinition Width="Auto"/>
                                     </Grid.ColumnDefinitions>
-                                    <StackPanel Grid.Column="0" Margin="0,0,12,0">
-                                        <TextBlock Text="{Binding Title}" FontSize="14" TextTrimming="CharacterEllipsis"/>
+                                    <Border Width="34" Height="34" CornerRadius="9" Background="{Binding AvatarBrush}" Margin="0,0,12,0" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Initial}" Foreground="White" FontSize="14" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <StackPanel Grid.Column="1" Margin="0,0,12,0" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
                                         <TextBlock Text="{Binding Origin}" Foreground="{DynamicResource FgMuted}" FontSize="12" TextTrimming="CharacterEllipsis"/>
                                         <TextBlock Text="{Binding Warning}" Foreground="{DynamicResource Warn}" FontSize="11.5" Margin="0,2,0,0">
                                             <TextBlock.Style>
@@ -143,14 +147,29 @@
                                             </TextBlock.Style>
                                         </TextBlock>
                                     </StackPanel>
-                                    <TextBlock Grid.Column="1" Text="{Binding Username}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,12,0"/>
-                                    <TextBlock Grid.Column="2" Text="{Binding PasswordDisplay}" VerticalAlignment="Center" FontFamily="Consolas" TextTrimming="CharacterEllipsis" Margin="0,0,12,0"/>
-                                    <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
-                                        <Button Content="Göster" Style="{StaticResource SmallBtn}" Click="Row_Reveal_Click"/>
-                                        <Button Content="Kopyala" Style="{StaticResource SmallBtn}" Click="Row_Copy_Click"/>
-                                        <Button Content="Kod" Style="{StaticResource SmallBtn}" Click="Row_Totp_Click" Visibility="{Binding TotpVisibility}" ToolTip="Doğrulama kodunu kopyala"/>
-                                        <Button Content="Düzenle" Style="{StaticResource SmallBtn}" Click="Row_Edit_Click"/>
-                                        <Button Content="Sil" Style="{StaticResource SmallBtn}" Click="Row_Delete_Click"/>
+                                    <TextBlock Grid.Column="2" Text="{Binding Username}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,12,0"/>
+                                    <TextBlock Grid.Column="3" Text="{Binding PasswordDisplay}" VerticalAlignment="Center" FontFamily="Consolas" Foreground="{DynamicResource FgMuted}" TextTrimming="CharacterEllipsis" Margin="0,0,12,0"/>
+                                    <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Button Content="Kod" Style="{StaticResource SmallBtn}" Click="Row_Totp_Click" Visibility="{Binding TotpVisibility}" ToolTip="Doğrulama kodunu kopyala" Margin="0,0,6,0"/>
+                                        <Button Style="{StaticResource IconButton}" Width="32" Height="32" Click="Row_Reveal_Click" ToolTip="Göster / gizle" AutomationProperties.Name="Şifreyi göster veya gizle">
+                                            <Grid>
+                                                <Path Data="{StaticResource IconEye}" Width="16" Height="16" Stretch="Uniform" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}">
+                                                    <Path.Style><Style TargetType="Path"><Style.Triggers><DataTrigger Binding="{Binding Revealed}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></Path.Style>
+                                                </Path>
+                                                <Path Data="{StaticResource IconEyeOff}" Width="16" Height="16" Stretch="Uniform" Visibility="Collapsed" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}">
+                                                    <Path.Style><Style TargetType="Path"><Style.Triggers><DataTrigger Binding="{Binding Revealed}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></Path.Style>
+                                                </Path>
+                                            </Grid>
+                                        </Button>
+                                        <Button Style="{StaticResource IconButton}" Width="32" Height="32" Click="Row_Copy_Click" ToolTip="Şifreyi kopyala" AutomationProperties.Name="Şifreyi kopyala">
+                                            <Path Data="{StaticResource IconCopy}" Width="16" Height="16" Stretch="Uniform" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                                        </Button>
+                                        <Button Style="{StaticResource IconButton}" Width="32" Height="32" Click="Row_Edit_Click" ToolTip="Düzenle" AutomationProperties.Name="Düzenle">
+                                            <Path Data="{StaticResource IconEdit}" Width="16" Height="16" Stretch="Uniform" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                                        </Button>
+                                        <Button Style="{StaticResource IconButton}" Width="32" Height="32" Click="Row_Delete_Click" ToolTip="Sil" AutomationProperties.Name="Sil">
+                                            <Path Data="{StaticResource IconTrash}" Width="16" Height="16" Stretch="Uniform" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                                        </Button>
                                     </StackPanel>
                                 </Grid>
                             </DataTemplate>

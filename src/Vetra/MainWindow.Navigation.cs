@@ -251,7 +251,7 @@ public partial class MainWindow
             case "nexttab": CycleTab(+1); break;
             case "prevtab": CycleTab(-1); break;
             case "find": ShowFindBar(); break;
-            case "downloads": _ = ShowDownloadsAsync(); break;
+            case "downloads": ShowDownloadsPage(); break;
             case "zoomin": ChangeZoom(+0.1); break;
             case "zoomout": ChangeZoom(-0.1); break;
             case "zoomreset": ChangeZoom(0); break;
@@ -339,6 +339,11 @@ public partial class MainWindow
         if (command == "addsite") { if (isStartPageMessage) AddShortcutFromStartPage(); return; }
         if (command == "suggest") { if (isStartPageMessage) _ = SendStartPageSuggestionsAsync(sep < 0 ? "" : body[(sep + 1)..]); return; }
         if (command == "tilemenu") { if (isStartPageMessage) ShowTileMenu(sep < 0 ? "" : body[(sep + 1)..]); return; }
+        if (command == "vtr")
+        {
+            if (!isStartPageMessage && Current is { InPageTranslated: true } vt && CurrentCore is { } vc) _ = OnTranslateBatchAsync(vt, vc, sep < 0 ? "" : body[(sep + 1)..]);
+            return;
+        }
         if (command == "vault-form") { OnLoginFormDetected(); return; }
         if (command == "vault-focus") { ShowFillPopup(sep < 0 ? "" : body[(sep + 1)..]); return; }
         if (command == "vault-blur") { HideFillPopupSoon(); return; }

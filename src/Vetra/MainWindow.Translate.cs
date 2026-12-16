@@ -14,17 +14,58 @@ public partial class MainWindow
 
     private string TranslateTarget => string.IsNullOrWhiteSpace(_prefs.TranslateTarget) ? "tr" : _prefs.TranslateTarget;
 
+    private string? _pageTranslateJs;
+
     /// <summary>
-    /// Görünen sayfayı Google Çeviri üzerinden Türkçe açar. Sayfa adresi yalnızca bu komut seçildiğinde Google'a gider;
-    /// WebView2 Edge'in yerleşik çevirmenini içermediği için kendi çeviri motorumuz yoktur.
+    /// Sayfayı yerinde çevirir: site yeniden açılmaz, görünen ve kaydırınca görünen metinler çevrilir (Assets/PageTranslate.js).
+    /// Çevrilecek metin yalnızca bu komut seçildiğinde, Google Çeviri'ye gider (adres, çerez ya da kimlik gitmez).
     /// </summary>
-    private void TranslatePage()
+    private async void TranslatePage()
     {
-        if (CurrentCore is not { } core || !IsWebAddress(core.Source)) return;
-        if (core.Source.Contains(".translate.goog", StringComparison.OrdinalIgnoreCase)) return; // zaten çevrilmiş
-        var target = $"https://translate.google.com/translate?sl=auto&tl={TranslateTarget}&u={Uri.EscapeDataString(core.Source)}";
-        AppNet.LogManual("Sayfa çevirisi (Google Çeviri)", target); // günlükte yalnızca alan adı/yol görünür, çevrilen adres değil
-        core.Navigate(target);
+        if (Current is not { } tab || CurrentCore is not { } core || !IsWebAddress(core.Source)) return;
+        if (tab.InPageTranslated || IsTranslatedUrl(core.Source)) return;
+        if (_pageTranslateJs is null)
+        {
+            using var s = System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream("PageTranslate.js")!;
+            using var r = new StreamReader(s);
+            _pageTranslateJs = r.ReadToEnd();
+        }
+        tab.InPageTranslated = true;
+        tab.TranslatedTo = TranslateTarget;
+        UpdateTranslateIcon();
+        try { await core.ExecuteScriptAsync(_pageTranslateJs.Replace("__T__", tab.Token)); }
+        catch { tab.InPageTranslated = false; UpdateTranslateIcon(); }
+    }
+
+    private async void RestoreTranslation()
+    {
+        if (Current is not { } tab || CurrentCore is not { } core) return;
+        tab.InPageTranslated = false;
+        UpdateTranslateIcon();
+        try { await core.ExecuteScriptAsync("window.__vtrRestore && window.__vtrRestore()"); } catch { }
+    }
+
+    private bool _translateFailedShown;
+
+    /// <summary>Sayfadan gelen metin grubunu çevirtir ve cevabı sayfaya geri gönderir.</summary>
+    private async Task OnTranslateBatchAsync(BrowserTab tab, CoreWebView2 core, string json)
+    {
+        try
+        {
+            using var doc = System.Text.Json.JsonDocument.Parse(json);
+            var id = doc.RootElement.GetProperty("id").GetInt32();
+            var texts = doc.RootElement.GetProperty("texts").EnumerateArray().Select(e => e.GetString() ?? "").ToList();
+            var translated = await PageTranslator.TranslateAsync(texts, tab.TranslatedTo ?? TranslateTarget);
+            if (!tab.InPageTranslated) return;
+            core.PostWebMessageAsJson(System.Text.Json.JsonSerializer.Serialize(new { vtr = id, texts = translated }));
+            if (translated is null && !_translateFailedShown)
+            {
+                _translateFailedShown = true;
+                ShowToast("Çeviri yapılamadı. İnternet bağlantınızı kontrol edin.");
+            }
+            else if (translated is not null) _translateFailedShown = false;
+        }
+        catch { }
     }
 
     private void TranslateText(string text)
@@ -146,7 +187,7 @@ public partial class MainWindow
     private void UpdateTranslateIcon()
     {
         var src = CurrentCore?.Source;
-        var translated = IsTranslatedUrl(src);
+        var translated = IsTranslatedUrl(src) || Current?.InPageTranslated == true;
         var show = _prefs.OfferTranslate && (translated || Current?.PageLanguage is not null);
         AddrTranslateBtn.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
         if (translated) AddrTranslateIcon.Fill = (System.Windows.Media.Brush)FindResource("Accent");
@@ -168,7 +209,12 @@ public partial class MainWindow
             return b;
         }
 
-        if (IsTranslatedUrl(src))
+        if (Current?.InPageTranslated == true)
+        {
+            root.Children.Add(new TextBlock { Text = Loc.Fmt("Sayfa {0} diline çevrildi.", Languages.NameOf(Current.TranslatedTo ?? TranslateTarget)), TextWrapping = TextWrapping.Wrap, Foreground = Res("Fg"), FontSize = 14 });
+            root.Children.Add(Btn("Orijinalini göster", RestoreTranslation, true));
+        }
+        else if (IsTranslatedUrl(src))
         {
             root.Children.Add(new TextBlock { Text = Loc.Fmt("Sayfa {0} diline çevrildi (Google Çeviri).", to), TextWrapping = TextWrapping.Wrap, Foreground = Res("Fg") });
             if (OriginalOfTranslated(src) is { } original) root.Children.Add(Btn("Orijinalini göster", () => core.Navigate(original), true));
@@ -195,7 +241,7 @@ public partial class MainWindow
             }));
         }
         else return;
-        root.Children.Add(new TextBlock { Text = Loc.T("Çeviri ayarları: Ayarlar > Çeviri"), Foreground = Res("FgDim"), FontSize = 12, Margin = new Thickness(0, 12, 0, 0) });
+        root.Children.Add(new TextBlock { Text = Loc.T("Çevirirken sayfadaki görünen metinler Google Çeviri'ye gönderilir; adres ve çerezler gönderilmez. Ayarlar > Çeviri."), Foreground = Res("FgDim"), FontSize = 12, Margin = new Thickness(0, 12, 0, 0), TextWrapping = TextWrapping.Wrap });
         popup = new PopupWindow(this, AddrTranslateBtn, root, 320);
         _ = popup.ShowAsync();
     }

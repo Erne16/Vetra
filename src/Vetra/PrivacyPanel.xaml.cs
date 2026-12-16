@@ -26,21 +26,23 @@ public partial class PrivacyPanel : UserControl
 
         if (host is null)
         {
-            SiteBox.Content = Loc.T("Bu sitede korumayı kapat");
-            SiteBox.IsEnabled = false;
+            HostLine.Text = Loc.T("Açık bir site yok");
+            SiteRow.IsEnabled = false;
         }
         else
         {
-            SiteBox.Content = Loc.Fmt("Bu sitede korumayı kapat ({0})", host);
+            HostLine.Text = host;
+            SiteRow.Title = Loc.Fmt("Bu sitede korumayı kapat ({0})", host);
             _siteWasDisabled = prefs.IsDisabledFor(host);
             SiteBox.IsChecked = _siteWasDisabled;
         }
 
-        Stats.Text = Loc.Fmt("Bu sekmede engellenen: {0}   •   Bu oturumda engellenen: {1}\n", tabBlocked, sessionBlocked) +
-                     Loc.Fmt("Etkin kural sayısı: {0:N0} (ağ) + {1:N0} (kozmetik)", engine.RuleCount, AppState.Cosmetic.RuleCount);
+        TabCount.Text = tabBlocked.ToString("N0");
+        SessionCount.Text = sessionBlocked.ToString("N0");
+        Stats.Text = Loc.Fmt("Etkin kural sayısı: {0:N0} (ağ) + {1:N0} (kozmetik)", engine.RuleCount, AppState.Cosmetic.RuleCount);
         TopList.Text = topBlocked.Count == 0
-            ? "Bu oturumda henüz engellenen bir şey yok."
-            : "En çok engellenen alanlar:\n" + string.Join("\n", topBlocked.Select(kv => $"  {kv.Key}  ({kv.Value})"));
+            ? Loc.T("Bu oturumda henüz engellenen bir şey yok.")
+            : string.Join("\n", topBlocked.Select(kv => $"{kv.Key}  ·  {kv.Value}"));
     }
 
     /// <summary>Site istisnası değiştiyse sayfanın yeniden yüklenmesi gerekir.</summary>

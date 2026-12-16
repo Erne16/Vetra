@@ -14,7 +14,7 @@ public partial class MainWindow
 
     private void UpdateDownloadsButton()
     {
-        DownloadsBtn.Visibility = _prefs.ShowDownloadsButton || DownloadsPanel.Items.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        DownloadsBtn.Visibility = _prefs.ShowDownloadsButton || DownloadsPanel.Items.Any(i => i.IsLive) ? Visibility.Visible : Visibility.Collapsed;
         var active = DownloadsPanel.Items.Any(d => d.InProgress);
         DownloadsIcon.Fill = (System.Windows.Media.Brush)FindResource(active ? "Accent" : "FgMuted");
     }
@@ -30,7 +30,19 @@ public partial class MainWindow
         DownloadsBtn.Visibility = Visibility.Visible;
         DownloadsDot.Visibility = Visibility.Collapsed;
         UpdateLayout();
-        return DownloadsPanel.ShowAsync(this, DownloadsBtn);
+        return DownloadsPanel.ShowAsync(this, DownloadsBtn, ShowDownloadsPage);
+    }
+
+    /// <summary>Tüm indirmeler (Ctrl+J): arama, filtre, tarih grupları ve satır eylemleriyle tam sayfa.</summary>
+    private void ShowDownloadsPage()
+    {
+        if (!_isPrivate) DownloadsPanel.LoadRecords();
+        OpenInternalTab("indirmeler", "İndirmeler", () =>
+        {
+            var page = new DownloadsPage();
+            page.CloseRequested += () => { if (_tabs.FirstOrDefault(t => t.InternalKey == "indirmeler") is { } t) CloseTab(t); };
+            return page;
+        });
     }
 
     // ---------------------------------------------------------------- Yakınlaştırma (site başına hatırlanır)

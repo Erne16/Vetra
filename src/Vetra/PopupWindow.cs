@@ -48,7 +48,32 @@ public sealed class PopupWindow : Window
 
         Loaded += (_, _) => { Place(); AnimateIn(card); };
         Deactivated += (_, _) => { if (!KeepOpen) CloseOnce(); };
+        // Panel kapanınca imleç uygulamanın içindeyse (düğmeye, sayfaya ya da başlık çubuğuna tıklandıysa) uygulama öne alınır;
+        // yoksa Windows sıradaki pencereyi (başka bir uygulamayı) etkinleştirip Vetra'yı arkaya atabiliyordu.
+        Closed += (_, _) => KeepOwnerInFront();
         PreviewKeyDown += (_, e) => { if (e.Key == System.Windows.Input.Key.Escape) { CloseOnce(); e.Handled = true; } };
+    }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool GetCursorPos(out POINT p);
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)] private struct POINT { public int X, Y; }
+
+    private void KeepOwnerInFront()
+    {
+        var owner = Owner;
+        if (owner is null) return;
+        Application.Current?.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, () =>
+        {
+            try
+            {
+                if (!owner.IsVisible || owner.WindowState == WindowState.Minimized || owner.IsActive) return;
+                if (!GetCursorPos(out var p)) return;
+                var source = PresentationSource.FromVisual(owner);
+                var dip = source?.CompositionTarget?.TransformFromDevice.Transform(new Point(p.X, p.Y)) ?? new Point(p.X, p.Y);
+                var inside = dip.X >= owner.Left && dip.X <= owner.Left + owner.ActualWidth && dip.Y >= owner.Top && dip.Y <= owner.Top + owner.ActualHeight;
+                if (inside) owner.Activate();
+            }
+            catch { }
+        });
     }
 
     private static FrameworkElement? _lastAnchor;

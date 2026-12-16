@@ -21,6 +21,15 @@ public sealed class VaultRow : INotifyPropertyChanged
     public string Origin => Entry.Origin;
     public Visibility TotpVisibility => Totp.Parse(Entry.TotpSecret) is null ? Visibility.Collapsed : Visibility.Visible;
     public string Username => Entry.Username;
+
+    private static readonly System.Windows.Media.Brush[] Palette = new[] { "#4C8BF5", "#7C6BFF", "#3FB97C", "#E08B3C", "#E05A6D", "#38A3C7" }
+        .Select(h => { var b = new System.Windows.Media.SolidColorBrush((System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(h)); b.Freeze(); return (System.Windows.Media.Brush)b; }).ToArray();
+    private string Seed => Uri.TryCreate(Entry.Origin, UriKind.Absolute, out var u) ? (u.Host.StartsWith("www.") ? u.Host[4..] : u.Host) : Title;
+    public string Initial => Seed.Length > 0 ? char.ToUpperInvariant(Seed[0]).ToString() : "?";
+    public System.Windows.Media.Brush AvatarBrush
+    {
+        get { var h = 17; foreach (var ch in Seed) h = unchecked(h * 31 + ch); return Palette[(int)((uint)h % (uint)Palette.Length)]; }
+    }
     public string PasswordDisplay => _revealed ? Entry.Password : "••••••••••"; // gerçek uzunluğu belli etmesin
 
     public string Warning

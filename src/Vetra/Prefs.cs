@@ -65,6 +65,9 @@ public sealed class Prefs
     /// <summary>Tuzak dosyalar: bilinen tarayıcı yollarına sahte veri dosyaları konur, değişirse uyarılır (varsayılan kapalı).</summary>
     public bool DecoyFiles { get; set; }
 
+    /// <summary>"Her zaman izin ver" denen dış uygulama açma istekleri ("site|şema", ör. https://ornek.com|zoommtg).</summary>
+    public List<string> ExternalAllowed { get; set; } = new();
+
     /// <summary>Konteyner (adlı profil) adları. Her biri ayrı çerez/depolama alanıdır.</summary>
     public List<string> Containers { get; set; } = new();
 
@@ -151,6 +154,7 @@ public sealed class Prefs
     public bool ShowHistoryButton { get; set; }
     public bool ShowBookmarksButton { get; set; }
     public bool ShowDownloadsButton { get; set; }
+    public bool ShowExtensionsButton { get; set; } = true;
     public bool ShowTranslateButton { get; set; }
     public bool ShowPipButton { get; set; }
     public bool ShowScreenshotButton { get; set; }

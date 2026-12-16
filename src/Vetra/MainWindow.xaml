@@ -300,6 +300,10 @@
                             ToolTip="Ses çalan sekmeler" Visibility="Collapsed">
                         <Path Style="{StaticResource Icon}" Data="{StaticResource IconVolume}"/>
                     </Button>
+                    <Button x:Name="ExtensionsBtn" Click="Extensions_Click" AutomationProperties.Name="Uzantılar" Style="{StaticResource IconButton}"
+                            ToolTip="Uzantılar">
+                        <Path Style="{StaticResource Icon}" Data="{StaticResource IconPuzzle}"/>
+                    </Button>
                     <Button x:Name="DownloadsBtn" Click="Downloads_Click" AutomationProperties.Name="İndirmeler" Style="{StaticResource IconButton}"
                             ToolTip="İndirmeler (Ctrl+J)" Visibility="Collapsed">
                         <Grid>

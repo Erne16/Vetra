@@ -109,7 +109,10 @@ public partial class MainWindow
     }
 
     private void AddressBox_GotFocus(object sender, KeyboardFocusChangedEventArgs e)
-        => Dispatcher.BeginInvoke(() => AddressBox.SelectAll());
+    {
+        UpdateAddressHighlight();
+        Dispatcher.BeginInvoke(() => AddressBox.SelectAll());
+    }
 
     // ---------------------------------------------------------------- Kısayollar
 
@@ -120,7 +123,7 @@ public partial class MainWindow
         var shift = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift);
         var alt = Keyboard.Modifiers.HasFlag(ModifierKeys.Alt);
 
-        var command = MapKey(key, ctrl, shift, alt);
+        var command = ShortcutMap.ResolveCustom(_prefs.CustomShortcuts, key, ctrl, shift, alt) ?? MapKey(key, ctrl, shift, alt);
         if (command == "stop" && AddressBox.IsKeyboardFocusWithin) command = null; // adres çubuğunda Esc kendi işini yapar
 
         if (command is not null)
@@ -160,6 +163,11 @@ public partial class MainWindow
             }
             var digit = DigitOf(key);
             if (digit > 0) return "tab" + digit;
+        }
+        else if (ctrl && alt && !shift)
+        {
+            var digit = DigitOf(key);
+            if (digit > 0) return "ws" + digit;
         }
         else if (ctrl && shift && !alt)
         {
@@ -256,6 +264,19 @@ public partial class MainWindow
             case "zoomout": ChangeZoom(-0.1); break;
             case "zoomreset": ChangeZoom(0); break;
             case "screenshot": _ = SaveScreenshotAsync(); break;
+            case "fullscreenshot": _ = SaveFullPageScreenshotAsync(); break;
+            case "forcedark": ToggleForceDarkCurrentSite(); break;
+            case "qr": _ = ShowQrPopupAsync(AddrQrBtn.IsVisible ? (FrameworkElement)AddrQrBtn : MenuBtn); break;
+            case "picker": _ = StartElementPickerAsync(); break;
+            case "sidenotes":
+                if (!_prefs.ShowSideRail) { _prefs.ShowSideRail = true; _prefs.Save(); ApplySideRailVisibility(); }
+                OpenNotesDrawer();
+                break;
+            case "togglesiderail":
+                _prefs.ShowSideRail = !_prefs.ShowSideRail;
+                _prefs.Save();
+                ApplySideRailVisibility();
+                break;
             case "copyurl":
                 if (IsWebAddress(CurrentCore?.Source))
                 {
@@ -263,19 +284,22 @@ public partial class MainWindow
                 }
                 break;
             default:
-                // "tab1".."tab9": Ctrl+1..9. Diğer bilinmeyen komutlar yok sayılır.
+                // "tab1".."tab9": Ctrl+1..9. "ws1".."ws9": Ctrl+Alt+1..9.
                 if (command.Length == 4 && command.StartsWith("tab", StringComparison.Ordinal) && char.IsAsciiDigit(command[3]))
                     SelectTabByNumber(command[3] - '0');
+                else if (command.Length == 3 && command.StartsWith("ws", StringComparison.Ordinal) && char.IsAsciiDigit(command[2]))
+                    SwitchWorkspaceByIndex(command[2] - '0');
                 break;
         }
     }
 
-    /// <summary>Ctrl+1..8: o sıradaki sekme, Ctrl+9: son sekme.</summary>
+    /// <summary>Ctrl+1..8: etkin çalışma alanındaki o sıradaki sekme, Ctrl+9: son sekme.</summary>
     private void SelectTabByNumber(int number)
     {
-        if (_tabs.Count == 0 || number < 1) return;
-        var index = number >= 9 ? _tabs.Count - 1 : number - 1;
-        if (index < _tabs.Count) TabList.SelectedIndex = index;
+        var visible = _tabs.Where(t => !t.IsHiddenByWorkspace).ToList();
+        if (visible.Count == 0 || number < 1) return;
+        var index = number >= 9 ? visible.Count - 1 : number - 1;
+        if (index < visible.Count) TabList.SelectedItem = visible[index];
     }
 
     // ---------------------------------------------------------------- Tam ekran (F11 ve sayfadaki video/oyun tam ekranı)
@@ -305,6 +329,8 @@ public partial class MainWindow
             VTabPanel.Visibility = Visibility.Collapsed;
             VTabSplitter.Visibility = Visibility.Collapsed;
             VTabTopHeader.Visibility = Visibility.Collapsed;
+            SideRail.Visibility = Visibility.Collapsed;
+            CloseSideDrawer();
             if (chrome is not null) chrome.ResizeBorderThickness = new Thickness(0);
 
             WindowState = WindowState.Normal;
@@ -320,6 +346,7 @@ public partial class MainWindow
             ToolbarBar.Visibility = Visibility.Visible;
             ApplyBookmarksBar();
             ApplyVerticalTabs();
+            ApplySideRailVisibility();
             if (_infoPrimary is not null || _infoSecondary is not null) InfoBar.Visibility = Visibility.Visible;
             if (chrome is not null) chrome.ResizeBorderThickness = new Thickness(6);
 
@@ -337,6 +364,7 @@ public partial class MainWindow
         var sep = body.IndexOf('|');
         var command = sep < 0 ? body : body[..sep];
         if (command == "addsite") { if (isStartPageMessage) AddShortcutFromStartPage(); return; }
+        if (command == "customize") { if (isStartPageMessage) OpenSettingsPage(6); return; }
         if (command == "suggest") { if (isStartPageMessage) _ = SendStartPageSuggestionsAsync(sep < 0 ? "" : body[(sep + 1)..]); return; }
         if (command == "tilemenu") { if (isStartPageMessage) ShowTileMenu(sep < 0 ? "" : body[(sep + 1)..]); return; }
         if (command == "vtr")
@@ -348,6 +376,11 @@ public partial class MainWindow
         if (command == "vault-focus") { ShowFillPopup(sep < 0 ? "" : body[(sep + 1)..]); return; }
         if (command == "vault-blur") { HideFillPopupSoon(); return; }
         if (command == "vault-save") { OnCredentialsSubmitted(sep < 0 ? "" : body[(sep + 1)..]); return; }
+        if (command == "pick") { if (!isStartPageMessage) HandlePickedSelector(sep < 0 ? "" : body[(sep + 1)..]); return; }
+        if (command == "allowphishing") { AllowPhishingOnce(); return; }
+        if (command == "phishingback") { PhishingGoBack(); return; }
+        if (command == "glance") { _ = OpenGlanceAsync(sep < 0 ? "" : body[(sep + 1)..]); return; }
+        if (command == "gesture") { HandleGesture(sep < 0 ? "" : body[(sep + 1)..]); return; }
         if (command == "search")
         {
             if (!isStartPageMessage) return;
@@ -360,9 +393,34 @@ public partial class MainWindow
         HandleShortcut(command);
     }
 
+    private void HandleGesture(string seq)
+    {
+        switch (seq)
+        {
+            case "L":
+                if (CurrentCore?.CanGoBack == true) CurrentCore.GoBack();
+                break;
+            case "R":
+                if (CurrentCore?.CanGoForward == true) CurrentCore.GoForward();
+                break;
+            case "D":
+                _ = AddTabAsync(null);
+                break;
+            case "DR":
+                if (Current is { } t) CloseTab(t);
+                break;
+            case "U":
+                if (CurrentCore is { } c) _ = c.ExecuteScriptAsync("window.scrollTo({top:0,behavior:'smooth'})");
+                break;
+        }
+    }
+
     private void CycleTab(int step)
     {
-        if (_tabs.Count < 2) return;
-        TabList.SelectedIndex = (TabList.SelectedIndex + step + _tabs.Count) % _tabs.Count;
+        var visible = _tabs.Where(t => !t.IsHiddenByWorkspace).ToList();
+        if (visible.Count < 2) return;
+        var cur = Current is not null ? visible.IndexOf(Current) : -1;
+        var next = cur < 0 ? 0 : (cur + step + visible.Count) % visible.Count;
+        TabList.SelectedItem = visible[next];
     }
 }

@@ -13,6 +13,52 @@ public static class StartPage
     /// <param name="topSites">En çok gezilen siteler (yalnızca yerel geçmişten); gizli pencerede boş verilir.</param>
     public static string BackgroundImagePath => System.IO.Path.Combine(AppData.Folder, "startbg.jpg");
 
+    public static readonly (string Id, string Label)[] BuiltinWallpapers =
+    {
+        ("alpine-dusk", "Alpler Akşamüstü"),
+        ("cyber-tokyo", "Neon Şehir"),
+        ("forest-mist", "Sisli Orman"),
+        ("aurora-alaska", "Kuzey Işıkları"),
+        ("deep-cosmos", "Derin Uzay"),
+        ("milky-canyon", "Samanyolu Gecesi"),
+        ("ocean-sunset", "Okyanus Günbatımı"),
+        ("desert-dunes", "Çöl Günbatımı"),
+    };
+
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, byte[]> _wpBytesCache = new(StringComparer.Ordinal);
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, string> _wpUriCache = new(StringComparer.Ordinal);
+
+    public static byte[]? BuiltinWallpaperBytes(string? id)
+    {
+        var key = !string.IsNullOrWhiteSpace(id) && BuiltinWallpapers.Any(w => w.Id == id)
+            ? id!
+            : BuiltinWallpapers[0].Id;
+        if (_wpBytesCache.TryGetValue(key, out var cached)) return cached;
+        try
+        {
+            using var s = typeof(StartPage).Assembly.GetManifestResourceStream($"Wallpapers.{key}.jpg");
+            if (s is null) return null;
+            using var ms = new System.IO.MemoryStream();
+            s.CopyTo(ms);
+            var bytes = ms.ToArray();
+            _wpBytesCache[key] = bytes;
+            return bytes;
+        }
+        catch { return null; }
+    }
+
+    private static string? BuiltinWallpaperDataUri(string? id)
+    {
+        var key = !string.IsNullOrWhiteSpace(id) && BuiltinWallpapers.Any(w => w.Id == id)
+            ? id!
+            : BuiltinWallpapers[0].Id;
+        if (_wpUriCache.TryGetValue(key, out var cached)) return cached;
+        if (BuiltinWallpaperBytes(key) is not { } bytes) return null;
+        var uri = "data:image/jpeg;base64," + Convert.ToBase64String(bytes);
+        _wpUriCache[key] = uri;
+        return uri;
+    }
+
     private static string? _bgCache;
     private static DateTime _bgStamp;
 
@@ -77,18 +123,24 @@ public static class StartPage
             : "";
 
         // Arka plan
-        var image = prefs.StartBackground == "image" ? BackgroundDataUri() : null;
+        var image = prefs.StartBackground == "wallpaper"
+            ? BuiltinWallpaperDataUri(prefs.StartWallpaper)
+            : prefs.StartBackground == "image" ? BackgroundDataUri() : null;
         var palette = ThemeManager.PaletteFor(prefs.ThemeName);
-        string bodyBg;
-        if (image is not null) bodyBg = $"linear-gradient(rgba(0,0,0,.38),rgba(0,0,0,.38)),url({image}) center/cover no-repeat fixed";
-        else if (prefs.StartBackground == "solid") bodyBg = ThemeManager.IsValidHex(prefs.StartBackgroundColor) ? prefs.StartBackgroundColor : palette.Frame;
-        else bodyBg = palette.Light
-            ? $"radial-gradient(1200px 600px at 50% -10%,#FFFFFF 0%,{palette.Frame} 62%)"
-            : $"radial-gradient(1200px 600px at 50% -10%,{palette.Raised} 0%,{palette.Frame} 62%)";
+        var bodyBg = image is not null ? "#111216"
+            : prefs.StartBackground == "solid" ? (ThemeManager.IsValidHex(prefs.StartBackgroundColor) ? prefs.StartBackgroundColor : palette.Frame)
+            : ThemeManager.StartBackgroundCss(prefs);
+        var dim = Math.Clamp(prefs.StartBgDim, 0, 70) / 100.0;
+        var blur = Math.Clamp(prefs.StartBgBlur, 0, 20);
+        var photoCss = image is not null
+            ? $"body::before{{content:\"\";position:fixed;inset:-28px;background:url({image}) center/cover no-repeat;filter:blur({blur}px);z-index:-2}}body::after{{content:\"\";position:fixed;inset:0;background:rgba(0,0,0,{dim.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)});z-index:-1}}"
+            : "";
         var vars = ThemeManager.StartCss(prefs, image is not null);
+        var fontStack = ThemeManager.CssFontStack(prefs.UiFont);
         var logoFg = palette.Light && image is null ? "#0A0A0A" : "#FFFFFF";
         var logoWing = palette.Light && image is null ? "#646A73" : "#484C52";
 
+        var clock = prefs.StartShowClock ? "<div class=\"clock\" id=\"clk\"></div>" : "";
         var brand = prefs.StartShowLogo ? $"""
               <div class="brand">
                 <svg viewBox="80 96 350 320"><polygon points="92,104 180,104 256,296.5 212,408" fill="{logoFg}"/><polygon points="332,104 420,104 300,408 212,408" fill="{logoWing}"/></svg>
@@ -103,6 +155,7 @@ public static class StartPage
               </form>
             """ : "";
         var footer = prefs.StartShowFooter ? $"<footer>{(Loc.IsEnglish ? $"Searches are made with {name}. Vetra sends data nowhere else." : $"Aramalar {name} ile yapılır. Vetra başka hiçbir yere veri göndermez.")}{blockedLine}</footer>" : "";
+        var custLabel = WebUtility.HtmlEncode(Loc.T("Özelleştir"));
 
         return $$"""
             <!DOCTYPE html>
@@ -115,8 +168,10 @@ public static class StartPage
               *{box-sizing:border-box}
               html,body{height:100%;margin:0}
               body{background:{{bodyBg}};color:var(--fg);
-                font-family:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;overflow:hidden}
-              main{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:30px;padding:0 24px 6vh}
+                font-family:{{fontStack}};overflow:hidden}
+              {{photoCss}}
+              main{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;padding:0 24px 6vh}
+              .clock{font-size:58px;font-weight:200;letter-spacing:-1px;line-height:1;opacity:.92;margin-bottom:-8px;font-variant-numeric:tabular-nums}
               .brand{display:flex;align-items:center;gap:14px}
               .brand svg{width:52px;height:52px;filter:drop-shadow(0 4px 18px rgba(0,0,0,.25))}
               .brand h1{font-weight:300;font-size:46px;letter-spacing:.3px;margin:0}
@@ -150,19 +205,33 @@ public static class StartPage
                 font-size:20px;font-weight:600;color:#fff}
               .tile.add .av{background:transparent;border:1.5px dashed var(--dim);color:var(--muted);font-size:24px;font-weight:300}
               .lb{font-size:12.5px;max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-              footer{position:fixed;left:0;right:0;bottom:22px;text-align:center;color:var(--dim);font-size:12.5px;padding:0 24px}
+              footer{position:fixed;left:0;right:0;bottom:22px;text-align:center;color:var(--dim);font-size:12.5px;padding:0 130px}
               footer b{color:var(--muted);font-weight:600}
+              #cust{position:fixed;right:20px;bottom:18px;display:inline-flex;align-items:center;gap:7px;padding:8px 14px;
+                border-radius:999px;border:1px solid var(--tilehover);background:var(--field);color:var(--muted);
+                font-family:inherit;font-size:12.5px;cursor:pointer;transition:background .15s,color .15s}
+              #cust:hover{background:var(--fieldhover);color:var(--fg)}
+              #cust svg{width:14px;height:14px;fill:currentColor}
               {{(prefs.Animations ? "main{animation:rise .35s cubic-bezier(.2,.8,.2,1)} .tile{animation:rise .4s cubic-bezier(.2,.8,.2,1) backwards} @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}" : "*{transition:none!important}")}}
             </style>
             </head>
             <body>
             <main>
+              {{clock}}
               {{brand}}
               {{search}}
               {{tileSection}}
             </main>
             {{footer}}
+            <button id="cust" type="button"><svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>{{custLabel}}</button>
             <script>
+              var clk = document.getElementById('clk');
+              if (clk) {
+                var updClk = function(){ var d = new Date(); clk.textContent = String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0'); };
+                updClk(); setInterval(updClk, 15000);
+              }
+              var custBtn = document.getElementById('cust');
+              if (custBtn) custBtn.addEventListener('click', function(){ window.chrome.webview.postMessage('{{token}}|customize'); });
               function go(v){ if (v) window.chrome.webview.postMessage('{{token}}|search|' + v); }
               var f = document.getElementById('f');
               // Arama kutusunun altında öneriler (yer imleri, geçmiş ve arama motoru): tarayıcıdan istenir, burada gösterilir.

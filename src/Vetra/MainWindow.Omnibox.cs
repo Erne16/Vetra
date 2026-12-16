@@ -12,8 +12,8 @@ public partial class MainWindow
 {
     // ---------------------------------------------------------------- Adres çubuğu önerileri
 
-    /// <summary>Öneri satırı: Title ve Url (alt satır) görünür, Target açılacak adres.</summary>
-    private sealed record Suggestion(string Title, string Url, System.Windows.Media.Geometry Icon, string Target);
+    /// <summary>Öneri satırı: Title ve Url (alt satır) görünür, Target açılacak adres (SwitchTab doluysa açık sekmeye geçer).</summary>
+    private sealed record Suggestion(string Title, string Url, System.Windows.Media.Geometry Icon, string Target, BrowserTab? SwitchTab = null);
 
     private CancellationTokenSource? _suggestCts;
 
@@ -126,6 +126,21 @@ public partial class MainWindow
         }
 
         bool Match(PageEntry p) => p.Url.Contains(text, StringComparison.OrdinalIgnoreCase) || p.Title.Contains(text, StringComparison.CurrentCultureIgnoreCase);
+        if (text.Length >= 2)
+        {
+            var winIcon = (System.Windows.Media.Geometry)FindResource("IconWindow");
+            var openMatches = _tabs
+                .Where(t => t != Current && t.Page is null &&
+                            ((t.Title?.Contains(text, StringComparison.CurrentCultureIgnoreCase) ?? false) ||
+                             ((t.TopLevelUrl ?? t.View.CoreWebView2?.Source ?? "").Contains(text, StringComparison.OrdinalIgnoreCase))))
+                .Take(2);
+            foreach (var t in openMatches)
+            {
+                var u = t.TopLevelUrl ?? t.View.CoreWebView2?.Source ?? "";
+                var host = HostOf(u);
+                list.Add(new Suggestion(t.Title, Loc.T("Açık sekmeye geç") + (host is null ? "" : " · " + host), winIcon, u, t));
+            }
+        }
         foreach (var b in _bookmarks.Items.Where(Match).Take(3)) list.Add(new Suggestion(b.Title.Length > 0 ? b.Title : b.Url, b.Url, star, b.Url));
         if (!_isPrivate)
         {
@@ -154,8 +169,11 @@ public partial class MainWindow
     }
 
     private void AddressBox_LostFocus(object sender, KeyboardFocusChangedEventArgs e)
-        => Dispatcher.BeginInvoke(() => { if (!AddressBox.IsKeyboardFocusWithin && !SuggestList.IsMouseOver) CloseSuggestions(); },
-                                  System.Windows.Threading.DispatcherPriority.Input);
+    {
+        UpdateAddressHighlight();
+        Dispatcher.BeginInvoke(() => { if (!AddressBox.IsKeyboardFocusWithin && !SuggestList.IsMouseOver) CloseSuggestions(); },
+                               System.Windows.Threading.DispatcherPriority.Input);
+    }
 
     private void ShowSuggestions(List<Suggestion> list)
     {
@@ -187,6 +205,12 @@ public partial class MainWindow
     private void OpenSuggestion(Suggestion chosen)
     {
         CloseSuggestions();
+        if (chosen.SwitchTab is { } switchTab && _tabs.Contains(switchTab))
+        {
+            TabList.SelectedItem = switchTab;
+            switchTab.View.Focus();
+            return;
+        }
         if (CurrentCore is { } core) { core.Navigate(chosen.Target); Current!.View.Focus(); }
         else _ = AddTabAsync(chosen.Target);
     }

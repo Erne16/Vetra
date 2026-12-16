@@ -1839,6 +1839,402 @@ Test("şifre sağlığı: tekrar ve zayıf şifreler bulunur, sızıntı yanıt�
     Eq(hits.Count, 1);
 });
 
+Test("koyu mod (Force Dark): site bazlı tercih büyük/küçük harf duyarsız saklanır", () =>
+{
+    var p = new Prefs();
+    False(p.IsForceDarkFor("Example.com"));
+    p.SetForceDarkFor("Example.COM", true);
+    True(p.IsForceDarkFor("example.com"));
+    Eq(p.ForceDarkHosts.Count, 1);
+    Eq(p.ForceDarkHosts[0], "example.com");
+    p.SetForceDarkFor("example.com", false);
+    False(p.IsForceDarkFor("Example.com"));
+    Eq(p.ForceDarkHosts.Count, 0);
+});
+
+Test("QR kod: sürüm seçimi, bulucu/zamanlama desenleri, deterministik çıktı ve uzunluk sınırı", () =>
+{
+    True(QrCode.Encode("") is null);
+    True(QrCode.Encode(null) is null);
+    True(QrCode.Encode(new string('a', QrCode.MaxBytes + 1)) is null);
+
+    var q1 = QrCode.Encode("https://example.com")!;
+    Eq(q1.Version, 2); // 19 byte + 2 header > V1 (16 byte) => V2 (25x25)
+    Eq(q1.Size, 25);
+
+    var shortQr = QrCode.Encode("https://a.co")!; // 12 byte => V1 (21x21)
+    Eq(shortQr.Version, 1);
+    Eq(shortQr.Size, 21);
+
+    var med = QrCode.Encode("https://github.com/Erne16/Vetra/releases/tag/v0.7.1?utm_check=1234567890abcdef")!;
+    True(med.Version >= 4 && med.Size == 4 * med.Version + 17);
+
+    var longQr = QrCode.Encode("https://example.com/" + new string('x', 460))!;
+    Eq(longQr.Version, 15);
+    Eq(longQr.Size, 77);
+
+    foreach (var q in new[] { shortQr, q1, med, longQr })
+    {
+        var n = q.Size;
+        // Sol üst, sağ üst ve sol alt 7x7 bulucu desenlerinin merkezi ve dış köşesi koyu olmalı
+        foreach (var (r0, c0) in new[] { (0, 0), (0, n - 7), (n - 7, 0) })
+        {
+            True(q[r0, c0]);
+            True(q[r0 + 3, c0 + 3]);
+            False(q[r0 + 1, c0 + 1]);
+            True(q[r0 + 6, c0 + 6]);
+        }
+        // Karanlık modül
+        True(q[n - 8, 8]);
+        // Zamanlama deseni (satır 6 ve sütun 6)
+        for (var i = 8; i < n - 8; i++)
+        {
+            Eq(q[6, i], i % 2 == 0);
+            Eq(q[i, 6], i % 2 == 0);
+        }
+    }
+
+    var q1Copy = QrCode.Encode("https://example.com")!;
+    for (var r = 0; r < q1.Size; r++)
+        for (var c = 0; c < q1.Size; c++)
+            Eq(q1[r, c], q1Copy[r, c]);
+});
+
+Test("kullanıcı betikleri (Userscripts): desen eşleşmesi ve diske kaydet/oku", () =>
+{
+    var dir = Path.Combine(dataDir, "us-test");
+    try { Directory.Delete(dir, true); } catch { }
+    Directory.CreateDirectory(dir);
+    try
+    {
+        True(UserScriptStore.Matches("*", "https://example.com/abc"));
+        True(UserScriptStore.Matches("*.youtube.com", "https://www.youtube.com/watch?v=1"));
+        True(UserScriptStore.Matches("*.youtube.com", "https://youtube.com/"));
+        False(UserScriptStore.Matches("*.youtube.com", "https://notyoutube.com/"));
+        True(UserScriptStore.Matches("https://github.com/Erne16/*", "https://github.com/Erne16/Vetra"));
+        False(UserScriptStore.Matches("https://github.com/Erne16/*", "https://github.com/other/repo"));
+
+        UserScriptStore.Save(new[]
+        {
+            new UserScriptItem { Name = "YT Dark", MatchPattern = "*.youtube.com", Code = "console.log(1)", Enabled = true },
+            new UserScriptItem { Name = "Disabled", MatchPattern = "*", Code = "console.log(2)", Enabled = false },
+        }, dir);
+        var loaded = UserScriptStore.Load(dir);
+        Eq(loaded.Count, 2);
+        var matches = UserScriptStore.ForUrl("https://www.youtube.com/watch?v=1", dir);
+        Eq(matches.Count, 1);
+        Eq(matches[0].Name, "YT Dark");
+    }
+    finally { try { Directory.Delete(dir, true); } catch { } }
+});
+
+Test("özel klavye kısayolları ve yer imi güncelleme", () =>
+{
+    Eq(ShortcutMap.Format(System.Windows.Input.Key.LeftCtrl, true, false, false), null);
+    Eq(ShortcutMap.Format(System.Windows.Input.Key.D, true, true, false), "Ctrl+Shift+D");
+    var custom = new Dictionary<string, string> { ["forcedark"] = "Ctrl+Shift+D" };
+    Eq(ShortcutMap.ResolveCustom(custom, System.Windows.Input.Key.D, true, true, false), "forcedark");
+    Eq(ShortcutMap.ResolveCustom(custom, System.Windows.Input.Key.D, true, false, false), null);
+
+    CleanData();
+    var bm = new BookmarkStore();
+    bm.Toggle("https://example.com/", "Old");
+    var entry = bm.Find("https://example.com/")!;
+    bm.Update(entry, "New Title", "Araçlar");
+    var bm2 = new BookmarkStore();
+    Eq(bm2.Find("https://example.com/")!.Title, "New Title");
+    Eq(bm2.Find("https://example.com/")!.Folder, "Araçlar");
+
+    var prefs = new Prefs { DownloadSpeedLimitKBps = 2048 };
+    prefs.CustomShortcuts["qr"] = "Ctrl+Shift+Q";
+    prefs.Save();
+    var prefs2 = Prefs.Load();
+    Eq(prefs2.DownloadSpeedLimitKBps, 2048);
+    Eq(prefs2.CustomShortcuts["qr"], "Ctrl+Shift+Q");
+});
+
+Test("tema özelleştirme: 30 tema, 8 düzen stili, 10 desen ve dışa/içe aktarım", () =>
+{
+    Eq(ThemeManager.Themes.Length, 30);
+    Eq(ThemeManager.UiStyles.Length, 8);
+    Eq(ThemeManager.StartGradients.Length, 10);
+    foreach (var t in ThemeManager.Themes)
+    {
+        var pal = ThemeManager.PaletteFor(t.Id);
+        True(pal.Frame.StartsWith('#') && pal.Toolbar.StartsWith('#') && pal.Fg.StartsWith('#'));
+    }
+    True(ThemeManager.PaletteFor("sepia").Light);
+    True(ThemeManager.PaletteFor("sakura").Light);
+    True(ThemeManager.PaletteFor("latte").Light);
+    True(ThemeManager.PaletteFor("mint").Light);
+    False(ThemeManager.PaletteFor("dracula").Light);
+    False(ThemeManager.PaletteFor("bilinmeyen").Light);
+
+    var prefs = new Prefs();
+    ThemeManager.ApplyUiStylePreset(prefs, "zen");
+    True(prefs.VerticalTabs && prefs.VerticalTabsCompact && prefs.ContentFrame);
+    Eq(prefs.TabShape, "pill");
+
+    ThemeManager.ApplyUiStylePreset(prefs, "floating");
+    False(prefs.VerticalTabs);
+    True(prefs.ContentFrame);
+
+    ThemeManager.ApplyUiStylePreset(prefs, "gamer");
+    Eq(prefs.TabShape, "sharp");
+    Eq(prefs.AddressBarStyle, "square");
+    Eq(prefs.UiFont, "geometric");
+    True(prefs.ContentFrame);
+
+    ThemeManager.ApplyUiStylePreset(prefs, "editorial");
+    Eq(prefs.UiFont, "serif");
+    Eq(prefs.UiDensity, "comfortable");
+    True(prefs.ContentFrame);
+
+    prefs.ThemeName = "dracula";
+    prefs.AccentColor = "#BD93F9";
+    prefs.StartGradientStyle = "cosmos";
+    prefs.StartShowClock = true;
+    prefs.StartBgDim = 55;
+    prefs.StartBgBlur = 12;
+    var json = ThemeManager.ExportThemeJson(prefs);
+
+    var target = new Prefs();
+    True(ThemeManager.TryImportThemeJson(json, target));
+    Eq(target.ThemeName, "dracula");
+    Eq(target.AccentColor, "#BD93F9");
+    Eq(target.StartGradientStyle, "cosmos");
+    True(target.StartShowClock);
+    Eq(target.StartBgDim, 55);
+    Eq(target.StartBgBlur, 12);
+
+    False(ThemeManager.TryImportThemeJson("not json", target));
+    True(ThemeManager.TryImportThemeJson("{\"StartBgDim\":999,\"StartBgBlur\":-5}", target));
+    Eq(target.StartBgDim, 70);
+    Eq(target.StartBgBlur, 0);
+
+    foreach (var (pid, _) in ThemeManager.StartGradients)
+    {
+        target.StartGradientStyle = pid;
+        True(ThemeManager.StartBackgroundCss(target).Length > 10);
+    }
+
+    var html = StartPage.Build("tokt", "Google", Array.Empty<(string, string)>(), 0, target);
+    True(html.Contains("id=\"clk\"", StringComparison.Ordinal));
+    True(html.Contains("|customize", StringComparison.Ordinal));
+    target.StartGradientStyle = "grid";
+    var gridHtml = StartPage.Build("tokt", "Google", Array.Empty<(string, string)>(), 0, target);
+    True(gridHtml.Contains("background-size:auto,32px 32px", StringComparison.Ordinal));
+});
+
+Test("paket 1 gizlilik: oltalama listesi, site JavaScript ve pop-up tercihleri", () =>
+{
+    var ps = new PhishingShield();
+    True(ps.IsDangerous(PhishingShield.BuiltinTestHost));
+    ps.Load(new[]
+    {
+        "# yorum",
+        "! başlık",
+        "0.0.0.0 kotu-site.example",
+        "127.0.0.1 trap.example.org # not",
+        "||dolandirici.net^",
+        "sahte-banka.com",
+        "192.168.1.1",
+        "com",
+    });
+    True(ps.IsDangerous("kotu-site.example"));
+    True(ps.IsDangerous("login.kotu-site.example"));
+    True(ps.IsDangerous("sub.trap.example.org"));
+    True(ps.IsDangerous("dolandirici.net"));
+    True(ps.IsDangerous("SAHTE-BANKA.COM"));
+    False(ps.IsDangerous("ornek.com"));
+    False(ps.IsDangerous("192.168.1.1"));
+    False(ps.IsDangerous("com"));
+
+    CleanData();
+    var p = new Prefs
+    {
+        BlockFingerprinting = false,
+        PhishingProtection = true,
+        BlockPopups = true,
+    };
+    p.SetJsDisabledFor("ORNEK.COM", true);
+    p.SetPopupAllowedFor("GUVENLI.ORG", true);
+    p.Save();
+
+    var loaded = Prefs.Load();
+    False(loaded.BlockFingerprinting);
+    True(loaded.PhishingProtection);
+    True(loaded.BlockPopups);
+    True(loaded.IsJsDisabledFor("ornek.com"));
+    True(loaded.IsPopupAllowedFor("guvenli.org"));
+    loaded.SetJsDisabledFor("ornek.com", false);
+    False(loaded.IsJsDisabledFor("ORNEK.COM"));
+});
+
+Test("paket 2 üretkenlik: çalışma alanları, kenar panelleri, hızlı notlar, fare hareketleri ve oturum", () =>
+{
+    CleanData();
+
+    var p = new Prefs();
+    p.EnsureWorkspaces();
+    True(p.Workspaces.Count >= 3);
+    Eq(p.ActiveWorkspace, "default");
+    p.Workspaces.Add(new WorkspaceDef { Id = "study", Name = "Ders", Color = "#A16BFF" });
+    p.ActiveWorkspace = "study";
+    p.EnsureSidePanels();
+    Eq(p.SidePanels.Count, 4);
+    p.SidePanels.Add(new SidePanelItem { Id = "github", Title = "GitHub", Url = "https://github.com" });
+    p.MouseGestures = true;
+    p.ShowSideRail = false;
+    p.Save();
+
+    var p2 = Prefs.Load();
+    Eq(p2.ActiveWorkspace, "study");
+    Eq(p2.Workspaces.Count, 4);
+    Eq(p2.SidePanels.Count, 5);
+    True(p2.MouseGestures);
+    False(p2.ShowSideRail);
+
+    var notes = new NotesStore("notes-test.json");
+    Eq(notes.Items.Count, 0);
+    var first = notes.Add("Alıntı", "Önemli nokta", "https://ornek.com/makale");
+    Eq(notes.Items.Count, 1);
+    notes.Update(first, "Güncel başlık", "Yeni gövde");
+    var reloadedNotes = new NotesStore("notes-test.json");
+    Eq(reloadedNotes.Items.Count, 1);
+    Eq(reloadedNotes.Items[0].Title, "Güncel başlık");
+    Eq(reloadedNotes.Items[0].Body, "Yeni gövde");
+    Eq(reloadedNotes.Items[0].Url, "https://ornek.com/makale");
+    True(reloadedNotes.Remove(first.Id));
+    Eq(reloadedNotes.Items.Count, 0);
+
+    var sessionTabs = new List<SessionTab>
+    {
+        new() { Url = "https://ornek.com", Title = "Örnek", Workspace = "study" },
+    };
+    SessionStore.Save(sessionTabs, 0);
+    var session = SessionStore.Load();
+    True(session.Tabs is not null);
+    Eq(session.Tabs!.Count, 1);
+    Eq(session.Tabs![0].Workspace, "study");
+});
+
+Test("paket 3 performans: uyutma süresi, uyutulmayacak siteler ve varsayılan yakınlaştırma", () =>
+{
+    CleanData();
+
+    var p = new Prefs();
+    Eq(p.EffectiveSleepMinutes(), 5);
+    Eq(p.EffectiveDefaultZoom(), 1.0);
+
+    p.SleepTabsMinutes = 30;
+    Eq(p.EffectiveSleepMinutes(), 30);
+    p.SleepTabsMinutes = 0;
+    Eq(p.EffectiveSleepMinutes(), 5);
+    p.SleepTabsMinutes = 9999;
+    Eq(p.EffectiveSleepMinutes(), 1440);
+    p.SleepTabsMinutes = 15;
+
+    Eq(Prefs.NormalizeSleepHost("https://www.YouTube.com/watch?v=1"), "youtube.com");
+    Eq(Prefs.NormalizeSleepHost("chat.openai.com/"), "chat.openai.com");
+    Eq(Prefs.NormalizeSleepHost("not a host"), null);
+    Eq(Prefs.NormalizeSleepHost(""), null);
+
+    True(p.SetSleepExcludedFor("https://www.youtube.com/music", true));
+    False(p.SetSleepExcludedFor("bad host", true));
+    True(p.IsSleepExcludedFor("youtube.com"));
+    True(p.IsSleepExcludedFor("music.youtube.com"));
+    False(p.IsSleepExcludedFor("notyoutube.com"));
+    True(p.SetSleepExcludedFor("youtube.com", false));
+    False(p.IsSleepExcludedFor("youtube.com"));
+    True(p.SetSleepExcludedFor("web.whatsapp.com", true));
+
+    p.DefaultZoom = 1.25;
+    Eq(p.EffectiveDefaultZoom(), 1.25);
+    Eq(p.ZoomFor("ornek.com"), 1.25);
+    p.SiteZoom["ornek.com"] = 0.9;
+    Eq(p.ZoomFor("ornek.com"), 0.9);
+    p.DefaultZoom = 9.0;
+    Eq(p.EffectiveDefaultZoom(), 1.0);
+    p.DefaultZoom = 1.1;
+
+    p.Save();
+    var loaded = Prefs.Load();
+    Eq(loaded.SleepTabsMinutes, 15);
+    True(loaded.IsSleepExcludedFor("web.whatsapp.com"));
+    Eq(loaded.DefaultZoom, 1.1);
+    Eq(loaded.ZoomFor("baska.com"), 1.1);
+    Eq(loaded.ZoomFor("ornek.com"), 0.9);
+});
+
+Test("ayarlar kapsamı: çalışma alanı, kenar paneli, glance tercihleri ve not temizleme", () =>
+{
+    CleanData();
+
+    var p = new Prefs();
+    True(p.ShowWorkspaces);
+    True(p.GlanceEnabled);
+    Eq(p.EffectiveSideDrawerWidth(), 380);
+
+    p.ShowWorkspaces = false;
+    p.GlanceEnabled = false;
+    p.SideDrawerWidth = 460;
+    Eq(p.EffectiveSideDrawerWidth(), 460);
+    p.SideDrawerWidth = 10;
+    Eq(p.EffectiveSideDrawerWidth(), 280);
+    p.SideDrawerWidth = 320;
+
+    p.EnsureWorkspaces();
+    p.Workspaces.Add(new WorkspaceDef { Id = "custom", Name = "Özel", Color = "#E55353" });
+    p.ActiveWorkspace = "custom";
+    p.ResetWorkspacesToDefaults();
+    Eq(p.Workspaces.Count, 3);
+    Eq(p.ActiveWorkspace, "default");
+
+    p.EnsureSidePanels();
+    p.SidePanels.Clear();
+    p.ResetSidePanelsToDefaults();
+    Eq(p.SidePanels.Count, 4);
+
+    p.Save();
+    var loaded = Prefs.Load();
+    False(loaded.ShowWorkspaces);
+    False(loaded.GlanceEnabled);
+    Eq(loaded.SideDrawerWidth, 320);
+
+    var notes = new NotesStore("notes-clear-test.json");
+    notes.Add("Bir", "İçerik");
+    notes.Add("İki", "İçerik 2");
+    Eq(notes.Items.Count, 2);
+    notes.Clear();
+    Eq(notes.Items.Count, 0);
+    Eq(new NotesStore("notes-clear-test.json").Items.Count, 0);
+});
+
+Test("hazır duvar kağıtları: 8 gömülü JPEG yüklenir, başlangıç sayfasına işlenir ve saklanır", () =>
+{
+    CleanData();
+    Eq(StartPage.BuiltinWallpapers.Length, 8);
+    foreach (var (id, _) in StartPage.BuiltinWallpapers)
+    {
+        var bytes = StartPage.BuiltinWallpaperBytes(id);
+        True(bytes is not null, "duvar kağıdı bulunamadı: " + id);
+        True(bytes!.Length > 5000, "duvar kağıdı çok küçük: " + id);
+        True(bytes[0] == 0xFF && bytes[1] == 0xD8, "JPEG değil: " + id);
+    }
+
+    var p = new Prefs { StartBackground = "wallpaper", StartWallpaper = "cyber-tokyo", StartBgDim = 42, StartBgBlur = 6 };
+    p.Save();
+    var loaded = Prefs.Load();
+    Eq(loaded.StartBackground, "wallpaper");
+    Eq(loaded.StartWallpaper, "cyber-tokyo");
+
+    var html = StartPage.Build("tok", "Google", Array.Empty<(string, string)>(), 0, loaded);
+    True(html.Contains("data:image/jpeg;base64,", StringComparison.Ordinal));
+    True(html.Contains("blur(6px)", StringComparison.Ordinal));
+    True(html.Contains("rgba(0,0,0,0.42)", StringComparison.Ordinal));
+});
+
 // ------------------------------------------------------------------ Sonuç
 try { Directory.Delete(dataDir, recursive: true); } catch { }
 Console.WriteLine();

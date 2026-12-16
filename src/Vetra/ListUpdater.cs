@@ -15,6 +15,7 @@ public static class ListUpdater
         ("easyprivacy.txt", "https://easylist.to/easylist/easyprivacy.txt"),
         ("adguard-turkish.txt", "https://filters.adtidy.org/extension/ublock/filters/13.txt"),
         ("cookie-notices.txt", "https://secure.fanboy.co.nz/fanboy-cookiemonster.txt"),
+        ("phishing-hosts.txt", "https://phishing.army/download/phishing_army_blocklist.txt"),
     };
 
     /// <summary>Şu an etkin listeler: ilk ikisi hep, diğerleri ayara göre.</summary>
@@ -23,6 +24,7 @@ public static class ListUpdater
         {
             "adguard-turkish.txt" => AppState.Settings.TurkishList,
             "cookie-notices.txt" => AppState.Settings.CookieNoticeList,
+            "phishing-hosts.txt" => AppState.Settings.PhishingProtection,
             _ => true,
         }).ToArray();
 
@@ -61,13 +63,25 @@ public static class ListUpdater
             var enabled = Sources.Select(s => s.File).ToHashSet(StringComparer.OrdinalIgnoreCase);
             foreach (var file in Directory.EnumerateFiles(ListsFolder, "*.txt"))
             {
-                if (!enabled.Contains(Path.GetFileName(file))) continue; // kapatılan liste yüklenmez
+                var name = Path.GetFileName(file);
+                if (!enabled.Contains(name) || name.Equals("phishing-hosts.txt", StringComparison.OrdinalIgnoreCase)) continue;
                 try { lines.AddRange(File.ReadLines(file)); } catch { /* bozuk dosyayı atla */ }
             }
         }
         try { if (File.Exists(CustomFile)) lines.AddRange(File.ReadLines(CustomFile).Take(MaxCustomLines)); } catch { }
         engine.Load(lines);
         cosmetic.Load(lines);
+
+        var phishingPath = Path.Combine(ListsFolder, "phishing-hosts.txt");
+        if (AppState.Settings.PhishingProtection && File.Exists(phishingPath))
+        {
+            try { AppState.Phishing.Load(File.ReadLines(phishingPath)); }
+            catch { AppState.Phishing.Load(Array.Empty<string>()); }
+        }
+        else
+        {
+            AppState.Phishing.Load(Array.Empty<string>());
+        }
     }
 
     /// <summary>Tüm listeleri indirir. Başarılı olanların sayısını ve bir durum metni döndürür.</summary>
@@ -84,8 +98,10 @@ public static class ListUpdater
             {
                 var text = await http.GetStringAsync(url);
                 // Beklenmeyen içerik (hata sayfası vb.) kural listesinin yerine geçmesin.
-                if (!text.TrimStart().StartsWith("[Adblock", StringComparison.OrdinalIgnoreCase) &&
-                    !text.Contains("! Title:", StringComparison.Ordinal))
+                var valid = file == "phishing-hosts.txt"
+                    ? text.Replace("\r", "").Split('\n').Count(l => PhishingShield.ParseLine(l) is not null) >= 100
+                    : text.TrimStart().StartsWith("[Adblock", StringComparison.OrdinalIgnoreCase) || text.Contains("! Title:", StringComparison.Ordinal);
+                if (!valid)
                 {
                     errors.Add(Loc.Fmt("{0}: geçerli bir filtre listesi değil", file));
                     continue;

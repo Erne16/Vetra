@@ -92,6 +92,10 @@ public partial class MainWindow
 
             if (!_isPrivate)
             {
+                var split = _env.CreateContextMenuItem(Loc.T("Bağlantıyı bölünmüş ekranda aç"), null, CoreWebView2ContextMenuItemKind.Command);
+                split.CustomItemSelected += (_, _) => Dispatcher.BeginInvoke(() => _ = OpenUrlInSplitAsync(link));
+                e.MenuItems.Insert(0, split);
+
                 var disp = _env.CreateContextMenuItem(Loc.T("Bağlantıyı tek kullanımlık sekmede aç"), null, CoreWebView2ContextMenuItemKind.Command);
                 disp.CustomItemSelected += (_, _) => Dispatcher.BeginInvoke(() => _ = AddTabAsync(link, disposable: true));
                 e.MenuItems.Insert(0, disp);

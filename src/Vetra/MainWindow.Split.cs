@@ -67,6 +67,33 @@ public partial class MainWindow
         ApplySplitLayout();
     }
 
+    private void SplitWithTab(BrowserTab other)
+    {
+        if (Current is not { Page: null } cur || other.Page is not null || cur == other) return;
+        if (cur.SplitPartner is { } oldCur) oldCur.SplitPartner = null;
+        if (other.SplitPartner is { } oldOther) oldOther.SplitPartner = null;
+        cur.SplitPartner = other;
+        other.SplitPartner = cur;
+        other.View.Visibility = Visibility.Visible;
+        cur.View.Visibility = Visibility.Visible;
+        ApplySplitLayout();
+    }
+
+    private async Task OpenUrlInSplitAsync(string url)
+    {
+        var originTab = Current;
+        if (originTab is not { Page: null }) { await AddTabAsync(url); return; }
+        await AddTabAsync(url, originTab.IsDisposable, originTab.ContainerName, originTab.DisposableProfile);
+        if (Current is { } created && created != originTab)
+        {
+            if (originTab.SplitPartner is { } old) old.SplitPartner = null;
+            originTab.SplitPartner = created;
+            created.SplitPartner = originTab;
+            originTab.View.Visibility = Visibility.Visible;
+            ApplySplitLayout();
+        }
+    }
+
     /// <summary>Bölmeye tıklanınca o sekme etkin olur (adres çubuğu ve kısayollar ona geçer).</summary>
     private void HookSplitFocus(BrowserTab tab)
     {

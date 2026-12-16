@@ -17,7 +17,7 @@ public partial class MainWindow
         if (lazy && url is not null)
         {
             var lazyView = new WebView2 { Visibility = Visibility.Collapsed, DefaultBackgroundColor = ThemeBackground() };
-            var lazyTab = new BrowserTab(lazyView) { LazyUrl = url };
+            var lazyTab = new BrowserTab(lazyView) { LazyUrl = url, Workspace = ActiveWorkspaceId };
             lazyTab.Title = string.IsNullOrWhiteSpace(lazyTitle) ? (HostOf(url) ?? url) : lazyTitle;
             Grid.SetColumnSpan(lazyView, 3);
             ContentHost.Children.Add(lazyView);
@@ -27,7 +27,7 @@ public partial class MainWindow
 
         // Sayfa çizilene kadar WebView2 beyaz görünür: arka planı temanın rengine boyanır, yeni sekmede flaş olmaz.
         var view = new WebView2 { Visibility = Visibility.Collapsed, DefaultBackgroundColor = ThemeBackground() };
-        var tab = new BrowserTab(view) { IsDisposable = disposable, ContainerName = container };
+        var tab = new BrowserTab(view) { IsDisposable = disposable, ContainerName = container, Workspace = ActiveWorkspaceId };
         Grid.SetColumnSpan(view, 3); // 3 sütunlu kapsayıcı (bölünmüş ekran için); bölünmemişken tüm genişliği kaplar
         ContentHost.Children.Add(view);
         _tabs.Add(tab);
@@ -128,6 +128,8 @@ public partial class MainWindow
         // Her sekmenin kendine özel gizli bir anahtarı var: sayfa betikleri bunu bilmediği için
         // tarayıcıya sahte komut (yeni sekme, sekme kapatma vb.) gönderemez.
         if (_prefs.SendGpc) await core.AddScriptToExecuteOnDocumentCreatedAsync("try{Object.defineProperty(Navigator.prototype,'globalPrivacyControl',{get:()=>true,configurable:true})}catch(e){}");
+        await ApplyFingerprintProtectionAsync(tab, core);
+        await ApplyMouseGesturesAsync(tab, core);
         await core.AddScriptToExecuteOnDocumentCreatedAsync(KeyScript.Replace("__T__", tab.Token));
         await core.AddScriptToExecuteOnDocumentCreatedAsync(VaultScript.Replace("__T__", tab.Token));
         if (_prefs.PipButton) await core.AddScriptToExecuteOnDocumentCreatedAsync(PipScript);
@@ -157,8 +159,10 @@ public partial class MainWindow
         core.SourceChanged += (_, _) =>
         {
             ApplySiteZoom(tab, core); // site için kaydedilmiş yakınlaştırma varsa uygulanır
+            _ = ApplyForceDarkAsync(core);
             if (tab != Current) return;
             UpdateAddress(force: false);
+            UpdatePageActionButtons();
             UpdateStar();
         };
         tab.View.ZoomFactorChanged += (_, _) => OnZoomChanged(tab, core);
@@ -198,6 +202,8 @@ public partial class MainWindow
             {
                 tab.UpgradeTarget = null;
                 tab.UpgradeOriginal = null;
+                _ = ApplyForceDarkAsync(core);
+                _ = RunUserscriptsAsync(core);
                 if (!_isPrivate && !tab.NoTrace && IsWebAddress(core.Source)) _history.Add(core.Source, core.DocumentTitle);
             }
             else if (e.WebErrorStatus != CoreWebView2WebErrorStatus.OperationCanceled &&
@@ -212,6 +218,7 @@ public partial class MainWindow
             {
                 UpdateNavButtons();
                 UpdateShield(); // sayfa yüklenince toplam istek sayısı da güncellensin
+                if (e.IsSuccess && IsWebAddress(core.Source)) _ = CaptureTabPreviewDelayedAsync(tab);
                 if (e.IsSuccess && _pending is not null && _pendingNavigated) ShowPendingBar();
                 else if (e.IsSuccess) _ = OfferTranslationAsync(tab, core);
             }
@@ -238,7 +245,23 @@ public partial class MainWindow
             OnDownloadStarting(core, e);
         };
         core.ContentLoading += (_, e) => ApplyCosmeticFilter(tab, core, e);
-        core.ContextMenuRequested += (_, e) => { AddTranslateMenuItems(core, e); AddLinkMenuItems(e); };
+        core.ContextMenuRequested += (_, e) =>
+        {
+            AddTranslateMenuItems(core, e);
+            AddLinkMenuItems(e);
+            if (_env is not null && IsWebAddress(core.Source))
+            {
+                var zap = _env.CreateContextMenuItem(Loc.T("Öğe seç ve gizle (Zapper)"), null, CoreWebView2ContextMenuItemKind.Command);
+                zap.CustomItemSelected += (_, _) => Dispatcher.BeginInvoke(() => _ = StartElementPickerAsync());
+                e.MenuItems.Add(zap);
+                if (HasZappedRulesFor(HostOf(core.Source)))
+                {
+                    var undoZap = _env.CreateContextMenuItem(Loc.T("Bu sitedeki gizlenenleri geri al"), null, CoreWebView2ContextMenuItemKind.Command);
+                    undoZap.CustomItemSelected += (_, _) => Dispatcher.BeginInvoke(ResetZappedForCurrentSite);
+                    e.MenuItems.Add(undoZap);
+                }
+            }
+        };
         // Mağazadaki "Chrome'a ekle" düğmesi WebView2'de çalışmaz: uzantı sayfasında Vetra kendi "ekle" çubuğunu gösterir.
         core.SourceChanged += (_, _) => { if (tab == Current) OfferStoreInstall(core); };
         core.IsDocumentPlayingAudioChanged += (_, _) => { tab.IsAudible = core.IsDocumentPlayingAudio; UpdateMediaButton(); };
@@ -304,10 +327,29 @@ public partial class MainWindow
             });
         };
 
-        // target=_blank ve window.open: yeni sekmede aç.
+        // target=_blank ve window.open: istenmeyen açılır pencereleri engelle, diğerlerini yeni sekmede aç.
         core.NewWindowRequested += (_, e) =>
         {
             e.Handled = true;
+            if (_prefs.BlockPopups && !e.IsUserInitiated && IsWebAddress(core.Source) && IsWebAddress(e.Uri))
+            {
+                var srcHost = HostOf(core.Source);
+                if (srcHost is not null && !_prefs.IsDisabledFor(srcHost) && !_prefs.IsPopupAllowedFor(srcHost))
+                {
+                    tab.BlockedCount++;
+                    AppState.RecordBlocked(srcHost);
+                    if (tab == Current)
+                    {
+                        UpdateShield();
+                        Dispatcher.BeginInvoke(() => ShowInfoBar(
+                            Loc.Fmt("{0} sitesinde bir açılır pencere engellendi.", srcHost),
+                            "Aç", () => _ = AddTabAsync(e.Uri, tab.IsDisposable, tab.ContainerName, tab.DisposableProfile),
+                            "Her zaman izin ver", () => { _prefs.SetPopupAllowedFor(srcHost, true); _prefs.Save(); _ = AddTabAsync(e.Uri, tab.IsDisposable, tab.ContainerName, tab.DisposableProfile); },
+                            "IconShield"));
+                    }
+                    return;
+                }
+            }
             // Tek kullanımlık / konteyner sekmesinden açılan pencere aynı profili paylaşır (ör. giriş açılır pencereleri çalışsın, veri sızmasın).
             _ = AddTabAsync(e.Uri, tab.IsDisposable, tab.ContainerName, tab.DisposableProfile);
         };
@@ -351,8 +393,54 @@ public partial class MainWindow
         RefreshGroupVisibility();
         if (wasCurrent)
         {
-            TabList.SelectedItem = _tabs[Math.Min(index, _tabs.Count - 1)];
+            var next = _tabs.Skip(index).FirstOrDefault(t => !t.IsHiddenByWorkspace)
+                    ?? _tabs.Take(index).LastOrDefault(t => !t.IsHiddenByWorkspace)
+                    ?? _tabs[Math.Min(index, _tabs.Count - 1)];
+            if (next.IsHiddenByWorkspace)
+            {
+                _prefs.ActiveWorkspace = next.Workspace;
+                _prefs.Save();
+                UpdateWorkspaceButton();
+                ApplyWorkspaceVisibility();
+                RefreshGroupVisibility();
+            }
+            TabList.SelectedItem = next;
         }
+    }
+
+    private void TabList_MouseEnter(object sender, MouseEventArgs e)
+    {
+        if (Current is { } cur) _ = CaptureTabPreviewAsync(cur, force: false);
+    }
+
+    private async Task CaptureTabPreviewDelayedAsync(BrowserTab tab)
+    {
+        await Task.Delay(450);
+        if (_tabs.Contains(tab) && tab == Current) await CaptureTabPreviewAsync(tab, force: true);
+    }
+
+    private async Task CaptureTabPreviewAsync(BrowserTab tab, bool force = false)
+    {
+        if (tab.Page is not null || tab.IsSleeping || tab.IsStartPage || tab.View.Visibility != Visibility.Visible) return;
+        if (tab.View.CoreWebView2 is not { } core || !IsWebAddress(core.Source)) return;
+        if (!force && (DateTime.UtcNow - tab.LastPreviewUtc).TotalSeconds < 2.5) return;
+
+        tab.LastPreviewUtc = DateTime.UtcNow;
+        try
+        {
+            using var ms = new MemoryStream();
+            await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Jpeg, ms);
+            ms.Position = 0;
+            var bmp = new System.Windows.Media.Imaging.BitmapImage();
+            bmp.BeginInit();
+            bmp.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
+            bmp.DecodePixelWidth = 280;
+            bmp.StreamSource = ms;
+            bmp.EndInit();
+            bmp.Freeze();
+            tab.Preview = bmp;
+        }
+        catch { }
     }
 
     private void VTabList_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -518,6 +606,8 @@ public partial class MainWindow
     private void ApplySettingsEffects()
     {
         ThemeManager.Apply(_prefs);
+        foreach (Window w in Application.Current.Windows)
+            if (!w.AllowsTransparency) WindowStyling.Apply(w);
         AppNet.SilentMode = _prefs.SilentMode;
         ApplyToolbarPrefs();
         if (_prefs.ClearCookiesOnExit && AppState.CookieVaultActive) { try { File.Delete(AppState.CookieFile); } catch { } }
@@ -526,14 +616,30 @@ public partial class MainWindow
         foreach (var tab in _tabs.Where(t => t.IsStartPage && t.View.CoreWebView2 is { } sc && !IsWebAddress(sc.Source))) ShowStartPage(tab); // yeni görünüm
         Omnibox.SearchTemplate = SearchEngines.TemplateFor(_prefs);
         foreach (var tab in _tabs)
-            if (tab.View.CoreWebView2 is { } core) ApplyTrackingPrevention(core);
+            if (tab.View.CoreWebView2 is { } core)
+            {
+                ApplyTrackingPrevention(core);
+                _ = ApplyFingerprintProtectionAsync(tab, core);
+                _ = ApplyMouseGesturesAsync(tab, core);
+                if (IsWebAddress(core.Source))
+                {
+                    core.Settings.IsScriptEnabled = !_prefs.IsJsDisabledFor(HostOf(core.Source));
+                    _ = ApplyForceDarkAsync(core);
+                    ApplySiteZoom(tab, core);
+                }
+            }
+        SyncWorkspacesFromSettings();
+        SyncSidePanelsFromSettings();
+        UpdateZoomIndicator();
     }
 
     /// <summary>Araç çubuğundaki isteğe bağlı düğmeler (koruma, şifreler, yer imi yıldızı) ayara göre gösterilir.</summary>
     private void ApplyToolbarPrefs()
     {
+        ApplyChromeStyle();
         ApplyBookmarksBar();
         ApplyVerticalTabs();
+        ApplySideRailVisibility();
         ShieldBtn.Visibility = _prefs.ShowShieldButton ? Visibility.Visible : Visibility.Collapsed;
         VaultBtn.Visibility = _prefs.ShowVaultButton ? Visibility.Visible : Visibility.Collapsed;
         StarBtn.Visibility = _prefs.ShowBookmarkStar ? Visibility.Visible : Visibility.Collapsed;
@@ -547,6 +653,65 @@ public partial class MainWindow
         ScreenshotBtn.Visibility = V(_prefs.ShowScreenshotButton);
         PrivateBtn.Visibility = V(_prefs.ShowPrivateButton && !_isPrivate);
         UpdateDownloadsButton();
+    }
+
+    private void ApplyChromeStyle()
+    {
+        var (tabH, addrH, tbPad, newTabMargin) = _prefs.UiDensity switch
+        {
+            "compact" => (34.0, 30.0, new Thickness(6, 4, 6, 4), new Thickness(4, 2, 0, 0)),
+            "comfortable" => (46.0, 40.0, new Thickness(10, 8, 10, 9), new Thickness(6, 8, 0, 0)),
+            _ => (42.0, 36.0, new Thickness(8, 6, 8, 7), new Thickness(6, 6, 0, 0)),
+        };
+
+        TabStrip.Height = tabH;
+        if (System.Windows.Shell.WindowChrome.GetWindowChrome(this) is { } wc) wc.CaptionHeight = tabH;
+        ToolbarBar.Padding = tbPad;
+        AddressPill.Height = addrH;
+        NewTabBtn.Margin = newTabMargin;
+
+        AddressPill.CornerRadius = _prefs.AddressBarStyle switch
+        {
+            "square" => new CornerRadius(5),
+            "rounded" => new CornerRadius(11),
+            _ => new CornerRadius(addrH / 2.0),
+        };
+
+        var unified = _prefs.UiStyle is "studio" or "zen" or "floating" or "editorial";
+        var gamer = _prefs.UiStyle == "gamer";
+        var accentBrush = (System.Windows.Media.Brush)FindResource("Accent");
+        var borderBrush = (System.Windows.Media.Brush)FindResource("Border");
+
+        AddressPill.MaxWidth = _prefs.UiStyle switch
+        {
+            "zen" => 640,
+            "floating" => 680,
+            "editorial" => 720,
+            _ => double.PositiveInfinity,
+        };
+        AddressPill.HorizontalAlignment = HorizontalAlignment.Stretch;
+
+        ToolbarBar.Background = (System.Windows.Media.Brush)FindResource(unified ? "BgFrame" : "BgToolbar");
+        ToolbarBar.BorderBrush = gamer ? accentBrush : borderBrush;
+        ToolbarBar.BorderThickness = gamer ? new Thickness(0, 0, 0, 1.5)
+            : _prefs.UiStyle == "classic" ? new Thickness(0, 0, 0, 1) : new Thickness(0);
+        VTabPanel.BorderBrush = gamer ? accentBrush : borderBrush;
+        VTabPanel.BorderThickness = unified ? new Thickness(0) : new Thickness(0, 0, 1, 0);
+
+        var framed = _prefs.ContentFrame && !_fullscreen && !_appMode;
+        if (framed)
+        {
+            ContentFrameBorder.Padding = _prefs.VerticalTabs ? new Thickness(2, 0, 8, 8) : new Thickness(8, 0, 8, 8);
+            ContentInnerBorder.BorderBrush = gamer ? accentBrush : borderBrush;
+            ContentInnerBorder.BorderThickness = new Thickness(gamer ? 1.5 : 1);
+            ContentInnerBorder.CornerRadius = new CornerRadius(gamer ? 6 : 10);
+        }
+        else
+        {
+            ContentFrameBorder.Padding = new Thickness(0);
+            ContentInnerBorder.BorderThickness = new Thickness(0);
+            ContentInnerBorder.CornerRadius = new CornerRadius(0);
+        }
     }
 
     private void Home_Click(object sender, RoutedEventArgs e) => GoHome();
@@ -720,7 +885,7 @@ public partial class MainWindow
         var pinned = _tabs.Count(t => t.IsPinned);
         var minIdx = _dragTab.IsPinned ? 0 : pinned;
         var maxIdx = _dragTab.IsPinned ? Math.Max(0, pinned - 1) : _tabs.Count - 1;
-        while (target >= minIdx && target <= maxIdx && _tabs[target].IsHiddenByGroup) target += step;
+        while (target >= minIdx && target <= maxIdx && _tabs[target].IsHiddenInStrip) target += step;
         if (target < minIdx || target > maxIdx) return;
 
         if (listBox.ItemContainerGenerator.ContainerFromIndex(target) is not FrameworkElement neighbor) return;
@@ -1028,6 +1193,8 @@ public partial class MainWindow
         menu.Items.Add(new Separator { Margin = new Thickness(0, 4, 0, 4) });
         Item("IconRefresh", "Yeniden yükle", () => core?.Reload(), core is not null);
         Item("IconCopy", "Sekmeyi çoğalt", () => { if (IsWebAddress(core?.Source)) _ = AddTabAsync(core!.Source, tab.IsDisposable, tab.ContainerName, tab.DisposableProfile); }, IsWebAddress(core?.Source));
+        if (tab != Current && tab.Page is null && Current is { Page: null })
+            Item("IconSplit", "Etkin sekmeyle yan yana böl", () => SplitWithTab(tab));
         Item("IconPin", tab.IsPinned ? "Sabitlemeyi kaldır" : "Sekmeyi sabitle", () => TogglePin(tab));
 
         var groupMenu = new MenuItem
@@ -1062,6 +1229,44 @@ public partial class MainWindow
         newGroupItem.Click += (_, _) => CreateAndAssignTabGroup(tab);
         groupMenu.Items.Add(newGroupItem);
         menu.Items.Add(groupMenu);
+
+        _prefs.EnsureWorkspaces();
+        if (_prefs.Workspaces.Count > 1)
+        {
+            var wsMenu = new MenuItem
+            {
+                Header = Loc.T("Çalışma alanına taşı"),
+                Icon = new System.Windows.Shapes.Path
+                {
+                    Data = (System.Windows.Media.Geometry)FindResource("IconSidebar"),
+                    Width = 15,
+                    Height = 15,
+                    Stretch = System.Windows.Media.Stretch.Uniform,
+                    Fill = (System.Windows.Media.Brush)FindResource("FgMuted"),
+                },
+                MinWidth = 240,
+            };
+            foreach (var ws in _prefs.Workspaces)
+            {
+                var wId = ws.Id;
+                var dot = new System.Windows.Shapes.Ellipse
+                {
+                    Width = 10,
+                    Height = 10,
+                    Fill = BrushFromHex(ws.Color, (System.Windows.Media.Brush)FindResource("Accent")),
+                };
+                var wi = new MenuItem
+                {
+                    Header = WorkspaceDisplayName(ws),
+                    Icon = dot,
+                    IsEnabled = !string.Equals(tab.Workspace, wId, StringComparison.Ordinal),
+                    MinWidth = 200,
+                };
+                wi.Click += (_, _) => MoveTabToWorkspace(tab, wId);
+                wsMenu.Items.Add(wi);
+            }
+            menu.Items.Add(wsMenu);
+        }
 
         if (tab.HasGroup)
         {
@@ -1194,13 +1399,13 @@ public partial class MainWindow
         var counts = new Dictionary<string, int>(StringComparer.CurrentCultureIgnoreCase);
         var firstSeen = new HashSet<string>(StringComparer.CurrentCultureIgnoreCase);
         foreach (var t in _tabs)
-            if (!string.IsNullOrEmpty(t.GroupName))
+            if (!t.IsHiddenByWorkspace && !string.IsNullOrEmpty(t.GroupName))
                 counts[t.GroupName] = counts.GetValueOrDefault(t.GroupName) + 1;
 
         var active = Current;
         foreach (var t in _tabs)
         {
-            if (string.IsNullOrEmpty(t.GroupName))
+            if (t.IsHiddenByWorkspace || string.IsNullOrEmpty(t.GroupName))
             {
                 t.GroupBadge = null;
                 t.IsHiddenByGroup = false;

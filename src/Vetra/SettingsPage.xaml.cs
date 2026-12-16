@@ -13,15 +13,40 @@ namespace Vetra;
 /// </summary>
 public partial class SettingsPage : UserControl
 {
-    private static readonly string[] PageTitles = { "Genel", "Gizlilik ve güvenlik", "Site izinleri", "İndirmeler", "Vetra hakkında", "Şifreler", "Görünüm ve ana sayfa", "Uzantılar", "Çeviri", "Geçmiş", "Yer imleri", "Ağ günlüğü" };
+    private static readonly string[] PageTitles = { "Genel", "Gizlilik ve güvenlik", "Site izinleri", "İndirmeler", "Vetra hakkında", "Şifreler ve doldurma", "Görünüm ve ana sayfa", "Uzantılar", "Çeviri", "Geçmiş", "Yer imleri", "Ağ ve bağlantı", "Sekmeler ve çalışma alanları", "Kenar çubuğu ve notlar" };
+    private static readonly string[] PageSubtitles =
+    {
+        "Dil, başlangıç, arama motoru ve kısayollar",
+        "Reklam engelleme, çerez kasası, veri temizleme ve filtreler",
+        "Kamera, mikrofon, konum ve bildirim varsayılanları",
+        "Kayıt klasörü, hız sınırları ve indirilen dosyalar",
+        "Sürüm bilgisi, şeffaflık ve sıfırlama",
+        "Şifre kasası, iletişim profili ve şifreli eşitleme",
+        "Tema, sekme düzeni, araç çubuğu ve yeni sekme",
+        "Chrome ve Edge uzantılarını yönetin",
+        "Otomatik sayfa çevirisi ve dil tercihleri",
+        "Bu bilgisayarda gezdiğiniz sayfalar",
+        "Kaydettiğiniz siteler ve klasörler",
+        "Sessizlik modu, vekil sunucu ve bağlantı günlüğü",
+        "Çalışma alanları, konteyner profilleri ve dikey sekmeler",
+        "Sağ kenar çubuğu, web panelleri ve hızlı notlar",
+    };
     private static readonly int[] AutoLockMinutes = { 0, 1, 5, 15, 30, 60 };
     private static readonly string[] AutoLockLabels = { "Hiçbir zaman (önerilmez)", "1 dakika", "5 dakika", "15 dakika", "30 dakika", "1 saat" };
+    private static readonly int[] SleepMinutesOptions = { 5, 15, 30, 60 };
+    private static readonly string[] SleepMinutesLabels = { "5 dakika", "15 dakika", "30 dakika", "1 saat" };
+    private static readonly double[] DefaultZoomOptions = { 0.75, 0.80, 0.90, 1.0, 1.10, 1.25, 1.50 };
+    private static readonly string[] DefaultZoomLabels = { "%75", "%80", "%90", "%100", "%110", "%125", "%150" };
     private static readonly string[] PermissionLabels = { "Sor", "Engelle", "İzin ver" };
 
     private readonly Prefs _prefs;
     private readonly Func<bool, bool, bool, Task> _clearNow;
     private readonly List<Action> _refreshers = new();
     private readonly StackPanel[] _pages;
+    private readonly HashSet<Expander> _searchExpanded = new();
+    private readonly List<(string Id, Border Border)> _uiStyleCards = new();
+    private readonly List<(string Id, bool Light, Button Btn, Border Border)> _themeCards = new();
+    private string _themeFilter = "all";
     private int _page;
     private bool _refreshing;
 
@@ -39,7 +64,7 @@ public partial class SettingsPage : UserControl
         _prefs = prefs;
         _clearNow = clearNow;
         _openVault = openVault;
-        _pages = new[] { Page0, Page1, Page2, Page3, Page4, Page5, Page6, Page7, Page8, Page9, Page10, Page11 };
+        _pages = new[] { Page0, Page1, Page2, Page3, Page4, Page5, Page6, Page7, Page8, Page9, Page10, Page11, Page12, Page13 };
         BindToggle(SilentBox, () => prefs.SilentMode, v => { prefs.SilentMode = v; AppNet.SilentMode = v; });
 
         // ---- Çeviri
@@ -57,9 +82,8 @@ public partial class SettingsPage : UserControl
         BindCombo(LangCombo, new[] { Loc.T("Otomatik (Windows dili)"), "Türkçe", "English" },
             () => prefs.Language switch { "tr" => 1, "en" => 2, _ => 0 },
             i => prefs.Language = i switch { 1 => "tr", 2 => "en", _ => "auto" });
-        BindCombo(ThemeCombo, ThemeManager.Themes.Select(t => t.Label).ToArray(),
-            () => Math.Max(0, Array.FindIndex(ThemeManager.Themes, t => t.Id == prefs.ThemeName)),
-            i => prefs.ThemeName = ThemeManager.Themes[i].Id);
+        BuildUiStyleCards();
+        BuildThemeGallery();
         BindToggle(AskDefaultBox, () => prefs.AskDefaultBrowser, v => prefs.AskDefaultBrowser = v);
         _refreshers.Add(() =>
         {
@@ -72,8 +96,38 @@ public partial class SettingsPage : UserControl
         BindToggle(TurkishListBox, () => prefs.TurkishList, v => { prefs.TurkishList = v; ReloadFilters(); });
         BindToggle(CookieListBox, () => prefs.CookieNoticeList, v => { prefs.CookieNoticeList = v; ReloadFilters(); });
         CustomRulesBox.Text = ListUpdater.LoadCustom();
-        BindToggle(SleepTabsBox, () => prefs.SleepingTabs, v => prefs.SleepingTabs = v);
+        BindToggle(SleepTabsBox, () => prefs.SleepingTabs, v => { prefs.SleepingTabs = v; SleepTimeoutCombo.IsEnabled = v; });
+        BindCombo(SleepTimeoutCombo, SleepMinutesLabels,
+            () => Math.Max(0, Array.IndexOf(SleepMinutesOptions, prefs.EffectiveSleepMinutes())),
+            i => prefs.SleepTabsMinutes = SleepMinutesOptions[i]);
+        _refreshers.Add(() => SleepTimeoutCombo.IsEnabled = prefs.SleepingTabs);
+        _refreshers.Add(RefreshSleepExcludeList);
+        BindCombo(DefaultZoomCombo, DefaultZoomLabels,
+            () =>
+            {
+                var cur = prefs.EffectiveDefaultZoom();
+                var idx = Array.FindIndex(DefaultZoomOptions, z => Math.Abs(z - cur) < 0.01);
+                return idx >= 0 ? idx : 3;
+            },
+            i => prefs.DefaultZoom = DefaultZoomOptions[i]);
         BindToggle(PipBox, () => prefs.PipButton, v => prefs.PipButton = v);
+        BindToggle(MouseGesturesBox, () => prefs.MouseGestures, v => prefs.MouseGestures = v);
+        BindToggle(VerticalTabsBox, () => prefs.VerticalTabs, v => prefs.VerticalTabs = v);
+        BindToggle(BookmarksBarBox, () => prefs.ShowBookmarksBar, v => prefs.ShowBookmarksBar = v);
+        BindToggle(ContentFrameBox, () => prefs.ContentFrame, v => prefs.ContentFrame = v);
+        BindToggle(SideRailBox, () => prefs.ShowSideRail, v => prefs.ShowSideRail = v);
+        BindCombo(TabShapeCombo, ThemeManager.TabShapes.Select(s => s.Label).ToArray(),
+            () => Math.Max(0, Array.FindIndex(ThemeManager.TabShapes, s => s.Id == prefs.TabShape)),
+            i => prefs.TabShape = ThemeManager.TabShapes[i].Id);
+        BindCombo(AddressStyleCombo, ThemeManager.AddressStyles.Select(s => s.Label).ToArray(),
+            () => Math.Max(0, Array.FindIndex(ThemeManager.AddressStyles, s => s.Id == prefs.AddressBarStyle)),
+            i => prefs.AddressBarStyle = ThemeManager.AddressStyles[i].Id);
+        BindCombo(DensityCombo, ThemeManager.Densities.Select(s => s.Label).ToArray(),
+            () => Math.Max(0, Array.FindIndex(ThemeManager.Densities, s => s.Id == prefs.UiDensity)),
+            i => prefs.UiDensity = ThemeManager.Densities[i].Id);
+        BindCombo(FontCombo, ThemeManager.Fonts.Select(s => s.Label).ToArray(),
+            () => Math.Max(0, Array.FindIndex(ThemeManager.Fonts, s => s.Id == prefs.UiFont)),
+            i => prefs.UiFont = ThemeManager.Fonts[i].Id);
         BindToggle(DecoyBox, () => prefs.DecoyFiles, v => { prefs.DecoyFiles = v; AppState.SetDecoys(v); });
         BindToggle(AttentionBox, () => prefs.AttentionShield, v => prefs.AttentionShield = v);
         BindToggle(AnimationsBox, () => prefs.Animations, v => prefs.Animations = v);
@@ -89,19 +143,57 @@ public partial class SettingsPage : UserControl
         BindToggle(ShowPipBox, () => prefs.ShowPipButton, v => prefs.ShowPipButton = v);
         BindToggle(ShowScreenshotBox, () => prefs.ShowScreenshotButton, v => prefs.ShowScreenshotButton = v);
         BindToggle(ShowPrivateBox, () => prefs.ShowPrivateButton, v => prefs.ShowPrivateButton = v);
-        BindCombo(StartBgCombo, new[] { "Hafif geçiş", "Düz renk", "Kendi fotoğrafım" },
-            () => prefs.StartBackground switch { "solid" => 1, "image" => 2, _ => 0 },
-            i => prefs.StartBackground = i switch { 1 => "solid", 2 => "image", _ => "gradient" });
+        BindCombo(StartBgCombo, new[] { "Hafif geçiş", "Düz renk", "Hazır fotoğraf", "Kendi fotoğrafım" },
+            () => prefs.StartBackground switch { "solid" => 1, "wallpaper" => 2, "image" => 3, _ => 0 },
+            i => { prefs.StartBackground = i switch { 1 => "solid", 2 => "wallpaper", 3 => "image", _ => "gradient" }; UpdateStartBgVisibility(); });
+        BindCombo(StartGradientCombo, ThemeManager.StartGradients.Select(s => s.Label).ToArray(),
+            () => Math.Max(0, Array.FindIndex(ThemeManager.StartGradients, s => s.Id == prefs.StartGradientStyle)),
+            i => prefs.StartGradientStyle = ThemeManager.StartGradients[i].Id);
+        BindToggle(StartClockBox, () => prefs.StartShowClock, v => prefs.StartShowClock = v);
         BindToggle(StartLogoBox, () => prefs.StartShowLogo, v => prefs.StartShowLogo = v);
         BindToggle(StartSearchBox, () => prefs.StartShowSearch, v => prefs.StartShowSearch = v);
         BindToggle(StartShortcutsBox, () => prefs.StartShowShortcuts, v => prefs.StartShowShortcuts = v);
         BindToggle(StartTopSitesBox, () => prefs.StartShowTopSites, v => prefs.StartShowTopSites = v);
         BindToggle(StartFooterBox, () => prefs.StartShowFooter, v => prefs.StartShowFooter = v);
         BuildAccentSwatches();
+        StartDimSlider.ValueChanged += (_, _) =>
+        {
+            var v = (int)Math.Round(StartDimSlider.Value);
+            StartDimText.Text = "%" + v;
+            if (_refreshing) return;
+            prefs.StartBgDim = v; prefs.Save(); Changed?.Invoke();
+        };
+        StartBlurSlider.ValueChanged += (_, _) =>
+        {
+            var v = (int)Math.Round(StartBlurSlider.Value);
+            StartBlurText.Text = v + " px";
+            if (_refreshing) return;
+            prefs.StartBgBlur = v; prefs.Save(); Changed?.Invoke();
+        };
         _refreshers.Add(() =>
         {
             AccentPreview.Background = new System.Windows.Media.SolidColorBrush(ThemeManager.Parse(prefs.AccentColor, "#7C9CFF"));
             StartColorPreview.Background = new System.Windows.Media.SolidColorBrush(ThemeManager.Parse(prefs.StartBackgroundColor, "#17181C"));
+            StartDimSlider.Value = Math.Clamp(prefs.StartBgDim, 0, 70);
+            StartDimText.Text = "%" + (int)StartDimSlider.Value;
+            StartBlurSlider.Value = Math.Clamp(prefs.StartBgBlur, 0, 20);
+            StartBlurText.Text = (int)StartBlurSlider.Value + " px";
+            UpdateStartBgVisibility();
+            foreach (var (id, bd) in _uiStyleCards)
+            {
+                var on = id == prefs.UiStyle;
+                bd.SetResourceReference(Border.BorderBrushProperty, on ? "Accent" : "Border");
+                bd.SetResourceReference(Border.BackgroundProperty, on ? "BgSelected" : "BgField");
+                bd.BorderThickness = new Thickness(on ? 2 : 1);
+            }
+            foreach (var (id, _, _, bd) in _themeCards)
+            {
+                var on = id == prefs.ThemeName;
+                bd.SetResourceReference(Border.BorderBrushProperty, on ? "Accent" : "Border");
+                bd.SetResourceReference(Border.BackgroundProperty, on ? "BgSelected" : "BgField");
+                bd.BorderThickness = new Thickness(on ? 2 : 1);
+            }
+            ApplyThemeFilter();
         });
         _refreshers.Add(RefreshShortcuts);
         _refreshers.Add(() => ClearPhotoBtn.IsEnabled = File.Exists(StartPage.BackgroundImagePath));
@@ -152,6 +244,11 @@ public partial class SettingsPage : UserControl
         BindToggle(HttpsBox, () => prefs.UpgradeToHttps, v => prefs.UpgradeToHttps = v);
         BindToggle(ParamsBox, () => prefs.StripTrackingParams, v => prefs.StripTrackingParams = v);
         BindToggle(StrictBox, () => prefs.StrictTrackingPrevention, v => prefs.StrictTrackingPrevention = v);
+        BindToggle(WebRtcBox, () => prefs.BlockWebRtcLeak, v => prefs.BlockWebRtcLeak = v);
+        BindToggle(StrictRefBox, () => prefs.StrictReferer, v => prefs.StrictReferer = v);
+        BindToggle(FpBox, () => prefs.BlockFingerprinting, v => prefs.BlockFingerprinting = v);
+        BindToggle(PhishingBox, () => prefs.PhishingProtection, v => { prefs.PhishingProtection = v; ReloadFilters(); });
+        BindToggle(PopupsBox, () => prefs.BlockPopups, v => prefs.BlockPopups = v);
         BindToggle(ExitCookiesBox, () => prefs.ClearCookiesOnExit, v => prefs.ClearCookiesOnExit = v);
         BindToggle(ExitCacheBox, () => prefs.ClearCacheOnExit, v => prefs.ClearCacheOnExit = v);
         BindToggle(ExitHistoryBox, () => prefs.ClearHistoryOnExit, v => prefs.ClearHistoryOnExit = v);
@@ -166,16 +263,19 @@ public partial class SettingsPage : UserControl
         // ---- İndirmeler
         BindToggle(WarnDownloadBox, () => prefs.WarnRiskyDownloads, v => prefs.WarnRiskyDownloads = v);
         ShowDownloadFolder();
-        BindToggle(FastDownloadBox, () => prefs.FastDownloads, v => prefs.FastDownloads = v);
+        BindToggle(FastDownloadBox, () => prefs.FastDownloads, v => { prefs.FastDownloads = v; ConnectionsBox.IsEnabled = v; });
+        _refreshers.Add(() => ConnectionsBox.IsEnabled = prefs.FastDownloads);
         ConnectionsBox.SelectedItem = ConnectionsBox.Items.OfType<ComboBoxItem>().FirstOrDefault(i => (string?)i.Content == prefs.DownloadConnections.ToString())
             ?? ConnectionsBox.Items.OfType<ComboBoxItem>().First(i => (string?)i.Content == "8");
+        SpeedLimitBox.SelectedItem = SpeedLimitBox.Items.OfType<ComboBoxItem>().FirstOrDefault(i => (string?)i.Tag == prefs.DownloadSpeedLimitKBps.ToString())
+            ?? SpeedLimitBox.Items.OfType<ComboBoxItem>().First();
         BindToggle(AskDownloadBox, () => prefs.AskDownloadLocation, v => prefs.AskDownloadLocation = v);
         ProxyBox.Text = prefs.ProxyServer;
 
         // ---- Vetra hakkında
         var version = typeof(SettingsPage).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
                       ?? typeof(SettingsPage).Assembly.GetName().Version?.ToString() ?? "?";
-        VersionText.Text = version.Split('+')[0];
+        VersionText.Text = Loc.T("Sürüm") + " " + version.Split('+')[0];
         EngineText.Text = string.IsNullOrWhiteSpace(engineVersion) ? "bilinmiyor" : engineVersion;
         DataFolderText.Text = AppData.Folder;
         Transparency.Text =
@@ -188,6 +288,7 @@ public partial class SettingsPage : UserControl
             Loc.T("motorun kendi tanılama ve güncelleme bağlantıları olabilir ve bunları bu uygulama kapatamaz.\n\n") +
             Loc.T("DNS-over-HTTPS bu sürümde yok: WebView2 bunu uygulamadan ayarlamaya izin vermiyor.");
 
+        InitFeatureSettings();
         RefreshFromPrefs();
         ApplyView();
     }
@@ -244,6 +345,25 @@ public partial class SettingsPage : UserControl
             if (nav.Tag is string tag && tag == index.ToString()) { nav.IsChecked = true; return; }
     }
 
+    /// <summary>Gizlilik sekmesindeki filtre kuralları kartını açıp özel kural kutusuna odaklanır.</summary>
+    public void OpenCustomRules()
+    {
+        ShowPage(1);
+        FilterListsExpander.IsExpanded = true;
+        Dispatcher.BeginInvoke(() =>
+        {
+            CustomRulesBox.BringIntoView();
+            CustomRulesBox.Focus();
+        });
+    }
+
+    /// <summary>Klavye kısayolları ve kullanıcı betikleri diyaloglarını açmak için.</summary>
+    public Action? OpenShortcuts { get; set; }
+    public Action? OpenUserscripts { get; set; }
+
+    private void OpenShortcuts_Click(object sender, RoutedEventArgs e) => OpenShortcuts?.Invoke();
+    private void OpenUserscripts_Click(object sender, RoutedEventArgs e) => OpenUserscripts?.Invoke();
+
     private void Nav_Checked(object sender, RoutedEventArgs e)
     {
         if (sender is RadioButton { Tag: string tag } && int.TryParse(tag, out var page))
@@ -257,16 +377,30 @@ public partial class SettingsPage : UserControl
 
     private void SearchBox_TextChanged(object sender, TextChangedEventArgs e) => ApplyView();
 
+    private void SearchClear_Click(object sender, RoutedEventArgs e)
+    {
+        SearchBox.Clear();
+        SearchBox.Focus();
+    }
+
     private void ApplyView()
     {
         if (_pages is null || PageTitle is null) return;
-        var query = SearchBox.Text.Trim().ToLowerInvariant();
+        var query = SearchBox.Text.Trim();
+        var searching = query.Length > 0;
+        SearchClearBtn.Visibility = searching ? Visibility.Visible : Visibility.Collapsed;
         var anyVisible = false;
+
+        if (!searching)
+        {
+            foreach (var exp in _searchExpanded) exp.IsExpanded = false;
+            _searchExpanded.Clear();
+        }
 
         for (var i = 0; i < _pages.Length; i++)
         {
             var page = _pages[i];
-            if (query.Length == 0)
+            if (!searching)
             {
                 page.Visibility = i == _page ? Visibility.Visible : Visibility.Collapsed;
                 foreach (FrameworkElement section in page.Children) section.Visibility = Visibility.Visible;
@@ -279,6 +413,7 @@ public partial class SettingsPage : UserControl
                 {
                     var hit = SectionMatches(section, query);
                     section.Visibility = hit ? Visibility.Visible : Visibility.Collapsed;
+                    if (hit) ExpandForSearch(section);
                     pageHasMatch |= hit;
                 }
                 page.Visibility = pageHasMatch ? Visibility.Visible : Visibility.Collapsed;
@@ -286,16 +421,51 @@ public partial class SettingsPage : UserControl
             }
         }
 
-        PageTitle.Text = Loc.T(query.Length == 0 ? PageTitles[_page] : "Arama sonuçları");
+        PageTitle.Text = Loc.T(searching ? "Arama sonuçları" : PageTitles[_page]);
+        PageSubtitle.Text = searching ? "" : Loc.T(PageSubtitles[_page]);
+        PageSubtitle.Visibility = searching ? Visibility.Collapsed : Visibility.Visible;
         NoResults.Visibility = anyVisible ? Visibility.Collapsed : Visibility.Visible;
         Scroller.ScrollToTop();
     }
 
+    private void ExpandForSearch(DependencyObject root)
+    {
+        if (root is Expander exp && !exp.IsExpanded)
+        {
+            exp.IsExpanded = true;
+            _searchExpanded.Add(exp);
+        }
+        foreach (var child in LogicalTreeHelper.GetChildren(root))
+            if (child is DependencyObject d) ExpandForSearch(d);
+    }
+
     private static bool SectionMatches(FrameworkElement section, string query)
     {
-        if (section.Tag is string keywords && keywords.ToLowerInvariant().Contains(query)) return true;
-        if (section is Panel { Children.Count: > 0 } panel && panel.Children[0] is TextBlock heading)
-            return heading.Text.ToLowerInvariant().Contains(query);
+        if (section.Tag is string keywords && keywords.Contains(query, StringComparison.CurrentCultureIgnoreCase)) return true;
+        return ContainsText(section, query);
+    }
+
+    private static bool ContainsText(object? node, string query)
+    {
+        if (node is null) return false;
+        switch (node)
+        {
+            case SettingRow sr:
+                if (sr.Title.Contains(query, StringComparison.CurrentCultureIgnoreCase) ||
+                    sr.Description.Contains(query, StringComparison.CurrentCultureIgnoreCase)) return true;
+                break;
+            case TextBlock tb when tb.Text.Contains(query, StringComparison.CurrentCultureIgnoreCase):
+                return true;
+            case CheckBox cb when cb.Content is string cs && cs.Contains(query, StringComparison.CurrentCultureIgnoreCase):
+                return true;
+            case Button btn when btn.Content is string bs && bs.Contains(query, StringComparison.CurrentCultureIgnoreCase):
+                return true;
+            case Expander exp when ContainsText(exp.Header, query):
+                return true;
+        }
+        if (node is DependencyObject d)
+            foreach (var child in LogicalTreeHelper.GetChildren(d))
+                if (ContainsText(child, query)) return true;
         return false;
     }
 
@@ -445,6 +615,10 @@ public partial class SettingsPage : UserControl
             var kind = KindNames.TryGetValue(key[(i + 1)..], out var n) ? n : key[(i + 1)..];
             SitePermList.Items.Add(new ListBoxItem { Tag = key, Content = $"{key[..i]}  —  {kind}: {(value == "allow" ? Loc.T("izin ver") : Loc.T("engelle"))}" });
         }
+        foreach (var host in _prefs.JsDisabledHosts.OrderBy(h => h, StringComparer.OrdinalIgnoreCase))
+            SitePermList.Items.Add(new ListBoxItem { Tag = "js|" + host, Content = $"{host}  —  JavaScript: {Loc.T("engelle")}" });
+        foreach (var host in _prefs.PopupAllowedHosts.OrderBy(h => h, StringComparer.OrdinalIgnoreCase))
+            SitePermList.Items.Add(new ListBoxItem { Tag = "popup|" + host, Content = $"{host}  —  {Loc.T("Açılır pencereler")}: {Loc.T("izin ver")}" });
         SitePermEmpty.Visibility = SitePermList.Items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         SitePermList.Visibility = SitePermList.Items.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
         SitePermRemove.Visibility = SitePermList.Visibility;
@@ -453,9 +627,12 @@ public partial class SettingsPage : UserControl
     private void SitePermRemove_Click(object sender, RoutedEventArgs e)
     {
         if (SitePermList.SelectedItem is not ListBoxItem { Tag: string key }) return;
-        _prefs.SetPermission(key, "ask");
+        if (key.StartsWith("js|", StringComparison.Ordinal)) _prefs.SetJsDisabledFor(key[3..], false);
+        else if (key.StartsWith("popup|", StringComparison.Ordinal)) _prefs.SetPopupAllowedFor(key[6..], false);
+        else _prefs.SetPermission(key, "ask");
         try { _prefs.Save(); } catch { }
         RefreshSitePerms();
+        Changed?.Invoke();
     }
 
     private void RefreshNetLog()
@@ -487,12 +664,20 @@ public partial class SettingsPage : UserControl
 
     private void RefreshLanguageLists()
     {
+        var sepStyle = (Style)FindResource("CardSeparator");
         void Fill(StackPanel panel, List<string> codes, string empty)
         {
             panel.Children.Clear();
-            if (codes.Count == 0) { panel.Children.Add(new TextBlock { Text = empty, Style = (Style)FindResource("Hint") }); return; }
-            foreach (var code in codes.ToList())
+            if (codes.Count == 0)
             {
+                panel.Children.Add(new TextBlock { Text = Loc.T(empty), Style = (Style)FindResource("Hint"), Margin = new Thickness(18, 14, 18, 14) });
+                return;
+            }
+            var list = codes.ToList();
+            for (var i = 0; i < list.Count; i++)
+            {
+                if (i > 0) panel.Children.Add(new Border { Style = sepStyle });
+                var code = list[i];
                 var row = new SettingRow { Title = Languages.NameOf(code) };
                 var remove = new Button { Content = Loc.T("Kaldır"), Padding = new Thickness(14, 6, 14, 6) };
                 remove.Click += (_, _) => { codes.Remove(code); _prefs.Save(); RefreshLanguageLists(); };
@@ -519,14 +704,18 @@ public partial class SettingsPage : UserControl
         DownloadList.Children.Clear();
         if (DownloadsPanel.Items.Count == 0)
         {
-            DownloadList.Children.Add(new TextBlock { Text = Loc.T("Bu oturumda indirme yok."), Style = (Style)FindResource("Hint") });
+            DownloadList.Children.Add(new TextBlock { Text = Loc.T("Bu oturumda indirme yok."), Style = (Style)FindResource("Hint"), Margin = new Thickness(18, 14, 18, 14) });
             return;
         }
+        var sepStyle = (Style)FindResource("CardSeparator");
+        var first = true;
         foreach (var item in DownloadsPanel.Items.Reverse())
         {
+            if (!first) DownloadList.Children.Add(new Border { Style = sepStyle });
+            first = false;
             var row = new SettingRow { Title = item.Name, Description = item.Status };
             var buttons = new StackPanel { Orientation = Orientation.Horizontal };
-            var open = new Button { Content = "Aç", Padding = new Thickness(14, 6, 14, 6), Margin = new Thickness(0, 0, 8, 0) };
+            var open = new Button { Content = Loc.T("Aç"), Padding = new Thickness(14, 6, 14, 6), Margin = new Thickness(0, 0, 8, 0) };
             open.Click += (_, _) => DownloadOpener.Open(Window.GetWindow(this), item.Path);
             var show = new Button { Content = Loc.T("Klasörde göster"), Padding = new Thickness(14, 6, 14, 6) };
             show.Click += (_, _) => { try { System.Diagnostics.Process.Start("explorer.exe", $"/select,\"{item.Path}\""); } catch { } };
@@ -539,7 +728,11 @@ public partial class SettingsPage : UserControl
 
     private void OpenDownloads_Click(object sender, RoutedEventArgs e)
     {
-        try { System.Diagnostics.Process.Start("explorer.exe", "shell:Downloads"); } catch { }
+        var folder = string.IsNullOrWhiteSpace(_prefs.DownloadFolder)
+            ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads")
+            : _prefs.DownloadFolder;
+        try { Directory.CreateDirectory(folder); Process.Start(new ProcessStartInfo("explorer.exe", $"\"{folder}\"") { UseShellExecute = true }); }
+        catch { try { Process.Start("explorer.exe", "shell:Downloads"); } catch { } }
     }
 
     // ------------------------------------------------------------------ Uzantılar
@@ -556,25 +749,29 @@ public partial class SettingsPage : UserControl
         var profile = ProfileProvider?.Invoke();
         if (_prefs.Extensions.Count == 0)
         {
-            ExtList.Children.Add(new TextBlock { Text = Loc.T("Henüz uzantı yüklenmedi."), Style = (Style)FindResource("Hint") });
+            ExtList.Children.Add(new TextBlock { Text = Loc.T("Henüz uzantı yüklenmedi."), Style = (Style)FindResource("Hint"), Margin = new Thickness(18, 14, 18, 14) });
             return;
         }
         IReadOnlyList<Microsoft.Web.WebView2.Core.CoreWebView2BrowserExtension> present = Array.Empty<Microsoft.Web.WebView2.Core.CoreWebView2BrowserExtension>();
         try { if (profile is not null) present = await profile.GetBrowserExtensionsAsync(); } catch { }
 
+        var sepStyle = (Style)FindResource("CardSeparator");
+        var first = true;
         foreach (var ext in _prefs.Extensions.ToList())
         {
+            if (!first) ExtList.Children.Add(new Border { Style = sepStyle });
+            first = false;
             var live = present.FirstOrDefault(p => p.Id == ext.WebViewId);
-            var row = new SettingRow { Title = ext.Name.Length > 0 ? ext.Name : Path.GetFileName(ext.Folder), Description = live is null ? "Yüklenemedi ya da bu pencerede kullanılamıyor." : "Kimlik: " + live.Id };
+            var row = new SettingRow { Title = ext.Name.Length > 0 ? ext.Name : Path.GetFileName(ext.Folder), Description = live is null ? Loc.T("Yüklenemedi ya da bu pencerede kullanılamıyor.") : Loc.T("Kimlik: ") + live.Id };
             var buttons = new StackPanel { Orientation = Orientation.Horizontal };
             var toggle = new CheckBox { Style = (Style)FindResource("ToggleSwitch"), IsChecked = ext.Enabled, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0) };
-            System.Windows.Automation.AutomationProperties.SetName(toggle, row.Title + " açık");
+            System.Windows.Automation.AutomationProperties.SetName(toggle, row.Title);
             toggle.Checked += async (_, _) => await SetEnabledAsync(ext, live, true);
             toggle.Unchecked += async (_, _) => await SetEnabledAsync(ext, live, false);
             var page = Extensions.PageOf(ext.Folder);
             if (page is not null && live is not null)
             {
-                var open = new Button { Content = "Aç", Padding = new Thickness(14, 6, 14, 6), Margin = new Thickness(0, 0, 8, 0) };
+                var open = new Button { Content = Loc.T("Aç"), Padding = new Thickness(14, 6, 14, 6), Margin = new Thickness(0, 0, 8, 0) };
                 var url = $"chrome-extension://{live.Id}/{page.TrimStart('/')}";
                 open.Click += (_, _) => OpenUrl?.Invoke(url);
                 buttons.Children.Add(open);
@@ -687,6 +884,13 @@ public partial class SettingsPage : UserControl
         _prefs.Save();
     }
 
+    private void SpeedLimit_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (!IsLoaded || SpeedLimitBox.SelectedItem is not ComboBoxItem { Tag: string text } || !int.TryParse(text, out var kbps)) return;
+        _prefs.DownloadSpeedLimitKBps = kbps;
+        _prefs.Save();
+    }
+
     private void ShowDownloadFolder()
     {
         var path = string.IsNullOrWhiteSpace(_prefs.DownloadFolder)
@@ -715,6 +919,376 @@ public partial class SettingsPage : UserControl
     private void OpenStore_Click(object sender, RoutedEventArgs e) => OpenUrl?.Invoke("https://chromewebstore.google.com/");
 
     // ------------------------------------------------------------------ Görünüm ve ana sayfa
+
+    private void UpdateStartBgVisibility()
+    {
+        StartGradientRow.Visibility = StartGradientSep.Visibility =
+            _prefs.StartBackground == "gradient" ? Visibility.Visible : Visibility.Collapsed;
+        var isImg = _prefs.StartBackground is "image" or "wallpaper";
+        StartDimRow.Visibility = StartDimSep.Visibility =
+            StartBlurRow.Visibility = StartBlurSep.Visibility = isImg ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void BuildUiStyleCards()
+    {
+        UiStylePanel.Children.Clear();
+        _uiStyleCards.Clear();
+        foreach (var (id, label, hint) in ThemeManager.UiStyles)
+        {
+            var outer = new Border
+            {
+                CornerRadius = new CornerRadius(10),
+                BorderThickness = new Thickness(1),
+                Padding = new Thickness(10),
+            };
+            outer.SetResourceReference(Border.BackgroundProperty, "BgField");
+            outer.SetResourceReference(Border.BorderBrushProperty, "Border");
+
+            var body = new StackPanel();
+            var preview = new Border
+            {
+                Height = 52,
+                CornerRadius = new CornerRadius(id == "classic" ? 2 : 6),
+                BorderThickness = new Thickness(1),
+                Margin = new Thickness(0, 0, 0, 8),
+                ClipToBounds = true,
+            };
+            preview.SetResourceReference(Border.BackgroundProperty, "BgFrame");
+            preview.SetResourceReference(Border.BorderBrushProperty, "Border");
+            preview.Child = MakeStyleWireframe(id);
+            body.Children.Add(preview);
+
+            var titleTb = new TextBlock { Text = Loc.T(label), FontWeight = FontWeights.SemiBold, FontSize = 13 };
+            titleTb.SetResourceReference(TextBlock.ForegroundProperty, "Fg");
+            body.Children.Add(titleTb);
+
+            var hintTb = new TextBlock { Text = Loc.T(hint), FontSize = 11, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 0) };
+            hintTb.SetResourceReference(TextBlock.ForegroundProperty, "FgMuted");
+            body.Children.Add(hintTb);
+            outer.Child = body;
+
+            var tpl = new ControlTemplate(typeof(Button));
+            tpl.VisualTree = new FrameworkElementFactory(typeof(ContentPresenter));
+            var btn = new Button
+            {
+                Margin = new Thickness(4),
+                Padding = new Thickness(0),
+                BorderThickness = new Thickness(0),
+                Background = System.Windows.Media.Brushes.Transparent,
+                Template = tpl,
+                Content = outer,
+                VerticalContentAlignment = VerticalAlignment.Stretch,
+                HorizontalContentAlignment = HorizontalAlignment.Stretch,
+            };
+            System.Windows.Automation.AutomationProperties.SetName(btn, Loc.T(label));
+            var chosen = id;
+            btn.Click += (_, _) =>
+            {
+                ThemeManager.ApplyUiStylePreset(_prefs, chosen);
+                _prefs.Save();
+                RefreshFromPrefs();
+                Changed?.Invoke();
+            };
+            _uiStyleCards.Add((id, outer));
+            UiStylePanel.Children.Add(btn);
+        }
+    }
+
+    private static UIElement MakeStyleWireframe(string id)
+    {
+        var g = new Grid();
+        if (id is "studio" or "zen")
+        {
+            var sideW = id == "zen" ? 13 : 28;
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(sideW) });
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            var side = new StackPanel { Margin = new Thickness(3, 6, 3, 6) };
+            for (var i = 0; i < 3; i++)
+            {
+                var p = new Border { Height = 6, CornerRadius = new CornerRadius(3), Margin = new Thickness(0, 0, 0, 4) };
+                p.SetResourceReference(Border.BackgroundProperty, i == 0 ? "Accent" : "BgHover");
+                side.Children.Add(p);
+            }
+            g.Children.Add(side);
+            var frame = new Border { Margin = new Thickness(0, 5, 5, 5), CornerRadius = new CornerRadius(5), BorderThickness = new Thickness(1) };
+            frame.SetResourceReference(Border.BackgroundProperty, "BgToolbar");
+            frame.SetResourceReference(Border.BorderBrushProperty, "Border");
+            if (id == "zen")
+            {
+                var centerPill = new Border { Width = 54, Height = 5, CornerRadius = new CornerRadius(2.5), Margin = new Thickness(0, 4, 0, 0), VerticalAlignment = VerticalAlignment.Top, HorizontalAlignment = HorizontalAlignment.Center };
+                centerPill.SetResourceReference(Border.BackgroundProperty, "BgField");
+                frame.Child = centerPill;
+            }
+            Grid.SetColumn(frame, 1);
+            g.Children.Add(frame);
+            return g;
+        }
+
+        var sharp = id is "classic" or "gamer";
+        var compact = id == "compact";
+        var floating = id is "floating" or "editorial";
+        g.RowDefinitions.Add(new RowDefinition { Height = new GridLength(compact ? 13 : 16) });
+        g.RowDefinitions.Add(new RowDefinition { Height = new GridLength(compact ? 11 : 14) });
+        g.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+
+        var tabs = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(5, 3, 5, 0) };
+        for (var i = 0; i < 3; i++)
+        {
+            var t = new Border
+            {
+                Width = 26, Height = compact ? 9 : 11, Margin = new Thickness(0, 0, 3, 0),
+                CornerRadius = new CornerRadius(sharp ? 0 : 4, sharp ? 0 : 4, 0, 0),
+            };
+            t.SetResourceReference(Border.BackgroundProperty, i == 0 ? (id == "gamer" ? "Accent" : "BgToolbar") : "BgHover");
+            tabs.Children.Add(t);
+        }
+        g.Children.Add(tabs);
+
+        var bar = new Border { BorderThickness = new Thickness(0, 0, 0, sharp ? 1.5 : 0) };
+        bar.SetResourceReference(Border.BackgroundProperty, floating ? "BgFrame" : "BgToolbar");
+        bar.SetResourceReference(Border.BorderBrushProperty, id == "gamer" ? "Accent" : "Border");
+        var pill = new Border
+        {
+            Height = compact ? 5 : 7,
+            Width = floating ? 68 : double.NaN,
+            HorizontalAlignment = floating ? HorizontalAlignment.Center : HorizontalAlignment.Stretch,
+            Margin = new Thickness(8, 3, 8, 3),
+            CornerRadius = new CornerRadius(sharp ? 1 : 4),
+        };
+        pill.SetResourceReference(Border.BackgroundProperty, sharp ? "Border" : "BgField");
+        bar.Child = pill;
+        Grid.SetRow(bar, 1);
+        g.Children.Add(bar);
+
+        if (id is "floating" or "gamer" or "editorial")
+        {
+            var inner = new Border
+            {
+                Margin = new Thickness(5, 3, 5, 4),
+                CornerRadius = new CornerRadius(id == "gamer" ? 2 : 5),
+                BorderThickness = new Thickness(1),
+            };
+            inner.SetResourceReference(Border.BackgroundProperty, "BgToolbar");
+            inner.SetResourceReference(Border.BorderBrushProperty, id == "gamer" ? "Accent" : "Border");
+            Grid.SetRow(inner, 2);
+            g.Children.Add(inner);
+        }
+        return g;
+    }
+
+    private void ThemeFilter_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: string f })
+        {
+            _themeFilter = f;
+            ApplyThemeFilter();
+        }
+    }
+
+    private void ApplyThemeFilter()
+    {
+        foreach (var btn in new[] { ThemeFilterAll, ThemeFilterDark, ThemeFilterLight })
+        {
+            var on = (string?)btn.Tag == _themeFilter;
+            btn.SetResourceReference(Control.BorderBrushProperty, on ? "Accent" : "Border");
+            btn.SetResourceReference(Control.BackgroundProperty, on ? "BgSelected" : "BgField");
+        }
+        foreach (var (id, light, btn, _) in _themeCards)
+        {
+            btn.Visibility = _themeFilter switch
+            {
+                "dark" => id == "system" || !light ? Visibility.Visible : Visibility.Collapsed,
+                "light" => id == "system" || light ? Visibility.Visible : Visibility.Collapsed,
+                _ => Visibility.Visible,
+            };
+        }
+    }
+
+    private void BuildThemeGallery()
+    {
+        ThemeGallery.Children.Clear();
+        _themeCards.Clear();
+        foreach (var theme in ThemeManager.Themes)
+        {
+            var pal = theme.Id == "system" ? ThemeManager.PaletteFor("system") : theme.Palette;
+            var outer = new Border
+            {
+                Width = 104,
+                CornerRadius = new CornerRadius(10),
+                BorderThickness = new Thickness(1),
+                Padding = new Thickness(8),
+                Margin = new Thickness(0, 0, 10, 10),
+            };
+            outer.SetResourceReference(Border.BackgroundProperty, "BgField");
+            outer.SetResourceReference(Border.BorderBrushProperty, "Border");
+
+            var body = new StackPanel();
+            var swatch = new Border
+            {
+                Height = 44,
+                CornerRadius = new CornerRadius(7),
+                BorderThickness = new Thickness(1),
+                BorderBrush = new System.Windows.Media.SolidColorBrush(ThemeManager.Parse(pal.Border, pal.Border)),
+                Background = new System.Windows.Media.SolidColorBrush(ThemeManager.Parse(pal.Frame, pal.Frame)),
+                ClipToBounds = true,
+                Margin = new Thickness(0, 0, 0, 6),
+            };
+
+            var sg = new Grid();
+            if (theme.Id == "system")
+            {
+                sg.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                sg.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                var dSide = new Border { Background = new System.Windows.Media.SolidColorBrush(ThemeManager.Parse("#17181C", "#17181C")) };
+                var lSide = new Border { Background = new System.Windows.Media.SolidColorBrush(ThemeManager.Parse("#E6E9EE", "#E6E9EE")) };
+                Grid.SetColumn(lSide, 1);
+                sg.Children.Add(dSide);
+                sg.Children.Add(lSide);
+            }
+            var bar = new Border
+            {
+                Height = 14,
+                VerticalAlignment = VerticalAlignment.Top,
+                Background = new System.Windows.Media.SolidColorBrush(ThemeManager.Parse(pal.Toolbar, pal.Toolbar)),
+            };
+            var dots = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 6, 0) };
+            dots.Children.Add(new Border
+            {
+                Width = 12, Height = 5, CornerRadius = new CornerRadius(2.5),
+                Background = new System.Windows.Media.SolidColorBrush(ThemeManager.Parse(theme.DefaultAccent, "#7C9CFF")),
+            });
+            dots.Children.Add(new Border
+            {
+                Width = 34, Height = 5, CornerRadius = new CornerRadius(2.5), Margin = new Thickness(4, 0, 0, 0),
+                Background = new System.Windows.Media.SolidColorBrush(ThemeManager.Parse(pal.Field, pal.Field)),
+            });
+            bar.Child = dots;
+            sg.Children.Add(bar);
+            sg.Children.Add(new TextBlock
+            {
+                Text = "Aa", FontSize = 11, FontWeight = FontWeights.SemiBold,
+                Foreground = new System.Windows.Media.SolidColorBrush(ThemeManager.Parse(pal.Fg, pal.Fg)),
+                HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom,
+                Margin = new Thickness(0, 0, 7, 4),
+            });
+            swatch.Child = sg;
+            body.Children.Add(swatch);
+
+            var lbl = new TextBlock { Text = Loc.T(theme.Label), FontSize = 12, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis };
+            lbl.SetResourceReference(TextBlock.ForegroundProperty, "Fg");
+            body.Children.Add(lbl);
+            outer.Child = body;
+
+            var tpl = new ControlTemplate(typeof(Button));
+            tpl.VisualTree = new FrameworkElementFactory(typeof(ContentPresenter));
+            var btn = new Button
+            {
+                Padding = new Thickness(0),
+                BorderThickness = new Thickness(0),
+                Background = System.Windows.Media.Brushes.Transparent,
+                Template = tpl,
+                Content = outer,
+            };
+            System.Windows.Automation.AutomationProperties.SetName(btn, Loc.T(theme.Label));
+            var chosen = theme;
+            btn.Click += (_, _) =>
+            {
+                _prefs.ThemeName = chosen.Id;
+                _prefs.AccentColor = chosen.DefaultAccent;
+                _prefs.Save();
+                RefreshFromPrefs();
+                Changed?.Invoke();
+            };
+            _themeCards.Add((theme.Id, pal.Light, btn, outer));
+            ThemeGallery.Children.Add(btn);
+        }
+    }
+
+    private void ExportTheme_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new Microsoft.Win32.SaveFileDialog
+        {
+            Title = Loc.T("Görünümü dışa aktar"),
+            Filter = "Vetra Tema (*.vetratheme;*.json)|*.vetratheme;*.json",
+            FileName = "vetra-tema.vetratheme",
+        };
+        if (dlg.ShowDialog(Window.GetWindow(this)) != true) return;
+        try
+        {
+            File.WriteAllText(dlg.FileName, ThemeManager.ExportThemeJson(_prefs));
+            ThemeIoStatus.Foreground = (System.Windows.Media.Brush)FindResource("FgMuted");
+            ThemeIoStatus.Text = Loc.T("Görünüm dışa aktarıldı.");
+            ThemeIoStatus.Visibility = Visibility.Visible;
+        }
+        catch (Exception ex)
+        {
+            ThemeIoStatus.Foreground = (System.Windows.Media.Brush)FindResource("Danger");
+            ThemeIoStatus.Text = ex.Message;
+            ThemeIoStatus.Visibility = Visibility.Visible;
+        }
+    }
+
+    private void ImportTheme_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = Loc.T("Görünüm içe aktar"),
+            Filter = "Vetra Tema (*.vetratheme;*.json)|*.vetratheme;*.json",
+        };
+        if (dlg.ShowDialog(Window.GetWindow(this)) != true) return;
+        try
+        {
+            var info = new FileInfo(dlg.FileName);
+            if (info.Length > 65_536 || !ThemeManager.TryImportThemeJson(File.ReadAllText(dlg.FileName), _prefs))
+            {
+                ThemeIoStatus.Foreground = (System.Windows.Media.Brush)FindResource("Danger");
+                ThemeIoStatus.Text = Loc.T("Geçersiz tema dosyası.");
+                ThemeIoStatus.Visibility = Visibility.Visible;
+                return;
+            }
+            _prefs.Save();
+            RefreshFromPrefs();
+            Changed?.Invoke();
+            ThemeIoStatus.Foreground = (System.Windows.Media.Brush)FindResource("FgMuted");
+            ThemeIoStatus.Text = Loc.T("Görünüm uygulandı.");
+            ThemeIoStatus.Visibility = Visibility.Visible;
+        }
+        catch (Exception ex)
+        {
+            ThemeIoStatus.Foreground = (System.Windows.Media.Brush)FindResource("Danger");
+            ThemeIoStatus.Text = ex.Message;
+            ThemeIoStatus.Visibility = Visibility.Visible;
+        }
+    }
+
+    private void ResetAppearance_Click(object sender, RoutedEventArgs e)
+    {
+        var def = new Prefs();
+        _prefs.ThemeName = def.ThemeName;
+        _prefs.AccentColor = def.AccentColor;
+        _prefs.UiStyle = def.UiStyle;
+        _prefs.TabShape = def.TabShape;
+        _prefs.AddressBarStyle = def.AddressBarStyle;
+        _prefs.UiDensity = def.UiDensity;
+        _prefs.ContentFrame = def.ContentFrame;
+        _prefs.UiFont = def.UiFont;
+        _prefs.VerticalTabs = def.VerticalTabs;
+        _prefs.VerticalTabsCompact = def.VerticalTabsCompact;
+        _prefs.ShowBookmarksBar = def.ShowBookmarksBar;
+        _prefs.Animations = def.Animations;
+        _prefs.StartBackground = def.StartBackground;
+        _prefs.StartBackgroundColor = def.StartBackgroundColor;
+        _prefs.StartGradientStyle = def.StartGradientStyle;
+        _prefs.StartShowClock = def.StartShowClock;
+        _prefs.StartBgDim = def.StartBgDim;
+        _prefs.StartBgBlur = def.StartBgBlur;
+        _prefs.Save();
+        RefreshFromPrefs();
+        Changed?.Invoke();
+        ThemeIoStatus.Foreground = (System.Windows.Media.Brush)FindResource("FgMuted");
+        ThemeIoStatus.Text = Loc.T("Görünüm varsayılana döndürüldü.");
+        ThemeIoStatus.Visibility = Visibility.Visible;
+    }
 
     private void BuildAccentSwatches()
     {
@@ -873,11 +1447,11 @@ public partial class SettingsPage : UserControl
     private void RefreshVaultState()
     {
         var vault = AppState.Vault;
-        VaultStateRow.Description = !vault.Exists ? "Henüz bir kasa oluşturulmadı. Şifre yöneticisini açıp ana parolanızı belirleyin."
+        VaultStateRow.Description = !vault.Exists ? Loc.T("Henüz bir kasa oluşturulmadı. Şifre yöneticisini açıp ana parolanızı belirleyin.")
             : vault.IsUnlocked ? Loc.Fmt("Kasa açık, {0} şifre kayıtlı.", vault.Entries.Count)
-            : "Kasa kilitli.";
-        OpenVaultBtn.Content = !vault.Exists ? "Kasa oluştur" : "Şifre yöneticisini aç";
-        HelloToggleBtn.Content = QuickUnlock.IsEnrolled ? "Kapat" : "Etkinleştir";
+            : Loc.T("Kasa kilitli.");
+        OpenVaultBtn.Content = Loc.T(!vault.Exists ? "Kasa oluştur" : "Şifre yöneticisini aç");
+        HelloToggleBtn.Content = Loc.T(QuickUnlock.IsEnrolled ? "Kapat" : "Etkinleştir");
         HelloRow.Visibility = vault.Exists ? Visibility.Visible : Visibility.Collapsed;
     }
 
@@ -1004,9 +1578,91 @@ public partial class SettingsPage : UserControl
 
     private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
     {
+        if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control)
+        {
+            SearchBox.Focus();
+            SearchBox.SelectAll();
+            e.Handled = true;
+            return;
+        }
         if (e.Key != Key.Escape) return;
         if (Keyboard.FocusedElement is ComboBox { IsDropDownOpen: true }) return; // önce açık listeyi kapat
         CloseRequested?.Invoke();
         e.Handled = true;
+    }
+
+    private void AddSleepExclude_Click(object sender, RoutedEventArgs e) => TryAddSleepExclude();
+
+    private void SleepExcludeBox_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter) { TryAddSleepExclude(); e.Handled = true; }
+    }
+
+    private void TryAddSleepExclude()
+    {
+        if (!_prefs.SetSleepExcludedFor(SleepExcludeBox.Text, true)) return;
+        SleepExcludeBox.Clear();
+        _prefs.Save();
+        RefreshSleepExcludeList();
+        Changed?.Invoke();
+    }
+
+    private void RefreshSleepExcludeList()
+    {
+        SleepExcludeList.Children.Clear();
+        if (_prefs.SleepExcludedHosts.Count == 0)
+        {
+            SleepExcludeList.Visibility = Visibility.Collapsed;
+            return;
+        }
+        SleepExcludeList.Visibility = Visibility.Visible;
+        var bg = (System.Windows.Media.Brush)FindResource("BgRaised");
+        var border = (System.Windows.Media.Brush)FindResource("Border");
+        var fg = (System.Windows.Media.Brush)FindResource("Fg");
+        foreach (var host in _prefs.SleepExcludedHosts.ToList())
+        {
+            var row = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            row.Children.Add(new TextBlock
+            {
+                Text = host,
+                Foreground = fg,
+                FontSize = 12,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(0, 0, 6, 0),
+            });
+            var del = new Button
+            {
+                Style = (Style)FindResource("IconButton"),
+                Width = 20,
+                Height = 20,
+                ToolTip = Loc.T("Kaldır"),
+                Content = new System.Windows.Shapes.Path
+                {
+                    Style = (Style)FindResource("Icon"),
+                    Data = (System.Windows.Media.Geometry)FindResource("IconClose"),
+                    Width = 9,
+                    Height = 9,
+                },
+            };
+            var h = host;
+            del.Click += (_, _) =>
+            {
+                _prefs.SetSleepExcludedFor(h, false);
+                _prefs.Save();
+                RefreshSleepExcludeList();
+                Changed?.Invoke();
+            };
+            row.Children.Add(del);
+            SleepExcludeList.Children.Add(new Border
+            {
+                Background = bg,
+                BorderBrush = border,
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(12),
+                Padding = new Thickness(10, 3, 5, 3),
+                Margin = new Thickness(0, 0, 6, 6),
+                Child = row,
+            });
+        }
     }
 }

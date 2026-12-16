@@ -35,15 +35,20 @@ public static class Msg
     private static MessageBoxResult Dialog(Window? owner, string text, string caption, MessageBoxButton buttons, MessageBoxImage icon, MessageBoxResult defaultResult)
     {
         static object Res(string key) => Application.Current.FindResource(key);
-        if (owner is not null && (!owner.IsVisible || owner.WindowState == WindowState.Minimized)) owner = null;
+        var hostPopup = owner as PopupWindow;
+        var dialogOwner = hostPopup is not null ? hostPopup.Owner : owner;
+        if (dialogOwner is not null && (!dialogOwner.IsVisible || dialogOwner.WindowState == WindowState.Minimized)) dialogOwner = null;
+        if (hostPopup is not null) hostPopup.KeepOpen = true;
+        try
+        {
 
         var result = buttons switch { MessageBoxButton.YesNo => MessageBoxResult.No, MessageBoxButton.YesNoCancel => MessageBoxResult.Cancel, MessageBoxButton.OKCancel => MessageBoxResult.Cancel, _ => MessageBoxResult.OK };
         var win = new Window
         {
             WindowStyle = WindowStyle.None, AllowsTransparency = true, Background = Brushes.Transparent,
             ResizeMode = ResizeMode.NoResize, SizeToContent = SizeToContent.Height, Width = 448,
-            ShowInTaskbar = owner is null, Topmost = owner is null,
-            Owner = owner, WindowStartupLocation = owner is null ? WindowStartupLocation.CenterScreen : WindowStartupLocation.CenterOwner,
+            ShowInTaskbar = dialogOwner is null, Topmost = dialogOwner is null,
+            Owner = dialogOwner, WindowStartupLocation = dialogOwner is null ? WindowStartupLocation.CenterScreen : WindowStartupLocation.CenterOwner,
             FontFamily = new FontFamily("Segoe UI Variable Text, Segoe UI"), FontSize = 13, UseLayoutRounding = true,
             Title = string.IsNullOrEmpty(caption) ? "Vetra" : caption,
         };
@@ -112,7 +117,18 @@ public static class Msg
         };
         win.MouseLeftButtonDown += (_, e) => { if (e.GetPosition(win).Y < 60) { try { win.DragMove(); } catch { } } };
         win.Loaded += (_, _) => { try { win.Activate(); } catch { } };
+        win.Closing += (_, _) =>
+        {
+            var targetOwner = hostPopup is { IsVisible: true } ? (Window)hostPopup : dialogOwner;
+            NativeScreen.BringOwnerToFrontBeforeClose(win, targetOwner, forceFocusToOwner: true);
+        };
         win.ShowDialog();
+        NativeScreen.EnsureOwnerStillInFrontAfterClose(hostPopup is { IsVisible: true } ? hostPopup : dialogOwner, hadOtherVetraPopup: false);
         return result;
+        }
+        finally
+        {
+            if (hostPopup is not null) hostPopup.KeepOpen = false;
+        }
     }
 }

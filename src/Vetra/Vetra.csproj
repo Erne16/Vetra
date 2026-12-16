@@ -23,6 +23,7 @@
     <EmbeddedResource Include="Assets/Attention.js" LogicalName="Attention.js" />
     <EmbeddedResource Include="Assets/PageTranslate.js" LogicalName="PageTranslate.js" />
     <EmbeddedResource Include="Assets/Strings.en.tsv" LogicalName="Strings.en.tsv" WithCulture="false" />
+    <EmbeddedResource Include="Assets/wallpapers/*.jpg" LogicalName="Wallpapers.%(Filename).jpg" />
   </ItemGroup>
 
   <ItemGroup>

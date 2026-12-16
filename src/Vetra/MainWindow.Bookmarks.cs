@@ -29,16 +29,44 @@ public partial class MainWindow
         ApplyBookmarksBar();
     }
 
-    private Button BarButton(string text, bool folder)
+    private Button BarButton(string text, bool folder, string? url = null)
     {
-        var b = new Button
+        var label = text.Length > 24 ? text[..24] + "…" : text;
+        var row = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+        if (folder)
         {
-            Content = text.Length > 24 ? text[..24] + "…" : text, ToolTip = text, Padding = new Thickness(10, 3, 10, 3), Margin = new Thickness(0, 0, 2, 0),
+            row.Children.Add(new System.Windows.Shapes.Path
+            {
+                Data = (System.Windows.Media.Geometry)FindResource("IconFolder"),
+                Width = 13, Height = 13, Stretch = System.Windows.Media.Stretch.Uniform,
+                Fill = (System.Windows.Media.Brush)FindResource("FgMuted"),
+                Margin = new Thickness(0, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center,
+            });
+        }
+        else if (url is not null && SiteIcons.ImageFor(url) is { } iconImg)
+        {
+            var img = new Image { Source = iconImg, Width = 14, Height = 14, Margin = new Thickness(0, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center };
+            System.Windows.Media.RenderOptions.SetBitmapScalingMode(img, System.Windows.Media.BitmapScalingMode.HighQuality);
+            row.Children.Add(img);
+        }
+        else
+        {
+            row.Children.Add(new System.Windows.Shapes.Path
+            {
+                Data = (System.Windows.Media.Geometry)FindResource("IconGlobe"),
+                Width = 13, Height = 13, Stretch = System.Windows.Media.Stretch.Uniform,
+                Fill = (System.Windows.Media.Brush)FindResource("FgDim"),
+                Margin = new Thickness(0, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center,
+            });
+        }
+        row.Children.Add(new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center });
+
+        return new Button
+        {
+            Content = row, ToolTip = text, Padding = new Thickness(8, 3, 8, 3), Margin = new Thickness(0, 0, 2, 0),
             Background = System.Windows.Media.Brushes.Transparent, BorderThickness = new Thickness(0), Foreground = (System.Windows.Media.Brush)FindResource("Fg"),
             FontSize = 12.5, Cursor = Cursors.Hand,
         };
-        if (folder) b.Content = "📁 " + b.Content;
-        return b;
     }
 
     private void RebuildBookmarksBar()
@@ -53,7 +81,7 @@ public partial class MainWindow
         }
         foreach (var entry in items.Where(i => string.IsNullOrEmpty(i.Folder)))
         {
-            var b = BarButton(entry.Title, false);
+            var b = BarButton(entry.Title, false, entry.Url);
             var e = entry;
             b.Click += (_, _) => OpenBookmark(e.Url, false);
             b.PreviewMouseDown += (_, ev) => { if (ev.ChangedButton == MouseButton.Middle) { OpenBookmark(e.Url, true); ev.Handled = true; } };
@@ -64,6 +92,13 @@ public partial class MainWindow
         {
             var b = BarButton(folder, true);
             var name = folder;
+            b.PreviewMouseDown += (_, ev) =>
+            {
+                if (ev.ChangedButton != MouseButton.Middle) return;
+                ev.Handled = true;
+                foreach (var entry in _bookmarks.Items.Where(i => string.Equals(i.Folder, name, StringComparison.OrdinalIgnoreCase)).Take(15).ToList())
+                    OpenBookmark(entry.Url, true);
+            };
             b.Click += (_, _) =>
             {
                 var menu = new ContextMenu { PlacementTarget = b, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
@@ -71,6 +106,8 @@ public partial class MainWindow
                 {
                     var entry = e;
                     var mi = new MenuItem { Header = entry.Title.Length > 50 ? entry.Title[..50] + "…" : entry.Title, ToolTip = entry.Url, MinWidth = 220 };
+                    if (SiteIcons.ImageFor(entry.Url) is { } img)
+                        mi.Icon = new Image { Source = img, Width = 15, Height = 15 };
                     mi.Click += (_, _) => OpenBookmark(entry.Url, false);
                     mi.ContextMenu = BookmarkMenu(entry);
                     menu.Items.Add(mi);
@@ -286,9 +323,13 @@ public partial class MainWindow
         win.ShowDialog();
     }
 
-    // ---- Ses çalan sekmeler (susturma / duraklatma)
+    // ---- Ses çalan sekmeler (modern medya kontrol kartı)
 
-    private void Media_Click(object sender, RoutedEventArgs e) => ShowMediaTabs();
+    private void Media_Click(object sender, RoutedEventArgs e)
+    {
+        if (PopupWindow.JustClosed(MediaBtn)) return;
+        ShowMediaTabs();
+    }
 
     /// <summary>Araç çubuğundaki hoparlör düğmesi yalnızca ses çalan (ya da susturulmuş) bir sekme varken görünür.</summary>
     private void UpdateMediaButton()
@@ -298,32 +339,85 @@ public partial class MainWindow
     {
         var list = _tabs.Where(t => t.IsAudible || t.IsMuted).ToList();
         if (list.Count == 0) return;
-        var win = new Window
+        System.Windows.Media.Brush Res(string k) => (System.Windows.Media.Brush)FindResource(k);
+
+        PopupWindow? popup = null;
+        var root = new StackPanel { Margin = new Thickness(18, 16, 18, 16) };
+        root.Children.Add(new TextBlock
         {
-            Title = Loc.T("Ses çalan sekmeler"), Width = 440, SizeToContent = SizeToContent.Height, ResizeMode = ResizeMode.NoResize, Owner = this,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner, ShowInTaskbar = false, Style = (Style)FindResource("AppWindow"),
-        };
-        var panel = new StackPanel { Margin = new Thickness(20) };
+            Text = Loc.T("Ses çalan sekmeler"),
+            FontSize = 18, FontWeight = FontWeights.SemiBold, Foreground = Res("Fg"), Margin = new Thickness(0, 0, 0, 12),
+        });
+
+        var cards = new StackPanel();
         foreach (var tab in list)
         {
-            var row = new DockPanel { Margin = new Thickness(0, 4, 0, 4), LastChildFill = true };
             var t = tab;
-            var mute = new Button { Content = t.IsMuted ? "Sesi aç" : "Sustur", Padding = new Thickness(10, 4, 10, 4), Margin = new Thickness(6, 0, 0, 0) };
-            mute.Click += (_, _) => { if (t.View.CoreWebView2 is { } c) { c.IsMuted = !c.IsMuted; mute.Content = c.IsMuted ? "Sesi aç" : "Sustur"; } };
-            var pause = new Button { Content = "Duraklat", Padding = new Thickness(10, 4, 10, 4), Margin = new Thickness(6, 0, 0, 0) };
-            pause.Click += async (_, _) =>
+            var url = t.TopLevelUrl ?? t.View.CoreWebView2?.Source ?? "";
+            var host = HostOf(url) ?? "";
+            if (host.StartsWith("www.", StringComparison.OrdinalIgnoreCase)) host = host[4..];
+            var title = string.IsNullOrWhiteSpace(t.Title) ? Loc.T("(başlıksız)") : t.Title;
+
+            var card = new Border
             {
-                try { await t.View.CoreWebView2.ExecuteScriptAsync("document.querySelectorAll('video,audio').forEach(function(m){try{m.pause()}catch(e){}})"); } catch { }
+                Background = Res("BgField"), BorderBrush = Res("Border"), BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(12), Padding = new Thickness(12, 10, 12, 10), Margin = new Thickness(0, 0, 0, 8),
             };
-            var go = new Button { Content = "Git", Padding = new Thickness(10, 4, 10, 4), Margin = new Thickness(6, 0, 0, 0) };
-            go.Click += (_, _) => { TabList.SelectedItem = t; win.Close(); };
-            DockPanel.SetDock(go, Dock.Right); DockPanel.SetDock(pause, Dock.Right); DockPanel.SetDock(mute, Dock.Right);
-            row.Children.Add(go); row.Children.Add(pause); row.Children.Add(mute);
-            row.Children.Add(new TextBlock { Text = string.IsNullOrWhiteSpace(t.Title) ? "(başlıksız)" : t.Title, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center, Foreground = (System.Windows.Media.Brush)FindResource("Fg") });
-            panel.Children.Add(row);
+            var box = new StackPanel();
+
+            var top = new Grid { Cursor = Cursors.Hand };
+            top.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            top.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            var av = SiteAvatar.Create(url, title, 30);
+            av.Margin = new Thickness(0, 0, 10, 0);
+            top.Children.Add(av);
+            var txt = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+            Grid.SetColumn(txt, 1);
+            txt.Children.Add(new TextBlock { Text = title, Foreground = Res("Fg"), FontSize = 13, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
+            if (host.Length > 0) txt.Children.Add(new TextBlock { Text = host, Foreground = Res("FgMuted"), FontSize = 11.5, TextTrimming = TextTrimming.CharacterEllipsis });
+            top.Children.Add(txt);
+            top.MouseLeftButtonUp += (_, _) => { TabList.SelectedItem = t; popup?.CloseOnce(); };
+            box.Children.Add(top);
+
+            var controls = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
+            Button CtrlBtn(string text, Func<Task> act)
+            {
+                var b = new Button { Content = Loc.T(text), Padding = new Thickness(10, 4, 10, 4), Margin = new Thickness(0, 0, 6, 4), FontSize = 12 };
+                b.Click += async (_, _) => await act();
+                controls.Children.Add(b);
+                return b;
+            }
+            CtrlBtn("−10 sn", async () => { try { if (t.View.CoreWebView2 is { } c) await c.ExecuteScriptAsync("document.querySelectorAll('video,audio').forEach(m=>{try{m.currentTime=Math.max(0,m.currentTime-10)}catch(e){}})"); } catch { } });
+            var playPause = CtrlBtn(t.IsAudible ? "Duraklat" : "Oynat", () => Task.CompletedTask);
+            playPause.Click += async (_, _) =>
+            {
+                try
+                {
+                    if (t.View.CoreWebView2 is not { } c) return;
+                    var res = await c.ExecuteScriptAsync("(function(){var m=[...document.querySelectorAll('video,audio')].find(x=>!x.paused)||document.querySelector('video,audio');if(!m)return '';if(m.paused){m.play();return 'playing'}else{m.pause();return 'paused'}})()");
+                    if (res.Contains("playing")) playPause.Content = Loc.T("Duraklat");
+                    else if (res.Contains("paused")) playPause.Content = Loc.T("Oynat");
+                }
+                catch { }
+            };
+            CtrlBtn("+10 sn", async () => { try { if (t.View.CoreWebView2 is { } c) await c.ExecuteScriptAsync("document.querySelectorAll('video,audio').forEach(m=>{try{m.currentTime=m.currentTime+10}catch(e){}})"); } catch { } });
+            CtrlBtn("PiP", async () => { try { if (t.View.CoreWebView2 is { } c) await c.ExecuteScriptAsync("window.__vetraPip&&window.__vetraPip()"); } catch { } });
+            var mute = CtrlBtn(t.IsMuted ? "Sesi aç" : "Sustur", () => Task.CompletedTask);
+            mute.Click += (_, _) =>
+            {
+                if (t.View.CoreWebView2 is not { } c) return;
+                c.IsMuted = !c.IsMuted;
+                mute.Content = Loc.T(c.IsMuted ? "Sesi aç" : "Sustur");
+            };
+
+            box.Children.Add(controls);
+            card.Child = box;
+            cards.Children.Add(card);
         }
-        win.Content = panel;
-        win.ShowDialog();
+        root.Children.Add(new ScrollViewer { MaxHeight = 380, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = cards });
+
+        popup = new PopupWindow(this, MediaBtn.IsVisible ? MediaBtn : MenuBtn, root, 360);
+        _ = popup.ShowAsync();
     }
 
     // ---- Başka tarayıcıdan yer imi alma (yalnızca düz JSON "Bookmarks" dosyası; şifrelere dokunulmaz)

@@ -42,6 +42,15 @@
     <Compile Include="..\..\src\Vetra\StartPage.cs" Link="Src\StartPage.cs" />
     <Compile Include="..\..\src\Vetra\SettingRow.cs" Link="Src\SettingRow.cs" />
     <Compile Include="..\..\src\Vetra\Profiles.cs" Link="Src\Profiles.cs" />
+    <Compile Include="..\..\src\Vetra\QrCode.cs" Link="Src\QrCode.cs" />
+    <Compile Include="..\..\src\Vetra\Userscripts.cs" Link="Src\Userscripts.cs" />
+    <Compile Include="..\..\src\Vetra\Shortcuts.cs" Link="Src\Shortcuts.cs" />
+    <Compile Include="..\..\src\Vetra\PhishingShield.cs" Link="Src\PhishingShield.cs" />
+    <Compile Include="..\..\src\Vetra\NotesStore.cs" Link="Src\NotesStore.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\src\Vetra\Assets\wallpapers\*.jpg" LogicalName="Wallpapers.%(Filename).jpg" />
   </ItemGroup>
 
   <ItemGroup>

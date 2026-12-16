@@ -53,11 +53,11 @@ public partial class MainWindow
     private static string? ZoomHost(string? url)
         => Uri.TryCreate(url, UriKind.Absolute, out var u) && (u.Scheme == "http" || u.Scheme == "https") ? u.Host.ToLowerInvariant() : null;
 
-    /// <summary>Gezinirken: site için kayıtlı oran varsa uygulanır, yoksa (başka siteden gelindiyse) %100'e dönülür.</summary>
+    /// <summary>Gezinirken: site için kayıtlı oran varsa uygulanır, yoksa varsayılan genel yakınlaştırmaya dönülür.</summary>
     private void ApplySiteZoom(BrowserTab tab, CoreWebView2 core)
     {
         if (ZoomHost(core.Source) is not { } host) return;
-        var wanted = _prefs.SiteZoom.TryGetValue(host, out var z) && z is >= 0.25 and <= 5.0 ? z : 1.0;
+        var wanted = _prefs.ZoomFor(host);
         if (Math.Abs(tab.View.ZoomFactor - wanted) < 0.001) return;
         _applyingZoom = true;
         try { tab.View.ZoomFactor = wanted; } finally { _applyingZoom = false; }
@@ -70,7 +70,7 @@ public partial class MainWindow
         if (_applyingZoom || _isPrivate || ZoomHost(core.Source) is not { } host) return;
 
         var factor = Math.Round(tab.View.ZoomFactor, 2);
-        if (Math.Abs(factor - 1.0) < 0.001) _prefs.SiteZoom.Remove(host);
+        if (Math.Abs(factor - _prefs.EffectiveDefaultZoom()) < 0.001) _prefs.SiteZoom.Remove(host);
         else if (_prefs.SiteZoom.ContainsKey(host) || _prefs.SiteZoom.Count < 500) _prefs.SiteZoom[host] = factor;
 
         // Ctrl+tekerlek çok olay üretir: diske yazma kısa bir bekleme ile birleştirilir.
@@ -87,11 +87,11 @@ public partial class MainWindow
         try { _prefs.Save(); } catch { }
     }
 
-    /// <summary>Adres çubuğundaki "%125" göstergesi: yalnızca %100'den farklıyken görünür.</summary>
+    /// <summary>Adres çubuğundaki "%125" göstergesi: varsayılan yakınlaştırmadan farklıyken görünür.</summary>
     private void UpdateZoomIndicator()
     {
         var factor = Current?.View.ZoomFactor ?? 1.0;
-        var show = CurrentCore is not null && Math.Abs(factor - 1.0) > 0.001;
+        var show = CurrentCore is not null && Math.Abs(factor - _prefs.EffectiveDefaultZoom()) > 0.001;
         ZoomBtn.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
         if (show) ZoomText.Text = $"%{Math.Round(factor * 100)}";
     }
@@ -241,6 +241,32 @@ public partial class MainWindow
             await using (var stream = File.Create(file))
                 await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, stream);
             ShowInfoBar("Ekran görüntüsü kaydedildi: " + Path.GetFileName(file), "Klasörde göster",
+                () => System.Diagnostics.Process.Start("explorer.exe", $"/select,\"{file}\""));
+        }
+        catch (Exception ex)
+        {
+            ShowToast("Ekran görüntüsü alınamadı: " + ex.Message);
+        }
+    }
+
+    /// <summary>Tüm kaydırılabilir sayfanın tam ekran görüntüsünü PNG olarak kaydeder.</summary>
+    private async Task SaveFullPageScreenshotAsync()
+    {
+        if (CurrentCore is not { } core) return;
+        try
+        {
+            var json = await core.CallDevToolsProtocolMethodAsync("Page.captureScreenshot", "{\"format\":\"png\",\"captureBeyondViewport\":true,\"fromSurface\":true}");
+            using var doc = System.Text.Json.JsonDocument.Parse(json);
+            if (!doc.RootElement.TryGetProperty("data", out var dataProp) || dataProp.GetString() is not { Length: > 0 } b64)
+            {
+                ShowToast("Ekran görüntüsü alınamadı.");
+                return;
+            }
+            var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "Vetra");
+            Directory.CreateDirectory(folder);
+            var file = Path.Combine(folder, $"Vetra Full {DateTime.Now:yyyy-MM-dd HH.mm.ss}.png");
+            await File.WriteAllBytesAsync(file, Convert.FromBase64String(b64));
+            ShowInfoBar("Tam sayfa ekran görüntüsü kaydedildi: " + Path.GetFileName(file), "Klasörde göster",
                 () => System.Diagnostics.Process.Start("explorer.exe", $"/select,\"{file}\""));
         }
         catch (Exception ex)

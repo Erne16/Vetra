@@ -70,16 +70,30 @@
                 <local:SettingRow Title="Sıkı izleme koruması" Description="Bilinen izleyicilerin çerez ve depolaması engellenir." Padding="16,12">
                     <CheckBox x:Name="StrictBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Sıkı izleme koruması"/>
                 </local:SettingRow>
+                <Border Style="{StaticResource CardSeparator}" Margin="16,0"/>
+                <local:SettingRow Title="Parmak izi koruması" Description="Canvas, WebGL, ses ve donanım üzerinden izlenmeyi zorlaştırır." Padding="16,12">
+                    <CheckBox x:Name="FpBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Parmak izi koruması"/>
+                </local:SettingRow>
             </StackPanel>
         </Border>
 
         <!-- Bu site -->
         <TextBlock Text="Bu site" Foreground="{DynamicResource FgMuted}" FontSize="12.5" Margin="4,16,0,6"/>
         <Border Style="{StaticResource Card}">
-            <local:SettingRow x:Name="SiteRow" Title="Bu sitede korumayı kapat" Padding="16,12"
-                              Description="Bir site bozuk görünüyorsa korumayı yalnızca o site için kapatabilirsiniz.">
-                <CheckBox x:Name="SiteBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Bu sitede korumayı kapat"/>
-            </local:SettingRow>
+            <StackPanel>
+                <local:SettingRow x:Name="SiteRow" Title="Bu sitede korumayı kapat" Padding="16,12"
+                                  Description="Bir site bozuk görünüyorsa korumayı yalnızca o site için kapatabilirsiniz.">
+                    <CheckBox x:Name="SiteBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Bu sitede korumayı kapat"/>
+                </local:SettingRow>
+                <Border Style="{StaticResource CardSeparator}" Margin="16,0"/>
+                <local:SettingRow x:Name="SiteJsRow" Title="Bu sitede JavaScript'i kapat" Padding="16,12">
+                    <CheckBox x:Name="SiteJsBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Bu sitede JavaScript'i kapat"/>
+                </local:SettingRow>
+                <Border Style="{StaticResource CardSeparator}" Margin="16,0"/>
+                <local:SettingRow x:Name="SitePopupRow" Title="Bu sitede açılır pencerelere izin ver" Padding="16,12">
+                    <CheckBox x:Name="SitePopupBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Bu sitede açılır pencerelere izin ver"/>
+                </local:SettingRow>
+            </StackPanel>
         </Border>
 
         <!-- En çok engellenenler -->

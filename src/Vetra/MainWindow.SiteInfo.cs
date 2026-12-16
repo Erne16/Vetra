@@ -71,6 +71,7 @@ public partial class MainWindow
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 18, 0, 0) };
         Button B(string text, Action a) { var b = new Button { Content = Loc.T(text), Padding = new Thickness(14, 7, 14, 7), Margin = new Thickness(0, 0, 8, 0) }; b.Click += (_, _) => { win.Close(); a(); }; return b; }
         buttons.Children.Add(B("Site izinleri", ShowSitePermissions));
+        buttons.Children.Add(B("Çerezler", () => _ = ShowSiteCookiesAsync()));
         buttons.Children.Add(B("Kimlere istek attı", ShowXray));
         panel.Children.Add(buttons);
         win.Content = panel;

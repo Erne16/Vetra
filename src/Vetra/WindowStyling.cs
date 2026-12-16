@@ -40,10 +40,13 @@ public static class WindowStyling
         }
 
         var isPrivate = window.Tag is string tag && tag == PrivateTag;
-        var caption = isPrivate ? ColorRef(0x1F, 0x18, 0x2E) : ColorRef(0x17, 0x18, 0x1C);
-        var text = ColorRef(0xE8, 0xEA, 0xED);
+        var pal = ThemeManager.PaletteFor(AppState.Settings.ThemeName);
+        var captionColor = isPrivate ? System.Windows.Media.Color.FromRgb(0x1F, 0x18, 0x2E) : ThemeManager.Parse(pal.Frame, "#17181C");
+        var fgColor = isPrivate ? System.Windows.Media.Color.FromRgb(0xE8, 0xEA, 0xED) : ThemeManager.Parse(pal.Fg, "#E8EAED");
+        var caption = ColorRef(captionColor.R, captionColor.G, captionColor.B);
+        var text = ColorRef(fgColor.R, fgColor.G, fgColor.B);
 
-        var dark = 1;
+        var dark = isPrivate || !pal.Light ? 1 : 0;
         DwmSetWindowAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, ref dark, sizeof(int));
         DwmSetWindowAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE_OLD, ref dark, sizeof(int));
         DwmSetWindowAttribute(hwnd, DWMWA_CAPTION_COLOR, ref caption, sizeof(int));
@@ -65,17 +68,23 @@ public static class WindowStyling
     [DllImport("user32.dll")] private static extern bool GetMonitorInfo(IntPtr monitor, ref MonitorInfo info);
 
     /// <summary>Pencerenin bulunduğu ekranın tamamının (görev çubuğu dahil) sınırları, WPF birimleriyle.</summary>
-    public static Rect GetMonitorBounds(Window window)
+    public static Rect GetMonitorBounds(Window window) => GetMonitorRect(window, workArea: false);
+
+    /// <summary>Pencerenin bulunduğu ekranın kullanılabilir çalışma alanı (görev çubuğu hariç), WPF birimleriyle.</summary>
+    public static Rect GetMonitorWorkArea(Window window) => GetMonitorRect(window, workArea: true);
+
+    private static Rect GetMonitorRect(Window window, bool workArea)
     {
         var hwnd = new WindowInteropHelper(window).Handle;
         var info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
-        var monitor = MonitorFromWindow(hwnd, 2 /* MONITOR_DEFAULTTONEAREST */);
+        var monitor = hwnd != IntPtr.Zero ? MonitorFromWindow(hwnd, 2 /* MONITOR_DEFAULTTONEAREST */) : IntPtr.Zero;
         if (monitor == IntPtr.Zero || !GetMonitorInfo(monitor, ref info))
-            return new Rect(0, 0, SystemParameters.PrimaryScreenWidth, SystemParameters.PrimaryScreenHeight);
+            return workArea ? SystemParameters.WorkArea : new Rect(0, 0, SystemParameters.PrimaryScreenWidth, SystemParameters.PrimaryScreenHeight);
 
+        var rc = workArea ? info.Work : info.Monitor;
         var toDips = PresentationSource.FromVisual(window)?.CompositionTarget?.TransformFromDevice ?? System.Windows.Media.Matrix.Identity;
-        var topLeft = toDips.Transform(new Point(info.Monitor.Left, info.Monitor.Top));
-        var bottomRight = toDips.Transform(new Point(info.Monitor.Right, info.Monitor.Bottom));
+        var topLeft = toDips.Transform(new Point(rc.Left, rc.Top));
+        var bottomRight = toDips.Transform(new Point(rc.Right, rc.Bottom));
         return new Rect(topLeft, bottomRight);
     }
 

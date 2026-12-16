@@ -145,6 +145,7 @@ public partial class MainWindow
         privacyMenu.Items.Add(MakeItem("IconShield", _prefs.BlockAds ? "Reklam engellemeyi kapat" : "Reklam engellemeyi aç", "", ToggleAdBlock));
         privacyMenu.Items.Add(MakeItem("IconGlobe", "Bu sayfa kimlere istek attı…", "", ShowXray, web));
         privacyMenu.Items.Add(MakeItem("IconLock", "Bu sitenin izinleri…", "", ShowSitePermissions, web));
+        privacyMenu.Items.Add(MakeItem("IconShield", "Bu sitenin çerezleri…", "", () => _ = ShowSiteCookiesAsync(), web));
         privacyMenu.Items.Add(Sep());
         privacyMenu.Items.Add(MakeItem("IconInfo", "Ağ günlüğü", "", () => OpenSettingsPage(11)));
         menu.Items.Add(privacyMenu);
@@ -159,9 +160,17 @@ public partial class MainWindow
         var toolsMenu = MakeSubmenu("IconCode", "Sayfa araçları");
         toolsMenu.Items.Add(MakeItem("IconReader", "Okuma modu", "", () => HandleShortcut("reader"), web));
         toolsMenu.Items.Add(MakeItem("IconPip", "Resim içinde resim", "Alt+P", () => _ = PictureInPictureAsync(), hasCore));
+        var darkActive = web && _prefs.IsForceDarkFor(HostOf(CurrentCore?.Source));
+        toolsMenu.Items.Add(MakeItem("IconMoon", darkActive ? "Zorla koyu modu kapat (bu site)" : "Koyu moda zorla (bu site)", "", ToggleForceDarkCurrentSite, web));
+        toolsMenu.Items.Add(MakeItem("IconQr", "Bu sayfanın QR kodu", "", () => _ = ShowQrPopupAsync(AddrQrBtn.IsVisible ? (FrameworkElement)AddrQrBtn : MenuBtn), web));
         toolsMenu.Items.Add(MakeItem("IconTranslate", Loc.Fmt("Sayfayı {0} diline çevir (Google Çeviri)", Languages.NameOf(TranslateTarget)), "", TranslatePage, web, translate: false));
         toolsMenu.Items.Add(MakeItem("IconCamera", "Ekran görüntüsü al", "", () => _ = SaveScreenshotAsync(), hasCore));
+        toolsMenu.Items.Add(MakeItem("IconCamera", "Tam sayfa ekran görüntüsü al", "", () => _ = SaveFullPageScreenshotAsync(), web));
+        toolsMenu.Items.Add(MakeItem("IconShield", "Öğe seç ve gizle (Zapper)", "", () => _ = StartElementPickerAsync(), web));
+        toolsMenu.Items.Add(MakeItem("IconRefresh", "Bu sitedeki gizlenenleri geri al", "", ResetZappedForCurrentSite, web && HasZappedRulesFor(HostOf(CurrentCore?.Source))));
         toolsMenu.Items.Add(MakeItem("IconKey", "Formu bilgilerimle doldur", "", () => _ = FillProfileAsync(), web));
+        toolsMenu.Items.Add(MakeItem("IconCode", "Kullanıcı betikleri…", "", ShowUserscriptsDialog));
+        toolsMenu.Items.Add(MakeItem("IconCommand", "Klavye kısayolları…", "", ShowShortcutsDialog));
         toolsMenu.Items.Add(MakeItem("IconWindow", "Bu siteyi uygulama olarak kur…", "", InstallAsApp, web && !_isPrivate));
         toolsMenu.Items.Add(Sep());
         toolsMenu.Items.Add(MakeItem("IconPrint", "Yazdır…", "Ctrl+P", () => HandleShortcut("print"), hasCore));
@@ -262,7 +271,7 @@ public partial class MainWindow
     private void ChangeZoom(double delta)
     {
         if (Current is not { } tab || tab.View.CoreWebView2 is null) return;
-        tab.View.ZoomFactor = delta == 0 ? 1.0 : Math.Clamp(Math.Round(tab.View.ZoomFactor + delta, 2), 0.25, 5.0);
+        tab.View.ZoomFactor = delta == 0 ? _prefs.EffectiveDefaultZoom() : Math.Clamp(Math.Round(tab.View.ZoomFactor + delta, 2), 0.25, 5.0);
         // WebView2, ZoomFactorChanged olayını yalnızca kullanıcı (Ctrl+tekerlek, tarayıcı kısayolu) değiştirince verir; kodla
         // değiştirince vermez (denendi). Bu yüzden gösterge ve site kaydı burada elle güncellenir.
         OnZoomChanged(tab, tab.View.CoreWebView2);
@@ -278,6 +287,8 @@ public partial class MainWindow
             page.Changed += ApplySettingsEffects; // tema, ana sayfa vb. değişiklikler hemen görünsün
             page.ProfileProvider = () => _isPrivate ? null : _tabs.Select(t => t.View.CoreWebView2).FirstOrDefault(c => c is not null)?.Profile;
             page.OpenUrl = url => _ = AddTabAsync(url);
+            page.OpenShortcuts = ShowShortcutsDialog;
+            page.OpenUserscripts = ShowUserscriptsDialog;
             page.EmbeddedListFactory = key => key == "gecmis"
                 ? new ListPage("Geçmiş", () => _history.Items, url => _ = AddTabAsync(url), _history.Remove, _history.Clear, "Tüm geçmiş silinsin mi? Bu işlem geri alınamaz.", showDateGroups: true)
                 : new ListPage("Yer imleri", () => _bookmarks.Items, url => _ = AddTabAsync(url), b => { _bookmarks.Remove(b); UpdateStar(); }, () => { _bookmarks.Clear(); UpdateStar(); }, "Tüm yer imleri silinsin mi? Bu işlem geri alınamaz.");
@@ -359,7 +370,7 @@ public partial class MainWindow
                     string? page = null;
                     try { page = IsWebAddress(core.Source) ? core.Source : null; } catch { }
                     var segmented = await SegmentedDownload.TryCreateAsync(url, path, DownloadHeaders(core, page), _prefs.DownloadConnections,
-                        Prefs.NormalizeProxy(_prefs.ProxyServer), e.DownloadOperation.MimeType);
+                        Prefs.NormalizeProxy(_prefs.ProxyServer), e.DownloadOperation.MimeType, _prefs.DownloadSpeedLimitKBps);
                     if (segmented is not null)
                     {
                         e.Cancel = true;   // web motorunun kendi (tek bağlantılı) indirmesi yerine Vetra'nınki
@@ -385,7 +396,7 @@ public partial class MainWindow
     /// <summary>Önceki oturumdan kalan yarım indirmeyi kaldığı yerden sürdürür.</summary>
     private void ResumeSavedDownload(DownloadItem item)
     {
-        var segmented = SegmentedDownload.LoadPartial(item.Url, item.Path, DownloadHeaders(null, null), _prefs.DownloadConnections, Prefs.NormalizeProxy(_prefs.ProxyServer));
+        var segmented = SegmentedDownload.LoadPartial(item.Url, item.Path, DownloadHeaders(null, null), _prefs.DownloadConnections, Prefs.NormalizeProxy(_prefs.ProxyServer), _prefs.DownloadSpeedLimitKBps);
         if (segmented is null) { ShowToast("Yarım kalan indirme dosyası bulunamadı."); return; }
         item.Attach(segmented);
         segmented.Resume();
@@ -463,7 +474,12 @@ public partial class MainWindow
         panel.Commit();
 
         foreach (var tab in _tabs)
-            if (tab.View.CoreWebView2 is { } core) ApplyTrackingPrevention(core);
+            if (tab.View.CoreWebView2 is { } core)
+            {
+                ApplyTrackingPrevention(core);
+                await ApplyFingerprintProtectionAsync(tab, core);
+                if (IsWebAddress(core.Source)) core.Settings.IsScriptEnabled = !_prefs.IsJsDisabledFor(HostOf(core.Source));
+            }
         UpdateShield();
         if (panel.SiteSettingChanged || panel.GlobalChanged) CurrentCore?.Reload();
     }
@@ -474,15 +490,69 @@ public partial class MainWindow
         => url is not null && (url.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
                                url.StartsWith("https://", StringComparison.OrdinalIgnoreCase));
 
-    private void Star_Click(object sender, RoutedEventArgs e) => ToggleBookmark();
+    private void Star_Click(object sender, RoutedEventArgs e)
+    {
+        if (PopupWindow.JustClosed(StarBtn)) return;
+        ToggleBookmark();
+    }
     private void Bookmarks_Click(object sender, RoutedEventArgs e) => ShowBookmarks();
 
     private void ToggleBookmark()
     {
         var url = CurrentCore?.Source;
         if (!IsWebAddress(url)) return;
-        _bookmarks.Toggle(url!, Current?.Title ?? url!);
-        UpdateStar();
+        var entry = _bookmarks.Find(url!);
+        if (entry is null)
+        {
+            _bookmarks.Toggle(url!, Current?.Title ?? url!);
+            UpdateStar();
+            entry = _bookmarks.Find(url!);
+        }
+        if (entry is not null) ShowBookmarkPopup(entry);
+    }
+
+    private void ShowBookmarkPopup(PageEntry entry)
+    {
+        System.Windows.Media.Brush Res(string k) => (System.Windows.Media.Brush)FindResource(k);
+        PopupWindow? popup = null;
+        var root = new StackPanel { Margin = new Thickness(18, 16, 18, 16) };
+        root.Children.Add(new TextBlock { Text = Loc.T("Yer imi"), FontSize = 18, FontWeight = FontWeights.SemiBold, Foreground = Res("Fg"), Margin = new Thickness(0, 0, 0, 12) });
+
+        root.Children.Add(new TextBlock { Text = Loc.T("Ad"), Foreground = Res("FgMuted"), FontSize = 12 });
+        var titleBox = new TextBox { Text = entry.Title, Margin = new Thickness(0, 4, 0, 10), Padding = new Thickness(10, 7, 10, 7) };
+        System.Windows.Automation.AutomationProperties.SetName(titleBox, Loc.T("Ad"));
+        root.Children.Add(titleBox);
+
+        root.Children.Add(new TextBlock { Text = Loc.T("Klasör"), Foreground = Res("FgMuted"), FontSize = 12 });
+        var noFolder = Loc.T("Klasörsüz (çubukta göster)");
+        var folderBox = new ComboBox { IsEditable = true, Margin = new Thickness(0, 4, 0, 14) };
+        System.Windows.Automation.AutomationProperties.SetName(folderBox, Loc.T("Klasör"));
+        folderBox.Items.Add(noFolder);
+        foreach (var f in _bookmarks.Folders) folderBox.Items.Add(f);
+        folderBox.Text = string.IsNullOrEmpty(entry.Folder) ? noFolder : entry.Folder;
+        root.Children.Add(folderBox);
+
+        var del = new Button { Content = Loc.T("Yer imini kaldır"), Padding = new Thickness(12, 7, 12, 7), Margin = new Thickness(0, 0, 8, 0) };
+        del.Click += (_, _) => { _bookmarks.Remove(entry); UpdateStar(); popup?.CloseOnce(); };
+
+        var ok = new Button { Content = Loc.T("Tamam"), IsDefault = true, Style = (Style)FindResource("PrimaryButton"), Padding = new Thickness(16, 7, 16, 7) };
+        ok.Click += (_, _) =>
+        {
+            var folderText = folderBox.Text?.Trim();
+            var folder = string.IsNullOrEmpty(folderText) || folderText == noFolder ? null : folderText;
+            _bookmarks.Update(entry, titleBox.Text ?? entry.Url, folder);
+            UpdateStar();
+            popup?.CloseOnce();
+        };
+
+        var row = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+        row.Children.Add(del);
+        row.Children.Add(ok);
+        root.Children.Add(row);
+
+        popup = new PopupWindow(this, StarBtn.IsVisible ? (FrameworkElement)StarBtn : MenuBtn, root, 330);
+        _ = popup.ShowAsync();
+        titleBox.Dispatcher.BeginInvoke(() => { titleBox.Focus(); titleBox.SelectAll(); }, System.Windows.Threading.DispatcherPriority.Input);
     }
 
     private void UpdateStar()

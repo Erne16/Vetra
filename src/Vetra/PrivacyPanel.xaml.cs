@@ -10,6 +10,7 @@ public partial class PrivacyPanel : UserControl
     private readonly string? _host;
     private readonly FilterEngine _engine;
     private readonly bool _siteWasDisabled;
+    private readonly bool _siteJsWasDisabled;
 
     public PrivacyPanel(Prefs prefs, string? host, FilterEngine engine, int tabBlocked, int sessionBlocked,
                          IReadOnlyList<KeyValuePair<string, int>> topBlocked)
@@ -23,18 +24,24 @@ public partial class PrivacyPanel : UserControl
         HttpsBox.IsChecked = prefs.UpgradeToHttps;
         ParamsBox.IsChecked = prefs.StripTrackingParams;
         StrictBox.IsChecked = prefs.StrictTrackingPrevention;
+        FpBox.IsChecked = prefs.BlockFingerprinting;
 
         if (host is null)
         {
             HostLine.Text = Loc.T("Açık bir site yok");
             SiteRow.IsEnabled = false;
+            SiteJsRow.IsEnabled = false;
+            SitePopupRow.IsEnabled = false;
         }
         else
         {
             HostLine.Text = host;
             SiteRow.Title = Loc.Fmt("Bu sitede korumayı kapat ({0})", host);
             _siteWasDisabled = prefs.IsDisabledFor(host);
+            _siteJsWasDisabled = prefs.IsJsDisabledFor(host);
             SiteBox.IsChecked = _siteWasDisabled;
+            SiteJsBox.IsChecked = _siteJsWasDisabled;
+            SitePopupBox.IsChecked = prefs.IsPopupAllowedFor(host);
         }
 
         TabCount.Text = tabBlocked.ToString("N0");
@@ -71,17 +78,24 @@ public partial class PrivacyPanel : UserControl
     /// <summary>Panel kapanınca seçimler ayarlara yazılır.</summary>
     public void Commit()
     {
-        GlobalChanged = _prefs.BlockAds != (AdsBox.IsChecked == true) || _prefs.StrictTrackingPrevention != (StrictBox.IsChecked == true);
+        var fp = FpBox.IsChecked == true;
+        GlobalChanged = _prefs.BlockAds != (AdsBox.IsChecked == true)
+            || _prefs.StrictTrackingPrevention != (StrictBox.IsChecked == true)
+            || _prefs.BlockFingerprinting != fp;
         _prefs.BlockAds = AdsBox.IsChecked == true;
         _prefs.UpgradeToHttps = HttpsBox.IsChecked == true;
         _prefs.StripTrackingParams = ParamsBox.IsChecked == true;
         _prefs.StrictTrackingPrevention = StrictBox.IsChecked == true;
+        _prefs.BlockFingerprinting = fp;
 
         if (_host is not null)
         {
             var disabled = SiteBox.IsChecked == true;
+            var jsDisabled = SiteJsBox.IsChecked == true;
             _prefs.SetDisabledFor(_host, disabled);
-            SiteSettingChanged = disabled != _siteWasDisabled;
+            _prefs.SetJsDisabledFor(_host, jsDisabled);
+            _prefs.SetPopupAllowedFor(_host, SitePopupBox.IsChecked == true);
+            SiteSettingChanged = disabled != _siteWasDisabled || jsDisabled != _siteJsWasDisabled;
         }
         _prefs.Save();
     }

@@ -30,6 +30,13 @@ public partial class MainWindow
         Cmd("Okuma listesi", "", ShowReadingList);
         Cmd(_prefs.ShowBookmarksBar ? "Yer imleri çubuğunu gizle" : "Yer imleri çubuğunu göster", "Ctrl+Shift+B", ToggleBookmarksBar);
         Cmd(_prefs.VerticalTabs ? "Yatay sekmelere dön" : "Dikey sekmeler", "", ToggleVerticalTabs);
+        Cmd("Hızlı notlar (kenar çubuğu)", "", () => HandleShortcut("sidenotes"));
+        Cmd(_prefs.ShowSideRail ? "Sağ kenar çubuğunu gizle" : "Sağ kenar çubuğunu göster", "", () => HandleShortcut("togglesiderail"));
+        foreach (var ws in _prefs.Workspaces.ToList())
+        {
+            var w = ws;
+            Cmd(Loc.T("Çalışma alanı: ") + WorkspaceDisplayName(w), w.Id == ActiveWorkspaceId ? Loc.T("etkin") : "", () => SwitchWorkspace(w.Id), translate: false);
+        }
         Cmd("Güncellemeleri denetle", "", () => _ = CheckForUpdatesAsync());
         if (Current is { Page: null }) Cmd(Current.SplitPartner is not null ? "Bölünmüş ekranı kapat" : "Bölünmüş ekran (yan yana sekme)", "", () => _ = ToggleSplitAsync());
         Cmd("İndirmeler", "Ctrl+J", () => HandleShortcut("downloads"));
@@ -41,6 +48,8 @@ public partial class MainWindow
         Cmd("Uzaklaştır", "Ctrl −", () => HandleShortcut("zoomout"));
         Cmd("Yakınlaştırmayı sıfırla", "Ctrl 0", () => HandleShortcut("zoomreset"));
         Cmd("Ağ günlüğü", "", () => OpenSettingsPage(11));
+        Cmd("Kullanıcı betikleri…", "", ShowUserscriptsDialog);
+        Cmd("Klavye kısayolları…", "", ShowShortcutsDialog);
         if (web)
         {
             Cmd("Sayfada bul", "Ctrl+F", () => HandleShortcut("find"));
@@ -49,11 +58,18 @@ public partial class MainWindow
             Cmd("Sayfayı kaydet", "Ctrl+S", () => HandleShortcut("savepage"));
             Cmd("Sayfa kaynağını göster", "Ctrl+U", () => HandleShortcut("viewsource"));
             Cmd("Ekran görüntüsü al", "", () => HandleShortcut("screenshot"));
+            Cmd("Tam sayfa ekran görüntüsü al", "", () => _ = SaveFullPageScreenshotAsync());
+            Cmd("Öğe seç ve gizle (Zapper)", "", () => _ = StartElementPickerAsync());
+            if (HasZappedRulesFor(HostOf(CurrentCore?.Source)))
+                Cmd("Bu sitedeki gizlenenleri geri al", "", ResetZappedForCurrentSite);
             Cmd("Bu sayfayı yer imi yap / kaldır", "Ctrl+D", () => HandleShortcut("bookmark"));
             Cmd("Bu sayfa kimlere istek attı (gizlilik röntgeni)", "", ShowXray);
             Cmd("Bu sitenin izinleri", "", ShowSitePermissions);
+            Cmd("Bu sitenin çerezleri", "", () => _ = ShowSiteCookiesAsync());
             Cmd("Reklam engellemeyi aç / kapat", "", ToggleAdBlock);
             Cmd("Okuma modu", "", () => _ = OpenReaderAsync());
+            Cmd(_prefs.IsForceDarkFor(HostOf(CurrentCore?.Source)) ? "Zorla koyu modu kapat (bu site)" : "Koyu moda zorla (bu site)", "", ToggleForceDarkCurrentSite);
+            Cmd("Bu sayfanın QR kodu", "", () => _ = ShowQrPopupAsync(AddrQrBtn.IsVisible ? (FrameworkElement)AddrQrBtn : MenuBtn));
             Cmd("Okuma listesine ekle (çevrimdışı)", "", () => _ = AddToReadingListAsync());
             Cmd("Formu bilgilerimle doldur", "", () => _ = FillProfileAsync());
             if (!_isPrivate) Cmd("Bu siteyi uygulama olarak kur…", "", InstallAsApp);
@@ -128,16 +144,26 @@ public partial class MainWindow
             }
             if (list.Items.Count > 0) list.SelectedIndex = 0;
         }
+        var closing = false;
+        void ClosePalette()
+        {
+            if (closing) return;
+            closing = true;
+            var wasActive = win.IsActive;
+            NativeScreen.BringOwnerToFrontBeforeClose(win, this, forceFocusToOwner: wasActive);
+            try { win.Close(); } catch { }
+            NativeScreen.EnsureOwnerStillInFrontAfterClose(this, hadOtherVetraPopup: false);
+        }
         void Run()
         {
             if (list.SelectedItem is not ListBoxItem { Tag: PaletteItem it }) return;
-            win.Close();
+            ClosePalette();
             Dispatcher.BeginInvoke(it.Run, System.Windows.Threading.DispatcherPriority.Background);
         }
         box.TextChanged += (_, _) => Refresh();
         box.PreviewKeyDown += (_, e) =>
         {
-            if (e.Key == Key.Escape) { win.Close(); e.Handled = true; }
+            if (e.Key == Key.Escape) { ClosePalette(); e.Handled = true; }
             else if (e.Key == Key.Enter) { Run(); e.Handled = true; }
             else if (e.Key is Key.Down or Key.Up && list.Items.Count > 0)
             {
@@ -147,7 +173,13 @@ public partial class MainWindow
             }
         };
         list.PreviewMouseLeftButtonUp += (_, _) => Run();
-        win.Deactivated += (_, _) => { if (_palette == win) win.Close(); };
+        win.Deactivated += (_, _) =>
+        {
+            if (_palette != win || closing) return;
+            win.Opacity = 0;
+            win.IsHitTestVisible = false;
+            Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Normal, ClosePalette);
+        };
         win.Closed += (_, _) => { _palette = null; };
         _palette = win;
         Refresh();

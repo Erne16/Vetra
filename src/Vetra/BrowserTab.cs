@@ -24,8 +24,9 @@ public sealed class BrowserTab : INotifyPropertyChanged
     /// <summary>Sekmeden en son ayrıldığınız an (uyutma sayacı için).</summary>
     public DateTime LastActiveUtc { get; set; } = DateTime.UtcNow;
 
+    private bool _sleeping;
     /// <summary>Sekme uyutuldu (sayfa donduruldu, bellek geri verildi); seçilince kaldığı yerden devam eder.</summary>
-    public bool IsSleeping { get; set; }
+    public bool IsSleeping { get => _sleeping; set { if (_sleeping == value) return; _sleeping = value; Raise(nameof(IsSleeping)); } }
 
     /// <summary>Oturum geri yüklenirken henüz web motoru başlatılmamış sekmenin adresi; sekme seçilince yüklenir (açılış hızlı olsun).</summary>
     public string? LazyUrl { get; set; }
@@ -67,9 +68,13 @@ public sealed class BrowserTab : INotifyPropertyChanged
         {
             if (_topLevelUrl == value) return;
             _topLevelUrl = value;
+            Raise(nameof(TopLevelUrl));
+            Raise(nameof(HostLabel));
             Raise(nameof(TooltipText));
         }
     }
+
+    public string HostLabel => Uri.TryCreate(_topLevelUrl, UriKind.Absolute, out var u) ? u.Host : "";
 
     /// <summary>Bu sayfada engellenen istek sayısı.</summary>
     public int BlockedCount { get; set; }
@@ -90,6 +95,13 @@ public sealed class BrowserTab : INotifyPropertyChanged
     /// <summary>HTTPS uyarı sayfası gösteriliyorsa, "HTTP ile devam et" düğmesinin gideceği adres.</summary>
     public string? FallbackHttpUrl { get; set; }
 
+    /// <summary>Oltalama/zararlı site uyarısı gösteriliyorsa engellenen adres.</summary>
+    public string? PhishingBlockedUrl { get; set; }
+
+    /// <summary>Bu sekmede etkin olan parmak izi koruma betiğinin kimliği (kapatıldığında kaldırmak için).</summary>
+    public string? FpScriptId { get; set; }
+    public string? FpSig { get; set; }
+
     /// <summary>Sayfa yükleniyor mu (yüklenme çubuğu ve yenile/durdur düğmesi için).</summary>
     public bool IsLoading { get; set; }
 
@@ -109,6 +121,22 @@ public sealed class BrowserTab : INotifyPropertyChanged
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Favicon)));
         }
     }
+
+    private System.Windows.Media.ImageSource? _preview;
+
+    /// <summary>Sekme önizleme kartında gösterilen küçük sayfa görüntüsü.</summary>
+    public System.Windows.Media.ImageSource? Preview
+    {
+        get => _preview;
+        set
+        {
+            if (ReferenceEquals(_preview, value)) return;
+            _preview = value;
+            Raise(nameof(Preview));
+        }
+    }
+
+    public DateTime LastPreviewUtc { get; set; }
 
     /// <summary>Tek kullanımlık sekme: kendine ait, yalnızca bellekte tutulan ayrı bir profili vardır; geçmişe, oturuma ve "kapatılan sekmeler"e yazılmaz.</summary>
     public bool IsDisposable { get; set; }
@@ -140,7 +168,41 @@ public sealed class BrowserTab : INotifyPropertyChanged
     private string? _groupColor;
     private string? _groupBadge;
     private bool _isHiddenByGroup;
+    private string _workspace = "default";
+    private bool _isHiddenByWorkspace;
     private System.Windows.Media.Brush? _groupBrush;
+
+    /// <summary>Bu sekmenin ait olduğu çalışma alanı kimliği ("default", "work", ...).</summary>
+    public string Workspace
+    {
+        get => _workspace;
+        set
+        {
+            var normalized = string.IsNullOrWhiteSpace(value) ? "default" : value;
+            if (_workspace == normalized) return;
+            _workspace = normalized;
+            Raise(nameof(Workspace));
+        }
+    }
+
+    /// <summary>Başka bir çalışma alanına ait olduğu için şeritte gizlenip gizlenmediği.</summary>
+    public bool IsHiddenByWorkspace
+    {
+        get => _isHiddenByWorkspace;
+        set
+        {
+            if (_isHiddenByWorkspace == value) return;
+            _isHiddenByWorkspace = value;
+            Raise(nameof(IsHiddenByWorkspace));
+            Raise(nameof(IsHiddenInStrip));
+        }
+    }
+
+    /// <summary>Grup daraltması veya çalışma alanı filtresi yüzünden sekme şeridinde gizli.</summary>
+    public bool IsHiddenInStrip => _isHiddenByGroup || _isHiddenByWorkspace;
+
+    /// <summary>Bu sekmede etkin olan fare hareketleri betiğinin kimliği (kapatıldığında kaldırmak için).</summary>
+    public string? GestureScriptId { get; set; }
 
     public string? GroupName
     {
@@ -193,6 +255,7 @@ public sealed class BrowserTab : INotifyPropertyChanged
             if (_isHiddenByGroup == value) return;
             _isHiddenByGroup = value;
             Raise(nameof(IsHiddenByGroup));
+            Raise(nameof(IsHiddenInStrip));
         }
     }
 

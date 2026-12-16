@@ -45,6 +45,10 @@ public sealed class SegmentedDownload : ILiveDownload
     private readonly string _meta;
     private readonly HeaderProvider _provider;
     private readonly int _conns;
+    private readonly long _limitBytesPerSec;
+    private readonly object _rateGate = new();
+    private long _rateWindowTicks;
+    private long _rateWindowBytes;
     private readonly HttpClient _client;
 
     private Uri _url;
@@ -66,7 +70,7 @@ public sealed class SegmentedDownload : ILiveDownload
 
     public event Action? Changed;
 
-    private SegmentedDownload(string url, string path, HeaderProvider provider, int connections, string? proxy)
+    private SegmentedDownload(string url, string path, HeaderProvider provider, int connections, string? proxy, int speedLimitKBps = 0)
     {
         _originalUrl = url;
         _url = new Uri(url);
@@ -75,6 +79,7 @@ public sealed class SegmentedDownload : ILiveDownload
         _meta = MetaPath(path);
         _provider = provider;
         _conns = Math.Clamp(connections, 2, 16);
+        _limitBytesPerSec = speedLimitKBps > 0 ? (long)speedLimitKBps * 1024 : 0;
         var handler = new SocketsHttpHandler
         {
             AllowAutoRedirect = false,          // yönlendirmeleri kendimiz izleriz: çerez başka siteye sızmasın
@@ -103,10 +108,10 @@ public sealed class SegmentedDownload : ILiveDownload
 
     /// <summary>Sunucu parçalı isteği destekliyor ve dosya yeterince büyükse bir indirme hazırlar (başlatmaz); yoksa null.</summary>
     /// <exception cref="IOException">Diskte yeterli boş yer yok.</exception>
-    public static async Task<SegmentedDownload?> TryCreateAsync(string url, string path, HeaderProvider provider, int connections, string? proxy, string? expectedMime = null)
+    public static async Task<SegmentedDownload?> TryCreateAsync(string url, string path, HeaderProvider provider, int connections, string? proxy, string? expectedMime = null, int speedLimitKBps = 0)
     {
         if (!Uri.TryCreate(url, UriKind.Absolute, out var u) || u.Scheme is not ("http" or "https")) return null;
-        var d = new SegmentedDownload(url, path, provider, connections, proxy);
+        var d = new SegmentedDownload(url, path, provider, connections, proxy, speedLimitKBps);
         try
         {
             var probe = await d.ProbeAsync(CancellationToken.None);
@@ -124,14 +129,14 @@ public sealed class SegmentedDownload : ILiveDownload
     }
 
     /// <summary>Önceki oturumdan kalan yarım indirmeyi yükler (Resume() ile sürdürülür); kayıt yoksa ya da bozuksa null.</summary>
-    public static SegmentedDownload? LoadPartial(string url, string path, HeaderProvider provider, int connections, string? proxy)
+    public static SegmentedDownload? LoadPartial(string url, string path, HeaderProvider provider, int connections, string? proxy, int speedLimitKBps = 0)
     {
         if (!HasPartial(path) || !Uri.TryCreate(url, UriKind.Absolute, out var u) || u.Scheme is not ("http" or "https")) return null;
         try
         {
             var meta = JsonSerializer.Deserialize<Meta>(File.ReadAllText(MetaPath(path)));
             if (meta is null || meta.Total <= 0 || meta.ChunkSize < 65536) return null;
-            var d = new SegmentedDownload(url, path, provider, connections, proxy) { _total = meta.Total, _chunkSize = meta.ChunkSize, _etag = meta.ETag };
+            var d = new SegmentedDownload(url, path, provider, connections, proxy, speedLimitKBps) { _total = meta.Total, _chunkSize = meta.ChunkSize, _etag = meta.ETag };
             d.InitChunks();
             var bits = Convert.FromBase64String(meta.Done);
             Array.Copy(bits, d._done, Math.Min(bits.Length, d._done.Length));
@@ -454,6 +459,34 @@ public sealed class SegmentedDownload : ILiveDownload
             _got[i] += n;
             Interlocked.Add(ref _received, n);
             Changed?.Invoke();
+            await ThrottleAsync(n, ct);
+        }
+    }
+
+    private async Task ThrottleAsync(int bytes, CancellationToken ct)
+    {
+        if (_limitBytesPerSec <= 0 || bytes <= 0) return;
+        const int windowMs = 250;
+        var budgetPerWindow = Math.Max(4096, _limitBytesPerSec * windowMs / 1000);
+        while (!ct.IsCancellationRequested)
+        {
+            int delayMs;
+            lock (_rateGate)
+            {
+                var now = Environment.TickCount64;
+                if (_rateWindowTicks == 0 || now - _rateWindowTicks >= windowMs)
+                {
+                    _rateWindowTicks = now;
+                    _rateWindowBytes = 0;
+                }
+                if (_rateWindowBytes + bytes <= budgetPerWindow)
+                {
+                    _rateWindowBytes += bytes;
+                    return;
+                }
+                delayMs = Math.Clamp((int)(_rateWindowTicks + windowMs - now), 10, windowMs);
+            }
+            await Task.Delay(delayMs, ct);
         }
     }
 

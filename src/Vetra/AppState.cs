@@ -14,9 +14,11 @@ public static class AppState
     public static readonly Prefs Settings = Prefs.Load();
     public static readonly FilterEngine Filters = new();
     public static readonly CosmeticFilter Cosmetic = new();
+    public static readonly PhishingShield Phishing = new();
     public static readonly BookmarkStore Bookmarks = new();
     public static readonly HistoryStore History = new();
     public static readonly ReadingListStore ReadingList = new();
+    public static readonly NotesStore Notes = new();
 
     /// <summary>Şifre kasası: ana parola olmadan açılamayan, yalnızca bu bilgisayardaki tek dosya.</summary>
     public static readonly PasswordVault Vault = new(Path.Combine(AppData.Folder, "vault.vetra"));

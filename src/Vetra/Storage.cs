@@ -104,6 +104,7 @@ public sealed class SessionTab
     public string? GroupColor { get; set; }
     public bool Pinned { get; set; }
     public string? Title { get; set; }
+    public string? Workspace { get; set; }
 }
 
 /// <summary>"Kaldığım yerden devam et" için son oturumun sekme adresleri (yalnızca yerelde, session.json).</summary>
@@ -155,6 +156,16 @@ public sealed class BookmarkStore
     }
 
     public bool Contains(string url) => _items.Any(b => b.Url == url);
+
+    public PageEntry? Find(string url) => _items.FirstOrDefault(b => b.Url == url);
+
+    public void Update(PageEntry entry, string title, string? folder)
+    {
+        var t = (title ?? "").Trim();
+        entry.Title = t.Length > 0 ? t : entry.Url;
+        entry.Folder = string.IsNullOrWhiteSpace(folder) ? null : folder.Trim();
+        Save();
+    }
 
     /// <summary>Kullanılan klasör adları (alfabetik).</summary>
     public IReadOnlyList<string> Folders

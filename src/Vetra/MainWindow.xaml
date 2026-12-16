@@ -9,7 +9,7 @@
     <!-- Kendi başlık çubuğumuz: Windows'un başlık satırı kalkar, sekmeler yukarı çıkar, pencere düğmelerini biz çizeriz.
          Yeniden boyutlandırma, sürükleme, kenara yaslama ve çift tıkla büyütme Windows tarafından yine yönetilir. -->
     <WindowChrome.WindowChrome>
-        <WindowChrome CaptionHeight="42" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0"
+        <WindowChrome x:Name="WinChrome" CaptionHeight="42" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0"
                       UseAeroCaptionButtons="False" NonClientFrameEdges="None"/>
     </WindowChrome.WindowChrome>
 
@@ -143,11 +143,24 @@
                 <Grid Grid.Column="0" Margin="8,0,0,0">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
+                    <Button x:Name="WorkspaceBtn" Grid.Column="0" Click="WorkspaceBtn_Click"
+                            Style="{StaticResource IconButton}" WindowChrome.IsHitTestVisibleInChrome="True"
+                            Height="28" Padding="9,0" Margin="0,6,6,0" VerticalAlignment="Center"
+                            AutomationProperties.Name="Çalışma alanları" ToolTip="Çalışma alanları (Ctrl+Alt+1..9)">
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse x:Name="WorkspaceDot" Width="8" Height="8" Fill="{DynamicResource Accent}" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="WorkspaceBtnLabel" Text="Genel" FontSize="11.5" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource Fg}" VerticalAlignment="Center" Margin="6,0,4,0"/>
+                            <Path Style="{StaticResource Icon}" Data="{StaticResource IconChevronDown}" Width="11" Height="11" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
                     <!-- ListBox, sekme sayısına göre genişliği paylaşır (TabStripPanel); "+" hemen yanında durur -->
-                    <ListBox x:Name="TabList" Grid.Column="0" ItemTemplate="{StaticResource TabHeader}"
+                    <ListBox x:Name="TabList" Grid.Column="1" ItemTemplate="{StaticResource TabHeader}"
                              ItemContainerStyle="{StaticResource TabItemStyle}" SelectionChanged="TabList_SelectionChanged"
+                             MouseEnter="TabList_MouseEnter"
                              WindowChrome.IsHitTestVisibleInChrome="True" PreviewMouseDown="TabList_PreviewMouseDown" PreviewMouseRightButtonUp="TabList_RightClick"
                              PreviewMouseLeftButtonDown="TabList_DragStart" PreviewMouseMove="TabList_DragMove" PreviewMouseLeftButtonUp="TabList_DragEnd" LostMouseCapture="TabList_DragCancel"
                              ScrollViewer.HorizontalScrollBarVisibility="Disabled"
@@ -158,14 +171,14 @@
                             </ItemsPanelTemplate>
                         </ListBox.ItemsPanel>
                     </ListBox>
-                    <Button x:Name="NewTabBtn" Grid.Column="1" AutomationProperties.Name="Yeni sekme" Click="NewTab_Click"
+                    <Button x:Name="NewTabBtn" Grid.Column="2" AutomationProperties.Name="Yeni sekme" Click="NewTab_Click"
                             PreviewMouseRightButtonUp="NewTab_RightClick" Style="{StaticResource IconButton}"
                             WindowChrome.IsHitTestVisibleInChrome="True" Width="30" Height="30"
                             HorizontalAlignment="Left" VerticalAlignment="Center" Margin="6,6,0,0" ToolTip="Yeni sekme (Ctrl+T)">
                         <Path Style="{StaticResource Icon}" Data="{StaticResource IconPlus}" Width="15" Height="15"/>
                     </Button>
                     <!-- Dikey sekmeler açıkken üst çubukta kenar çubuğu düğmesi ve profil başlığı -->
-                    <StackPanel x:Name="VTabTopHeader" Grid.ColumnSpan="2" Orientation="Horizontal" VerticalAlignment="Center"
+                    <StackPanel x:Name="VTabTopHeader" Grid.Column="1" Grid.ColumnSpan="2" Orientation="Horizontal" VerticalAlignment="Center"
                                 Visibility="Collapsed" WindowChrome.IsHitTestVisibleInChrome="True" Margin="0,0,0,0">
                         <Button x:Name="VTabTopToggleBtn" Click="VTabCompact_Click" Style="{StaticResource IconButton}" Width="30" Height="30"
                                 ToolTip="Sekme çubuğunu daralt / genişlet" AutomationProperties.Name="Sekme çubuğunu daralt veya genişlet">
@@ -175,7 +188,7 @@
                                    Foreground="{DynamicResource FgMuted}" VerticalAlignment="Center" Margin="6,0,0,0"/>
                     </StackPanel>
                     <!-- PWA uygulama modu başlık çubuğu -->
-                    <StackPanel x:Name="AppBar" Grid.ColumnSpan="2" Orientation="Horizontal" VerticalAlignment="Center"
+                    <StackPanel x:Name="AppBar" Grid.Column="0" Grid.ColumnSpan="3" Orientation="Horizontal" VerticalAlignment="Center"
                                 Visibility="Collapsed" WindowChrome.IsHitTestVisibleInChrome="True" Margin="4,0,0,0">
                         <Button Click="Back_Click" Style="{StaticResource IconButton}" Width="28" Height="28" ToolTip="Geri">
                             <Path Style="{StaticResource Icon}" Data="{StaticResource IconBack}" Width="13" Height="13"/>
@@ -188,7 +201,7 @@
                         <Button Click="OpenAppInVetra_Click" Padding="10,4" FontSize="12" Content="Vetra'da aç" VerticalAlignment="Center"/>
                     </StackPanel>
                     <!-- Sekmelerin sığabileceği alanı ölçmek için görünmez bir yer tutucu -->
-                    <Grid x:Name="TabArea" Grid.ColumnSpan="2" Margin="0,0,40,0" IsHitTestVisible="False"/>
+                    <Grid x:Name="TabArea" Grid.Column="1" Grid.ColumnSpan="2" Margin="0,0,40,0" IsHitTestVisible="False"/>
                 </Grid>
 
                 <!-- Pencere düğmeleri -->
@@ -248,10 +261,20 @@
                                  VerticalContentAlignment="Center" Padding="10,0,6,0"
                                  ContextMenuOpening="AddressBox_ContextMenuOpening"
                                  KeyDown="AddressBox_KeyDown" GotKeyboardFocus="AddressBox_GotFocus" TextChanged="AddressBox_TextChanged" PreviewKeyDown="AddressBox_PreviewKeyDown" LostKeyboardFocus="AddressBox_LostFocus"/>
+                        <TextBlock x:Name="AddressDisplay" Grid.Column="1" IsHitTestVisible="False" VerticalAlignment="Center"
+                                   Padding="10,0,6,0" FontSize="14" TextTrimming="CharacterEllipsis" Visibility="Collapsed"/>
                         <StackPanel Grid.Column="2" Orientation="Horizontal">
                         <Button x:Name="ZoomBtn" Click="Zoom_Click" Style="{StaticResource IconButton}" Width="Auto" MinWidth="44" Height="28" Margin="0" Padding="8,0"
                                 Visibility="Collapsed" AutomationProperties.Name="Yakınlaştırma düzeyi" ToolTip="Yakınlaştırma düzeyi (sıfırlamak için tıklayın)">
                             <TextBlock x:Name="ZoomText" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource FgMuted}"/>
+                        </Button>
+                        <Button x:Name="AddrDarkBtn" AutomationProperties.Name="Koyu moda zorla" Click="AddrDark_Click" Style="{StaticResource IconButton}"
+                                Width="30" Height="28" Margin="0" ToolTip="Koyu moda zorla (bu site)" Visibility="Collapsed">
+                            <Path x:Name="AddrDarkIcon" Style="{StaticResource Icon}" Data="{StaticResource IconMoon}" Width="14" Height="14"/>
+                        </Button>
+                        <Button x:Name="AddrQrBtn" AutomationProperties.Name="Bu sayfanın QR kodu" Click="AddrQr_Click" Style="{StaticResource IconButton}"
+                                Width="30" Height="28" Margin="0" ToolTip="Bu sayfanın QR kodu" Visibility="Collapsed">
+                            <Path Style="{StaticResource Icon}" Data="{StaticResource IconQr}" Width="14" Height="14"/>
                         </Button>
                         <Button x:Name="AddrTranslateBtn" AutomationProperties.Name="Çeviri" Click="AddrTranslate_Click" Style="{StaticResource IconButton}"
                                 Width="30" Height="28" Margin="0" ToolTip="Bu sayfayı çevir" Visibility="Collapsed">
@@ -431,6 +454,8 @@
                 <ColumnDefinition x:Name="VTabCol" Width="Auto"/>
                 <ColumnDefinition x:Name="VTabSplitCol" Width="Auto"/>
                 <ColumnDefinition Width="*"/>
+                <ColumnDefinition x:Name="SideDrawerCol" Width="Auto"/>
+                <ColumnDefinition x:Name="SideRailCol" Width="Auto"/>
             </Grid.ColumnDefinitions>
             <!-- Dikey sekmeler (Ayarlar'dan ya da menüden açılır): yatay şeritle aynı sekme listesini gösterir -->
             <Border x:Name="VTabPanel" Grid.Column="0" Visibility="Collapsed" Background="{DynamicResource BgFrame}" BorderBrush="{DynamicResource Border}" BorderThickness="0,0,1,0">
@@ -458,6 +483,7 @@
                     </Button>
                     <ListBox x:Name="VTabList" ItemTemplate="{StaticResource TabHeader}" ItemContainerStyle="{StaticResource VTabItemStyle}"
                              Background="Transparent" BorderThickness="0" SelectionChanged="VTabList_SelectionChanged"
+                             MouseEnter="TabList_MouseEnter"
                              PreviewMouseLeftButtonDown="TabList_DragStart" PreviewMouseMove="TabList_DragMove" PreviewMouseLeftButtonUp="TabList_DragEnd" LostMouseCapture="TabList_DragCancel"
                              PreviewMouseDown="TabList_PreviewMouseDown" PreviewMouseRightButtonUp="TabList_RightClick"
                              ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Sekmeler"/>
@@ -465,13 +491,68 @@
             </Border>
             <GridSplitter x:Name="VTabSplitter" Grid.Column="1" Width="4" HorizontalAlignment="Center" VerticalAlignment="Stretch"
                           Background="Transparent" Cursor="SizeWE" Visibility="Collapsed" DragCompleted="VTabSplitter_DragCompleted"/>
-            <Grid x:Name="ContentHost" Grid.Column="2" Background="{DynamicResource BgFrame}">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition Width="*"/>
-                </Grid.ColumnDefinitions>
-            </Grid>
+            <Border x:Name="ContentFrameBorder" Grid.Column="2" Background="{DynamicResource BgFrame}" Padding="0">
+                <Border x:Name="ContentInnerBorder" BorderBrush="Transparent" BorderThickness="0" CornerRadius="0" ClipToBounds="True">
+                    <Grid x:Name="ContentHost" Background="{DynamicResource BgFrame}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                    </Grid>
+                </Border>
+            </Border>
+
+            <!-- Sağ kenar çekmecesi (Hızlı notlar veya web paneli; yalnızca açıldığında görünür) -->
+            <Border x:Name="SideDrawer" Grid.Column="3" Width="380" Visibility="Collapsed"
+                    Background="{DynamicResource BgToolbar}" BorderBrush="{DynamicResource Border}" BorderThickness="1,0,0,0">
+                <DockPanel>
+                    <Border DockPanel.Dock="Top" Height="42" Padding="12,0,8,0"
+                            BorderBrush="{DynamicResource Border}" BorderThickness="0,0,0,1">
+                        <Grid>
+                            <TextBlock x:Name="SideDrawerTitle" Text="Hızlı notlar" FontSize="13.5" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource Fg}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,92,0"/>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                <Button x:Name="SideDrawerReloadBtn" Click="SideDrawerReload_Click" Style="{StaticResource IconButton}" Width="28" Height="28"
+                                        ToolTip="Yenile" AutomationProperties.Name="Paneli yenile" Visibility="Collapsed">
+                                    <Path Style="{StaticResource Icon}" Data="{StaticResource IconRefresh}" Width="13" Height="13"/>
+                                </Button>
+                                <Button x:Name="SideDrawerOpenTabBtn" Click="SideDrawerOpenTab_Click" Style="{StaticResource IconButton}" Width="28" Height="28"
+                                        Margin="2,0,0,0" ToolTip="Yeni sekmede aç" AutomationProperties.Name="Yeni sekmede aç" Visibility="Collapsed">
+                                    <Path Style="{StaticResource Icon}" Data="{StaticResource IconWindow}" Width="13" Height="13"/>
+                                </Button>
+                                <Button x:Name="SideDrawerCloseBtn" Click="SideDrawerClose_Click" Style="{StaticResource IconButton}" Width="28" Height="28"
+                                        Margin="2,0,0,0" ToolTip="Kapat" AutomationProperties.Name="Kenar panelini kapat">
+                                    <Path Style="{StaticResource Icon}" Data="{StaticResource IconClose}" Width="12" Height="12"/>
+                                </Button>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                    <Grid x:Name="SideDrawerBody">
+                        <Grid x:Name="SideWebHost" Visibility="Collapsed"/>
+                        <ScrollViewer x:Name="SideNotesHost" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Padding="12">
+                            <StackPanel x:Name="SideNotesList"/>
+                        </ScrollViewer>
+                    </Grid>
+                </DockPanel>
+            </Border>
+
+            <!-- Sağ kenar çubuğu (hızlı notlar + sabitlenmiş web panelleri) -->
+            <Border x:Name="SideRail" Grid.Column="4" Width="44" Background="{DynamicResource BgFrame}"
+                    BorderBrush="{DynamicResource Border}" BorderThickness="1,0,0,0">
+                <DockPanel Margin="4,8">
+                    <Button x:Name="SideNotesBtn" DockPanel.Dock="Top" Click="SideNotes_Click" Style="{StaticResource IconButton}"
+                            Width="34" Height="34" ToolTip="Hızlı notlar" AutomationProperties.Name="Hızlı notlar">
+                        <Path Style="{StaticResource Icon}" Data="{StaticResource IconReader}" Width="15" Height="15"/>
+                    </Button>
+                    <Border DockPanel.Dock="Top" Height="1" Background="{DynamicResource Border}" Margin="6,8"/>
+                    <Button x:Name="SideAddPanelBtn" DockPanel.Dock="Bottom" Click="SideAddPanel_Click" Style="{StaticResource IconButton}"
+                            Width="34" Height="34" ToolTip="Kenar çubuğuna site ekle" AutomationProperties.Name="Kenar çubuğuna site ekle">
+                        <Path Style="{StaticResource Icon}" Data="{StaticResource IconPlus}" Width="14" Height="14"/>
+                    </Button>
+                    <StackPanel x:Name="SidePanelList" VerticalAlignment="Top"/>
+                </DockPanel>
+            </Border>
         </Grid>
     </Grid>
 </Window>

@@ -56,6 +56,8 @@ public partial class MainWindow : Window
               else if (k === 'arrowright') m = 'forward';
               else if (k === 'd') m = 'address';
               else if (k === 'home') m = 'home';
+            } else if (c && a && !s) {
+              if (k.length === 1 && k >= '1' && k <= '9') m = 'ws' + k;
             } else if (!c && !a && !s) {
               if (k === 'f6') m = 'address';
               else if (k === 'f11') m = 'fullscreen';
@@ -65,6 +67,16 @@ public partial class MainWindow : Window
             if (m) {
               if (!pass) e.preventDefault();
               post('__T__|' + m);
+            }
+          }, true);
+          addEventListener('click', function (e) {
+            if (!e.isTrusted || e.button !== 0 || !e.altKey || e.ctrlKey || e.shiftKey || e.metaKey) return;
+            var el = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+            if (!el || !el.href) return;
+            if (/^https?:\/\//i.test(el.href)) {
+              e.preventDefault();
+              e.stopPropagation();
+              post('__T__|glance|' + el.href);
             }
           }, true);
         })();
@@ -138,7 +150,7 @@ public partial class MainWindow : Window
         _shieldTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         _shieldTimer.Tick += (_, _) => UpdateShield();
         _shieldTimer.Start();
-        _sleepTimer = new System.Windows.Threading.DispatcherTimer { Interval = SleepAfter < TimeSpan.FromMinutes(1) ? TimeSpan.FromSeconds(5) : TimeSpan.FromMinutes(1) };
+        _sleepTimer = new System.Windows.Threading.DispatcherTimer { Interval = SleepSecondsOverride is < 60 ? TimeSpan.FromSeconds(5) : TimeSpan.FromMinutes(1) };
         _sleepTimer.Tick += (_, _) => SleepIdleTabs();
         _sleepTimer.Start();
     }
@@ -209,19 +221,23 @@ public partial class MainWindow : Window
     private readonly System.Windows.Threading.DispatcherTimer _shieldTimer;
     private System.Windows.Threading.DispatcherTimer? _sleepTimer;
 
-    // Test için VETRA_SLEEP_SECONDS ile kısaltılabilir; normalde beş dakika.
-    private static readonly TimeSpan SleepAfter = int.TryParse(Environment.GetEnvironmentVariable("VETRA_SLEEP_SECONDS"), out var seconds) && seconds > 0
-        ? TimeSpan.FromSeconds(seconds) : TimeSpan.FromMinutes(5);
+    // Test için VETRA_SLEEP_SECONDS ile kısaltılabilir; normalde ayarlardaki uyutma süresi kullanılır.
+    private static readonly int? SleepSecondsOverride = int.TryParse(Environment.GetEnvironmentVariable("VETRA_SLEEP_SECONDS"), out var seconds) && seconds > 0
+        ? seconds : null;
 
-    /// <summary>Bir dakikada bir: beş dakikadır arka planda duran, ses çalmayan sekmeleri uyutur.</summary>
+    /// <summary>Bir dakikada bir: seçilen süre boyunca arka planda duran, ses çalmayan ve istisna dışı sekmeleri uyutur.</summary>
     private async void SleepIdleTabs()
     {
         if (!_prefs.SleepingTabs) return;
+        var sleepAfter = SleepSecondsOverride is { } secs
+            ? TimeSpan.FromSeconds(secs)
+            : TimeSpan.FromMinutes(_prefs.EffectiveSleepMinutes());
         foreach (var tab in _tabs.ToList())
         {
             if (tab == Current || tab.IsSleeping || tab.Page is not null) continue;
-            if (DateTime.UtcNow - tab.LastActiveUtc < SleepAfter) continue;
+            if (DateTime.UtcNow - tab.LastActiveUtc < sleepAfter) continue;
             if (tab.View.CoreWebView2 is not { } core || tab.IsLoading) continue;
+            if (_prefs.IsSleepExcludedFor(HostOf(core.Source))) continue;
             try
             {
                 if (core.IsDocumentPlayingAudio) continue; // müzik/video çalan sekme uyutulmaz
@@ -255,10 +271,13 @@ public partial class MainWindow : Window
             var envOptions = new CoreWebView2EnvironmentOptions { AreBrowserExtensionsEnabled = !_isPrivate };
             if (Prefs.NormalizeProxy(_prefs.ProxyServer) is { } proxy) envOptions.AdditionalBrowserArguments = "--proxy-server=" + proxy;
             // "Google ile oturum aç" istemi (FedCM) WebView2'de gösterilemediği için sayfayı kilitliyordu: eski, sayfa içi yönteme düşsün.
-            envOptions.AdditionalBrowserArguments = ((envOptions.AdditionalBrowserArguments ?? "") + " --disable-features=FedCm,FedCmAutoReauthn,FedCmButtonMode --enable-features=ParallelDownloading").Trim();
+            envOptions.AdditionalBrowserArguments = ((envOptions.AdditionalBrowserArguments ?? "") + " --disable-features=FedCm,FedCmAutoReauthn,FedCmButtonMode --enable-features=ParallelDownloading"
+                + (_prefs.BlockWebRtcLeak ? " --force-webrtc-ip-handling-policy=default_public_interface_only" : "")).Trim();
             _env = await CoreWebView2Environment.CreateAsync(null, dataFolder, envOptions);
             AppState.EnsureFilters(); // kurallar arka planda yüklenir
             if (!_isPrivate) { CleanStalePrivateFolders(); AppState.CleanStaleCookieSessions(); }
+            InitWorkspaces();
+            InitSideRail();
             ApplyToolbarPrefs();
             _ = Task.Delay(TimeSpan.FromSeconds(20)).ContinueWith(_ => MemoryTrim.Run()); // açılış bittikten sonra bir kez
 
@@ -299,6 +318,9 @@ public partial class MainWindow : Window
                         if (_tabs.LastOrDefault() is { } addedTab)
                         {
                             addedTab.IsPinned = st.Pinned;
+                            addedTab.Workspace = !string.IsNullOrWhiteSpace(st.Workspace) && _prefs.Workspaces.Any(w => w.Id == st.Workspace)
+                                ? st.Workspace!
+                                : "default";
                             if (!string.IsNullOrEmpty(st.GroupName))
                             {
                                 addedTab.GroupName = st.GroupName;
@@ -306,9 +328,14 @@ public partial class MainWindow : Window
                             }
                         }
                     }
+                    ApplyWorkspaceVisibility();
                     RefreshGroupVisibility();
                     if (seedTab is not null) { CloseTab(seedTab); seedTab = null; }
-                    TabList.SelectedIndex = Math.Clamp(session.Selected, 0, _tabs.Count - 1);
+                    var sel = Math.Clamp(session.Selected, 0, _tabs.Count - 1);
+                    if (_tabs[sel].IsHiddenByWorkspace)
+                        TabList.SelectedItem = _tabs.FirstOrDefault(t => !t.IsHiddenByWorkspace) ?? _tabs[sel];
+                    else
+                        TabList.SelectedIndex = sel;
                     restored = true;
                 }
             }
@@ -461,6 +488,7 @@ public partial class MainWindow : Window
                     GroupColor = tab.GroupColor,
                     Pinned = tab.IsPinned,
                     Title = tab.Title,
+                    Workspace = tab.Workspace,
                 });
             }
             SessionStore.Save(tabs, selected);
@@ -481,6 +509,7 @@ public partial class MainWindow : Window
         _pendingTimer?.Stop();
         _pending = null;
         _history.Flush();
+        DisposeSidePanels();
         foreach (var tab in _tabs) tab.View.Dispose();
         if (_privateFolder is not null) _ = DeleteFolderWithRetryAsync(_privateFolder);
         if (!_isPrivate && Application.Current.Windows.OfType<MainWindow>().All(w => w == this || w._isPrivate))
@@ -493,6 +522,7 @@ public partial class MainWindow : Window
     {
         UpdateAddress(forceAddress);
         UpdateTranslateIcon();
+        UpdatePageActionButtons();
         UpdateZoomIndicator();
         UpdateNavButtons();
         UpdateWindowTitle();
@@ -508,10 +538,57 @@ public partial class MainWindow : Window
         if (Current is { InternalKey: { } internalKey })
         {
             if (force || !AddressBox.IsKeyboardFocusWithin) AddressBox.Text = "vetra://" + internalKey;
+            UpdateAddressHighlight();
             return;
         }
         if (!force && AddressBox.IsKeyboardFocusWithin) return;
         AddressBox.Text = src is not null && (src.StartsWith("http://") || src.StartsWith("https://")) ? src : "";
+        UpdateAddressHighlight();
+    }
+
+    private void UpdateAddressHighlight()
+    {
+        var text = AddressBox.Text;
+        if (AddressBox.IsKeyboardFocusWithin || !IsWebAddress(text) || !Uri.TryCreate(text, UriKind.Absolute, out var u))
+        {
+            AddressDisplay.Visibility = Visibility.Collapsed;
+            AddressDisplay.Inlines.Clear();
+            AddressBox.ClearValue(Control.ForegroundProperty);
+            return;
+        }
+
+        System.Windows.Media.Brush Res(string k) => (System.Windows.Media.Brush)FindResource(k);
+        var host = u.Host;
+        var reg = ThirdParties.Registrable(host);
+        var schemeEnd = text.IndexOf("://", StringComparison.Ordinal);
+        var hostStart = schemeEnd >= 0 ? text.IndexOf(host, schemeEnd + 3, StringComparison.OrdinalIgnoreCase) : -1;
+        if (hostStart < 0)
+        {
+            AddressDisplay.Visibility = Visibility.Collapsed;
+            AddressBox.ClearValue(Control.ForegroundProperty);
+            return;
+        }
+
+        var prefix = text[..hostStart];
+        var rawHost = text.Substring(hostStart, host.Length);
+        var suffix = text[(hostStart + host.Length)..];
+
+        AddressDisplay.Inlines.Clear();
+        if (prefix.Length > 0)
+            AddressDisplay.Inlines.Add(new System.Windows.Documents.Run(prefix) { Foreground = Res("FgDim") });
+
+        var regOffset = reg.Length > 0 && rawHost.EndsWith(reg, StringComparison.OrdinalIgnoreCase)
+            ? rawHost.Length - reg.Length
+            : 0;
+        if (regOffset > 0)
+            AddressDisplay.Inlines.Add(new System.Windows.Documents.Run(rawHost[..regOffset]) { Foreground = Res("FgMuted") });
+        AddressDisplay.Inlines.Add(new System.Windows.Documents.Run(rawHost[regOffset..]) { Foreground = Res("Fg"), FontWeight = FontWeights.SemiBold });
+
+        if (suffix.Length > 0)
+            AddressDisplay.Inlines.Add(new System.Windows.Documents.Run(suffix) { Foreground = Res("FgDim") });
+
+        AddressBox.Foreground = System.Windows.Media.Brushes.Transparent;
+        AddressDisplay.Visibility = Visibility.Visible;
     }
 
     /// <summary>Adres çubuğunun solundaki simge: https kilit, http uyarı, diğerleri arama simgesi.</summary>

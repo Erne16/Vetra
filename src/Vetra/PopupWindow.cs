@@ -1,20 +1,24 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
-using System.Windows.Media.Effects;
 
 namespace Vetra;
 
 /// <summary>
 /// Araç çubuğundaki bir düğmenin altında açılan küçük, kenarlıksız açılır pencere (popup).
-/// Modal çalışır (çağıran kod kapanana kadar bekler), başka yere tıklanınca kapanır.
+/// Kapanırken sahip pencerenin (Vetra'nın) başka uygulamaların arkasına düşmesini Win32 Z-sırası ve ertelenmiş kapanışla önler.
 /// </summary>
 public sealed class PopupWindow : Window
 {
+    private static PopupWindow? _active;
+    private static FrameworkElement? _lastAnchor;
+    private static DateTime _lastClosedUtc;
+
     private readonly FrameworkElement _anchor;
     private bool _closing;
+    private bool _dismissing;
 
-    /// <summary>Windows Hello PIN penceresi açıkken panel kapanmasın.</summary>
+    /// <summary>Windows Hello PIN / dosya seçici / onay penceresi açıkken panel kapanmasın.</summary>
     public bool KeepOpen { get; set; }
 
     public PopupWindow(Window owner, FrameworkElement anchor, UIElement content, double width)
@@ -32,6 +36,7 @@ public sealed class PopupWindow : Window
         UseLayoutRounding = true;
         FontFamily = new FontFamily("Segoe UI Variable Text, Segoe UI");
         FontSize = 13;
+        Opacity = 0;
 
         var card = new Border
         {
@@ -46,38 +51,26 @@ public sealed class PopupWindow : Window
         System.Windows.Documents.TextElement.SetForeground(card, (Brush)Application.Current.FindResource("Fg"));
         Content = card;
 
-        Loaded += (_, _) => { Place(); AnimateIn(card); };
-        Deactivated += (_, _) => { if (!KeepOpen) CloseOnce(); };
-        // Panel kapanınca imleç uygulamanın içindeyse (düğmeye, sayfaya ya da başlık çubuğuna tıklandıysa) uygulama öne alınır;
-        // yoksa Windows sıradaki pencereyi (başka bir uygulamayı) etkinleştirip Vetra'yı arkaya atabiliyordu.
-        Closed += (_, _) => KeepOwnerInFront();
+        Loaded += (_, _) => { Place(); Opacity = 1; AnimateIn(card); };
+        SizeChanged += (_, _) => { if (IsLoaded && !_closing && !_dismissing) Place(); };
+        Deactivated += (_, _) =>
+        {
+            if (KeepOpen || _closing || _dismissing) return;
+            DismissFromDeactivate();
+        };
         PreviewKeyDown += (_, e) => { if (e.Key == System.Windows.Input.Key.Escape) { CloseOnce(); e.Handled = true; } };
     }
 
-    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool GetCursorPos(out POINT p);
-    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)] private struct POINT { public int X, Y; }
-
-    private void KeepOwnerInFront()
+    private void DismissFromDeactivate()
     {
-        var owner = Owner;
-        if (owner is null) return;
-        Application.Current?.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, () =>
-        {
-            try
-            {
-                if (!owner.IsVisible || owner.WindowState == WindowState.Minimized || owner.IsActive) return;
-                if (!GetCursorPos(out var p)) return;
-                var source = PresentationSource.FromVisual(owner);
-                var dip = source?.CompositionTarget?.TransformFromDevice.Transform(new Point(p.X, p.Y)) ?? new Point(p.X, p.Y);
-                var inside = dip.X >= owner.Left && dip.X <= owner.Left + owner.ActualWidth && dip.Y >= owner.Top && dip.Y <= owner.Top + owner.ActualHeight;
-                if (inside) owner.Activate();
-            }
-            catch { }
-        });
+        _dismissing = true;
+        _lastAnchor = _anchor;
+        _lastClosedUtc = DateTime.UtcNow;
+        Opacity = 0;
+        IsHitTestVisible = false;
+        if (ReferenceEquals(_active, this)) _active = null;
+        Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Normal, () => CloseOnce());
     }
-
-    private static FrameworkElement? _lastAnchor;
-    private static DateTime _lastClosedUtc;
 
     /// <summary>
     /// Aynı düğmeye tekrar basmak paneli kapatır (açık panel, düğmeye tıklanınca zaten odağı kaybedip kapanmıştır;
@@ -89,34 +82,65 @@ public sealed class PopupWindow : Window
     /// <summary>Paneli modal olmadan açar (dışarı tıklayınca kapanır); kapanınca tamamlanan görev döner.</summary>
     public Task ShowAsync()
     {
+        var previous = _active;
+        if (previous is not null && !ReferenceEquals(previous, this))
+            previous.CloseOnce(suppressReactivate: true);
+
+        _active = this;
         var done = new TaskCompletionSource();
-        Closed += (_, _) => { _lastAnchor = _anchor; _lastClosedUtc = DateTime.UtcNow; done.TrySetResult(); };
+        Closed += (_, _) =>
+        {
+            if (ReferenceEquals(_active, this)) _active = null;
+            _lastAnchor = _anchor;
+            _lastClosedUtc = DateTime.UtcNow;
+            done.TrySetResult();
+        };
+
+        Place();
         Show();
         Activate();
         return done.Task;
     }
 
-    public void CloseOnce()
+    public void CloseOnce(bool suppressReactivate = false)
     {
         if (_closing) return;
         _closing = true;
-        var reactivate = IsActive && Owner is { IsVisible: true };
+        _dismissing = true;
+        _lastAnchor = _anchor;
+        _lastClosedUtc = DateTime.UtcNow;
+
+        var owner = Owner;
+        var wasActive = IsActive;
+        if (ReferenceEquals(_active, this)) _active = null;
+
+        if (!suppressReactivate)
+            NativeScreen.BringOwnerToFrontBeforeClose(this, owner, forceFocusToOwner: wasActive);
+
         try { Close(); } catch { /* zaten kapanmış olabilir */ }
-        if (reactivate) try { Owner?.Activate(); } catch { }
+
+        if (!suppressReactivate)
+            NativeScreen.EnsureOwnerStillInFrontAfterClose(owner, hadOtherVetraPopup: _active is not null);
     }
 
-    /// <summary>Düğmenin sağ kenarına hizalı, hemen altında; ekrandan taşarsa içeri çekilir.</summary>
+    /// <summary>Düğmenin sağ kenarına hizalı, hemen altında; bulunduğu monitörün çalışma alanına sığdırılır.</summary>
     private void Place()
     {
         try
         {
+            var work = WindowStyling.GetMonitorWorkArea(Owner ?? this);
+            MaxHeight = Math.Max(200, work.Height - 24);
+
             var source = PresentationSource.FromVisual(_anchor);
             var toDip = source?.CompositionTarget?.TransformFromDevice ?? Matrix.Identity;
-            var topLeft = toDip.Transform(_anchor.PointToScreen(new Point(0, 0)));
             var bottomRight = toDip.Transform(_anchor.PointToScreen(new Point(_anchor.ActualWidth, _anchor.ActualHeight)));
-            var work = SystemParameters.WorkArea;
-            Left = Math.Clamp(bottomRight.X - ActualWidth, work.Left, Math.Max(work.Left, work.Right - ActualWidth));
-            Top = Math.Min(bottomRight.Y + 4, Math.Max(work.Top, work.Bottom - ActualHeight));
+            var w = ActualWidth > 0 ? ActualWidth : Width;
+            var h = ActualHeight;
+
+            Left = Math.Clamp(bottomRight.X - w, work.Left, Math.Max(work.Left, work.Right - w));
+            Top = h > 0
+                ? Math.Clamp(bottomRight.Y + 4, work.Top, Math.Max(work.Top, work.Bottom - h))
+                : Math.Max(work.Top, bottomRight.Y + 4);
         }
         catch { /* yerleştirilemezse varsayılan konum */ }
     }

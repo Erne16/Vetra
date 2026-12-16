@@ -11,6 +11,13 @@ public sealed class Prefs
     public bool SendGpc { get; set; } = true;
     public bool StripTrackingParams { get; set; } = true;
     public bool StrictTrackingPrevention { get; set; } = true;
+    public bool BlockFingerprinting { get; set; } = true;
+    /// <summary>WebRTC yerel (ağ içi) IP adresini sitelere sızdırmasın. Vetra yeniden başlayınca geçerli olur.</summary>
+    public bool BlockWebRtcLeak { get; set; } = true;
+    /// <summary>Sıkı Referer: üçüncü taraf alt kaynak isteklerine (resim, betik vb.) hiç Referer gönderilmez.</summary>
+    public bool StrictReferer { get; set; }
+    public bool PhishingProtection { get; set; } = true;
+    public bool BlockPopups { get; set; } = true;
 
     /// <summary>"google", "duckduckgo", "bing", "startpage" ya da "custom".</summary>
     public string SearchEngine { get; set; } = "google";
@@ -44,6 +51,15 @@ public sealed class Prefs
 
     /// <summary>Uzun süre kullanılmayan arka plan sekmeleri uyutulur (bellek ve işlemci kazancı).</summary>
     public bool SleepingTabs { get; set; } = true;
+
+    /// <summary>Sekme uyutma süresi (dakika): 5, 15, 30 veya 60.</summary>
+    public int SleepTabsMinutes { get; set; } = 5;
+
+    /// <summary>Asla uyutulmayacak siteler (ör. music.youtube.com, web.whatsapp.com).</summary>
+    public List<string> SleepExcludedHosts { get; set; } = new();
+
+    /// <summary>Tüm siteler için varsayılan sayfa yakınlaştırma oranı (0.75 – 1.50, varsayılan 1.0).</summary>
+    public double DefaultZoom { get; set; } = 1.0;
 
     /// <summary>Reklam/izleyici listeleri ilk açılışta ve haftada bir kendiliğinden indirilir.</summary>
     public bool AutoUpdateLists { get; set; } = true;
@@ -102,6 +118,11 @@ public sealed class Prefs
     /// <summary>Büyük dosyalar çok bağlantıyla indirilir (site tek bağlantıyı yavaşlatıyorsa hız artar).</summary>
     public bool FastDownloads { get; set; } = true;
     public int DownloadConnections { get; set; } = 8;
+    /// <summary>İndirme hız sınırı (KB/sn); 0 ise sınırsız.</summary>
+    public int DownloadSpeedLimitKBps { get; set; }
+
+    /// <summary>Özel klavye kısayolları: komut adı → tuş bileşimi ("Ctrl+Shift+D").</summary>
+    public Dictionary<string, string> CustomShortcuts { get; set; } = new();
 
     /// <summary>Vekil sunucu: "host:port", "http://host:port" ya da "socks5://host:port". Boşsa kullanılmaz. Yeniden başlatınca geçerli olur.</summary>
     public string ProxyServer { get; set; } = "";
@@ -150,11 +171,92 @@ public sealed class Prefs
     public bool PipButton { get; set; } = true;
 
     // ---- Görünüm
-    /// <summary>"dark" (koyu), "black" (gece) ya da "light" (açık).</summary>
+    /// <summary>"system", "dark", "black", "light" veya hazır renk temaları ("nord", "midnight", "cyber", vb.).</summary>
     public string ThemeName { get; set; } = "dark";
 
     /// <summary>Vurgu rengi, "#RRGGBB".</summary>
     public string AccentColor { get; set; } = "#7C9CFF";
+
+    /// <summary>Hazır düzen stili: "vetra", "studio", "compact" veya "classic".</summary>
+    public string UiStyle { get; set; } = "vetra";
+
+    /// <summary>Sekme biçimi: "rounded", "pill" veya "sharp".</summary>
+    public string TabShape { get; set; } = "rounded";
+
+    /// <summary>Adres çubuğu biçimi: "pill", "rounded" veya "square".</summary>
+    public string AddressBarStyle { get; set; } = "pill";
+
+    /// <summary>Arayüz yoğunluğu: "compact", "normal" veya "comfortable".</summary>
+    public string UiDensity { get; set; } = "normal";
+
+    /// <summary>Sayfa alanını yüzen yuvarlatılmış bir çerçeve içine alır (Stüdyo görünümü).</summary>
+    public bool ContentFrame { get; set; }
+
+    /// <summary>Arayüz yazı tipi: "default", "geometric", "mono" veya "serif".</summary>
+    public string UiFont { get; set; } = "default";
+
+    /// <summary>Sağ kenar çubuğu (hızlı notlar ve web panelleri) görünür mü?</summary>
+    public bool ShowSideRail { get; set; } = true;
+
+    /// <summary>Sağ kenar çekmecesinin genişliği (piksel: 320, 380 veya 460).</summary>
+    public int SideDrawerWidth { get; set; } = 380;
+
+    /// <summary>Sekme şeridinin solunda çalışma alanı düğmesini gösterir.</summary>
+    public bool ShowWorkspaces { get; set; } = true;
+
+    /// <summary>Alt + Sol Tık ile bağlantıların hızlı önizlemesini (Glance) açar.</summary>
+    public bool GlanceEnabled { get; set; } = true;
+
+    /// <summary>Sağ tıkla sürükleyerek fare hareketleriyle gezinme (geri, ileri, yeni sekme, kapat, üste git).</summary>
+    public bool MouseGestures { get; set; }
+
+    /// <summary>Çalışma alanları: sekmeleri ayrı gruplarda düzenli tutar.</summary>
+    public List<WorkspaceDef> Workspaces { get; set; } = new();
+
+    /// <summary>Etkin çalışma alanı kimliği.</summary>
+    public string ActiveWorkspace { get; set; } = "default";
+
+    /// <summary>Sağ kenar çubuğunda sabitlenen web panelleri (WhatsApp, Spotify, vb.).</summary>
+    public List<SidePanelItem> SidePanels { get; set; } = new();
+
+    public void EnsureWorkspaces()
+    {
+        if (Workspaces.Count == 0)
+        {
+            Workspaces.Add(new WorkspaceDef { Id = "default", Name = "Genel", Color = "#7C9CFF" });
+            Workspaces.Add(new WorkspaceDef { Id = "work", Name = "İş", Color = "#3FB97C" });
+            Workspaces.Add(new WorkspaceDef { Id = "play", Name = "Oyun", Color = "#F09436" });
+        }
+        if (string.IsNullOrWhiteSpace(ActiveWorkspace) || !Workspaces.Any(w => w.Id == ActiveWorkspace))
+            ActiveWorkspace = Workspaces[0].Id;
+    }
+
+    public void ResetWorkspacesToDefaults()
+    {
+        Workspaces.Clear();
+        EnsureWorkspaces();
+        ActiveWorkspace = "default";
+    }
+
+    public void EnsureSidePanels()
+    {
+        if (SidePanels.Count > 0) return;
+        SidePanels.Add(new SidePanelItem { Id = "whatsapp", Title = "WhatsApp", Url = "https://web.whatsapp.com" });
+        SidePanels.Add(new SidePanelItem { Id = "spotify", Title = "Spotify", Url = "https://open.spotify.com" });
+        SidePanels.Add(new SidePanelItem { Id = "telegram", Title = "Telegram", Url = "https://web.telegram.org" });
+        SidePanels.Add(new SidePanelItem { Id = "chatgpt", Title = "ChatGPT", Url = "https://chatgpt.com" });
+    }
+
+    public void ResetSidePanelsToDefaults()
+    {
+        SidePanels.Clear();
+        EnsureSidePanels();
+    }
+
+    public int EffectiveSideDrawerWidth()
+        => SideDrawerWidth is 320 or 380 or 460
+            ? SideDrawerWidth
+            : Math.Clamp(SideDrawerWidth <= 0 ? 380 : SideDrawerWidth, 280, 640);
 
     public bool ShowShieldButton { get; set; } = true;
     public bool ShowVaultButton { get; set; } = true;
@@ -170,9 +272,16 @@ public sealed class Prefs
     public bool ShowPrivateButton { get; set; }
 
     // ---- Ana sayfa (yeni sekme)
-    /// <summary>"gradient" (hafif geçiş), "solid" (düz renk) ya da "image" (kendi fotoğrafınız).</summary>
+    /// <summary>"gradient" (hafif geçiş), "solid" (düz renk), "wallpaper" (hazır fotoğraf) ya da "image" (kendi fotoğrafınız).</summary>
     public string StartBackground { get; set; } = "gradient";
     public string StartBackgroundColor { get; set; } = "#17181C";
+    /// <summary>Arka plan deseni ("theme", "aurora", "sunset", "mesh", "grid").</summary>
+    public string StartGradientStyle { get; set; } = "theme";
+    /// <summary>Hazır duvar kağıdı kimliği (StartBackground == "wallpaper" iken kullanılır).</summary>
+    public string StartWallpaper { get; set; } = "alpine-dusk";
+    public bool StartShowClock { get; set; }
+    public int StartBgDim { get; set; } = 38;
+    public int StartBgBlur { get; set; }
     public bool StartShowLogo { get; set; } = true;
     public bool StartShowSearch { get; set; } = true;
     public bool StartShowShortcuts { get; set; } = true;
@@ -224,6 +333,15 @@ public sealed class Prefs
     /// <summary>Koruması kullanıcı tarafından kapatılmış siteler (ana bilgisayar adı).</summary>
     public List<string> DisabledHosts { get; set; } = new();
 
+    /// <summary>Zorla koyu mod açılan siteler (ana bilgisayar adı).</summary>
+    public List<string> ForceDarkHosts { get; set; } = new();
+
+    /// <summary>JavaScript'i kapatılmış siteler (ana bilgisayar adı).</summary>
+    public List<string> JsDisabledHosts { get; set; } = new();
+
+    /// <summary>Açılır pencerelere (pop-up) izin verilmiş siteler (ana bilgisayar adı).</summary>
+    public List<string> PopupAllowedHosts { get; set; } = new();
+
     private const string FileName = "settings.json";
 
     public static Prefs Load()
@@ -248,6 +366,86 @@ public sealed class Prefs
         DisabledHosts.RemoveAll(h => h.Equals(host, StringComparison.OrdinalIgnoreCase));
         if (disabled) DisabledHosts.Add(host.ToLowerInvariant());
     }
+
+    public bool IsForceDarkFor(string? host)
+        => host is not null && ForceDarkHosts.Contains(host, StringComparer.OrdinalIgnoreCase);
+
+    public void SetForceDarkFor(string host, bool enabled)
+    {
+        ForceDarkHosts.RemoveAll(h => h.Equals(host, StringComparison.OrdinalIgnoreCase));
+        if (enabled && ForceDarkHosts.Count < 500) ForceDarkHosts.Add(host.ToLowerInvariant());
+    }
+
+    public bool IsJsDisabledFor(string? host)
+        => host is not null && JsDisabledHosts.Contains(host, StringComparer.OrdinalIgnoreCase);
+
+    public void SetJsDisabledFor(string host, bool disabled)
+    {
+        JsDisabledHosts.RemoveAll(h => h.Equals(host, StringComparison.OrdinalIgnoreCase));
+        if (disabled && JsDisabledHosts.Count < 500) JsDisabledHosts.Add(host.ToLowerInvariant());
+    }
+
+    public bool IsPopupAllowedFor(string? host)
+        => host is not null && PopupAllowedHosts.Contains(host, StringComparer.OrdinalIgnoreCase);
+
+    public void SetPopupAllowedFor(string host, bool allowed)
+    {
+        PopupAllowedHosts.RemoveAll(h => h.Equals(host, StringComparison.OrdinalIgnoreCase));
+        if (allowed && PopupAllowedHosts.Count < 500) PopupAllowedHosts.Add(host.ToLowerInvariant());
+    }
+
+    public int EffectiveSleepMinutes() => SleepTabsMinutes <= 0 ? 5 : Math.Clamp(SleepTabsMinutes, 1, 1440);
+
+    public static string? NormalizeSleepHost(string? input)
+    {
+        var text = (input ?? "").Trim();
+        if (text.Length == 0 || text.Length > 2000) return null;
+        string host;
+        if (text.Contains("://", StringComparison.Ordinal))
+        {
+            if (!Uri.TryCreate(text, UriKind.Absolute, out var u) || (u.Scheme != Uri.UriSchemeHttp && u.Scheme != Uri.UriSchemeHttps))
+                return null;
+            host = u.Host;
+        }
+        else
+        {
+            var cut = text.IndexOfAny(new[] { '/', '?', '#' });
+            host = cut >= 0 ? text[..cut] : text;
+        }
+        host = host.Trim().ToLowerInvariant();
+        if (host.StartsWith("www.", StringComparison.Ordinal)) host = host[4..];
+        if (host.Length == 0 || host.Length > 253 || host.Any(char.IsWhiteSpace)) return null;
+        if (!host.Contains('.') && host != "localhost") return null;
+        if (Uri.CheckHostName(host) == UriHostNameType.Unknown) return null;
+        return host;
+    }
+
+    public bool IsSleepExcludedFor(string? host)
+    {
+        var normalized = host?.Trim().ToLowerInvariant();
+        if (string.IsNullOrEmpty(normalized)) return false;
+        return SleepExcludedHosts.Any(ex =>
+            normalized.Equals(ex, StringComparison.OrdinalIgnoreCase) ||
+            normalized.EndsWith("." + ex, StringComparison.OrdinalIgnoreCase));
+    }
+
+    public bool SetSleepExcludedFor(string? input, bool excluded)
+    {
+        var host = NormalizeSleepHost(input);
+        if (host is null) return false;
+        SleepExcludedHosts.RemoveAll(h => h.Equals(host, StringComparison.OrdinalIgnoreCase));
+        if (excluded && SleepExcludedHosts.Count < 500)
+            SleepExcludedHosts.Add(host);
+        return true;
+    }
+
+    public double EffectiveDefaultZoom()
+        => DefaultZoom is >= 0.5 and <= 2.0 ? Math.Round(DefaultZoom, 2) : 1.0;
+
+    public double ZoomFor(string? host)
+        => host is not null && SiteZoom.TryGetValue(host, out var z) && z is >= 0.25 and <= 5.0
+            ? z
+            : EffectiveDefaultZoom();
 }
 
 /// <summary>Ana sayfadaki bir site kısayolu.</summary>
@@ -281,4 +479,20 @@ public sealed class AutofillProfile
         !string.IsNullOrWhiteSpace(Phone) || !string.IsNullOrWhiteSpace(Address) ||
         !string.IsNullOrWhiteSpace(City) || !string.IsNullOrWhiteSpace(PostalCode) ||
         !string.IsNullOrWhiteSpace(Country);
+}
+
+/// <summary>Bir çalışma alanı tanımı (sekme havuzu).</summary>
+public sealed class WorkspaceDef
+{
+    public string Id { get; set; } = Guid.NewGuid().ToString("N")[..8];
+    public string Name { get; set; } = "";
+    public string Color { get; set; } = "#7C9CFF";
+}
+
+/// <summary>Sağ kenar çubuğundaki bir web paneli.</summary>
+public sealed class SidePanelItem
+{
+    public string Id { get; set; } = Guid.NewGuid().ToString("N")[..8];
+    public string Title { get; set; } = "";
+    public string Url { get; set; } = "";
 }

@@ -87,6 +87,7 @@
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                     <Button Content="+ Ekle" Style="{StaticResource PrimaryButton}" Padding="18,8" Click="Add_Click" AutomationProperties.Name="Şifre ekle"/>
                     <Button Content="İçe aktar" Padding="14,8" Margin="8,0,0,0" Click="Import_Click" AutomationProperties.Name="CSV içe aktar"/>
+                    <Button x:Name="HealthBtn" Content="Şifre sağlığı" Padding="14,8" Margin="8,0,0,0" Click="Health_Click" AutomationProperties.Name="Şifre sağlığı"/>
                     <Button x:Name="ExportBtn" Content="Dışa aktar ▾" Padding="14,8" Margin="8,0,0,0" Click="Export_Click" AutomationProperties.Name="Dışa aktar"/>
                     <Button Content="Ana parola" Padding="14,8" Margin="8,0,0,0" Click="ChangeMaster_Click" AutomationProperties.Name="Ana parolayı değiştir"/>
                     <Button Content="Kilitle" Padding="14,8" Margin="8,0,0,0" Click="Lock_Click" AutomationProperties.Name="Kasayı kilitle"/>

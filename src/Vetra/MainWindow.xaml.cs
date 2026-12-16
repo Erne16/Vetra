@@ -247,13 +247,15 @@ public partial class MainWindow : Window
         try
         {
             // Tüm veriler (çerez, önbellek) yalnızca bu yerel klasörde tutulur.
+            InstallTabStripHook();
+            Activated += (_, _) => DownloadsPanel.ResumeHandler = ResumeSavedDownload;
             if (!_isPrivate) { DownloadsPanel.LoadRecords(); await PrepareCookieVaultAsync(); }
             var dataFolder = _privateFolder ?? Path.Combine(AppData.Folder, "WebView2");
             // Uzantılar yalnızca normal pencerelerde (gizli pencerede, Chrome'daki gibi kapalı).
             var envOptions = new CoreWebView2EnvironmentOptions { AreBrowserExtensionsEnabled = !_isPrivate };
             if (Prefs.NormalizeProxy(_prefs.ProxyServer) is { } proxy) envOptions.AdditionalBrowserArguments = "--proxy-server=" + proxy;
             // "Google ile oturum aç" istemi (FedCM) WebView2'de gösterilemediği için sayfayı kilitliyordu: eski, sayfa içi yönteme düşsün.
-            envOptions.AdditionalBrowserArguments = ((envOptions.AdditionalBrowserArguments ?? "") + " --disable-features=FedCm,FedCmAutoReauthn,FedCmButtonMode").Trim();
+            envOptions.AdditionalBrowserArguments = ((envOptions.AdditionalBrowserArguments ?? "") + " --disable-features=FedCm,FedCmAutoReauthn,FedCmButtonMode --enable-features=ParallelDownloading").Trim();
             _env = await CoreWebView2Environment.CreateAsync(null, dataFolder, envOptions);
             AppState.EnsureFilters(); // kurallar arka planda yüklenir
             if (!_isPrivate) { CleanStalePrivateFolders(); AppState.CleanStaleCookieSessions(); }

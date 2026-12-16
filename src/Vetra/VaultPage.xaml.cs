@@ -367,6 +367,77 @@ public partial class VaultPage : UserControl
         Reload();
     }
 
+    private void Health_Click(object sender, RoutedEventArgs e)
+    {
+        var entries = AppState.Vault.Entries;
+        var report = PasswordHealth.Analyze(entries);
+        System.Windows.Media.Brush Res(string k) => (System.Windows.Media.Brush)FindResource(k);
+        var win = new Window
+        {
+            Title = Loc.T("Şifre sağlığı"), Width = 560, Height = 640, Owner = Window.GetWindow(this), WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            ShowInTaskbar = false, Style = (Style)FindResource("AppWindow"),
+        };
+        var root = new StackPanel { Margin = new Thickness(24, 20, 24, 20) };
+        var scroll = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = root };
+        win.Content = scroll;
+
+        root.Children.Add(new TextBlock { Text = Loc.T("Şifre sağlığı"), FontSize = 22, FontWeight = FontWeights.SemiBold, Foreground = Res("Fg") });
+        root.Children.Add(new TextBlock { Text = Loc.Fmt("{0} şifre incelendi. Bu inceleme yalnızca bu bilgisayarda yapılır.", report.Total), Foreground = Res("FgMuted"), Margin = new Thickness(0, 4, 0, 16) });
+
+        string Name(VaultEntry e) => (e.Title.Length > 0 ? e.Title : e.Origin) + (e.Username.Length > 0 ? " · " + e.Username : "");
+        void Section(string title, string empty, IEnumerable<string> lines, string key = "Fg")
+        {
+            var card = new Border { Background = Res("BgField"), BorderBrush = Res("Border"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(12), Padding = new Thickness(16, 12, 16, 12), Margin = new Thickness(0, 0, 0, 12) };
+            var inner = new StackPanel();
+            inner.Children.Add(new TextBlock { Text = title, FontWeight = FontWeights.SemiBold, FontSize = 14, Foreground = Res(key) });
+            var any = false;
+            foreach (var line in lines) { any = true; inner.Children.Add(new TextBlock { Text = line, Foreground = Res("FgMuted"), Margin = new Thickness(0, 4, 0, 0), TextWrapping = TextWrapping.Wrap }); }
+            if (!any) inner.Children.Add(new TextBlock { Text = empty, Foreground = Res("FgMuted"), Margin = new Thickness(0, 4, 0, 0) });
+            card.Child = inner;
+            root.Children.Add(card);
+        }
+        Section(Loc.Fmt("Aynı şifreyi kullananlar ({0} grup)", report.Reused.Count), Loc.T("Tekrar kullanılan şifre yok."),
+            report.Reused.Select(g => string.Join("  =  ", g.Select(Name))), report.Reused.Count > 0 ? "Warn" : "Fg");
+        Section(Loc.Fmt("Zayıf şifreler ({0})", report.Weak.Count), Loc.T("Zayıf şifre yok."), report.Weak.Select(Name), report.Weak.Count > 0 ? "Warn" : "Fg");
+
+        var breachHost = new StackPanel();
+        root.Children.Add(breachHost);
+        var check = new Button { Content = Loc.T("Sızıntı kontrolü yap (HaveIBeenPwned)"), Padding = new Thickness(16, 9, 16, 9), HorizontalAlignment = HorizontalAlignment.Left };
+        var note = new TextBlock
+        {
+            Text = Loc.T("Her şifrenin özetinin yalnızca ilk 5 karakteri HaveIBeenPwned'e gönderilir; şifreniz ve kalan kısmı bilgisayarınızdan çıkmaz. İsteğiniz Ayarlar > Ağ günlüğü'nde görünür."),
+            Foreground = Res("FgDim"), FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0),
+        };
+        breachHost.Children.Add(check);
+        breachHost.Children.Add(note);
+        check.Click += async (_, _) =>
+        {
+            check.IsEnabled = false;
+            check.Content = Loc.T("Kontrol ediliyor…");
+            try
+            {
+                var hits = await PasswordHealth.CheckBreachedAsync(entries);
+                breachHost.Children.Clear();
+                var lines = entries.Where(en => hits.ContainsKey(en.Id)).Select(en => Loc.Fmt("{0}: bilinen sızıntılarda {1} kez görülmüş", Name(en), hits[en.Id])).ToList();
+                var card = new Border { Background = Res("BgField"), BorderBrush = Res("Border"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(12), Padding = new Thickness(16, 12, 16, 12) };
+                var inner = new StackPanel();
+                inner.Children.Add(new TextBlock { Text = Loc.Fmt("Sızan şifreler ({0})", lines.Count), FontWeight = FontWeights.SemiBold, FontSize = 14, Foreground = Res(lines.Count > 0 ? "Danger" : "Fg") });
+                if (lines.Count == 0) inner.Children.Add(new TextBlock { Text = Loc.T("Kasanızdaki şifrelerin hiçbiri bilinen sızıntılarda yok."), Foreground = Res("FgMuted"), Margin = new Thickness(0, 4, 0, 0) });
+                foreach (var l in lines) inner.Children.Add(new TextBlock { Text = l, Foreground = Res("FgMuted"), Margin = new Thickness(0, 4, 0, 0), TextWrapping = TextWrapping.Wrap });
+                if (lines.Count > 0) inner.Children.Add(new TextBlock { Text = Loc.T("Bu şifreleri ilgili sitelerde hemen değiştirin."), Foreground = Res("Fg"), Margin = new Thickness(0, 8, 0, 0) });
+                card.Child = inner;
+                breachHost.Children.Add(card);
+            }
+            catch (Exception ex)
+            {
+                check.IsEnabled = true;
+                check.Content = Loc.T("Sızıntı kontrolü yap (HaveIBeenPwned)");
+                note.Text = Loc.T("Kontrol yapılamadı. İnternet bağlantınızı kontrol edin.") + " (" + ex.GetType().Name + ")";
+            }
+        };
+        win.ShowDialog();
+    }
+
     private void Add_Click(object sender, RoutedEventArgs e)
     {
         AppState.TouchVault();

@@ -90,6 +90,36 @@ public static class SiteIcons
         catch { return null; }
     }
 
+    /// <summary>Simgesi olmayan ve bu oturumda denenmemiş siteler (her site için bir adres; en çok <paramref name="max"/>).</summary>
+    public static List<string> Missing(IEnumerable<string> urls, int max)
+    {
+        var result = new List<string>();
+        var hosts = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var url in urls)
+        {
+            if (HostOf(url) is not { } host || !hosts.Add(host) || Has(url)) continue;
+            lock (InFlight) { if (Tried.Contains(host)) continue; }
+            result.Add(url);
+            if (result.Count >= max) break;
+        }
+        return result;
+    }
+
+    /// <summary>Kullanıcının bastığı "eksik simgeleri indir": her siteden yalnızca kendi simgesi istenir (günlüğe yazılır), en çok 4 eşzamanlı.</summary>
+    public static async Task<int> FetchManyAsync(IEnumerable<string> urls)
+    {
+        var gate = new SemaphoreSlim(4);
+        var ok = 0;
+        await Task.WhenAll(urls.Select(async url =>
+        {
+            await gate.WaitAsync();
+            try { if (await FetchAsync(url, userInitiated: true)) { ImageCache.TryRemove(HostOf(url) ?? "", out _); Interlocked.Increment(ref ok); } }
+            catch { }
+            finally { gate.Release(); }
+        }));
+        return ok;
+    }
+
     /// <summary>Gezinirken tarayıcının aldığı simge (PNG); daha büyüğü yoksa kaydedilir.</summary>
     public static void SaveFromBrowser(string url, byte[] png)
     {

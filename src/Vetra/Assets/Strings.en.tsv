@@ -981,3 +981,66 @@ Chrome Web Mağazası	Chrome Web Store
 Edge Eklentileri	Edge Add-ons
 Araç çubuğunda uzantılar düğmesi (yüklü uzantılar, mağazadan ekleme).	Extensions button in the toolbar (installed extensions, add from store).
 Uzantılar düğmesi	Extensions button
+Sağa yeni sekme	New tab to the right
+Sekmeyi yer imlerine ekle	Bookmark tab
+Yer imini kaldır	Remove bookmark
+Tüm sekmeleri yer imlerine ekle	Bookmark all tabs
+Yatay sekmelere geç	Switch to horizontal tabs
+Dikey sekmelere geç	Switch to vertical tabs
+{0} sekme yer imlerine eklendi	{0} tabs bookmarked
+Geçmişte ara	Search history
+Eşleşen kayıt yok.	No matching entries.
+Henüz geçmiş yok.	No history yet.
+Özgün metin gösteriliyor.	Showing the original text.
+Çeviriyi kapat (özgün metni göster)	Turn off translation (show original)
+İndirme klasörü	Download folder
+İndirilen dosyalar buraya kaydedilir.	Downloaded files are saved here.
+Şu an: {0}	Currently: {0}
+İndirme klasörünü seçin	Choose the download folder
+{0} bağlantı	{0} connections
+Sunucuya bağlanılamadı ya da bağlantı artık geçerli değil.	Could not reach the server, or the link is no longer valid.
+Dosya sunucuda değişmiş; indirme sürdürülemez.	The file changed on the server; the download cannot continue.
+Sunucuya bağlanılamadı.	Could not reach the server.
+Dosya yazılamadı (disk dolu olabilir).	Could not write the file (the disk may be full).
+Beklenmeyen hata.	Unexpected error.
+Bağlantı kesildi.	Connection lost.
+Bağlantı artık geçerli değil.	The link is no longer valid.
+Sunucu isteği reddetti; bağlantının süresi dolmuş olabilir.	The server refused the request; the link may have expired.
+Sunucu parçalı indirmeyi desteklemiyor ya da dosya değişmiş.	The server does not support split downloads, or the file changed.
+Sunucu beklenmeyen bir parça gönderdi.	The server sent an unexpected part.
+Dosya taşınamadı.	Could not move the file.
+Diskte yeterli boş yer yok.	Not enough free disk space.
+Yarım kalan indirme dosyası bulunamadı.	The partial download file was not found.
+Hızlı indirme (çok bağlantılı)	Fast downloads (multi-connection)
+Büyük dosyalar birkaç bağlantıyla aynı anda indirilir; siteler tek bağlantıyı yavaşlatıyorsa hız artar. Yarım kalan indirme sonra devam eder. Sunucu desteklemiyorsa normal indirilir.	Large files are downloaded over several connections at once; this is faster when sites throttle a single connection. Interrupted downloads can continue later. If the server does not support it, the normal download is used.
+Hızlı indirme	Fast downloads
+Bağlantı sayısı	Number of connections
+Daha çok bağlantı daha hızlı olabilir; bazı siteler çok bağlantıyı engeller.	More connections can be faster; some sites block many connections.
+Eksik simgeleri indir ({0})	Download missing icons ({0})
+Geçmişten sil	Remove from history
+Her siteden yalnızca kendi simgesi istenir (Ayarlar > Ağ günlüğü'nde görünür).	Only each site's own icon is requested (shown in Settings > Network log).
+Şifre sağlığı	Password health
+{0} şifre incelendi. Bu inceleme yalnızca bu bilgisayarda yapılır.	{0} passwords checked. This check runs only on this computer.
+Aynı şifreyi kullananlar ({0} grup)	Reused passwords ({0} groups)
+Tekrar kullanılan şifre yok.	No reused passwords.
+Zayıf şifreler ({0})	Weak passwords ({0})
+Zayıf şifre yok.	No weak passwords.
+Sızıntı kontrolü yap (HaveIBeenPwned)	Check for leaks (HaveIBeenPwned)
+Her şifrenin özetinin yalnızca ilk 5 karakteri HaveIBeenPwned'e gönderilir; şifreniz ve kalan kısmı bilgisayarınızdan çıkmaz. İsteğiniz Ayarlar > Ağ günlüğü'nde görünür.	Only the first 5 characters of each password's hash are sent to HaveIBeenPwned; your password and the rest of the hash never leave your computer. The request appears in Settings > Network log.
+Kontrol ediliyor…	Checking…
+{0}: bilinen sızıntılarda {1} kez görülmüş	{0}: seen {1} times in known leaks
+Sızan şifreler ({0})	Leaked passwords ({0})
+Kasanızdaki şifrelerin hiçbiri bilinen sızıntılarda yok.	None of the passwords in your vault appear in known leaks.
+Bu şifreleri ilgili sitelerde hemen değiştirin.	Change these passwords on the sites right away.
+Kontrol yapılamadı. İnternet bağlantınızı kontrol edin.	The check failed. Check your internet connection.
+Sayfa çevirisi	Page translation
+Çeviri açık. Kapatınca özgün metne döner.	Translation is on. Turning it off restores the original text.
+Çeviri kapalı. Açınca görünen metinler çevrilir.	Translation is off. Turning it on translates the visible text.
+Çeviri açık: ayarlar ve kapatma	Translation is on: settings and turn off
+Reklam engelleme açıldı.	Ad blocking turned on.
+Reklam engelleme tamamen kapatıldı.	Ad blocking turned off completely.
+Reklam engelleme kapalı. Açmak için tıklayın.	Ad blocking is off. Click to turn it on.
+Reklam engellemeyi kapat	Turn off ad blocking
+Reklam engellemeyi aç	Turn on ad blocking
+Reklam engellemeyi aç / kapat	Toggle ad blocking
+Bu sayfa çevrilemez.	This page cannot be translated.

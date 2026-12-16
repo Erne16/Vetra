@@ -824,6 +824,28 @@
                                     <CheckBox x:Name="WarnDownloadBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Riskli indirmeler için uyar"/>
                                 </local:SettingRow>
                                 <Border Style="{StaticResource CardSeparator}"/>
+                                <local:SettingRow Title="Hızlı indirme (çok bağlantılı)"
+                                                  Description="Büyük dosyalar birkaç bağlantıyla aynı anda indirilir; siteler tek bağlantıyı yavaşlatıyorsa hız artar. Yarım kalan indirme sonra devam eder. Sunucu desteklemiyorsa normal indirilir.">
+                                    <CheckBox x:Name="FastDownloadBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Hızlı indirme"/>
+                                </local:SettingRow>
+                                <Border Style="{StaticResource CardSeparator}"/>
+                                <local:SettingRow Title="Bağlantı sayısı" Description="Daha çok bağlantı daha hızlı olabilir; bazı siteler çok bağlantıyı engeller.">
+                                    <ComboBox x:Name="ConnectionsBox" Width="90" SelectionChanged="Connections_Changed" AutomationProperties.Name="Bağlantı sayısı">
+                                        <ComboBoxItem Content="4"/>
+                                        <ComboBoxItem Content="6"/>
+                                        <ComboBoxItem Content="8"/>
+                                        <ComboBoxItem Content="12"/>
+                                        <ComboBoxItem Content="16"/>
+                                    </ComboBox>
+                                </local:SettingRow>
+                                <Border Style="{StaticResource CardSeparator}"/>
+                                <local:SettingRow x:Name="DownloadFolderRow" Title="İndirme klasörü" Description="İndirilen dosyalar buraya kaydedilir.">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Button Content="Klasör seç…" Click="DownloadFolder_Click" Padding="14,6"/>
+                                        <Button Content="Varsayılan" Click="DownloadFolderReset_Click" Padding="14,6" Margin="8,0,0,0"/>
+                                    </StackPanel>
+                                </local:SettingRow>
+                                <Border Style="{StaticResource CardSeparator}"/>
                                 <local:SettingRow Title="Her indirmede nereye kaydedileceğini sor"
                                                   Description="Açıksa her indirmeden önce kaydetme penceresi çıkar.">
                                     <CheckBox x:Name="AskDownloadBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Her indirmede konum sor"/>

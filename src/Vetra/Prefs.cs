@@ -94,6 +94,13 @@ public sealed class Prefs
     /// <summary>Her indirmede nereye kaydedileceği sorulur.</summary>
     public bool AskDownloadLocation { get; set; }
 
+    /// <summary>İndirmelerin kaydedileceği klasör; boşsa Windows'un İndirilenler klasörü.</summary>
+    public string DownloadFolder { get; set; } = "";
+
+    /// <summary>Büyük dosyalar çok bağlantıyla indirilir (site tek bağlantıyı yavaşlatıyorsa hız artar).</summary>
+    public bool FastDownloads { get; set; } = true;
+    public int DownloadConnections { get; set; } = 8;
+
     /// <summary>Vekil sunucu: "host:port", "http://host:port" ya da "socks5://host:port". Boşsa kullanılmaz. Yeniden başlatınca geçerli olur.</summary>
     public string ProxyServer { get; set; } = "";
 

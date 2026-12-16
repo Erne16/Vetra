@@ -18,6 +18,8 @@
             <!-- Üst başlık ve eylem çubuğu -->
             <DockPanel Grid.Row="0" Margin="2,0,2,16">
                 <Button x:Name="ClearBtn" DockPanel.Dock="Right" Content="Tümünü temizle" Padding="15,7" Click="Clear_Click" VerticalAlignment="Center"/>
+                <Button x:Name="FetchIconsBtn" DockPanel.Dock="Right" Padding="15,7" Margin="0,0,8,0" Click="FetchIcons_Click" VerticalAlignment="Center" Visibility="Collapsed"
+                        ToolTip="Her siteden yalnızca kendi simgesi istenir (Ayarlar > Ağ günlüğü'nde görünür)."/>
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                     <TextBlock x:Name="TitleText" FontSize="22" FontWeight="SemiBold" Foreground="{DynamicResource Fg}" VerticalAlignment="Center"/>
                     <Border Background="{DynamicResource BgField}" CornerRadius="10" Padding="10,3" Margin="12,2,0,0" VerticalAlignment="Center">

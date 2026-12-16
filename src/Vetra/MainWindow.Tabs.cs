@@ -234,7 +234,7 @@ public partial class MainWindow
         {
             tab.IsLoading = false; // indirmeye dönen gezinmede yüklenme çubuğu takılı kalmasın
             if (tab == Current) UpdateLoadingUi();
-            OnDownloadStarting(e);
+            OnDownloadStarting(core, e);
         };
         core.ContentLoading += (_, e) => ApplyCosmeticFilter(tab, core, e);
         core.ContextMenuRequested += (_, e) => { AddTranslateMenuItems(core, e); AddLinkMenuItems(e); };
@@ -549,7 +549,7 @@ public partial class MainWindow
     }
 
     private void Home_Click(object sender, RoutedEventArgs e) => GoHome();
-    private void Translate_Click(object sender, RoutedEventArgs e) => TranslatePage();
+    private void Translate_Click(object sender, RoutedEventArgs e) => ShowTranslatePopup(TranslateBtn);
     private void Pip_Click(object sender, RoutedEventArgs e) => _ = PictureInPictureAsync();
     private void Screenshot_Click(object sender, RoutedEventArgs e) => _ = SaveScreenshotAsync();
     private void Private_Click(object sender, RoutedEventArgs e) => OpenPrivateWindow();
@@ -1018,7 +1018,12 @@ public partial class MainWindow
         }
         var core = tab.View.CoreWebView2;
         var index = _tabs.IndexOf(tab);
-        Item("IconPlus", "Yeni sekme", () => _ = AddTabAsync(null));
+        Item("IconPlus", "Sağa yeni sekme", async () =>
+        {
+            await AddTabAsync(null, tab.IsDisposable, tab.ContainerName, tab.DisposableProfile);
+            var from = _tabs.Count - 1;
+            if (from > index + 1 && from < _tabs.Count) _tabs.Move(from, index + 1);
+        });
         menu.Items.Add(new Separator { Margin = new Thickness(0, 4, 0, 4) });
         Item("IconRefresh", "Yeniden yükle", () => core?.Reload(), core is not null);
         Item("IconCopy", "Sekmeyi çoğalt", () => { if (IsWebAddress(core?.Source)) _ = AddTabAsync(core!.Source, tab.IsDisposable, tab.ContainerName, tab.DisposableProfile); }, IsWebAddress(core?.Source));
@@ -1072,10 +1077,19 @@ public partial class MainWindow
 
         Item(core?.IsMuted == true ? "IconVolume" : "IconMute", core?.IsMuted == true ? "Sitenin sesini aç" : "Sitenin sesini kapat",
             () => { if (core is not null) core.IsMuted = !core.IsMuted; }, core is not null);
+        var tabUrl = core?.Source;
+        Item("IconStar", tabUrl is not null && _bookmarks.Contains(tabUrl) ? "Yer imini kaldır" : "Sekmeyi yer imlerine ekle",
+            () => { _bookmarks.Toggle(tabUrl!, string.IsNullOrWhiteSpace(tab.Title) ? tabUrl! : tab.Title); UpdateStar(); if (_prefs.ShowBookmarksBar) RebuildBookmarksBar(); },
+            IsWebAddress(tabUrl) && !tab.NoTrace);
         menu.Items.Add(new Separator { Margin = new Thickness(0, 4, 0, 4) });
         Item("IconClose", "Sekmeyi kapat", () => CloseTab(tab));
         Item("IconClose", "Diğer sekmeleri kapat", () => { foreach (var t in _tabs.Where(t => t != tab && !t.IsPinned).ToList()) CloseTab(t); }, _tabs.Count > 1);
         Item("IconClose", "Sağdaki sekmeleri kapat", () => { foreach (var t in _tabs.Skip(index + 1).Where(t => !t.IsPinned).ToList()) CloseTab(t); }, index < _tabs.Count - 1);
+        if (_closedTabs.Count > 0)
+        {
+            menu.Items.Add(new Separator { Margin = new Thickness(0, 4, 0, 4) });
+            Item("IconRefresh", "Kapatılan sekmeyi yeniden aç", ReopenClosedTab);
+        }
         menu.Opened += (_, _) => Anim.FadeIn(menu, -4, 140);
         menu.IsOpen = true;
     }

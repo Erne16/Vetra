@@ -190,59 +190,87 @@ public partial class MainWindow
         var translated = IsTranslatedUrl(src) || Current?.InPageTranslated == true;
         var show = _prefs.OfferTranslate && (translated || Current?.PageLanguage is not null);
         AddrTranslateBtn.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        AddrTranslateBtn.ToolTip = Loc.T(translated ? "Çeviri açık: ayarlar ve kapatma" : "Sayfayı çevir");
         if (translated) AddrTranslateIcon.Fill = (System.Windows.Media.Brush)FindResource("Accent");
         else AddrTranslateIcon.ClearValue(System.Windows.Shapes.Shape.FillProperty);
     }
 
-    private void AddrTranslate_Click(object sender, RoutedEventArgs e)
+    private void AddrTranslate_Click(object sender, RoutedEventArgs e) => ShowTranslatePopup(AddrTranslateBtn);
+
+    /// <summary>Çeviri penceresi (adres çubuğundaki ve araç çubuğundaki çeviri düğmesi aynı pencereyi açar).</summary>
+    private void ShowTranslatePopup(FrameworkElement anchor)
     {
-        if (PopupWindow.JustClosed(AddrTranslateBtn) || CurrentCore is not { } core) return;
+        if (PopupWindow.JustClosed(anchor) || CurrentCore is not { } core) return;
+        if (!IsWebAddress(core.Source) && !IsTranslatedUrl(core.Source)) { ShowToast("Bu sayfa çevrilemez."); return; }
         var src = core.Source;
         var to = Languages.NameOf(TranslateTarget);
-        var root = new StackPanel { Margin = new Thickness(16) };
         System.Windows.Media.Brush Res(string k) => (System.Windows.Media.Brush)FindResource(k);
         PopupWindow? popup = null;
-        Button Btn(string text, Action action, bool primary = false)
+        var legacyOriginal = IsTranslatedUrl(src) ? OriginalOfTranslated(src) : null;
+        var isOn = Current?.InPageTranslated == true || IsTranslatedUrl(src);
+        var lang = Current?.PageLanguage;
+        var from = lang is not null ? Languages.NameOf(lang) : null;
+
+        var root = new StackPanel { Margin = new Thickness(16) };
+        root.Children.Add(new TextBlock { Text = Loc.T("Sayfa çevirisi"), FontSize = 16, FontWeight = FontWeights.SemiBold, Foreground = Res("Fg") });
+
+        // Durum kartı: dil çifti ve açma / kapama anahtarı
+        var card = new Border { Background = Res("BgField"), BorderBrush = Res("Border"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(10), Padding = new Thickness(14, 12, 12, 12), Margin = new Thickness(0, 10, 0, 0) };
+        var grid = new Grid();
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        var left = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+        left.Children.Add(new TextBlock { Text = from is null ? to : from + " → " + to, FontWeight = FontWeights.SemiBold, FontSize = 14, Foreground = Res("Fg") });
+        var state = new TextBlock { FontSize = 12, Foreground = Res("FgMuted"), Margin = new Thickness(0, 2, 0, 0) };
+        left.Children.Add(state);
+        grid.Children.Add(left);
+        var toggle = new CheckBox { Style = (Style)FindResource("ToggleSwitch"), IsChecked = isOn, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0) };
+        System.Windows.Automation.AutomationProperties.SetName(toggle, Loc.T("Sayfayı çevir"));
+        Grid.SetColumn(toggle, 1);
+        grid.Children.Add(toggle);
+        void Show(bool on) => state.Text = Loc.T(on ? "Çeviri açık. Kapatınca özgün metne döner." : "Çeviri kapalı. Açınca görünen metinler çevrilir.");
+        Show(isOn);
+        toggle.Checked += (_, _) =>
         {
-            var b = new Button { Content = text, Padding = new Thickness(14, 7, 14, 7), Margin = new Thickness(0, 8, 0, 0), HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Left, IsDefault = primary };
+            Show(true);
+            if (Current?.InPageTranslated != true && !IsTranslatedUrl(core.Source)) TranslatePage();
+        };
+        toggle.Unchecked += (_, _) =>
+        {
+            Show(false);
+            if (Current?.InPageTranslated == true) RestoreTranslation();
+            else if (legacyOriginal is not null) { popup?.CloseOnce(); core.Navigate(legacyOriginal); }
+        };
+        card.Child = grid;
+        root.Children.Add(card);
+
+        Button Btn(string text, Action action)
+        {
+            var b = new Button { Content = text, Padding = new Thickness(14, 7, 14, 7), Margin = new Thickness(0, 8, 0, 0), HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Left };
             b.Click += (_, _) => { popup?.CloseOnce(); action(); };
             return b;
         }
-
-        if (Current?.InPageTranslated == true)
+        if (lang is not null)
         {
-            root.Children.Add(new TextBlock { Text = Loc.Fmt("Sayfa {0} diline çevrildi.", Languages.NameOf(Current.TranslatedTo ?? TranslateTarget)), TextWrapping = TextWrapping.Wrap, Foreground = Res("Fg"), FontSize = 14 });
-            root.Children.Add(Btn("Orijinalini göster", RestoreTranslation, true));
-        }
-        else if (IsTranslatedUrl(src))
-        {
-            root.Children.Add(new TextBlock { Text = Loc.Fmt("Sayfa {0} diline çevrildi (Google Çeviri).", to), TextWrapping = TextWrapping.Wrap, Foreground = Res("Fg") });
-            if (OriginalOfTranslated(src) is { } original) root.Children.Add(Btn("Orijinalini göster", () => core.Navigate(original), true));
-        }
-        else if (Current?.PageLanguage is { } lang)
-        {
-            var from = Languages.NameOf(lang);
             var always = _prefs.AlwaysTranslateLanguages.Contains(lang);
-            root.Children.Add(new TextBlock { Text = Loc.Fmt("Bu sayfa {0}.", from), TextWrapping = TextWrapping.Wrap, Foreground = Res("Fg"), FontSize = 14 });
-            root.Children.Add(Btn(Loc.Fmt("{0} diline çevir", to), TranslatePage, true));
-            root.Children.Add(Btn(always ? Loc.Fmt("{0} artık kendiliğinden çevrilmesin", from) : Loc.Fmt("{0} her zaman kendiliğinden çevrilsin", from), () =>
+            root.Children.Add(Btn(always ? Loc.Fmt("{0} artık kendiliğinden çevrilmesin", from!) : Loc.Fmt("{0} her zaman kendiliğinden çevrilsin", from!), () =>
             {
                 if (always) _prefs.AlwaysTranslateLanguages.Remove(lang);
-                else { _prefs.AlwaysTranslateLanguages.Add(lang); _prefs.NeverTranslateLanguages.Remove(lang); TranslatePage(); }
+                else { _prefs.AlwaysTranslateLanguages.Add(lang); _prefs.NeverTranslateLanguages.Remove(lang); if (Current?.InPageTranslated != true) TranslatePage(); }
                 _prefs.Save();
             }));
-            root.Children.Add(Btn(Loc.Fmt("{0} sayfalarda simgeyi gösterme", from), () =>
+            root.Children.Add(Btn(Loc.Fmt("{0} sayfalarda simgeyi gösterme", from!), () =>
             {
                 if (!_prefs.NeverTranslateLanguages.Contains(lang)) _prefs.NeverTranslateLanguages.Add(lang);
                 _prefs.AlwaysTranslateLanguages.Remove(lang);
                 _prefs.Save();
+                if (Current?.InPageTranslated == true) RestoreTranslation();
                 Current!.PageLanguage = null;
                 UpdateTranslateIcon();
             }));
         }
-        else return;
         root.Children.Add(new TextBlock { Text = Loc.T("Çevirirken sayfadaki görünen metinler Google Çeviri'ye gönderilir; adres ve çerezler gönderilmez. Ayarlar > Çeviri."), Foreground = Res("FgDim"), FontSize = 12, Margin = new Thickness(0, 12, 0, 0), TextWrapping = TextWrapping.Wrap });
-        popup = new PopupWindow(this, AddrTranslateBtn, root, 320);
+        popup = new PopupWindow(this, anchor, root, 340);
         _ = popup.ShowAsync();
     }
 }

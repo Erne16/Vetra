@@ -52,6 +52,7 @@ public partial class MainWindow
             Cmd("Bu sayfayı yer imi yap / kaldır", "Ctrl+D", () => HandleShortcut("bookmark"));
             Cmd("Bu sayfa kimlere istek attı (gizlilik röntgeni)", "", ShowXray);
             Cmd("Bu sitenin izinleri", "", ShowSitePermissions);
+            Cmd("Reklam engellemeyi aç / kapat", "", ToggleAdBlock);
             Cmd("Okuma modu", "", () => _ = OpenReaderAsync());
             Cmd("Okuma listesine ekle (çevrimdışı)", "", () => _ = AddToReadingListAsync());
             Cmd("Formu bilgilerimle doldur", "", () => _ = FillProfileAsync());

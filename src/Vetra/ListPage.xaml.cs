@@ -113,6 +113,7 @@ public partial class ListPage : UserControl
             return e.Title.Contains(q, StringComparison.CurrentCultureIgnoreCase) ||
                    e.Url.Contains(q, StringComparison.OrdinalIgnoreCase);
         }).ToList();
+        if (_showDateGroups) filtered = filtered.OrderByDescending(e => e.Time).ToList();   // geçmiş: en yeni üstte, gün grupları bölünmez
 
         var deleteTip = Loc.T("Sil");
         var rows = new List<ListRow>(filtered.Count + 4);
@@ -156,6 +157,13 @@ public partial class ListPage : UserControl
             r.Subtitle = r.Subtitle + " · " + Loc.Fmt("{0} kez", r.Entries.Count);
 
         Items.ItemsSource = rows;
+        if (_showDateGroups)
+        {
+            var missing = SiteIcons.Missing(filtered.Select(e => e.Url), 40);
+            FetchIconsBtn.Visibility = missing.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            FetchIconsBtn.Content = Loc.Fmt("Eksik simgeleri indir ({0})", missing.Count);
+            _missingIcons = missing;
+        }
         EmptyState.Visibility = filtered.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         CountText.Text = filtered.Count == all.Count
             ? Loc.Fmt("{0} kayıt", all.Count)
@@ -256,6 +264,17 @@ public partial class ListPage : UserControl
             foreach (var en in row.Entries) _remove(en);
             Rebuild();
         }
+    }
+
+    private List<string> _missingIcons = new();
+
+    private async void FetchIcons_Click(object sender, RoutedEventArgs e)
+    {
+        FetchIconsBtn.IsEnabled = false;
+        FetchIconsBtn.Content = Loc.T("İndiriliyor…");
+        await SiteIcons.FetchManyAsync(_missingIcons);
+        FetchIconsBtn.IsEnabled = true;
+        Rebuild();
     }
 
     private void Clear_Click(object sender, RoutedEventArgs e)

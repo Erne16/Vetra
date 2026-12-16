@@ -14,8 +14,12 @@ public partial class MainWindow
 
     // ---------------------------------------------------------------- Menü (hamburger)
 
+    private long _menuClosedAt;
+
     private void Menu_Click(object sender, RoutedEventArgs e)
     {
+        // Menü açıkken düğmeye tekrar basmak menüyü kapatır (kapanma, tıklamadan hemen önce olur; yeniden açılmasın).
+        if (Environment.TickCount64 - _menuClosedAt < 350) return;
         var menu = new ContextMenu { PlacementTarget = MenuBtn, Placement = System.Windows.Controls.Primitives.PlacementMode.Custom };
         // Menü, düğmenin sağ kenarına hizalanır (pencerenin dışına taşmaz).
         menu.CustomPopupPlacementCallback = (popup, target, _) => new[]
@@ -138,6 +142,7 @@ public partial class MainWindow
 
         var privacyMenu = MakeSubmenu("IconShield", "Gizlilik ve koruma");
         privacyMenu.Items.Add(MakeItem("IconShield", "Gizlilik ve koruma", "", () => Shield_Click(this, new RoutedEventArgs())));
+        privacyMenu.Items.Add(MakeItem("IconShield", _prefs.BlockAds ? "Reklam engellemeyi kapat" : "Reklam engellemeyi aç", "", ToggleAdBlock));
         privacyMenu.Items.Add(MakeItem("IconGlobe", "Bu sayfa kimlere istek attı…", "", ShowXray, web));
         privacyMenu.Items.Add(MakeItem("IconLock", "Bu sitenin izinleri…", "", ShowSitePermissions, web));
         privacyMenu.Items.Add(Sep());
@@ -171,6 +176,7 @@ public partial class MainWindow
         menu.Items.Add(MakeItem("IconRefresh", "Güncellemeleri denetle", "", () => _ = CheckForUpdatesAsync()));
 
         menu.Opened += (_, _) => Anim.FadeIn(menu, -6, 150);
+        menu.Closed += (_, _) => _menuClosedAt = Environment.TickCount64;
         menu.IsOpen = true;
     }
 
@@ -302,20 +308,106 @@ public partial class MainWindow
 
 
     /// <summary>Çalıştırılabilir ya da şifresiz (http) indirmelerde, başlamadan önce kullanıcıya sorar.</summary>
-    private void OnDownloadStarting(CoreWebView2DownloadStartingEventArgs e)
+    private void OnDownloadStarting(CoreWebView2 core, CoreWebView2DownloadStartingEventArgs e)
     {
         CheckRiskyDownload(e);
         if (e.Cancel) return;
         // Edge'in kendi indirme balonu yerine Vetra'nın indirme paneli gösterilir.
         e.Handled = true;
+        ApplyDownloadFolder(e);
         if (_prefs.AskDownloadLocation) AskDownloadLocation(e);
         if (e.Cancel) return;
-        var item = new DownloadItem(e.DownloadOperation, persist: !_isPrivate && Current?.NoTrace != true);
+        var deferral = e.GetDeferral();
+        _ = StartDownloadAsync(core, e, deferral, persist: !_isPrivate && Current?.NoTrace != true);
+    }
+
+    private CoreWebView2? PickCore(CoreWebView2? preferred)
+    {
+        if (preferred is not null) { try { _ = preferred.Source; return preferred; } catch { /* sekme kapanmış */ } }
+        return CurrentCore ?? _tabs.Select(t => t.View.CoreWebView2).FirstOrDefault(c => c is not null);
+    }
+
+    /// <summary>Çok bağlantılı indirmenin istek başlıkları: tarayıcının kendi çerezleri yalnızca kendi sitelerine gider.</summary>
+    private SegmentedDownload.HeaderProvider DownloadHeaders(CoreWebView2? core, string? referer) => async uri =>
+    {
+        var headers = new Dictionary<string, string>();
+        var c = PickCore(core);
+        if (c is null) return headers;
+        try { headers["User-Agent"] = c.Settings.UserAgent; } catch { }
+        try
+        {
+            var cookies = await c.CookieManager.GetCookiesAsync(uri.GetLeftPart(UriPartial.Path));
+            if (cookies.Count > 0) headers["Cookie"] = string.Join("; ", cookies.Select(k => k.Name + "=" + k.Value));
+        }
+        catch { }
+        if (!string.IsNullOrEmpty(referer)) headers["Referer"] = referer;
+        return headers;
+    };
+
+    private async Task StartDownloadAsync(CoreWebView2 core, CoreWebView2DownloadStartingEventArgs e, CoreWebView2Deferral deferral, bool persist)
+    {
+        DownloadItem? item = null;
+        string? error = null;
+        try
+        {
+            var path = e.ResultFilePath;
+            var url = e.DownloadOperation.Uri;
+            if (_prefs.FastDownloads && IsWebAddress(url))
+            {
+                try
+                {
+                    string? page = null;
+                    try { page = IsWebAddress(core.Source) ? core.Source : null; } catch { }
+                    var segmented = await SegmentedDownload.TryCreateAsync(url, path, DownloadHeaders(core, page), _prefs.DownloadConnections,
+                        Prefs.NormalizeProxy(_prefs.ProxyServer), e.DownloadOperation.MimeType);
+                    if (segmented is not null)
+                    {
+                        e.Cancel = true;   // web motorunun kendi (tek bağlantılı) indirmesi yerine Vetra'nınki
+                        item = new DownloadItem(segmented, path, url, persist);
+                    }
+                }
+                catch (IOException ex) { e.Cancel = true; error = ex.Message; }
+            }
+            if (item is null && !e.Cancel) item = new DownloadItem(new WebViewLive(e.DownloadOperation), e.DownloadOperation.ResultFilePath, url, persist);
+        }
+        finally { deferral.Complete(); }
+
+        if (error is not null) { ShowToast("Diskte yeterli boş yer yok."); return; }
+        if (item is null) return;
         DownloadsPanel.Items.Add(item);
-        e.DownloadOperation.StateChanged += (_, _) => Dispatcher.BeginInvoke(UpdateDownloadsButton);
+        item.PropertyChanged += (_, _) => Dispatcher.BeginInvoke(UpdateDownloadsButton);
+        if (item.Live is SegmentedDownload seg) { DownloadsPanel.Persist(); seg.Start(); }
         UpdateDownloadsButton();
         DownloadsDot.Visibility = Visibility.Visible;
         _ = ShowDownloadsAsync();
+    }
+
+    /// <summary>Önceki oturumdan kalan yarım indirmeyi kaldığı yerden sürdürür.</summary>
+    private void ResumeSavedDownload(DownloadItem item)
+    {
+        var segmented = SegmentedDownload.LoadPartial(item.Url, item.Path, DownloadHeaders(null, null), _prefs.DownloadConnections, Prefs.NormalizeProxy(_prefs.ProxyServer));
+        if (segmented is null) { ShowToast("Yarım kalan indirme dosyası bulunamadı."); return; }
+        item.Attach(segmented);
+        segmented.Resume();
+    }
+
+    /// <summary>Ayarlardan seçilen indirme klasörü varsa dosya oraya (aynı ad varsa "ad (1).uzantı" olarak) kaydedilir.</summary>
+    private void ApplyDownloadFolder(CoreWebView2DownloadStartingEventArgs e)
+    {
+        var folder = _prefs.DownloadFolder;
+        if (string.IsNullOrWhiteSpace(folder)) return;
+        try
+        {
+            Directory.CreateDirectory(folder);
+            var name = Path.GetFileName(e.ResultFilePath);
+            if (string.IsNullOrEmpty(name)) return;
+            var target = Path.Combine(folder, name);
+            var stem = Path.GetFileNameWithoutExtension(name);
+            var ext = Path.GetExtension(name);
+            for (var i = 1; File.Exists(target) && i < 1000; i++) target = Path.Combine(folder, $"{stem} ({i}){ext}");
+            e.ResultFilePath = target;
+        }
+        catch { /* klasör kullanılamıyorsa Windows'un varsayılan klasörü kalır */ }
     }
 
     /// <summary>"Nereye kaydedilsin" açıksa kaydetme penceresini gösterir; vazgeçilirse indirme iptal olur.</summary>
@@ -372,7 +464,8 @@ public partial class MainWindow
 
         foreach (var tab in _tabs)
             if (tab.View.CoreWebView2 is { } core) ApplyTrackingPrevention(core);
-        if (panel.SiteSettingChanged) CurrentCore?.Reload();
+        UpdateShield();
+        if (panel.SiteSettingChanged || panel.GlobalChanged) CurrentCore?.Reload();
     }
 
     // ---------------------------------------------------------------- Yer imleri ve geçmiş
@@ -383,7 +476,6 @@ public partial class MainWindow
 
     private void Star_Click(object sender, RoutedEventArgs e) => ToggleBookmark();
     private void Bookmarks_Click(object sender, RoutedEventArgs e) => ShowBookmarks();
-    private void History_Click(object sender, RoutedEventArgs e) => ShowHistory();
 
     private void ToggleBookmark()
     {

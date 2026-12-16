@@ -362,6 +362,9 @@ Test("adres mi arama mı", () =>
     Eq(Omnibox.Resolve("tr.wikipedia.org"), "https://tr.wikipedia.org");
     Eq(Omnibox.Resolve("https://example.com/a?b=1"), "https://example.com/a?b=1");
     Eq(Omnibox.Resolve("hava durumu"), "https://www.google.com/search?q=hava%20durumu");
+    Eq(Omnibox.Resolve("youtube"), "https://www.google.com/search?q=youtube");      // tek kelime: Brave/Chrome gibi arama yapılır
+    Eq(Omnibox.Resolve("hdfilmcehennemi"), "https://www.google.com/search?q=hdfilmcehennemi");
+    Eq(Omnibox.Resolve("youtube.com"), "https://youtube.com");
     Eq(Omnibox.Resolve("www.google.com/search?q=x"), "https://www.google.com/search?q=x");
 });
 Test("yerel adresler http ile açılır", () =>
@@ -1721,6 +1724,115 @@ Test("sayfa içi çeviri: uç nokta yanıtı ayrıştırılır, sayı uyuşmazsa
     True(PageTranslator.ParseResponse("[[\"a\",\"en\"]]", 2) is null);
     True(PageTranslator.ParseResponse("bozuk", 1) is null);
     True(PageTranslator.ParseResponse("{}", 1) is null);
+});
+
+Test("hızlı indirme: parçalı indirilen dosya birebir aynı, birden çok bağlantı kullanılır, desteklemeyen sunucuda null döner", () =>
+{
+    var data = new byte[40 << 20];
+    new Random(7).NextBytes(data);
+    var dir = Path.Combine(Path.GetTempPath(), "vetra-fast-" + Guid.NewGuid().ToString("N")[..8]);
+    Directory.CreateDirectory(dir);
+    int port; { var tl = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0); tl.Start(); port = ((System.Net.IPEndPoint)tl.LocalEndpoint).Port; tl.Stop(); }
+    using var listener = new System.Net.HttpListener();
+    listener.Prefixes.Add($"http://127.0.0.1:{port}/");
+    listener.Start();
+    var live = 0; var peak = 0; var rangeSupport = true; var slowMs = 0;
+    var serve = Task.Run(async () =>
+    {
+        while (listener.IsListening)
+        {
+            System.Net.HttpListenerContext ctx;
+            try { ctx = await listener.GetContextAsync(); } catch { return; }
+            _ = Task.Run(async () =>
+            {
+                var n = Interlocked.Increment(ref live);
+                lock (listener) peak = Math.Max(peak, n);
+                try
+                {
+                    var rh = ctx.Request.Headers["Range"];
+                    long from = 0, to = data.Length - 1;
+                    if (rangeSupport && rh is not null && rh.StartsWith("bytes="))
+                    {
+                        var parts = rh[6..].Split('-');
+                        from = long.Parse(parts[0]); if (parts[1].Length > 0) to = Math.Min(long.Parse(parts[1]), data.Length - 1);
+                        ctx.Response.StatusCode = 206;
+                        ctx.Response.Headers["Content-Range"] = $"bytes {from}-{to}/{data.Length}";
+                    }
+                    ctx.Response.ContentLength64 = to - from + 1;
+                    ctx.Response.ContentType = "application/octet-stream";
+                    var off = from;
+                    while (off <= to)
+                    {
+                        var take = (int)Math.Min(65536, to - off + 1);
+                        await ctx.Response.OutputStream.WriteAsync(data.AsMemory((int)off, take));
+                        off += take;
+                        if (slowMs > 0) await Task.Delay(slowMs);
+                    }
+                }
+                catch { }
+                finally { try { ctx.Response.Close(); } catch { } Interlocked.Decrement(ref live); }
+            });
+        }
+    });
+    try
+    {
+        var url = $"http://127.0.0.1:{port}/big.bin";
+        SegmentedDownload.HeaderProvider none = _ => Task.FromResult<IDictionary<string, string>>(new Dictionary<string, string>());
+
+        // 1) tam indirme
+        var target = Path.Combine(dir, "big.bin");
+        var d = SegmentedDownload.TryCreateAsync(url, target, none, 6, null).GetAwaiter().GetResult();
+        Console.WriteLine("DBG d null? " + (d is null));
+        True(d is not null);
+        d!.Start();
+        for (var i = 0; i < 600 && d.State == LiveState.InProgress; i++) Thread.Sleep(50);
+        Console.WriteLine($"DBG state {d.State} err {d.Error} recv {d.BytesReceived} peak {peak}");
+        Eq(d.State.ToString(), "Completed");
+        True(File.ReadAllBytes(target).AsSpan().SequenceEqual(data));
+        True(peak > 1);
+        False(File.Exists(SegmentedDownload.MetaPath(target)));
+
+        // 2) duraklat, yeni nesneyle (yeniden başlatma gibi) kaldığı yerden sürdür
+        slowMs = 4;
+        var target2 = Path.Combine(dir, "big2.bin");
+        var d2 = SegmentedDownload.TryCreateAsync(url, target2, none, 4, null).GetAwaiter().GetResult();
+        d2!.Start();
+        for (var i = 0; i < 400 && d2.BytesReceived < (10 << 20); i++) Thread.Sleep(20);
+        d2.Pause();
+        for (var i = 0; i < 200 && d2.State != LiveState.Paused; i++) Thread.Sleep(20);
+        Eq(d2.State.ToString(), "Paused");
+        True(SegmentedDownload.HasPartial(target2));
+        slowMs = 0;
+        var d3 = SegmentedDownload.LoadPartial(url, target2, none, 4, null);
+        Console.WriteLine($"DBG d3 {d3?.BytesReceived} d2state {d2.State}");
+        True(d3 is not null && d3.BytesReceived > 0 && d3.BytesReceived < data.Length);
+        d3!.Resume();
+        for (var i = 0; i < 600 && d3.State != LiveState.Completed; i++) Thread.Sleep(50);
+        Eq(d3.State.ToString(), "Completed");
+        True(File.ReadAllBytes(target2).AsSpan().SequenceEqual(data));
+
+        // 3) sunucu parçalı isteği desteklemiyorsa normal indirmeye bırakılır
+        rangeSupport = false;
+        True(SegmentedDownload.TryCreateAsync(url, Path.Combine(dir, "x.bin"), none, 4, null).GetAwaiter().GetResult() is null);
+    }
+    finally { listener.Stop(); try { Directory.Delete(dir, true); } catch { } }
+});
+
+Test("şifre sağlığı: tekrar ve zayıf şifreler bulunur, sızıntı yanıtı ayrıştırılır, yalnızca özetin ilk 5 karakteri sorulur", () =>
+{
+    VaultEntry E(string t, string u, string p) => new() { Title = t, Username = u, Password = p };
+    var entries = new List<VaultEntry> { E("a", "x", "Kx9!vT2#pLw8zQ"), E("b", "y", "Kx9!vT2#pLw8zQ"), E("c", "z", "123456"), E("d", "w", "hunter2"), E("e", "v", "ZorBirParola-2026!") };
+    var r = PasswordHealth.Analyze(entries);
+    Eq(r.Reused.Count, 1); Eq(r.Reused[0].Count, 2);
+    Eq(r.Weak.Count, 2);
+    True(PasswordHealth.IsWeak("aaaaaaaaaaaa")); True(PasswordHealth.IsWeak("kisaparola")); False(PasswordHealth.IsWeak("ZorBirParola-2026!"));
+    Eq(PasswordHealth.Sha1Hex("password"), "5BAA61E4C9B93F3F0682250B6CF8331B7EE68FD8");
+    Eq(PasswordHealth.ParseRange("0018A45C4D1DEF81644B54AB7F969B88D65:1\r\n1E4C9B93F3F0682250B6CF8331B7EE68FD8:9545824\r\nFFFF:0", "1E4C9B93F3F0682250B6CF8331B7EE68FD8"), 9545824);
+    Eq(PasswordHealth.ParseRange("ABC:5", "DEF"), 0);
+    var asked = new List<string>();
+    var hits = PasswordHealth.CheckBreachedAsync(new[] { E("p", "u", "password") }, prefix => { asked.Add(prefix); return Task.FromResult("1E4C9B93F3F0682250B6CF8331B7EE68FD8:9545824\r\n"); }).GetAwaiter().GetResult();
+    Eq(asked.Count, 1); Eq(asked[0], "5BAA6");
+    Eq(hits.Count, 1);
 });
 
 // ------------------------------------------------------------------ Sonuç

@@ -250,17 +250,30 @@ public partial class MainWindow
         core.Navigate(url);
     }
 
+    /// <summary>Reklam ve izleyici engellemeyi tamamen açar / kapatır (ağ engeli, kozmetik gizleme, yerleşik kurallar) ve sayfayı yeniler.</summary>
+    private void ToggleAdBlock()
+    {
+        _prefs.BlockAds = !_prefs.BlockAds;
+        try { _prefs.Save(); } catch { }
+        UpdateShield();
+        try { CurrentCore?.Reload(); } catch { }
+        ShowToast(_prefs.BlockAds ? "Reklam engelleme açıldı." : "Reklam engelleme tamamen kapatıldı.");
+    }
+
     private void UpdateShield()
     {
         var blocked = Current?.BlockedCount ?? 0;
         var total = Current?.TotalRequests ?? 0;
-        var key = $"{blocked}/{total}";
+        var key = $"{blocked}/{total}/{_prefs.BlockAds}";
         if (key == _lastShieldText) return; // sayılar değişmediyse arayüze dokunma
         _lastShieldText = key;
         ShieldCount.Text = blocked.ToString();
-        if (blocked > 0) ShieldIcon.Fill = (System.Windows.Media.Brush)FindResource("Accent");
+        if (!_prefs.BlockAds) ShieldIcon.Fill = (System.Windows.Media.Brush)FindResource("Warn");
+        else if (blocked > 0) ShieldIcon.Fill = (System.Windows.Media.Brush)FindResource("Accent");
         else ShieldIcon.ClearValue(System.Windows.Shapes.Shape.FillProperty);
-        var text = Loc.Fmt("Bu sayfa {0} istek yaptı, {1} tanesi engellendi. Gizlilik ve koruma ayarları için tıklayın.", total, blocked);
+        var text = !_prefs.BlockAds
+            ? Loc.T("Reklam engelleme kapalı. Açmak için tıklayın.")
+            : Loc.Fmt("Bu sayfa {0} istek yaptı, {1} tanesi engellendi. Gizlilik ve koruma ayarları için tıklayın.", total, blocked);
         ShieldBtn.ToolTip = text;
         System.Windows.Automation.AutomationProperties.SetHelpText(ShieldBtn, $"toplam={total};engellenen={blocked}");
     }

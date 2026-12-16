@@ -164,6 +164,10 @@ public partial class SettingsPage : UserControl
 
         // ---- İndirmeler
         BindToggle(WarnDownloadBox, () => prefs.WarnRiskyDownloads, v => prefs.WarnRiskyDownloads = v);
+        ShowDownloadFolder();
+        BindToggle(FastDownloadBox, () => prefs.FastDownloads, v => prefs.FastDownloads = v);
+        ConnectionsBox.SelectedItem = ConnectionsBox.Items.OfType<ComboBoxItem>().FirstOrDefault(i => (string?)i.Content == prefs.DownloadConnections.ToString())
+            ?? ConnectionsBox.Items.OfType<ComboBoxItem>().First(i => (string?)i.Content == "8");
         BindToggle(AskDownloadBox, () => prefs.AskDownloadLocation, v => prefs.AskDownloadLocation = v);
         ProxyBox.Text = prefs.ProxyServer;
 
@@ -673,6 +677,38 @@ public partial class SettingsPage : UserControl
     {
         MainWindow.MakeDefaultBrowser();
         Msg.Show(Window.GetWindow(this), "Windows'un “Varsayılan uygulamalar” sayfası açıldı. Orada Vetra'yı seçip “Varsayılan olarak ayarla”ya basın.", "Vetra", MessageBoxButton.OK, MessageBoxImage.Information);
+    }
+
+    private void Connections_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (!IsLoaded || ConnectionsBox.SelectedItem is not ComboBoxItem { Content: string text } || !int.TryParse(text, out var n)) return;
+        _prefs.DownloadConnections = n;
+        _prefs.Save();
+    }
+
+    private void ShowDownloadFolder()
+    {
+        var path = string.IsNullOrWhiteSpace(_prefs.DownloadFolder)
+            ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads")
+            : _prefs.DownloadFolder;
+        DownloadFolderRow.Description = Loc.Fmt("Şu an: {0}", path);
+    }
+
+    private void DownloadFolder_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new Microsoft.Win32.OpenFolderDialog { Title = Loc.T("İndirme klasörünü seçin") };
+        if (!string.IsNullOrWhiteSpace(_prefs.DownloadFolder) && Directory.Exists(_prefs.DownloadFolder)) dialog.InitialDirectory = _prefs.DownloadFolder;
+        if (dialog.ShowDialog(Window.GetWindow(this)) != true) return;
+        _prefs.DownloadFolder = dialog.FolderName;
+        _prefs.Save();
+        ShowDownloadFolder();
+    }
+
+    private void DownloadFolderReset_Click(object sender, RoutedEventArgs e)
+    {
+        _prefs.DownloadFolder = "";
+        _prefs.Save();
+        ShowDownloadFolder();
     }
 
     private void OpenStore_Click(object sender, RoutedEventArgs e) => OpenUrl?.Invoke("https://chromewebstore.google.com/");

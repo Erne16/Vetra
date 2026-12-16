@@ -19,40 +19,118 @@ public sealed class DownloadRecord
     public string Url { get; set; } = "";
     public long Size { get; set; }
     public DateTime Time { get; set; } = DateTime.Now;
-    /// <summary>"done", "canceled" ya da "failed".</summary>
+    /// <summary>"done", "canceled", "failed" ya da "paused" (yarım kaldı, sürdürülebilir).</summary>
     public string State { get; set; } = "done";
+    /// <summary>Yarım kalan ("paused") indirmelerde toplam bayt; yoksa 0.</summary>
+    public long Total { get; set; }
+}
+
+/// <summary>Web motorunun kendi indirmesini <see cref="ILiveDownload"/> olarak sarar.</summary>
+public sealed class WebViewLive : ILiveDownload
+{
+    private readonly CoreWebView2DownloadOperation _op;
+    public WebViewLive(CoreWebView2DownloadOperation op)
+    {
+        _op = op;
+        op.BytesReceivedChanged += (_, _) => Changed?.Invoke();
+        op.StateChanged += (_, _) => Changed?.Invoke();
+    }
+    public long BytesReceived { get { try { return _op.BytesReceived; } catch { return 0; } } }
+    public long Total { get { try { return (long)(_op.TotalBytesToReceive ?? 0); } catch { return 0; } } }
+    public LiveState State
+    {
+        get
+        {
+            try
+            {
+                return _op.State switch
+                {
+                    CoreWebView2DownloadState.Completed => LiveState.Completed,
+                    CoreWebView2DownloadState.Interrupted => _op.InterruptReason switch
+                    {
+                        CoreWebView2DownloadInterruptReason.UserPaused => LiveState.Paused,
+                        CoreWebView2DownloadInterruptReason.UserCanceled => LiveState.Canceled,
+                        _ => LiveState.Failed,
+                    },
+                    _ => LiveState.InProgress,
+                };
+            }
+            catch { return LiveState.Failed; }
+        }
+    }
+    public bool CanResume { get { try { return _op.CanResume; } catch { return false; } } }
+    public string? Error => null;
+    public void Pause() { try { _op.Pause(); } catch { } }
+    public void Resume() { try { _op.Resume(); } catch { } }
+    public void Cancel() { try { _op.Cancel(); } catch { } }
+    public event Action? Changed;
 }
 
 /// <summary>Bir indirme: bu oturumda canlı bir işlem ya da önceki oturumlardan kalan kayıt.</summary>
 public sealed class DownloadItem : INotifyPropertyChanged
 {
-    private string _final = "";            // kayıt ya da bitmiş canlı indirme: done / canceled / failed
+    private string _final = "";            // kayıt ya da bitmiş indirme: done / canceled / failed / paused (yarım, sürdürülebilir)
     private long _size;
+    private long _recordTotal;
     private DateTime _lastSample = DateTime.UtcNow;
     private long _lastBytes;
+    private long _lastRaise;
+    private LiveState _lastState = LiveState.InProgress;
     private double _speed;                  // bayt/sn, yumuşatılmış
 
     /// <summary>Bu oturumda başlayan, canlı indirme. <paramref name="persist"/> false ise (gizli pencere) diske kaydedilmez.</summary>
-    public DownloadItem(CoreWebView2DownloadOperation operation, bool persist)
+    public DownloadItem(ILiveDownload live, string path, string url, bool persist)
     {
-        Operation = operation;
         Persist = persist;
-        Path = operation.ResultFilePath;
-        Url = operation.Uri ?? "";
+        Path = path;
+        Url = url;
         Time = DateTime.Now;
-        operation.BytesReceivedChanged += (_, _) => { Sample(); RaiseAll(); };
-        operation.StateChanged += (_, _) => { CaptureFinal(); RaiseAll(); if (_final.Length > 0) DownloadsPanel.OnFinished(this); };
+        Attach(live);
     }
 
     /// <summary>Önceki bir oturumdan kalan kayıt.</summary>
     public DownloadItem(DownloadRecord r)
     {
-        Path = r.Path; Url = r.Url; Time = r.Time; _size = r.Size; _final = r.State; Persist = true;
+        Path = r.Path; Url = r.Url; Time = r.Time; _size = r.Size; _recordTotal = r.Total; Persist = true;
+        _final = r.State == "paused" && SegmentedDownload.HasPartial(r.Path) ? "paused" : (r.State == "paused" ? "failed" : r.State);
     }
 
-    public CoreWebView2DownloadOperation? Operation { get; }
+    /// <summary>Canlı bir indirmeyi bu kayda bağlar (yeni indirme ya da yarım kalanın sürdürülmesi).</summary>
+    public void Attach(ILiveDownload live)
+    {
+        Live = live;
+        _final = "";
+        _lastState = live.State;
+        _lastBytes = live.BytesReceived;
+        live.Changed += OnLiveChanged;
+        RaiseAll();
+    }
+
+    private void OnLiveChanged()
+    {
+        var live = Live;
+        if (live is null) return;
+        Sample();
+        var state = live.State;
+        if (state != _lastState)
+        {
+            _lastState = state;
+            CaptureFinal();
+            RaiseAll();
+            // Biten, iptal olan, duraklayan çok bağlantılı indirmeler kayda geçer (yarım kalan sürdürülebilsin).
+            if (_final.Length > 0 || live is SegmentedDownload) DownloadsPanel.OnFinished(this);
+            return;
+        }
+        // Veri parçası geldikçe arayüzü her seferinde yenilemek arayüz iş parçacığını boğar; saniyede en çok 4 kez yenilenir.
+        var now = Environment.TickCount64;
+        if (now - _lastRaise < 250) return;
+        _lastRaise = now;
+        RaiseAll();
+    }
+
+    public ILiveDownload? Live { get; private set; }
     public bool Persist { get; }
-    public string Path { get; }
+    public string Path { get; private set; }
     public string Url { get; }
     public DateTime Time { get; }
     public string Name => System.IO.Path.GetFileName(Path);
@@ -65,35 +143,34 @@ public sealed class DownloadItem : INotifyPropertyChanged
         }
     }
 
-    public bool IsLive => Operation is not null;
-    private CoreWebView2DownloadState? State { get { try { return Operation?.State; } catch { return null; } } }
-    public bool IsPaused { get { try { return Operation is { State: CoreWebView2DownloadState.Interrupted, InterruptReason: CoreWebView2DownloadInterruptReason.UserPaused }; } catch { return false; } } }
-    public bool InProgress => State == CoreWebView2DownloadState.InProgress;
+    /// <summary>Çok bağlantılı (hızlandırılmış) indirme mi?</summary>
+    public bool IsSegmented => Live is SegmentedDownload || _final == "paused";
+    public bool IsLive => Live is not null;
+    private LiveState? State => Live?.State;
+    public bool IsPaused => Live is not null ? Live.State == LiveState.Paused : _final == "paused";
+    public bool InProgress => State == LiveState.InProgress;
     /// <summary>İndirme sürüyor ya da duraklatılmış (henüz bitmemiş).</summary>
     public bool IsActive => InProgress || IsPaused;
-    public bool IsDone => !IsActive && (_final == "done" || State == CoreWebView2DownloadState.Completed);
+    public bool IsDone => !IsActive && (_final == "done" || State == LiveState.Completed);
     public bool IsFailed => !IsActive && !IsDone;
     public bool FileExists { get { try { return File.Exists(Path); } catch { return false; } } }
-    public bool CanResume { get { try { return Operation?.CanResume == true; } catch { return false; } } }
+    public bool CanResume => Live is not null ? Live.CanResume : _final == "paused";
+    public bool HasUnknownTotal => InProgress && (Live?.Total ?? 0) == 0;
+
+    private long Received => Live?.BytesReceived ?? _size;
+    private long TotalBytes => Live is not null ? Live.Total : _recordTotal;
 
     public double Progress
     {
         get
         {
-            try
-            {
-                if (IsDone) return 1;
-                var total = Operation?.TotalBytesToReceive ?? 0;
-                return total > 0 && Operation is not null ? (double)Operation.BytesReceived / total : 0;
-            }
-            catch { return 0; }
+            if (IsDone) return 1;
+            var total = TotalBytes;
+            return total > 0 ? Math.Min(1, (double)Received / total) : 0;
         }
     }
 
-    public long SizeBytes
-    {
-        get { try { return Operation is not null ? (IsDone ? Operation.BytesReceived : (Operation.TotalBytesToReceive is > 0 ? (long)Operation.TotalBytesToReceive.Value : Operation.BytesReceived)) : _size; } catch { return _size; } }
-    }
+    public long SizeBytes => IsDone ? (Live is { } l && l.BytesReceived > 0 ? l.BytesReceived : _size) : (TotalBytes > 0 ? TotalBytes : Received);
 
     /// <summary>Satırın ikinci satırı: sürerken "12 MB / 48 MB · 2 MB/sn · 17 sn kaldı", bitince boyut ve durum.</summary>
     public string Status
@@ -102,43 +179,49 @@ public sealed class DownloadItem : INotifyPropertyChanged
         {
             try
             {
-                if (IsPaused) return Loc.Fmt("Duraklatıldı · {0}", Received());
+                if (IsPaused)
+                {
+                    var s = Loc.Fmt("Duraklatıldı · {0}", ReceivedText());
+                    if (Live?.Error is { Length: > 0 } err) s += " · " + Loc.T(err);
+                    return s;
+                }
                 if (InProgress)
                 {
-                    var s = Received();
+                    var s = ReceivedText();
+                    if (Live is SegmentedDownload { Connections: var c }) s += " · " + Loc.Fmt("{0} bağlantı", c);
                     if (_speed > 1024) s += " · " + Loc.Fmt("{0}/sn", FormatSize((long)_speed));
-                    var total = Operation!.TotalBytesToReceive ?? 0;
+                    var total = TotalBytes;
                     if (_speed > 1024 && total > 0)
                     {
-                        var left = ((double)total - Operation.BytesReceived) / _speed;
+                        var left = ((double)total - Received) / _speed;
                         s += " · " + Loc.Fmt("{0} kaldı", FormatDuration(left));
                     }
                     return s;
                 }
                 if (IsDone)
                     return FileExists ? FormatSize(SizeBytes) + " · " + Loc.T("Tamamlandı") : Loc.T("Dosya silinmiş ya da taşınmış");
-                return _final == "canceled" || Operation?.InterruptReason == CoreWebView2DownloadInterruptReason.UserCanceled ? Loc.T("İptal edildi") : Loc.T("Yarıda kaldı");
+                if (Live?.Error is { Length: > 0 } e2) return Loc.T(e2);
+                return _final == "canceled" || State == LiveState.Canceled ? Loc.T("İptal edildi") : Loc.T("Yarıda kaldı");
             }
             catch { return ""; }
         }
     }
 
-    private string Received()
+    private string ReceivedText()
     {
-        var recv = Operation?.BytesReceived ?? 0;
-        return Operation?.TotalBytesToReceive is > 0
-            ? $"{FormatSize(recv)} / {FormatSize((long)Operation.TotalBytesToReceive.Value)}"
-            : FormatSize(recv);
+        var total = TotalBytes;
+        return total > 0 ? $"{FormatSize(Received)} / {FormatSize(total)}" : FormatSize(Received);
     }
 
     private void Sample()
     {
         try
         {
+            var live = Live;
             var now = DateTime.UtcNow;
             var dt = (now - _lastSample).TotalSeconds;
-            if (dt < 0.5 || Operation is null) return;
-            var bytes = Operation.BytesReceived;
+            if (dt < 0.5 || live is null) return;
+            var bytes = live.BytesReceived;
             var inst = (bytes - _lastBytes) / dt;
             _speed = _speed <= 0 ? inst : _speed * 0.7 + inst * 0.3;
             _lastSample = now; _lastBytes = bytes;
@@ -148,20 +231,30 @@ public sealed class DownloadItem : INotifyPropertyChanged
 
     private void CaptureFinal()
     {
-        try
+        var live = Live;
+        if (live is null) return;
+        switch (live.State)
         {
-            switch (Operation?.State)
-            {
-                case CoreWebView2DownloadState.Completed: _final = "done"; _size = (long)(Operation.TotalBytesToReceive ?? (ulong)Operation.BytesReceived); break;
-                case CoreWebView2DownloadState.Interrupted when Operation.InterruptReason != CoreWebView2DownloadInterruptReason.UserPaused:
-                    _final = Operation.InterruptReason == CoreWebView2DownloadInterruptReason.UserCanceled ? "canceled" : "failed"; _size = Operation.BytesReceived; break;
-                default: _final = ""; break;
-            }
+            case LiveState.Completed:
+                _final = "done"; _size = live.Total > 0 ? live.Total : live.BytesReceived;
+                if (live is SegmentedDownload { FinalPath: { } fp } && !string.Equals(fp, Path, StringComparison.OrdinalIgnoreCase)) { Path = fp; }
+                break;
+            case LiveState.Canceled: _final = "canceled"; _size = live.BytesReceived; break;
+            case LiveState.Failed: _final = "failed"; _size = live.BytesReceived; break;
+            case LiveState.Paused: _final = live is SegmentedDownload ? "paused" : ""; _size = live.BytesReceived; _speed = 0; break;
+            default: _final = ""; break;
         }
-        catch { }
     }
 
-    public DownloadRecord ToRecord() => new() { Name = Name, Path = Path, Url = Url, Size = SizeBytes, Time = Time, State = IsDone ? "done" : (_final == "canceled" ? "canceled" : "failed") };
+    public DownloadRecord ToRecord()
+    {
+        var partial = Live is SegmentedDownload && !IsDone && State != LiveState.Canceled && State != LiveState.Failed || _final == "paused";
+        return new()
+        {
+            Name = Name, Path = Path, Url = Url, Size = partial ? Received : SizeBytes, Total = TotalBytes, Time = Time,
+            State = IsDone ? "done" : partial ? "paused" : (_final == "canceled" ? "canceled" : "failed"),
+        };
+    }
 
     // ---- Dosya türü (simge kutusu için)
     public string Ext { get { var e = System.IO.Path.GetExtension(Path).TrimStart('.').ToUpperInvariant(); return e.Length == 0 ? "?" : (e.Length > 4 ? e[..4] : e); } }
@@ -240,6 +333,10 @@ public static class DownloadsPanel
         catch { }
     }
 
+    /// <summary>Yarım kalan (önceki oturumdan) bir indirmeyi sürdürme isteği; MainWindow dinler (çerezleri o verir).</summary>
+    public static Action<DownloadItem>? ResumeHandler;
+    public static void ResumeRecord(DownloadItem item) => ResumeHandler?.Invoke(item);
+
     /// <summary>Bir canlı indirme bitti: kayıt diske yazılır.</summary>
     public static void OnFinished(DownloadItem item) => Persist();
 
@@ -247,7 +344,7 @@ public static class DownloadsPanel
     {
         try
         {
-            var records = Items.Where(i => i.Persist && !i.IsActive).OrderByDescending(i => i.Time).Take(MaxRecords).Select(i => i.ToRecord()).ToList();
+            var records = Items.Where(i => i.Persist && (!i.IsActive || i.IsSegmented)).OrderByDescending(i => i.Time).Take(MaxRecords).Select(i => i.ToRecord()).ToList();
             AppData.Save(FileName, records);
         }
         catch { }
@@ -255,7 +352,13 @@ public static class DownloadsPanel
 
     public static void Remove(DownloadItem item, bool deleteFile)
     {
-        if (item.IsActive) { try { item.Operation?.Cancel(); } catch { } }
+        if (item.Live is { } live && item.IsActive) live.Cancel();
+        if (item.Live is null && item.IsSegmented)
+        {
+            // Önceki oturumdan kalan yarım indirme: kısmi dosya ve kayıt silinir.
+            try { File.Delete(SegmentedDownload.PartPath(item.Path)); } catch { }
+            try { File.Delete(SegmentedDownload.MetaPath(item.Path)); } catch { }
+        }
         if (deleteFile) { try { if (File.Exists(item.Path)) File.Delete(item.Path); } catch { } }
         Items.Remove(item);
         Persist();
@@ -366,9 +469,9 @@ public static class DownloadRow
         // Eylem düğmeleri
         var actions = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) };
         Grid.SetColumn(actions, 2);
-        var pause = IconBtn("IconPause", "Duraklat", () => { try { item.Operation?.Pause(); } catch { } });
-        var resume = IconBtn("IconPlay", "Sürdür", () => { try { item.Operation?.Resume(); } catch { } });
-        var cancel = IconBtn("IconClose", "İptal", () => { try { item.Operation?.Cancel(); } catch { } });
+        var pause = IconBtn("IconPause", "Duraklat", () => item.Live?.Pause());
+        var resume = IconBtn("IconPlay", "Sürdür", () => { if (item.Live is { } l) l.Resume(); else DownloadsPanel.ResumeRecord(item); });
+        var cancel = IconBtn("IconClose", "İptal", () => { if (item.Live is { } l) l.Cancel(); else DownloadsPanel.Remove(item, deleteFile: false); });
         var folder = IconBtn("IconFolder", "Klasörde göster", () => DownloadsPanel.OpenFolder(item.Path));
         var remove = IconBtn("IconTrash", "Listeden kaldır", () => DownloadsPanel.Remove(item, deleteFile: false));
         foreach (var b in new[] { pause, resume, cancel, folder, remove }) actions.Children.Add(b);
@@ -380,7 +483,7 @@ public static class DownloadRow
             bar.Value = item.Progress;
             var active = item.IsActive;
             bar.Visibility = active ? Visibility.Visible : Visibility.Collapsed;
-            bar.IsIndeterminate = item.InProgress && (item.Operation?.TotalBytesToReceive ?? 0) == 0;
+            bar.IsIndeterminate = item.HasUnknownTotal;
             pause.Visibility = item.InProgress ? Visibility.Visible : Visibility.Collapsed;
             resume.Visibility = item.IsPaused && item.CanResume ? Visibility.Visible : Visibility.Collapsed;
             cancel.Visibility = active ? Visibility.Visible : Visibility.Collapsed;

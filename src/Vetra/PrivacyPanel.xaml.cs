@@ -47,6 +47,8 @@ public partial class PrivacyPanel : UserControl
 
     /// <summary>Site istisnası değiştiyse sayfanın yeniden yüklenmesi gerekir.</summary>
     public bool SiteSettingChanged { get; private set; }
+    /// <summary>Reklam engelleme ya da sıkı izleme koruması değişti: sayfanın yenilenmesi gerekir.</summary>
+    public bool GlobalChanged { get; private set; }
 
     private async void Update_Click(object sender, RoutedEventArgs e)
     {
@@ -69,6 +71,7 @@ public partial class PrivacyPanel : UserControl
     /// <summary>Panel kapanınca seçimler ayarlara yazılır.</summary>
     public void Commit()
     {
+        GlobalChanged = _prefs.BlockAds != (AdsBox.IsChecked == true) || _prefs.StrictTrackingPrevention != (StrictBox.IsChecked == true);
         _prefs.BlockAds = AdsBox.IsChecked == true;
         _prefs.UpgradeToHttps = HttpsBox.IsChecked == true;
         _prefs.StripTrackingParams = ParamsBox.IsChecked == true;

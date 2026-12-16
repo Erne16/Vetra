@@ -54,5 +54,9 @@ public static class BuiltinRules
         ##iframe[src*="doubleclick.net"]
         ##iframe[src*="googlesyndication.com"]
         ##[id^="div-gpt-ad"]
+        ||accounts.google.com/gsi/iframe/select
+        ###credential_picker_container
+        ###credential_picker_iframe
+        ##iframe[src*="accounts.google.com/gsi/iframe/select"]
         """;
 }

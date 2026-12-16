@@ -54,6 +54,7 @@ public partial class MainWindow
         var top = tab.TopLevelUrl;
         var pageHost = HostOf(top);
         if (pageHost is null || _env is null) return;
+        if (_prefs.SendGpc) { try { e.Request.Headers.SetHeader("Sec-GPC", "1"); } catch { } }
         tab.TotalRequests++; // engellenenler de dahil: sayfanın yapmaya çalıştığı tüm istekler
         var reqHost = HostOf(e.Request.Uri);
         var third = ThirdParties.IsThirdParty(pageHost, reqHost);

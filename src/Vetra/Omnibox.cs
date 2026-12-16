@@ -12,6 +12,16 @@ public static class Omnibox
     // {0} yerine URL-kodlanmış sorgu gelir. Ayarlardaki arama motoruna göre uygulama değiştirir.
     public static string SearchTemplate { get; set; } = "https://www.google.com/search?q={0}";
 
+    /// <summary>"yt kedi", "gh vetra" gibi kısayollar: ilk kelime sitenin kısaltması, gerisi o sitenin içinde aranır.</summary>
+    public static readonly IReadOnlyDictionary<string, string> SearchShortcuts = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+    {
+        ["yt"] = "https://www.youtube.com/results?search_query={0}",
+        ["gh"] = "https://github.com/search?q={0}",
+        ["w"] = "https://tr.wikipedia.org/w/index.php?search={0}",
+        ["so"] = "https://stackoverflow.com/search?q={0}",
+        ["maps"] = "https://www.google.com/maps/search/{0}",
+    };
+
     private static readonly Regex TldPattern = new(@"^[a-z]{2,24}$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     public static string? Resolve(string? input)
@@ -26,6 +36,10 @@ public static class Omnibox
         {
             return abs.AbsoluteUri;
         }
+
+        var space = input.IndexOf(' ');
+        if (space > 0 && space < input.Length - 1 && SearchShortcuts.TryGetValue(input[..space], out var shortcut) && input[(space + 1)..].Trim() is { Length: > 0 } rest)
+            return shortcut.Replace("{0}", Uri.EscapeDataString(rest));
 
         if (LooksLikeHost(input))
         {

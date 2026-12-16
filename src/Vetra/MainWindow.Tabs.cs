@@ -127,6 +127,7 @@ public partial class MainWindow
 
         // Her sekmenin kendine özel gizli bir anahtarı var: sayfa betikleri bunu bilmediği için
         // tarayıcıya sahte komut (yeni sekme, sekme kapatma vb.) gönderemez.
+        if (_prefs.SendGpc) await core.AddScriptToExecuteOnDocumentCreatedAsync("try{Object.defineProperty(Navigator.prototype,'globalPrivacyControl',{get:()=>true,configurable:true})}catch(e){}");
         await core.AddScriptToExecuteOnDocumentCreatedAsync(KeyScript.Replace("__T__", tab.Token));
         await core.AddScriptToExecuteOnDocumentCreatedAsync(VaultScript.Replace("__T__", tab.Token));
         if (_prefs.PipButton) await core.AddScriptToExecuteOnDocumentCreatedAsync(PipScript);

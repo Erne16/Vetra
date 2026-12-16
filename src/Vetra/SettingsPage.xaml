@@ -246,6 +246,10 @@
                                     <CheckBox x:Name="CosmeticBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Boş reklam kutularını gizle"/>
                                 </local:SettingRow>
                                 <Border Style="{StaticResource CardSeparator}"/>
+                                <local:SettingRow Title="Verilerimi satmayın sinyali (GPC)" Description="Sitelere Sec-GPC başlığı gönderir; yasal olarak bağlayıcı olduğu yerlerde siteler verinizi satamaz.">
+                                    <CheckBox x:Name="GpcBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Verilerimi satmayın sinyali"/>
+                                </local:SettingRow>
+                                <Border Style="{StaticResource CardSeparator}"/>
                                 <local:SettingRow Title="Güvensiz (http) adresleri HTTPS'ye yükselt" Description="HTTPS açılmazsa sessizce HTTP'ye düşmez, sizi uyarır.">
                                     <CheckBox x:Name="HttpsBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="HTTPS'ye yükselt"/>
                                 </local:SettingRow>

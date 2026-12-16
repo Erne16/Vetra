@@ -147,6 +147,7 @@ public partial class SettingsPage : UserControl
 
         // ---- Gizlilik ve güvenlik
         BindToggle(AdsBox, () => prefs.BlockAds, v => prefs.BlockAds = v);
+        BindToggle(GpcBox, () => prefs.SendGpc, v => prefs.SendGpc = v);
         BindToggle(CosmeticBox, () => prefs.HideAdPlaceholders, v => prefs.HideAdPlaceholders = v);
         BindToggle(HttpsBox, () => prefs.UpgradeToHttps, v => prefs.UpgradeToHttps = v);
         BindToggle(ParamsBox, () => prefs.StripTrackingParams, v => prefs.StripTrackingParams = v);

@@ -7,6 +7,8 @@ public sealed class Prefs
     /// <summary>Engellenen reklamların bıraktığı boş kutuları gizle (kozmetik filtreleme). BlockAds açıkken geçerlidir.</summary>
     public bool HideAdPlaceholders { get; set; } = true;
     public bool UpgradeToHttps { get; set; } = true;
+    /// <summary>Sitelere "verilerimi satmayın" sinyali gönderir (Sec-GPC başlığı ve navigator.globalPrivacyControl).</summary>
+    public bool SendGpc { get; set; } = true;
     public bool StripTrackingParams { get; set; } = true;
     public bool StrictTrackingPrevention { get; set; } = true;
 

@@ -365,6 +365,10 @@ Test("adres mi arama mı", () =>
     Eq(Omnibox.Resolve("youtube"), "https://www.google.com/search?q=youtube");      // tek kelime: Brave/Chrome gibi arama yapılır
     Eq(Omnibox.Resolve("hdfilmcehennemi"), "https://www.google.com/search?q=hdfilmcehennemi");
     Eq(Omnibox.Resolve("youtube.com"), "https://youtube.com");
+    Eq(Omnibox.Resolve("yt kedi videosu"), "https://www.youtube.com/results?search_query=kedi%20videosu");
+    Eq(Omnibox.Resolve("gh vetra"), "https://github.com/search?q=vetra");
+    Eq(Omnibox.Resolve("yt"), "https://www.google.com/search?q=yt");                   // tek başına kısayol arama olur
+    Eq(Omnibox.Resolve("ytx kedi"), "https://www.google.com/search?q=ytx%20kedi");
     Eq(Omnibox.Resolve("www.google.com/search?q=x"), "https://www.google.com/search?q=x");
 });
 Test("yerel adresler http ile açılır", () =>

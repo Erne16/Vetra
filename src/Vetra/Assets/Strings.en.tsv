@@ -1044,3 +1044,6 @@ Reklam engellemeyi kapat	Turn off ad blocking
 Reklam engellemeyi aç	Turn on ad blocking
 Reklam engellemeyi aç / kapat	Toggle ad blocking
 Bu sayfa çevrilemez.	This page cannot be translated.
+Verilerimi satmayın sinyali (GPC)	Do-not-sell signal (GPC)
+Sitelere Sec-GPC başlığı gönderir; yasal olarak bağlayıcı olduğu yerlerde siteler verinizi satamaz.	Sends the Sec-GPC header to sites; where it is legally binding, sites cannot sell your data.
+Verilerimi satmayın sinyali	Do-not-sell signal

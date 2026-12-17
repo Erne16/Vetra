@@ -13,7 +13,7 @@
   powershell -ExecutionPolicy Bypass -File scripts\publish.ps1 -SelfContained
 #>
 param(
-    [string]$Version = "1.0.0",
+    [string]$Version = "1.0.1",
     [switch]$SelfContained
 )
 

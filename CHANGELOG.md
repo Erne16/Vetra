@@ -1,5 +1,13 @@
 # Sürüm Geçmişi / Changelog
 
+## [1.0.1]
+
+### Eklenenler
+- **Tek tık kurulum dosyası (`Vetra-Kurulum-1.0.1.exe`):** Çift tıklayınca paket geçici klasöre açılır ve Vetra'nın kendi kurulum penceresi başlar; ağa bağlanmaz. Taşınabilir `Vetra-1.0.1-win-x64.zip` paketi de sürümle birlikte yayınlanır. Sürüm iş akışı ikisini de üretir.
+
+### Düzeltmeler
+- **Uygulama içi güncelleme sınırı:** İndirme üst sınırı 250 MB idi, çok dosyalı CEF paketi (~274 MB) bunu aştığı için güncellemeler reddedilirdi. Sınır 700 MB yapıldı.
+
 ## [1.0.0] — Big Major Release (Bağımsız Chromium / CEF)
 
 > **Büyük Mimari Geçiş:** Vetra, `1.0.0` sürümüyle birlikte Microsoft Edge WebView2 bağımlılığını tamamen geride bırakarak kendi bağımsız **Chromium Embedded Framework (CEF 158 / Chromium 158)** motoruna geçti. Eski `0.7.2` sürümündeki tüm özellikler %100 korundu; üzerine motor düzeyinde gizlilik, ağ kontrolü ve performans yetenekleri eklendi.

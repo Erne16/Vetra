@@ -1403,3 +1403,19 @@ Ağ içi (yerel) IP adresinizin sitelere gösterilmesini engeller. Görüntülü
 WebRTC IP sızıntısını önle	Prevent WebRTC IP leaks
 Sıkı Referer	Strict Referer
 Üçüncü taraf kaynaklara (resim, betik, izleyici) hangi sayfadan geldiğinizi hiç söylemez. Tarayıcı zaten başka sitelere yalnızca alan adını gönderir; bu ayar bazı resim barındırma sitelerini bozabilir.	Never tells third-party resources (images, scripts, trackers) which page you came from. The browser already sends other sites only the domain; this setting can break some image hosting sites.
+Cloudflare (önerilen)	Cloudflare (recommended)
+Quad9	Quad9
+DNS-over-HTTPS (DoH)	DNS-over-HTTPS (DoH)
+DNS sorgularını şifreleyerek ağ sağlayıcınızın gezdiğiniz alan adlarını görmesini engeller. Değişiklik yeniden başlatınca geçerli olur.	Encrypts DNS queries so your network provider cannot see which domains you visit. Takes effect after restarting.
+Geçersiz DoH adresi. Örnek: https://dns.quad9.net/dns-query	Invalid DoH address. Example: https://dns.quad9.net/dns-query
+Bağımsız Chromium (CEF) motoru başlatılamadı.	Independent Chromium (CEF) engine could not be started.
+Bağımsız Chromium Embedded Framework (CEF). Microsoft Edge WebView2 içermez.	Independent Chromium Embedded Framework (CEF). Does not include Microsoft Edge WebView2.
+Açıkken Vetra'nın kendi kodu yalnızca siz bir düğmeye bastığınızda dışarı bağlanır: filtre listesi güncelleme, ana sayfa simgeleri, adres çubuğu arama önerileri ve kendiliğinden çeviri durur. Gezdiğiniz sitelerin bağlantıları bu ayardan etkilenmez.	When enabled, Vetra's own code only connects when you click a button: filter list updates, start page icons, omnibox suggestions, and automatic translation stop. Connections from sites you visit are unaffected.
+Sayfa içinde çalışan uzantılar (ör. Dark Reader, çeviri ve yardımcı araçlar) çalışır. Reklam ve izleyici engellemesini Vetra'nın kendi ağ koruma motoru doğrudan yapar (kalkan simgesi). Uzantılar açılırken yüklenir ve ayarlardan yönetilebilir. Gizli pencerede uzantılar kapalıdır.	Extensions that run inside pages (e.g. Dark Reader, translators, and utilities) work. Ad and tracker blocking is handled directly by Vetra's built-in network protection engine (shield icon). Extensions are loaded at startup and can be managed in Settings. Extensions are disabled in private windows.
+Web motoru olarak Microsoft Edge WebView2 yerine bağımsız Chromium (CEF) kullanılır; arka plan ağ bağlantıları ve güncelleme/telemetri servisleri kapalıdır.\n\n	Independent Chromium (CEF) is used instead of Microsoft Edge WebView2; background network connections and telemetry/update services are disabled.\n\n
+DNS-over-HTTPS (DoH) Ağ ve bağlantı ayarlarından doğrudan yapılandırılabilir.	DNS-over-HTTPS (DoH) can be configured directly in Network & connections settings.
+DNS-over-HTTPS sağlayıcısı	DNS-over-HTTPS provider
+Özel DoH adresi	Custom DoH URL
+Şimdi yeniden başlat	Restart now
+Uzantı değişikliği yeniden başlatınca geçerli olur.	Extension changes take effect after restart.
+Uzantı değişikliği kaydedildi. Geçerli olması için Vetra'yı yeniden başlatın.	Extension change saved. Restart Vetra for it to take effect.

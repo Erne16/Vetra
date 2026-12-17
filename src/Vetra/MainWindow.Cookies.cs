@@ -3,8 +3,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using Microsoft.Web.WebView2.Core;
-using Microsoft.Web.WebView2.Wpf;
+using Vetra.Cef;
 
 namespace Vetra;
 
@@ -52,64 +51,16 @@ public partial class MainWindow
     /// böylece kimse yeniden giriş yapmak zorunda kalmaz ve diskte düz metin çerez kalmaz.
     /// Şifreli dosya mevcut ama bozuk / farklı anahtarlıysa taşıma YAPILMAZ ve eski profil silinmez (veri kaybı olmasın).
     /// </summary>
-    private async Task MigrateLegacyCookiesAsync()
-    {
-        var legacy = Path.Combine(AppData.Folder, "WebView2");
-        if (!Directory.Exists(legacy) || AppState.CookieKey is null) return;
+    private Task MigrateLegacyCookiesAsync() => Task.CompletedTask;
 
-        try
-        {
-            var env = await CoreWebView2Environment.CreateAsync(null, legacy,
-                new CoreWebView2EnvironmentOptions { AreBrowserExtensionsEnabled = true });
-            var view = new WebView2 { Width = 1, Height = 1, IsHitTestVisible = false, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top };
-            ContentHost.Children.Add(view);
-            try
-            {
-                await view.EnsureCoreWebView2Async(env);
-                var cookies = await view.CoreWebView2.CookieManager.GetCookiesAsync(null);
-                var list = CookieVault.DropExpired(ToStored(cookies), DateTimeOffset.UtcNow);
-
-                // Şifreli dosya zaten varsa onunla birleştirilir (eski çerezler yenilerin üstüne yazmaz).
-                var current = CookieVault.Open(AppState.CookieFile, AppState.CookieKey);
-                if (current.Status is not (CookieLoadStatus.Ok or CookieLoadStatus.Missing))
-                {
-                    ShowToast("Çerez dosyası okunamadığı için eski profil taşınmadı ve silinmedi.");
-                    return;
-                }
-                var existing = current.Cookies ?? new List<StoredCookie>();
-                foreach (var c in list)
-                    if (!existing.Any(e => e.Name == c.Name && e.Domain == c.Domain && e.Path == c.Path)) existing.Add(c);
-                CookieVault.Save(AppState.CookieFile, AppState.CookieKey, existing);
-            }
-            finally
-            {
-                ContentHost.Children.Remove(view);
-                view.Dispose();
-            }
-        }
-        catch (Exception ex)
-        {
-            DebugTrace.Write("cookie-migrate: " + ex.Message);
-            return; // taşınamadıysa eski profil silinmez; kullanıcı çerezlerini kaybetmesin
-        }
-
-        // WebView2 süreci klasörü kısa süre daha tutabilir: birkaç denemeyle silinir.
-        for (var i = 0; i < 12; i++)
-        {
-            try { Directory.Delete(legacy, recursive: true); return; }
-            catch { await Task.Delay(500); }
-        }
-        ShowToast("Eski şifresiz profil klasörü silinemedi; içindeki çerezler diskte düz duruyor. Vetra kapalıyken şu klasörü silin: " + legacy);
-    }
-
-    private static List<StoredCookie> ToStored(IEnumerable<CoreWebView2Cookie> cookies) => cookies.Select(c => new StoredCookie
+    private static List<StoredCookie> ToStored(IEnumerable<VetraCookie> cookies) => cookies.Select(c => new StoredCookie
     {
         Name = c.Name, Value = c.Value, Domain = c.Domain, Path = c.Path,
         Expires = SafeUnixSeconds(c),
         HttpOnly = c.IsHttpOnly, Secure = c.IsSecure, SameSite = c.SameSite.ToString(),
     }).ToList();
 
-    private static double? SafeUnixSeconds(CoreWebView2Cookie c)
+    private static double? SafeUnixSeconds(VetraCookie c)
     {
         if (c.IsSession) return null;
         var dt = c.Expires;
@@ -123,7 +74,7 @@ public partial class MainWindow
     }
 
     /// <summary>Kayıtlı çerezleri profile ekler. <paramref name="skip"/> doluysa o anahtarlara sahip (zaten canlı) çerezlere dokunulmaz.</summary>
-    private static void AddCookies(CoreWebView2 core, IEnumerable<StoredCookie> list, HashSet<string>? skip = null)
+    private static void AddCookies(VetraWebCore core, IEnumerable<StoredCookie> list, HashSet<string>? skip = null)
     {
         foreach (var c in list)
         {
@@ -144,9 +95,9 @@ public partial class MainWindow
                 cookie.IsSecure = c.Secure || isSecurePrefix;
                 cookie.SameSite = c.SameSite switch
                 {
-                    "None" => cookie.IsSecure ? CoreWebView2CookieSameSiteKind.None : CoreWebView2CookieSameSiteKind.Lax,
-                    "Strict" => CoreWebView2CookieSameSiteKind.Strict,
-                    _ => CoreWebView2CookieSameSiteKind.Lax,
+                    "None" => cookie.IsSecure ? VetraCookieSameSiteKind.None : VetraCookieSameSiteKind.Lax,
+                    "Strict" => VetraCookieSameSiteKind.Strict,
+                    _ => VetraCookieSameSiteKind.Lax,
                 };
                 core.CookieManager.AddOrUpdateCookie(cookie);
             }
@@ -154,7 +105,7 @@ public partial class MainWindow
         }
     }
 
-    private CoreWebView2? MainProfileCore()
+    private VetraWebCore? MainProfileCore()
         => _tabs.Where(t => !t.NoTrace && t.Page is null).Select(t => t.View.CoreWebView2).FirstOrDefault(c => c is not null);
 
     private static string CookieKey(StoredCookie c) => c.Domain.TrimStart('.').ToLowerInvariant() + "|" + c.Path + "|" + c.Name;
@@ -168,7 +119,7 @@ public partial class MainWindow
     /// bakılır; anahtar yanlışsa kaydetme KAPALI kalır, böylece geçerli çerezlerin üzerine yazılmaz. Geç geri yüklemede
     /// (kasa sonradan açıldıysa) şu an profilde zaten olan çerezler korunur.
     /// </summary>
-    private async Task<bool> EnsureCookiesRestoredAsync(CoreWebView2 core, byte[] key, bool late = false)
+    private async Task<bool> EnsureCookiesRestoredAsync(VetraWebCore core, byte[] key, bool late = false)
     {
         if (AppState.CookiesRestored) return true;
 
@@ -201,7 +152,7 @@ public partial class MainWindow
     /// Çerez şifreleme kapatıldıysa önceki şifreli dosyadaki çerezleri normal WebView2 profiline geri yükler
     /// ve şifreli çerez dosyasını kaldırır; böylece ayar kapatılınca da açık hesaplar kaybolmaz.
     /// </summary>
-    private async Task RestoreEncryptedCookiesToPlainProfileAsync(CoreWebView2 core)
+    private async Task RestoreEncryptedCookiesToPlainProfileAsync(VetraWebCore core)
     {
         if (_isPrivate || _prefs.EncryptCookies || !File.Exists(AppState.CookieFile)) return;
         var key = CookieKeyStore.Load();
@@ -306,7 +257,7 @@ public partial class MainWindow
             {
                 // Kalıcı profildeki çerezler şifreli yedeklendikten sonra düz profil veritabanından silinir;
                 // localStorage / IndexedDB / uzantılar korunur, böylece oturumlar hiçbir sitede kapanmaz.
-                try { await core.Profile.ClearBrowsingDataAsync(CoreWebView2BrowsingDataKinds.Cookies); } catch { }
+                try { await core.Profile.ClearBrowsingDataAsync(VetraBrowsingDataKinds.Cookies); } catch { }
             }
         }
         finally
@@ -352,11 +303,11 @@ public partial class MainWindow
         var core = MainProfileCore();
         if (core is not null)
         {
-            var kinds = (CoreWebView2BrowsingDataKinds)0;
-            if (cookies) kinds |= CoreWebView2BrowsingDataKinds.Cookies | CoreWebView2BrowsingDataKinds.AllDomStorage;
-            if (cache) kinds |= CoreWebView2BrowsingDataKinds.DiskCache | CoreWebView2BrowsingDataKinds.CacheStorage;
-            if (history) kinds |= CoreWebView2BrowsingDataKinds.BrowsingHistory;
-            if (kinds != 0) await core.Profile.ClearBrowsingDataAsync(kinds);
+            var kinds = VetraBrowsingDataKinds.None;
+            if (cookies) kinds |= VetraBrowsingDataKinds.Cookies | VetraBrowsingDataKinds.AllDomStorage;
+            if (cache) kinds |= VetraBrowsingDataKinds.DiskCache | VetraBrowsingDataKinds.CacheStorage;
+            if (history) kinds |= VetraBrowsingDataKinds.BrowsingHistory;
+            if (kinds != VetraBrowsingDataKinds.None) await core.Profile.ClearBrowsingDataAsync(kinds);
         }
         if (history) _history.Clear();
     }

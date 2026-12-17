@@ -3,8 +3,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using Microsoft.Web.WebView2.Core;
-using Microsoft.Web.WebView2.Wpf;
+using Vetra.Cef;
 
 namespace Vetra;
 
@@ -229,7 +228,7 @@ public partial class MainWindow
             case "newwindow": new MainWindow(isPrivate: false).Show(); break;
             case "closewindow": Close(); break;
             case "reopentab": ReopenClosedTab(); break;
-            case "print": CurrentCore?.ShowPrintUI(CoreWebView2PrintDialogKind.Browser); break;
+            case "print": CurrentCore?.ShowPrintUI(VetraPrintDialogKind.Browser); break;
             case "palette": ShowPalette(); break;
             case "reader": _ = OpenReaderAsync(); break;
             case "savepage": _ = SavePageAsync(); break;

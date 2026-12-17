@@ -45,6 +45,14 @@ public static class Installer
         if (RunningInstalled().Any()) throw new InvalidOperationException(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "tr" ? "Vetra şu an açık. Kapatıp yeniden deneyin." : "Vetra is running. Close it and try again.");
         Directory.CreateDirectory(InstallDir);
         var source = Environment.ProcessPath ?? throw new InvalidOperationException("Kurulum dosyasının yeri bulunamadı.");
+        var sourceDir = Path.GetDirectoryName(Path.GetFullPath(source)) ?? throw new InvalidOperationException("Kaynak klasör bulunamadı.");
+        var targetDir = Path.GetFullPath(InstallDir);
+
+        // CEF çalışma zamanı dosyalarını (libcef.dll, icudtl.dat, locales\, alt süreçler vb.) kurulum klasörüne kopyala.
+        if (!string.Equals(sourceDir, targetDir, StringComparison.OrdinalIgnoreCase))
+        {
+            CopyRuntimeTree(sourceDir, targetDir, Path.GetFileName(source));
+        }
         if (!string.Equals(Path.GetFullPath(source), Path.GetFullPath(InstalledExe), StringComparison.OrdinalIgnoreCase))
             File.Copy(source, InstalledExe, overwrite: true);
 
@@ -59,6 +67,10 @@ public static class Installer
         if (desktopShortcut) CreateShortcut(DesktopLink, InstalledExe);
         else TryDelete(DesktopLink);
 
+        long totalBytes = 0;
+        try { totalBytes = Directory.EnumerateFiles(targetDir, "*", SearchOption.AllDirectories).Sum(f => new FileInfo(f).Length); }
+        catch { totalBytes = new FileInfo(InstalledExe).Length; }
+
         using var key = Registry.CurrentUser.CreateSubKey(UninstallKey);
         key.SetValue("DisplayName", "Vetra");
         key.SetValue("DisplayVersion", Version);
@@ -69,7 +81,38 @@ public static class Installer
         key.SetValue("URLInfoAbout", "https://github.com/Erne16/vetra");
         key.SetValue("NoModify", 1, RegistryValueKind.DWord);
         key.SetValue("NoRepair", 1, RegistryValueKind.DWord);
-        key.SetValue("EstimatedSize", (int)(new FileInfo(InstalledExe).Length / 1024), RegistryValueKind.DWord);
+        key.SetValue("EstimatedSize", (int)(totalBytes / 1024), RegistryValueKind.DWord);
+    }
+
+    private static void CopyRuntimeTree(string srcRoot, string dstRoot, string sourceExeName)
+    {
+        foreach (var dir in Directory.EnumerateDirectories(srcRoot, "*", SearchOption.AllDirectories))
+        {
+            var name = Path.GetFileName(dir);
+            if (name.Equals("CefCache", StringComparison.OrdinalIgnoreCase) ||
+                name.Equals("PocCache", StringComparison.OrdinalIgnoreCase))
+                continue;
+            var rel = Path.GetRelativePath(srcRoot, dir);
+            Directory.CreateDirectory(Path.Combine(dstRoot, rel));
+        }
+        foreach (var file in Directory.EnumerateFiles(srcRoot, "*", SearchOption.AllDirectories))
+        {
+            var rel = Path.GetRelativePath(srcRoot, file);
+            if (rel.StartsWith("CefCache" + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) ||
+                rel.StartsWith("PocCache" + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+                continue;
+            var ext = Path.GetExtension(file);
+            if (ext.Equals(".pdb", StringComparison.OrdinalIgnoreCase) || ext.Equals(".xml", StringComparison.OrdinalIgnoreCase))
+                continue;
+            var fname = Path.GetFileName(file);
+            if (fname.Equals("crash.log", StringComparison.OrdinalIgnoreCase) ||
+                fname.Equals("cef_debug.log", StringComparison.OrdinalIgnoreCase) ||
+                fname.Equals(sourceExeName, StringComparison.OrdinalIgnoreCase))
+                continue;
+            var dest = Path.Combine(dstRoot, rel);
+            Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
+            File.Copy(file, dest, overwrite: true);
+        }
     }
 
     public static void Uninstall(bool deleteUserData)

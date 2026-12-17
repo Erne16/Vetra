@@ -3,8 +3,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using Microsoft.Web.WebView2.Core;
-using Microsoft.Web.WebView2.Wpf;
+using Vetra.Cef;
 
 namespace Vetra;
 
@@ -14,7 +13,7 @@ public partial class MainWindow
 
     private string? _storeOffered;
 
-    private void OfferStoreInstall(CoreWebView2 core)
+    private void OfferStoreInstall(VetraWebCore core)
     {
         if (_isPrivate || Extensions.StorePageOf(core.Source) is not { } page) return;
         if (_storeOffered == page.Id) return;
@@ -30,7 +29,7 @@ public partial class MainWindow
             try
             {
                 var name = await Extensions.InstallFromStoreAsync(core.Profile, _prefs, page.Id, page.Edge, this);
-                ShowInfoBar(Loc.Fmt("“{0}” eklendi. Sayfalarda tam çalışması için Vetra'yı yeniden başlatın.", name), "Uzantıları yönet", OpenExtensionsSettings, icon: "IconPuzzle");
+                ShowInfoBar(Loc.Fmt("“{0}” eklendi. Sayfalarda tam çalışması için Vetra'yı yeniden başlatın.", name), "Şimdi yeniden başlat", App.Restart, icon: "IconPuzzle");
             }
             catch (OperationCanceledException)
             {

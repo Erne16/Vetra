@@ -874,6 +874,8 @@
                                     <Button Content="Mağazayı aç" Padding="16,7" Margin="8,0,0,0" Click="OpenStore_Click"/>
                                 </StackPanel>
                                 <TextBlock x:Name="ExtStatus" Style="{StaticResource Hint}" Margin="0,10,0,0"/>
+                                <Button x:Name="ExtRestartBtn" Content="Şimdi yeniden başlat" Style="{StaticResource PrimaryButton}"
+                                        Padding="16,7" Margin="0,8,0,0" HorizontalAlignment="Left" Visibility="Collapsed" Click="RestartForExtensions_Click"/>
                             </StackPanel>
                         </Border>
                     </StackPanel>
@@ -884,7 +886,7 @@
                             <StackPanel x:Name="ExtList"/>
                         </Border>
                         <TextBlock Style="{StaticResource Hint}" Margin="4,10,0,0"
-                                   Text="Sayfa içinde çalışan uzantılar (ör. Dark Reader, çeviri ve yardımcı araçlar) çalışır. Reklam engelleyici uzantılar (uBlock Origin Lite vb.) yüklenir ama WebView2 onların ağ engelleme kurallarını uygulamaz: reklam ve izleyici engellemesini Vetra'nın kendi koruması yapar (kalkan simgesi). Uzantı simgeleri araç çubuğunda görünmez; paneli olan uzantılar “Aç” ile sekmede açılır. Gizli pencerede uzantılar kapalıdır."/>
+                                   Text="Sayfa içinde çalışan uzantılar (ör. Dark Reader, çeviri ve yardımcı araçlar) çalışır. Reklam ve izleyici engellemesini Vetra'nın kendi ağ koruma motoru doğrudan yapar (kalkan simgesi). Uzantılar açılırken yüklenir ve ayarlardan yönetilebilir. Gizli pencerede uzantılar kapalıdır."/>
                     </StackPanel>
                 </StackPanel>
 
@@ -947,8 +949,17 @@
                         <Border Style="{StaticResource Card}">
                             <StackPanel>
                                 <local:SettingRow Title="Kullanıcı başlatmadıkça hiçbir bağlantı kurma"
-                                                  Description="Açıkken Vetra'nın kendi kodu yalnızca siz bir düğmeye bastığınızda dışarı bağlanır: filtre listesi güncelleme, ana sayfa simgeleri, adres çubuğu arama önerileri ve kendiliğinden çeviri durur. Gezdiğiniz siteler ve web motorunun (WebView2) kendi bağlantıları bu ayardan etkilenmez.">
+                                                  Description="Açıkken Vetra'nın kendi kodu yalnızca siz bir düğmeye bastığınızda dışarı bağlanır: filtre listesi güncelleme, ana sayfa simgeleri, adres çubuğu arama önerileri ve kendiliğinden çeviri durur. Gezdiğiniz sitelerin bağlantıları bu ayardan etkilenmez.">
                                     <CheckBox x:Name="SilentBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Mutlak Sessizlik Modu"/>
+                                </local:SettingRow>
+                                <Border Style="{StaticResource CardSeparator}"/>
+                                <local:SettingRow Title="DNS-over-HTTPS (DoH)"
+                                                  Description="DNS sorgularını şifreleyerek ağ sağlayıcınızın gezdiğiniz alan adlarını görmesini engeller. Değişiklik yeniden başlatınca geçerli olur.">
+                                    <StackPanel Orientation="Horizontal">
+                                        <ComboBox x:Name="DohCombo" Width="190" AutomationProperties.Name="DNS-over-HTTPS sağlayıcısı"/>
+                                        <TextBox x:Name="DohCustomBox" Width="220" Margin="8,0,0,0" Visibility="Collapsed"
+                                                 AutomationProperties.Name="Özel DoH adresi" LostFocus="DohCustomBox_LostFocus"/>
+                                    </StackPanel>
                                 </local:SettingRow>
                                 <Border Style="{StaticResource CardSeparator}"/>
                                 <local:SettingRow Title="Vekil sunucu (proxy)"
@@ -1262,7 +1273,7 @@
 
                 <!-- ============ 4: Vetra hakkında ============ -->
                 <StackPanel x:Name="Page4">
-                    <StackPanel Tag="hakkında sürüm web motoru webview2 veri klasörü lisans" Margin="0,0,0,26">
+                    <StackPanel Tag="hakkında sürüm web motoru cef chromium veri klasörü lisans" Margin="0,0,0,26">
                         <TextBlock Text="Vetra" Style="{StaticResource SectionHead}"/>
                         <Border Style="{StaticResource Card}">
                             <StackPanel>
@@ -1279,7 +1290,7 @@
                                     </StackPanel>
                                 </Grid>
                                 <Border Style="{StaticResource CardSeparator}"/>
-                                <local:SettingRow Title="Web motoru" Description="Microsoft Edge WebView2. Güvenlik güncellemelerini Microsoft getirir.">
+                                <local:SettingRow Title="Web motoru" Description="Bağımsız Chromium Embedded Framework (CEF). Microsoft Edge WebView2 içermez.">
                                     <TextBlock x:Name="EngineText" Foreground="{DynamicResource FgMuted}"/>
                                 </local:SettingRow>
                                 <Border Style="{StaticResource CardSeparator}"/>

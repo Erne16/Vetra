@@ -1,7 +1,7 @@
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
-using Microsoft.Web.WebView2.Core;
-using Microsoft.Web.WebView2.Wpf;
+using Vetra.Cef;
 
 namespace Vetra;
 
@@ -57,28 +57,21 @@ public partial class MainWindow
     }
 
     /// <summary>Konteyneri ve bütün verisini (çerez, depolama, önbellek) siler; açık sekmeleri kapanır.</summary>
-    private async Task DeleteContainerAsync(string name)
+    private Task DeleteContainerAsync(string name)
     {
         if (Msg.Show(this, Loc.Fmt("“{0}” konteyneri ve içindeki tüm çerez ve site verileri silinsin mi? Bu işlem geri alınamaz.", name), "Konteyneri sil",
-                MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+                MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return Task.CompletedTask;
         foreach (var t in _tabs.Where(t => t.ContainerName == name).ToList()) CloseTab(t);
         try
         {
-            var probe = new WebView2 { Visibility = Visibility.Collapsed };
-            Grid.SetColumnSpan(probe, 3);
-            ContentHost.Children.Add(probe);
-            var options = _env!.CreateCoreWebView2ControllerOptions();
-            options.ProfileName = ContainerProfileName(name);
-            options.IsInPrivateModeEnabled = false;
-            await probe.EnsureCoreWebView2Async(_env, options);
-            try { probe.CoreWebView2.Profile.Delete(); } catch { } // denetim kapanmadan önce çağrılmalı
-            ContentHost.Children.Remove(probe);
-            probe.Dispose();
+            var dir = Path.Combine(CefRuntimeHost.ContainersRoot, ContainerProfileName(name));
+            if (Directory.Exists(dir)) Directory.Delete(dir, recursive: true);
         }
         catch { }
         _prefs.Containers.RemoveAll(c => c == name);
         _prefs.ContainerIds.Remove(name);
         try { _prefs.Save(); } catch { }
         ShowToast("Konteyner silindi.");
+        return Task.CompletedTask;
     }
 }

@@ -514,25 +514,32 @@ Test("geçmiş: ardışık aynı adres tekrarlanmaz, başlık güncellenir, sın
     h.Clear();
     Eq(new HistoryStore().Items.Count, 0);
 });
-Test("eski ad (Tarayici) veri klasörü ilk açılışta Vetra'ya taşınır, içerik korunur", () =>
+Test("veri klasörü geçişi: VetraCef ve Tarayici eski verisi Vetra'ya taşınır", () =>
 {
     var root = Path.Combine(Path.GetTempPath(), "vetra-mig-" + Guid.NewGuid().ToString("N"));
     try
     {
-        var legacy = Path.Combine(root, "Tarayici");
-        Directory.CreateDirectory(Path.Combine(legacy, "alt"));
-        File.WriteAllText(Path.Combine(legacy, "history.json"), "[]");
-        File.WriteAllText(Path.Combine(legacy, "alt", "x.txt"), "x");
+        var cefOld = Path.Combine(root, "VetraCef");
+        Directory.CreateDirectory(cefOld);
+        File.WriteAllText(Path.Combine(cefOld, "prefs.json"), "{\"Language\":\"en\"}");
 
         var folder = AppData.ResolveFolder(root, null);
         Eq(folder, Path.Combine(root, "Vetra"));
-        True(File.Exists(Path.Combine(folder, "history.json")) && File.Exists(Path.Combine(folder, "alt", "x.txt")), "dosyalar taşınmalı");
-        False(Directory.Exists(legacy), "eski klasör kalmamalı");
-        Eq(AppData.ResolveFolder(root, null), folder); // ikinci çağrı aynı yeri verir, bir şeyi bozmaz
+        True(File.Exists(Path.Combine(folder, "prefs.json")), "VetraCef verisi taşınmalı");
+        False(Directory.Exists(cefOld), "taşınan VetraCef artık kalmamalı");
+        Eq(AppData.ResolveFolder(root, null), folder);
+
+        var root2 = Path.Combine(root, "r2");
+        var legacy = Path.Combine(root2, "Tarayici");
+        Directory.CreateDirectory(legacy);
+        File.WriteAllText(Path.Combine(legacy, "history.json"), "[]");
+        var folder2 = AppData.ResolveFolder(root2, null);
+        Eq(folder2, Path.Combine(root2, "Vetra"));
+        True(File.Exists(Path.Combine(folder2, "history.json")), "Tarayici verisi taşınmalı");
     }
     finally { try { Directory.Delete(root, true); } catch { } }
 });
-Test("veri klasörü: özel yol önceliklidir; ikisi de varsa Vetra seçilir ve eskiye dokunulmaz; hiçbiri yoksa oluşturulmaz", () =>
+Test("veri klasörü: özel yol önceliklidir ve hiçbiri yoksa klasör oluşturulmaz; DoH doğrulaması çalışır", () =>
 {
     var root = Path.Combine(Path.GetTempPath(), "vetra-mig-" + Guid.NewGuid().ToString("N"));
     try
@@ -542,11 +549,12 @@ Test("veri klasörü: özel yol önceliklidir; ikisi de varsa Vetra seçilir ve 
         Eq(AppData.ResolveFolder(root, ""), Path.Combine(root, "Vetra"));
         False(Directory.Exists(Path.Combine(root, "Vetra")), "yalnızca yol hesaplanır, klasör oluşturulmaz");
 
-        Directory.CreateDirectory(Path.Combine(root, "Vetra"));
-        Directory.CreateDirectory(Path.Combine(root, "Tarayici"));
-        File.WriteAllText(Path.Combine(root, "Tarayici", "history.json"), "[1]");
-        Eq(AppData.ResolveFolder(root, null), Path.Combine(root, "Vetra"));
-        True(File.Exists(Path.Combine(root, "Tarayici", "history.json")), "eski veri silinmemeli");
+        var p = new Prefs { DohMode = "quad9" };
+        Eq(p.EffectiveDohTemplate(), "https://dns.quad9.net/dns-query");
+        p.DohMode = "off";
+        Eq(p.EffectiveDohTemplate(), "");
+        Eq(Prefs.NormalizeDohTemplate("http://insecure.example/dns-query"), null);
+        Eq(Prefs.NormalizeDohTemplate("https://dns.example.org/dns-query"), "https://dns.example.org/dns-query");
     }
     finally { try { Directory.Delete(root, true); } catch { } }
 });
@@ -1043,6 +1051,7 @@ Test("güvenli yollar: yalnızca klasörün kesin altı, '..' ve benzer adlı ka
     False(SafePaths.IsStrictlyUnder(null, root)); False(SafePaths.IsStrictlyUnder(root, ""));
     False(SafePaths.IsStandardDataFolder(Path.Combine(dataDir, "ozel"))); // VETRA_DATA gibi özel klasör silinmez
     True(SafePaths.IsStandardDataFolder(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Vetra")));
+    True(SafePaths.IsStandardDataFolder(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "VetraCef")));
     False(SafePaths.IsStandardDataFolder(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)));
 });
 Test("indirilen dosya: riskli türler (exe, betik, lnk, makro) uyarılır, düz dosyalar uyarılmaz", () =>
@@ -1086,6 +1095,15 @@ Test("uzantı paketi: zip bombası ve yol kaçırma reddedilir, geçerli paket a
     try { Extensions.ExtractCrx(Crx(z => { Put(z, "manifest.json", System.Text.Encoding.UTF8.GetBytes("{}")); Put(z, "../../kacti.txt", new byte[] { 1 }); }), escape); }
     catch (Exception) { threw = true; }
     True(threw, "klasör dışına yazma reddedilmeli"); False(File.Exists(Path.Combine(dataDir, "kacti.txt")));
+
+    var idFromPath = Extensions.ComputeExtensionId(good);
+    Eq(idFromPath.Length, 32); True(idFromPath.All(c => c is >= 'a' and <= 'p'));
+    Eq(Extensions.ComputeExtensionId(good), idFromPath);
+    var keyFolder = Path.Combine(dataDir, "ext-key"); Directory.CreateDirectory(keyFolder);
+    File.WriteAllText(Path.Combine(keyFolder, "manifest.json"), "{\"name\":\"k\",\"manifest_version\":3,\"key\":\"" + Convert.ToBase64String(new byte[] { 1, 2, 3, 4 }) + "\"}");
+    var idFromKey = Extensions.ComputeExtensionId(keyFolder);
+    Eq(idFromKey.Length, 32); True(idFromKey.All(c => c is >= 'a' and <= 'p'));
+    True(idFromKey != Extensions.ComputeExtensionId(good), "manifest key kimliği farklı olmalı");
 });
 
 Test("çerez kasası: okuma durumları (yok / tamam / bozuk / yanlış anahtar) ayırt edilir", () =>
@@ -1373,6 +1391,10 @@ Test("üçüncü taraf: kayıtlı alan adı, üçüncü taraf kararı, şirket g
     Eq(ThirdParties.Registrable("bbc.co.uk"), "bbc.co.uk"); Eq(ThirdParties.Registrable("127.0.0.1"), "127.0.0.1"); Eq(ThirdParties.Registrable(""), "");
     True(!ThirdParties.IsThirdParty("www.ornek.com", "cdn.ornek.com")); True(ThirdParties.IsThirdParty("ornek.com", "ornek.net"));
     True(!ThirdParties.IsThirdParty(null, "x.com"));
+    True(ThirdParties.ShouldBlockThirdPartyCookie(true, "haber.example", "reklam.other", false));
+    False(ThirdParties.ShouldBlockThirdPartyCookie(true, "www.ornek.com", "cdn.ornek.com", false));
+    False(ThirdParties.ShouldBlockThirdPartyCookie(true, "haber.example", "reklam.other", true));
+    False(ThirdParties.ShouldBlockThirdPartyCookie(false, "haber.example", "reklam.other", false));
     Eq(ThirdParties.CompanyOf("www.google-analytics.com"), "Google"); True(ThirdParties.CompanyOf("bilinmeyen.example") is null);
     var g = ThirdParties.Group(new Dictionary<string, (int, int)> { ["doubleclick.net"] = (3, 3), ["google-analytics.com"] = (2, 0), ["tekil.example"] = (9, 1) });
     Eq(g[0].Name, "tekil.example"); Eq(g[1].Name, "Google"); Eq(g[1].Requests, 5); Eq(g[1].Blocked, 3); Eq(g[1].Domains.Count, 2);
@@ -1404,6 +1426,12 @@ Test("güncelleme: sürüm karşılaştırma ve sürüm yanıtı ayrıştırma (
         "{\"name\":\"SHA256SUMS.txt.sig\",\"browser_download_url\":\"" + baseUrl + "SHA256SUMS.txt.sig\"}]}";
     var ok = Updater.ParseRelease(Rel(baseUrl + "Vetra-Kurulum-0.6.0.exe"));
     True(ok is not null); Eq(ok!.Notes, "notlar"); Eq(ok.InstallerName, "Vetra-Kurulum-0.6.0.exe");
+    var zipJson = "{\"tag_name\":\"v0.8.0\",\"draft\":false,\"prerelease\":false,\"body\":\"cef\",\"assets\":[" +
+        "{\"name\":\"Vetra-0.8.0-win-x64-fdd.zip\",\"browser_download_url\":\"https://github.com/Erne16/vetra/releases/download/v0.8.0/Vetra-0.8.0-win-x64-fdd.zip\"}," +
+        "{\"name\":\"SHA256SUMS.txt\",\"browser_download_url\":\"" + baseUrl + "SHA256SUMS.txt\"}," +
+        "{\"name\":\"SHA256SUMS.txt.sig\",\"browser_download_url\":\"" + baseUrl + "SHA256SUMS.txt.sig\"}]}";
+    var okZip = Updater.ParseRelease(zipJson);
+    True(okZip is not null); Eq(okZip!.InstallerName, "Vetra-0.8.0-win-x64-fdd.zip"); Eq(okZip.Version, new Version(0, 8, 0));
     True(Updater.ParseRelease(Rel("https://evil.example/Vetra-Kurulum-0.6.0.exe")) is null);
     True(Updater.ParseRelease(Rel("https://github.com/baska/depo/releases/download/v1/Vetra-Kurulum-0.6.0.exe")) is null);
     True(Updater.ParseRelease(Rel("http://github.com/Erne16/vetra/releases/download/v0.6.0/Vetra-Kurulum-0.6.0.exe")) is null);

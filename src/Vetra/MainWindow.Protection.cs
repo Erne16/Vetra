@@ -3,8 +3,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using Microsoft.Web.WebView2.Core;
-using Microsoft.Web.WebView2.Wpf;
+using Vetra.Cef;
 
 namespace Vetra;
 
@@ -20,39 +19,32 @@ public partial class MainWindow
             ? u.Host.ToLowerInvariant()
             : null;
 
-    private void ApplyTrackingPrevention(CoreWebView2 core)
+    private void ApplyTrackingPrevention(VetraWebCore core)
     {
         try
         {
             core.Profile.PreferredTrackingPreventionLevel = _prefs.StrictTrackingPrevention
-                ? CoreWebView2TrackingPreventionLevel.Strict
-                : CoreWebView2TrackingPreventionLevel.Balanced;
+                ? VetraTrackingPreventionLevel.Strict
+                : VetraTrackingPreventionLevel.Balanced;
         }
         catch { /* eski çalışma zamanı: yok say */ }
     }
 
-    private static ResType MapType(CoreWebView2WebResourceContext ctx) => ctx switch
+    private static ResType MapType(VetraWebResourceContext ctx) => ctx switch
     {
-        CoreWebView2WebResourceContext.Document => ResType.Subdocument, // üst düzey belge ayrıca elenir
-        CoreWebView2WebResourceContext.Stylesheet => ResType.Stylesheet,
-        CoreWebView2WebResourceContext.Image => ResType.Image,
-        CoreWebView2WebResourceContext.Media => ResType.Media,
-        CoreWebView2WebResourceContext.Font => ResType.Font,
-        CoreWebView2WebResourceContext.Script => ResType.Script,
-        CoreWebView2WebResourceContext.XmlHttpRequest or CoreWebView2WebResourceContext.Fetch => ResType.XmlHttpRequest,
-        CoreWebView2WebResourceContext.Ping => ResType.Ping,
-        CoreWebView2WebResourceContext.Websocket => ResType.WebSocket,
+        VetraWebResourceContext.Document => ResType.Subdocument, // üst düzey belge ayrıca elenir
+        VetraWebResourceContext.Stylesheet => ResType.Stylesheet,
+        VetraWebResourceContext.Image => ResType.Image,
+        VetraWebResourceContext.Media => ResType.Media,
+        VetraWebResourceContext.Font => ResType.Font,
+        VetraWebResourceContext.Script => ResType.Script,
+        VetraWebResourceContext.XmlHttpRequest or VetraWebResourceContext.Fetch => ResType.XmlHttpRequest,
+        VetraWebResourceContext.Ping => ResType.Ping,
+        VetraWebResourceContext.Websocket => ResType.WebSocket,
         _ => ResType.Other,
     };
 
-    private static readonly CoreWebView2WebResourceContext[] FilteredContexts =
-    {
-        CoreWebView2WebResourceContext.Document, CoreWebView2WebResourceContext.Stylesheet, CoreWebView2WebResourceContext.Image,
-        CoreWebView2WebResourceContext.Script, CoreWebView2WebResourceContext.XmlHttpRequest, CoreWebView2WebResourceContext.Fetch,
-        CoreWebView2WebResourceContext.Ping, CoreWebView2WebResourceContext.Other,
-    };
-
-    private void OnResourceRequested(BrowserTab tab, CoreWebView2WebResourceRequestedEventArgs e)
+    private void OnResourceRequested(BrowserTab tab, VetraWebResourceRequestedEventArgs e)
     {
         var top = tab.TopLevelUrl;
         var pageHost = HostOf(top);
@@ -61,7 +53,7 @@ public partial class MainWindow
         tab.TotalRequests++; // engellenenler de dahil: sayfanın yapmaya çalıştığı tüm istekler
         var reqHost = HostOf(e.Request.Uri);
         var third = ThirdParties.IsThirdParty(pageHost, reqHost);
-        if (third && e.ResourceContext != CoreWebView2WebResourceContext.Document)
+        if (third && e.ResourceContext != VetraWebResourceContext.Document)
         {
             // Üçüncü taraflara sayfanın tam adresi (yol, sorgu) gitmez: yalnızca alan adı ("origin") gider. Sıkı kipte boş gider.
             try
@@ -71,44 +63,59 @@ public partial class MainWindow
             }
             catch { }
         }
-        if (third && tab.ThirdParty.Count < 400)
+        if (third)
         {
             var key = ThirdParties.Registrable(reqHost);
-            var (t0, b0) = tab.ThirdParty.GetValueOrDefault(key);
-            tab.ThirdParty[key] = (t0 + 1, b0);
+            lock (tab.ThirdParty)
+            {
+                if (tab.ThirdParty.Count < 400)
+                {
+                    var (t0, b0) = tab.ThirdParty.GetValueOrDefault(key);
+                    tab.ThirdParty[key] = (t0 + 1, b0);
+                }
+            }
         }
         if (!_prefs.BlockAds || _prefs.IsDisabledFor(pageHost)) return;
 
         var url = e.Request.Uri;
-        if (e.ResourceContext == CoreWebView2WebResourceContext.Document &&
+        if (e.ResourceContext == VetraWebResourceContext.Document &&
             string.Equals(url, top, StringComparison.OrdinalIgnoreCase))
             return; // sayfanın kendisi engellenmez
 
         if (!_filters.ShouldBlock(url, pageHost, MapType(e.ResourceContext))) return;
 
-        e.Response = _env.CreateWebResourceResponse(null, 403, "Blocked", "Content-Type: text/plain");
+        e.Response = new VetraWebResourceResponse { StatusCode = 403, ReasonPhrase = "Blocked" };
         tab.BlockedCount++;
-        if (third && ThirdParties.Registrable(reqHost) is { Length: > 0 } bk && tab.ThirdParty.TryGetValue(bk, out var cur)) tab.ThirdParty[bk] = (cur.Total, cur.Blocked + 1);
+        if (third && ThirdParties.Registrable(reqHost) is { Length: > 0 } bk)
+        {
+            lock (tab.ThirdParty)
+            {
+                if (tab.ThirdParty.TryGetValue(bk, out var cur)) tab.ThirdParty[bk] = (cur.Total, cur.Blocked + 1);
+            }
+        }
         AppState.RecordBlocked(HostOf(url) ?? "?");
-        if (tab == Current) UpdateShield();
+        Dispatcher.BeginInvoke(() => { if (tab == Current) UpdateShield(); });
     }
 
-    private void OnNavigationStarting(BrowserTab tab, CoreWebView2 core, CoreWebView2NavigationStartingEventArgs e)
+    private void OnNavigationStarting(BrowserTab tab, VetraWebCore core, VetraNavigationStartingEventArgs e)
     {
         var uri = e.Uri;
         tab.IsLoading = true;
-        if (tab == Current)
+        Dispatcher.BeginInvoke(() =>
         {
-            UpdateLoadingUi();
-            HideInfoBar();                          // önceki sayfanın önerisi yeni sayfada anlamsız
-            HideFillPopup();
-            if (_pending is not null) _pendingNavigated = true; // giriş sonrası sayfa değişti: yenisi yüklenince teklif et
-        }
+            if (tab == Current)
+            {
+                UpdateLoadingUi();
+                HideInfoBar();                          // önceki sayfanın önerisi yeni sayfada anlamsız
+                HideFillPopup();
+                if (_pending is not null) _pendingNavigated = true; // giriş sonrası sayfa değişti: yenisi yüklenince teklif et
+            }
+        });
 
         if (IsWebAddress(uri)) tab.IsStartPage = false; // başlangıç sayfasından bir siteye geçildi
         tab.PageLanguage = null;
         tab.InPageTranslated = false; // yeni belge: sayfa içi çeviri sıfırlanır
-        if (tab == Current) UpdateTranslateIcon();
+        Dispatcher.BeginInvoke(() => { if (tab == Current) UpdateTranslateIcon(); });
         if (!IsWebAddress(uri))
         {
             core.Settings.IsScriptEnabled = true; // iç sayfalar ve uyarı ekranları her zaman betik çalıştırabilsin
@@ -168,9 +175,9 @@ public partial class MainWindow
         tab.TopLevelUrl = uri;
         tab.BlockedCount = 0;
         tab.TotalRequests = 0;
-        tab.ThirdParty.Clear();
+        lock (tab.ThirdParty) tab.ThirdParty.Clear();
         tab.NavStartTicks = System.Diagnostics.Stopwatch.GetTimestamp();
-        if (tab == Current) UpdateShield();
+        Dispatcher.BeginInvoke(() => { if (tab == Current) UpdateShield(); });
     }
 
     // Kozmetik filtre CSS'ini sayfaya enjekte eder. CSP'den etkilenmesin diye (style-src engellemesi) önce
@@ -204,7 +211,7 @@ public partial class MainWindow
         })(__CSS__);
         """;
 
-    private async void ApplyCosmeticFilter(BrowserTab tab, CoreWebView2 core, CoreWebView2ContentLoadingEventArgs e)
+    private async void ApplyCosmeticFilter(BrowserTab tab, VetraWebCore core, VetraContentLoadingEventArgs e)
     {
         try
         {
@@ -252,7 +259,7 @@ public partial class MainWindow
     {
         var host = System.Net.WebUtility.HtmlEncode(HostOf(httpUrl) ?? httpUrl);
         tab.FallbackHttpUrl = httpUrl;
-        tab.View.CoreWebView2.NavigateToString($$"""
+        tab.View.CoreWebView2?.NavigateToString($$"""
             <!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><title>Güvenli bağlantı kurulamadı</title>
             <style>
               html,body{height:100%;margin:0;background:#1e1f24;color:#e6e6e6;font-family:Segoe UI,system-ui,sans-serif}
@@ -291,8 +298,9 @@ public partial class MainWindow
         var backLbl = System.Net.WebUtility.HtmlEncode(Loc.T("Güvenli yere dön"));
         var openLbl = System.Net.WebUtility.HtmlEncode(Loc.T("Riski biliyorum, yine de aç"));
 
-        tab.View.CoreWebView2.Settings.IsScriptEnabled = true;
-        tab.View.CoreWebView2.NavigateToString($$"""
+        if (tab.View.CoreWebView2 is not { } core) return;
+        core.Settings.IsScriptEnabled = true;
+        core.NavigateToString($$"""
             <!DOCTYPE html><html lang="{{(Loc.IsEnglish ? "en" : "tr")}}"><head><meta charset="utf-8"><title>{{title}}</title>
             <style>
               html,body{height:100%;margin:0;background:#1b1114;color:#f5ecee;font-family:"Segoe UI Variable Text",Segoe UI,system-ui,sans-serif}
@@ -337,7 +345,7 @@ public partial class MainWindow
         else ShowStartPage(Current);
     }
 
-    private async Task ApplyMouseGesturesAsync(BrowserTab tab, CoreWebView2 core)
+    private async Task ApplyMouseGesturesAsync(BrowserTab tab, VetraWebCore core)
     {
         try
         {
@@ -428,7 +436,7 @@ public partial class MainWindow
         """;
     }
 
-    private async Task ApplyFingerprintProtectionAsync(BrowserTab tab, CoreWebView2 core)
+    private async Task ApplyFingerprintProtectionAsync(BrowserTab tab, VetraWebCore core)
     {
         try
         {

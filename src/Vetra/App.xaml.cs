@@ -1,6 +1,7 @@
 ﻿using System.IO;
 using System.Windows;
 using System.Windows.Threading;
+using Vetra.Cef;
 
 namespace Vetra;
 
@@ -11,8 +12,25 @@ public partial class App : Application
 
     protected override void OnStartup(StartupEventArgs e)
     {
+        foreach (var arg in e.Args)
+        {
+            if (arg.StartsWith("--restart-wait=", StringComparison.OrdinalIgnoreCase) &&
+                int.TryParse(arg["--restart-wait=".Length..], out var oldPid))
+            {
+                try
+                {
+                    using var oldProc = System.Diagnostics.Process.GetProcessById(oldPid);
+                    oldProc.WaitForExit(8000);
+                }
+                catch { }
+            }
+        }
+        var startupArgs = e.Args
+            .Where(a => !a.StartsWith("--restart-wait=", StringComparison.OrdinalIgnoreCase))
+            .ToArray();
+
         // Kurulum ("Vetra Kurulum.exe" ya da --install) ve kaldırma (--uninstall): tarayıcı yerine küçük bir pencere açılır.
-        if (Installer.ModeFor(e.Args) is { } setupMode)
+        if (Installer.ModeFor(startupArgs) is { } setupMode)
         {
             EventManager.RegisterClassHandler(typeof(Window), FrameworkElement.LoadedEvent,
                 new RoutedEventHandler((s, _) => { if (s is Window w) WindowStyling.Apply(w); }));
@@ -23,17 +41,17 @@ public partial class App : Application
         }
 
         // PWA uygulama penceresi (--app=https://...): tek örnek mekanizmasından bağımsız, sade pencerede açılır.
-        var appArg = e.Args.FirstOrDefault(a => a.StartsWith("--app=", StringComparison.OrdinalIgnoreCase));
+        var appArg = startupArgs.FirstOrDefault(a => a.StartsWith("--app=", StringComparison.OrdinalIgnoreCase));
         var appUrl = appArg is not null ? SingleInstance.ToUrl(appArg["--app=".Length..]) : null;
         if (appUrl is null)
         {
             // Vetra zaten açıksa adres ona iletilir, bu açılış kapanır.
-            if (!SingleInstance.Claim(e.Args))
+            if (!SingleInstance.Claim(startupArgs))
             {
                 Shutdown();
                 return;
             }
-            PendingUrl = e.Args.Select(SingleInstance.ToUrl).FirstOrDefault(u => u is not null);
+            PendingUrl = startupArgs.Select(SingleInstance.ToUrl).FirstOrDefault(u => u is not null);
             SingleInstance.Listen(args => Dispatcher.BeginInvoke(() =>
             {
                 var window = Windows.OfType<MainWindow>().FirstOrDefault(w => !w.IsPrivate && !w.IsAppMode) ?? Windows.OfType<MainWindow>().FirstOrDefault(w => !w.IsAppMode);
@@ -61,12 +79,43 @@ public partial class App : Application
         AppNet.SilentMode = AppState.Settings.SilentMode; // Mutlak Sessizlik Modu ilk istekten önce uygulanır
         if (AppState.Settings.DecoyFiles) AppState.SetDecoys(true);
         ThemeManager.Apply(AppState.Settings); // kayıtlı tema ve vurgu rengi, ilk pencere açılmadan uygulanır
+        if (!CefRuntimeHost.Initialize(AppState.Settings))
+        {
+            Msg.Show(
+                Loc.T("Bağımsız Chromium (CEF) motoru başlatılamadı."),
+                Loc.T("Vetra"), MessageBoxButton.OK, MessageBoxImage.Error);
+            Shutdown(1);
+            return;
+        }
 
         base.OnStartup(e);
         if (appUrl is not null)
             new MainWindow(isPrivate: false, startUrl: appUrl, appMode: true).Show();
         else
             new MainWindow().Show(); // tek örnek denetiminden sonra açılır (StartupUri kullanılmaz)
+    }
+
+    public static void Restart()
+    {
+        var exe = Environment.ProcessPath;
+        if (string.IsNullOrEmpty(exe)) return;
+        SingleInstance.Release();
+        try
+        {
+            var psi = new System.Diagnostics.ProcessStartInfo(exe) { UseShellExecute = false };
+            psi.ArgumentList.Add($"--restart-wait={Environment.ProcessId}");
+            if (AppData.CurrentProfileId != ProfileStore.DefaultId)
+                psi.ArgumentList.Add($"--profile={AppData.CurrentProfileId}");
+            System.Diagnostics.Process.Start(psi);
+        }
+        catch { return; }
+        Current.Shutdown();
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        CefRuntimeHost.Shutdown();
+        base.OnExit(e);
     }
 
     private static void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)

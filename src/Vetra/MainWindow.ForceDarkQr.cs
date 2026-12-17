@@ -3,7 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
-using Microsoft.Web.WebView2.Core;
+using Vetra.Cef;
 
 namespace Vetra;
 
@@ -32,7 +32,7 @@ public partial class MainWindow
         }
     }
 
-    private async Task ApplyForceDarkAsync(CoreWebView2 core, string? url = null)
+    private async Task ApplyForceDarkAsync(VetraWebCore core, string? url = null)
     {
         var host = HostOf(url ?? core.Source);
         var enabled = host is not null && _prefs.IsForceDarkFor(host);

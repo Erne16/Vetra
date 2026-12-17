@@ -15,8 +15,7 @@ public sealed class NetBlockedException : HttpRequestException
 /// Vetra'nın KENDİ kodunun yaptığı tüm dış HTTP istekleri buradan geçer: kayda alınır (tarih, adres, amaç, kullanıcı mı
 /// başlattı, sonuç) ve "Mutlak Sessizlik Modu" açıksa kullanıcının başlatmadığı hiçbir istek gitmez.
 ///
-/// Kapsam (dürüstçe): yalnızca bu uygulamanın kendi istekleri. Gezdiğiniz sitelerin istekleri ve web motorunun (WebView2)
-/// kendi tanılama/güncelleme bağlantıları burada görünmez ve buradan engellenemez.
+/// Kapsam (dürüstçe): yalnızca bu uygulamanın kendi istekleri. Gezdiğiniz sitelerin ağ istekleri doğrudan bağımsız Chromium (CEF) motoru tarafından yürütülür ve reklam/izleyici süzgecinden geçer.
 ///
 /// Gizlilik: kayıt yalnızca bellekte tutulur (en çok 500 satır), diske yazılmaz; adreslerin sorgu kısmı (?…) kayda alınmaz,
 /// böylece arama önerisi gibi isteklerde yazdığınız metin günlükte durmaz.

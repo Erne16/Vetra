@@ -3,8 +3,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using Microsoft.Web.WebView2.Core;
-using Microsoft.Web.WebView2.Wpf;
+using Vetra.Cef;
 
 namespace Vetra;
 
@@ -16,7 +15,7 @@ public partial class MainWindow
     {
         if (lazy && url is not null)
         {
-            var lazyView = new WebView2 { Visibility = Visibility.Collapsed, DefaultBackgroundColor = ThemeBackground() };
+            var lazyView = new VetraWebView { Visibility = Visibility.Collapsed, DefaultBackgroundColor = ThemeBackground() };
             var lazyTab = new BrowserTab(lazyView) { LazyUrl = url, Workspace = ActiveWorkspaceId };
             lazyTab.Title = string.IsNullOrWhiteSpace(lazyTitle) ? (HostOf(url) ?? url) : lazyTitle;
             Grid.SetColumnSpan(lazyView, 3);
@@ -25,8 +24,8 @@ public partial class MainWindow
             return;
         }
 
-        // Sayfa çizilene kadar WebView2 beyaz görünür: arka planı temanın rengine boyanır, yeni sekmede flaş olmaz.
-        var view = new WebView2 { Visibility = Visibility.Collapsed, DefaultBackgroundColor = ThemeBackground() };
+        // Sayfa çizilene kadar arka planı temanın rengine boyanır, yeni sekmede flaş olmaz.
+        var view = new VetraWebView { Visibility = Visibility.Collapsed, DefaultBackgroundColor = ThemeBackground() };
         var tab = new BrowserTab(view) { IsDisposable = disposable, ContainerName = container, Workspace = ActiveWorkspaceId };
         Grid.SetColumnSpan(view, 3); // 3 sütunlu kapsayıcı (bölünmüş ekran için); bölünmemişken tüm genişliği kaplar
         ContentHost.Children.Add(view);
@@ -37,15 +36,15 @@ public partial class MainWindow
         // Gizli pencerede ve tek kullanımlık sekmede profil yalnızca bellekte tutulur.
         if (_isPrivate || disposable || container is not null)
         {
-            var options = _env!.CreateCoreWebView2ControllerOptions();
+            var options = _env!.CreateControllerOptions();
             options.IsInPrivateModeEnabled = _isPrivate || disposable;
             if (container is not null) options.ProfileName = ContainerProfileName(container);
-            if (disposable) options.ProfileName = tab.DisposableProfile = sharedProfile ?? "tek" + Guid.NewGuid().ToString("N")[..16]; // her sekmeye ayrı profil: çerez/depolama paylaşılmaz
-            await view.EnsureCoreWebView2Async(_env, options);
+            if (disposable) options.ProfileName = tab.DisposableProfile = sharedProfile ?? "tek" + Guid.NewGuid().ToString("N")[..16];
+            await view.EnsureCoreAsync(_env, options);
         }
         else
         {
-            await view.EnsureCoreWebView2Async(_env);
+            await view.EnsureCoreAsync(_env);
         }
         await ConfigureTabAsync(tab);
         HookSplitFocus(tab);
@@ -57,7 +56,7 @@ public partial class MainWindow
         }
         else
         {
-            view.CoreWebView2.Navigate(url);
+            view.CoreWebView2?.Navigate(url);
         }
         RefreshChrome(forceAddress: true);
     }
@@ -68,12 +67,24 @@ public partial class MainWindow
         var url = tab.LazyUrl;
         if (url is null) return;
         tab.LazyUrl = null; // ikinci kez başlatılmasın
+        tab.IsSleeping = false;
         try
         {
-            await tab.View.EnsureCoreWebView2Async(_env);
+            if (_isPrivate || tab.IsDisposable || tab.ContainerName is not null)
+            {
+                var options = _env!.CreateControllerOptions();
+                options.IsInPrivateModeEnabled = _isPrivate || tab.IsDisposable;
+                if (tab.ContainerName is not null) options.ProfileName = ContainerProfileName(tab.ContainerName);
+                if (tab.IsDisposable) options.ProfileName = tab.DisposableProfile ?? ("tek" + Guid.NewGuid().ToString("N")[..16]);
+                await tab.View.EnsureCoreAsync(_env, options);
+            }
+            else
+            {
+                await tab.View.EnsureCoreAsync(_env);
+            }
             await ConfigureTabAsync(tab);
             HookSplitFocus(tab);
-            tab.View.CoreWebView2.Navigate(url);
+            tab.View.CoreWebView2?.Navigate(url);
             RefreshChrome(forceAddress: true);
         }
         catch { tab.LazyUrl = url; }
@@ -117,7 +128,7 @@ public partial class MainWindow
 
     private async Task ConfigureTabAsync(BrowserTab tab)
     {
-        var core = tab.View.CoreWebView2;
+        var core = tab.View.CoreWebView2!;
 
         // Gizlilik: tarayıcı kendi başına parola/form verisi kaydetmesin.
         // Site bilgisi paneli sertifikayı DevTools'tan okur; bunun için ağ izlemesi açık olmalı (WebView2 yalnızca açıkken görülen isteklerin sertifikasını verir).
@@ -172,7 +183,7 @@ public partial class MainWindow
             try
             {
                 if (string.IsNullOrEmpty(core.FaviconUri)) { tab.Favicon = null; return; }
-                using var stream = await core.GetFaviconAsync(CoreWebView2FaviconImageFormat.Png);
+                using var stream = await core.GetFaviconAsync(VetraFaviconImageFormat.Png);
                 if (!_isPrivate && stream is not null && IsWebAddress(core.Source))
                 {
                     // Ana sayfa kutucukları için simge saklanır (gizli pencerede saklanmaz).
@@ -192,7 +203,7 @@ public partial class MainWindow
         core.NavigationCompleted += (_, e) =>
         {
             // Adres temizleme/HTTPS yükseltme için iptal edilip yeniden başlatılan gezinmede çubuk kesintisiz sürsün.
-            if (e.WebErrorStatus == CoreWebView2WebErrorStatus.OperationCanceled && tab.PendingRedirect) tab.PendingRedirect = false;
+            if (e.WebErrorStatus == VetraWebErrorStatus.OperationCanceled && tab.PendingRedirect) tab.PendingRedirect = false;
             else tab.IsLoading = false;
             if (tab == Current) UpdateLoadingUi();
 
@@ -206,7 +217,7 @@ public partial class MainWindow
                 _ = RunUserscriptsAsync(core);
                 if (!_isPrivate && !tab.NoTrace && IsWebAddress(core.Source)) _history.Add(core.Source, core.DocumentTitle);
             }
-            else if (e.WebErrorStatus != CoreWebView2WebErrorStatus.OperationCanceled &&
+            else if (e.WebErrorStatus != VetraWebErrorStatus.OperationCanceled &&
                      tab.UpgradeTarget is not null && tab.UpgradeOriginal is { } original)
             {
                 // HTTPS'ye yükseltilen gezinme başarısız oldu: kullanıcıya açıkça sor.
@@ -225,10 +236,6 @@ public partial class MainWindow
         };
 
         ApplyTrackingPrevention(core);
-        // Yalnızca reklam/izleyici barındırabilecek istek türleri süzülür; video akışı (Media), yazı tipi, WebSocket gibi
-        // ağır ve zararsız trafik arayüz iş parçacığını yormasın diye dışarıda bırakılır.
-        foreach (var context in FilteredContexts)
-            core.AddWebResourceRequestedFilter("*", context, CoreWebView2WebResourceRequestSourceKinds.All);
         core.WebResourceRequested += (_, e) => OnResourceRequested(tab, e);
         core.NavigationStarting += (_, e) => OnNavigationStarting(tab, core, e);
         // Sayfadaki video/oyun tam ekrana geçince pencere de tam ekran olur (sekme şeridi ve araç çubuğu gizlenir).
@@ -251,12 +258,12 @@ public partial class MainWindow
             AddLinkMenuItems(e);
             if (_env is not null && IsWebAddress(core.Source))
             {
-                var zap = _env.CreateContextMenuItem(Loc.T("Öğe seç ve gizle (Zapper)"), null, CoreWebView2ContextMenuItemKind.Command);
+                var zap = _env.CreateContextMenuItem(Loc.T("Öğe seç ve gizle (Zapper)"), null, VetraContextMenuItemKind.Command);
                 zap.CustomItemSelected += (_, _) => Dispatcher.BeginInvoke(() => _ = StartElementPickerAsync());
                 e.MenuItems.Add(zap);
                 if (HasZappedRulesFor(HostOf(core.Source)))
                 {
-                    var undoZap = _env.CreateContextMenuItem(Loc.T("Bu sitedeki gizlenenleri geri al"), null, CoreWebView2ContextMenuItemKind.Command);
+                    var undoZap = _env.CreateContextMenuItem(Loc.T("Bu sitedeki gizlenenleri geri al"), null, VetraContextMenuItemKind.Command);
                     undoZap.CustomItemSelected += (_, _) => Dispatcher.BeginInvoke(ResetZappedForCurrentSite);
                     e.MenuItems.Add(undoZap);
                 }
@@ -279,10 +286,10 @@ public partial class MainWindow
         {
             var key = e.PermissionKind switch
             {
-                CoreWebView2PermissionKind.Camera => "camera",
-                CoreWebView2PermissionKind.Microphone => "microphone",
-                CoreWebView2PermissionKind.Geolocation => "geolocation",
-                CoreWebView2PermissionKind.Notifications => "notifications",
+                VetraPermissionKind.Camera => "camera",
+                VetraPermissionKind.Microphone => "microphone",
+                VetraPermissionKind.Geolocation => "geolocation",
+                VetraPermissionKind.Notifications => "notifications",
                 _ => null,
             };
             if (key is null) return;
@@ -291,8 +298,8 @@ public partial class MainWindow
             var site = origin is null ? "ask" : _prefs.GetPermission(origin + "|" + key);
             switch (site != "ask" ? site : _prefs.GetPermission(key))
             {
-                case "block": e.State = CoreWebView2PermissionState.Deny; break;
-                case "allow": e.State = CoreWebView2PermissionState.Allow; break;
+                case "block": e.State = VetraPermissionState.Deny; break;
+                case "allow": e.State = VetraPermissionState.Allow; break;
             }
         };
 
@@ -429,7 +436,7 @@ public partial class MainWindow
         try
         {
             using var ms = new MemoryStream();
-            await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Jpeg, ms);
+            await core.CapturePreviewAsync(VetraCaptureImageFormat.Jpeg, ms);
             ms.Position = 0;
             var bmp = new System.Windows.Media.Imaging.BitmapImage();
             bmp.BeginInit();
@@ -545,14 +552,14 @@ public partial class MainWindow
         {
             gone.LastActiveUtc = DateTime.UtcNow;
             // Arka plandaki sekme daha az bellek kullanmaya çalışır (bölünmüş ekranda görünen eş hariç).
-            if (gone.View.CoreWebView2 is { } bg && Current?.SplitPartner != gone) { try { bg.MemoryUsageTargetLevel = CoreWebView2MemoryUsageTargetLevel.Low; } catch { } }
+            if (gone.View.CoreWebView2 is { } bg && Current?.SplitPartner != gone) { try { bg.MemoryUsageTargetLevel = VetraMemoryUsageTargetLevel.Low; } catch { } }
         }
         if (Current is { } active && active.View.CoreWebView2 is { } fg)
         {
             try
             {
-                fg.MemoryUsageTargetLevel = CoreWebView2MemoryUsageTargetLevel.Normal;
-                if (active.IsSleeping) { fg.Resume(); active.IsSleeping = false; }
+                fg.MemoryUsageTargetLevel = VetraMemoryUsageTargetLevel.Normal;
+                if (active.IsSleeping) active.IsSleeping = false;
             }
             catch { }
         }
@@ -591,7 +598,7 @@ public partial class MainWindow
         if (existing is not null) { TabList.SelectedItem = existing; return existing; }
 
         var page = create();
-        var view = new WebView2 { Visibility = Visibility.Collapsed }; // başlatılmaz; yalnızca sekme yapısı bunu bekler
+        var view = new VetraWebView { Visibility = Visibility.Collapsed }; // başlatılmaz; yalnızca sekme yapısı bunu bekler
         var tab = new BrowserTab(view) { Page = page, InternalKey = key, Title = Loc.T(title) };
         Grid.SetColumnSpan(view, 3); Grid.SetColumnSpan(page, 3);
         ContentHost.Children.Add(view);
@@ -1182,7 +1189,7 @@ public partial class MainWindow
             item.Click += (_, _) => action();
             menu.Items.Add(item);
         }
-        var core = tab.View.CoreWebView2;
+        var core = tab.View.CoreWebView2!;
         var index = _tabs.IndexOf(tab);
         Item("IconPlus", "Sağa yeni sekme", async () =>
         {

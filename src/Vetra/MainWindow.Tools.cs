@@ -3,8 +3,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using Microsoft.Web.WebView2.Core;
-using Microsoft.Web.WebView2.Wpf;
+using Vetra.Cef;
 
 namespace Vetra;
 
@@ -54,7 +53,7 @@ public partial class MainWindow
         => Uri.TryCreate(url, UriKind.Absolute, out var u) && (u.Scheme == "http" || u.Scheme == "https") ? u.Host.ToLowerInvariant() : null;
 
     /// <summary>Gezinirken: site için kayıtlı oran varsa uygulanır, yoksa varsayılan genel yakınlaştırmaya dönülür.</summary>
-    private void ApplySiteZoom(BrowserTab tab, CoreWebView2 core)
+    private void ApplySiteZoom(BrowserTab tab, VetraWebCore core)
     {
         if (ZoomHost(core.Source) is not { } host) return;
         var wanted = _prefs.ZoomFor(host);
@@ -64,7 +63,7 @@ public partial class MainWindow
         if (tab == Current) UpdateZoomIndicator();
     }
 
-    private void OnZoomChanged(BrowserTab tab, CoreWebView2 core)
+    private void OnZoomChanged(BrowserTab tab, VetraWebCore core)
     {
         if (tab == Current) UpdateZoomIndicator();
         if (_applyingZoom || _isPrivate || ZoomHost(core.Source) is not { } host) return;
@@ -239,7 +238,7 @@ public partial class MainWindow
             Directory.CreateDirectory(folder);
             var file = Path.Combine(folder, $"Vetra {DateTime.Now:yyyy-MM-dd HH.mm.ss}.png");
             await using (var stream = File.Create(file))
-                await core.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, stream);
+                await core.CapturePreviewAsync(VetraCaptureImageFormat.Png, stream);
             ShowInfoBar("Ekran görüntüsü kaydedildi: " + Path.GetFileName(file), "Klasörde göster",
                 () => System.Diagnostics.Process.Start("explorer.exe", $"/select,\"{file}\""));
         }

@@ -93,6 +93,40 @@ public static partial class Extensions
         }
     }
 
+    /// <summary>Klasördeki uzantı için Chromium (--load-extension) kimliğini (a..p arası 32 karakter) hesaplar.</summary>
+    public static string ComputeExtensionId(string folder)
+    {
+        static string EncodeChromiumId(byte[] hash)
+        {
+            var chars = new char[32];
+            for (var i = 0; i < 16; i++)
+            {
+                var b = hash[i];
+                chars[i * 2] = (char)('a' + (b >> 4));
+                chars[i * 2 + 1] = (char)('a' + (b & 0x0F));
+            }
+            return new string(chars);
+        }
+
+        try
+        {
+            var manifestPath = Path.Combine(folder, "manifest.json");
+            if (File.Exists(manifestPath))
+            {
+                using var doc = JsonDocument.Parse(File.ReadAllText(manifestPath));
+                if (doc.RootElement.TryGetProperty("key", out var k) && k.ValueKind == JsonValueKind.String && k.GetString() is { } keyStr)
+                {
+                    var keyBytes = Convert.FromBase64String(keyStr);
+                    return EncodeChromiumId(System.Security.Cryptography.SHA256.HashData(keyBytes));
+                }
+            }
+        }
+        catch { }
+
+        var full = Path.GetFullPath(folder).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        return EncodeChromiumId(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.Unicode.GetBytes(full)));
+    }
+
     /// <summary>Uzantının açılır paneli ya da ayar sayfası (sekmede açmak için), yoksa null.</summary>
     public static string? PageOf(string folder)
     {

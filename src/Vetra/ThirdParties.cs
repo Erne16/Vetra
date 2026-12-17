@@ -30,6 +30,9 @@ public static class ThirdParties
         return a.Length > 0 && b.Length > 0 && !string.Equals(a, b, StringComparison.Ordinal);
     }
 
+    public static bool ShouldBlockThirdPartyCookie(bool strict, string? pageHost, string? requestHost, bool siteDisabled)
+        => strict && !siteDisabled && IsThirdParty(pageHost, requestHost);
+
     private static readonly Dictionary<string, string> Companies = new(StringComparer.OrdinalIgnoreCase)
     {
         ["google-analytics.com"] = "Google", ["googletagmanager.com"] = "Google", ["doubleclick.net"] = "Google", ["googlesyndication.com"] = "Google",

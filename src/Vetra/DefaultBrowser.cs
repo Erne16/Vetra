@@ -118,6 +118,14 @@ public static class SingleInstance
         return false;
     }
 
+    /// <summary>Yeniden başlatma öncesi tek-örnek kilidini bırakır.</summary>
+    public static void Release()
+    {
+        try { _mutex?.ReleaseMutex(); } catch { }
+        try { _mutex?.Dispose(); } catch { }
+        _mutex = null;
+    }
+
     /// <summary>İlk örnekte: diğer açılışlardan gelen adresleri dinler.</summary>
     public static void Listen(Action<string[]> received)
     {

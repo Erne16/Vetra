@@ -3,7 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
-using Microsoft.Web.WebView2.Core;
+using Vetra.Cef;
 
 namespace Vetra;
 
@@ -194,7 +194,7 @@ public partial class MainWindow
         var reg = ThirdParties.Registrable(host);
         Brush Res(string k) => (Brush)FindResource(k);
 
-        List<CoreWebView2Cookie> allCookies;
+        List<VetraCookie> allCookies;
         try
         {
             allCookies = (await core.CookieManager.GetCookiesAsync(null))
@@ -303,7 +303,7 @@ public partial class MainWindow
 
     // ---------------------------------------------------------------- Kullanıcı Betikleri (Userscripts)
 
-    private async Task RunUserscriptsAsync(CoreWebView2 core)
+    private async Task RunUserscriptsAsync(VetraWebCore core)
     {
         if (_isPrivate || !IsWebAddress(core.Source)) return;
         var matches = UserScriptStore.ForUrl(core.Source);

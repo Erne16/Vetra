@@ -1,0 +1,571 @@
+using System.IO;
+using System.Net.Http;
+using System.Text.Json;
+using System.Windows;
+using System.Windows.Controls;
+using CefSharp;
+using CefSharp.DevTools;
+using CefSharp.Wpf.HwndHost;
+
+namespace Vetra.Cef;
+
+/// <summary>
+/// Microsoft WebView2 kontrolünün yerini alan bağımsız Chromium (CEF HwndHost) görünümü.
+/// </summary>
+public sealed class VetraWebView : Grid, IDisposable
+{
+    private ChromiumWebBrowser? _browser;
+    private VetraWebCore? _core;
+    private System.Windows.Threading.DispatcherTimer? _zoomTimer;
+    private bool _disposed;
+
+    public VetraWebCore? Core => _core;
+    public VetraWebCore? CoreWebView2 => _core;
+    public System.Drawing.Color DefaultBackgroundColor { get; set; } = System.Drawing.Color.FromArgb(23, 24, 28);
+
+    private double _zoomFactor = 1.0;
+    public double ZoomFactor
+    {
+        get => _zoomFactor;
+        set
+        {
+            var clamped = Math.Clamp(value, 0.25, 5.0);
+            if (Math.Abs(_zoomFactor - clamped) < 0.001) return;
+            _zoomFactor = clamped;
+            if (_browser is { IsBrowserInitialized: true })
+            {
+                // CEF yakınlaştırma seviyesi logaritmik ölçeklidir: ZoomFactor = 1.2 ^ ZoomLevel
+                _browser.ZoomLevel = Math.Log(clamped, 1.2);
+            }
+        }
+    }
+
+    public event EventHandler? ZoomFactorChanged;
+
+    public async Task EnsureCoreAsync(VetraEnvironment? env = null, VetraControllerOptions? options = null)
+    {
+        if (_core is not null || _disposed) return;
+
+        IRequestContext? reqCtx = null;
+        string? containerCache = null;
+
+        if (options is not null && (options.IsInPrivateModeEnabled || !string.IsNullOrEmpty(options.ProfileName)))
+        {
+            if (options.IsInPrivateModeEnabled)
+            {
+                // Boş CachePath = yalnızca bellekte tutulan gizli/tek kullanımlık profil
+                reqCtx = new RequestContext(new RequestContextSettings { CachePath = "", PersistSessionCookies = false });
+            }
+            else if (!string.IsNullOrEmpty(options.ProfileName))
+            {
+                containerCache = Path.Combine(CefRuntimeHost.ContainersRoot, options.ProfileName);
+                Directory.CreateDirectory(containerCache);
+                reqCtx = new RequestContext(new RequestContextSettings { CachePath = containerCache, PersistSessionCookies = true });
+            }
+        }
+
+        Background = new System.Windows.Media.SolidColorBrush(
+            System.Windows.Media.Color.FromRgb(DefaultBackgroundColor.R, DefaultBackgroundColor.G, DefaultBackgroundColor.B));
+
+        _browser = new ChromiumWebBrowser
+        {
+            Address = "about:blank",
+            RequestContext = reqCtx,
+            ActivateBrowserOnCreation = false,
+            BrowserSettings = new BrowserSettings
+            {
+                BackgroundColor = (uint)((255 << 24) | (DefaultBackgroundColor.R << 16) | (DefaultBackgroundColor.G << 8) | DefaultBackgroundColor.B),
+            },
+        };
+
+        _core = new VetraWebCore(this, _browser, containerCache);
+        _browser.RequestHandler = new VetraCefRequestHandler(_core, args => _core.RaiseWebResourceRequested(args));
+        _browser.DisplayHandler = new VetraCefDisplayHandler(_core);
+        _browser.LifeSpanHandler = new VetraCefLifeSpanHandler(_core);
+        _browser.LoadHandler = new VetraCefLoadHandler(_core);
+        _browser.DownloadHandler = new VetraCefDownloadHandler(_core);
+        _browser.MenuHandler = new VetraCefContextMenuHandler(_core);
+        _browser.PermissionHandler = new VetraCefPermissionHandler(_core);
+        _browser.FindHandler = new VetraCefFindHandler(_core.Find);
+        _browser.JavascriptMessageReceived += (_, e) =>
+        {
+            var msg = e.Message?.ToString();
+            if (msg is null) return;
+            if (msg == "__vetra_audio__|1") { _core.UpdateAudioFromEngine(true); return; }
+            if (msg == "__vetra_audio__|0") { _core.UpdateAudioFromEngine(false); return; }
+            _core.RaiseWebMessageReceived(msg);
+        };
+
+        var tcs = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        void OnInit(object? s, EventArgs e)
+        {
+            if (!_browser.IsBrowserInitialized) return;
+            _browser.IsBrowserInitializedChanged -= OnInit;
+            tcs.TrySetResult();
+        }
+        _browser.IsBrowserInitializedChanged += OnInit;
+
+        Children.Add(_browser);
+        if (_browser.IsBrowserInitialized)
+            tcs.TrySetResult();
+
+        await tcs.Task;
+        await _core.OnBrowserReadyAsync();
+        StartZoomWatcher();
+    }
+
+    private void StartZoomWatcher()
+    {
+        if (_zoomTimer is not null) return;
+        _zoomTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(450) };
+        _zoomTimer.Tick += async (_, _) =>
+        {
+            if (_disposed || Visibility != Visibility.Visible || _browser is not { IsBrowserInitialized: true }) return;
+            try
+            {
+                var level = await _browser.GetZoomLevelAsync();
+                var factor = Math.Clamp(Math.Round(Math.Pow(1.2, level), 2), 0.25, 5.0);
+                if (Math.Abs(factor - _zoomFactor) >= 0.01)
+                {
+                    _zoomFactor = factor;
+                    RaiseZoomChanged();
+                }
+            }
+            catch { }
+        };
+        _zoomTimer.Start();
+    }
+
+    public Task EnsureCoreWebView2Async(VetraEnvironment? env = null, VetraControllerOptions? options = null)
+        => EnsureCoreAsync(env, options);
+
+    public void Reload() => _core?.Reload();
+
+    public new bool Focus()
+    {
+        if (_browser is not null) return _browser.Focus();
+        return base.Focus();
+    }
+
+    public void Sleep()
+    {
+        if (_disposed || _browser is null) return;
+        _zoomTimer?.Stop();
+        _core?.Dispose();
+        _core = null;
+        Children.Remove(_browser);
+        try { _browser.Dispose(); } catch { }
+        _browser = null;
+    }
+
+    public void Dispose()
+    {
+        if (_disposed) return;
+        _disposed = true;
+        _zoomTimer?.Stop();
+        _core?.Dispose();
+        _core = null;
+        if (_browser is not null)
+        {
+            Children.Remove(_browser);
+            try { _browser.Dispose(); } catch { }
+            _browser = null;
+        }
+    }
+
+    internal void RaiseZoomChanged() => ZoomFactorChanged?.Invoke(this, EventArgs.Empty);
+}
+
+public sealed class VetraWebCore : IDisposable
+{
+    private const string WebMessageShimScript = """
+        (function(){
+          var listeners = [];
+          window.chrome = window.chrome || {};
+          window.chrome.webview = {
+            postMessage: function(m){
+              if (window.CefSharp && typeof CefSharp.PostMessage === 'function')
+                CefSharp.PostMessage(typeof m === 'string' ? m : JSON.stringify(m));
+            },
+            addEventListener: function(t, fn){
+              if (t === 'message' && typeof fn === 'function') listeners.push(fn);
+            }
+          };
+          window.__vetraDispatchMessage = function(data){
+            for (var i = 0; i < listeners.length; i++) {
+              try { listeners[i]({ data: data }); } catch(e) {}
+            }
+          };
+          var lastAud = false;
+          function checkAud(){
+            var playing = false;
+            try {
+              var els = document.querySelectorAll('video,audio');
+              for (var i = 0; i < els.length; i++) {
+                var m = els[i];
+                if (!m.paused && !m.ended && !m.muted && m.volume > 0 && m.readyState >= 2) { playing = true; break; }
+              }
+            } catch(e){}
+            if (playing !== lastAud) {
+              lastAud = playing;
+              if (window.CefSharp && typeof CefSharp.PostMessage === 'function')
+                CefSharp.PostMessage('__vetra_audio__|' + (playing ? '1' : '0'));
+            }
+          }
+          ['play','playing','pause','ended','volumechange','emptied'].forEach(function(ev){
+            document.addEventListener(ev, checkAud, true);
+          });
+          setInterval(checkAud, 1500);
+        })();
+        """;
+
+    internal const string VirtualOrigin = "http://vetra.localhost/";
+
+    private readonly VetraWebView _owner;
+    private readonly ChromiumWebBrowser _browser;
+    private DevToolsClient? _devTools;
+    private readonly Dictionary<string, string> _docScripts = new();
+    private volatile string? _virtualHtml;
+    private static int _virtualSeq;
+    private volatile string _source = "";
+    private volatile string _title = "";
+    private volatile string _faviconUri = "";
+    private volatile bool _canGoBack;
+    private volatile bool _canGoForward;
+    private volatile bool _isMuted;
+    private volatile bool _containsFullscreen;
+    private volatile bool _isAudioPlaying;
+
+    internal string? ContainerCachePath { get; }
+    internal string? CurrentVirtualHtml => _virtualHtml;
+
+    internal VetraWebCore(VetraWebView owner, ChromiumWebBrowser browser, string? containerCache)
+    {
+        _owner = owner;
+        _browser = browser;
+        ContainerCachePath = containerCache;
+        Settings = new VetraSettings
+        {
+            OnScriptEnabledChanged = enabled =>
+                _ = CallDevToolsProtocolMethodAsync("Emulation.setScriptExecutionDisabled", enabled ? "{\"value\":false}" : "{\"value\":true}"),
+        };
+        Find = new VetraFind(() => _browser.IsBrowserInitialized ? _browser.GetBrowser()?.GetHost() : null);
+        CookieManager = new VetraCookieManager(() => _browser.RequestContext ?? CefSharp.Cef.GetGlobalRequestContext());
+        Profile = new VetraProfile(this);
+    }
+
+    public string Source => _source;
+    public string DocumentTitle => _title;
+    public string FaviconUri => _faviconUri;
+    public bool CanGoBack => _canGoBack;
+    public bool CanGoForward => _canGoForward;
+    public bool IsDocumentPlayingAudio => _isAudioPlaying;
+    public bool ContainsFullScreenElement => _containsFullscreen;
+    public bool IsMuted
+    {
+        get => _isMuted;
+        set
+        {
+            if (_isMuted == value) return;
+            _isMuted = value;
+            try { if (_browser.IsBrowserInitialized) _browser.GetBrowser()?.GetHost()?.SetAudioMuted(value); } catch { }
+            IsMutedChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    public VetraMemoryUsageTargetLevel MemoryUsageTargetLevel { get; set; } = VetraMemoryUsageTargetLevel.Normal;
+    public VetraSettings Settings { get; }
+    public VetraProfile Profile { get; }
+    public VetraCookieManager CookieManager { get; }
+    public VetraFind Find { get; }
+
+    public event EventHandler<VetraNavigationStartingEventArgs>? NavigationStarting;
+    public event EventHandler<VetraNavigationCompletedEventArgs>? NavigationCompleted;
+    public event EventHandler<VetraContentLoadingEventArgs>? ContentLoading;
+    public event EventHandler<VetraWebResourceRequestedEventArgs>? WebResourceRequested;
+    public event EventHandler<VetraWebMessageReceivedEventArgs>? WebMessageReceived;
+    public event EventHandler? DocumentTitleChanged;
+    public event EventHandler? SourceChanged;
+    public event EventHandler? HistoryChanged;
+    public event EventHandler? FaviconChanged;
+    public event EventHandler? ContainsFullScreenElementChanged;
+    public event EventHandler<VetraDownloadStartingEventArgs>? DownloadStarting;
+    public event EventHandler<VetraContextMenuRequestedEventArgs>? ContextMenuRequested;
+    public event EventHandler<VetraNewWindowRequestedEventArgs>? NewWindowRequested;
+    public event EventHandler<VetraPermissionRequestedEventArgs>? PermissionRequested;
+    public event EventHandler<VetraLaunchingExternalUriSchemeEventArgs>? LaunchingExternalUriScheme;
+    public event EventHandler<VetraProcessFailedEventArgs>? ProcessFailed;
+    public event EventHandler? IsDocumentPlayingAudioChanged;
+    public event EventHandler? IsMutedChanged;
+
+    internal async Task OnBrowserReadyAsync()
+    {
+        try
+        {
+            _devTools = _browser.GetDevToolsClient();
+            await _devTools.Page.EnableAsync();
+            await _devTools.Page.AddScriptToEvaluateOnNewDocumentAsync(WebMessageShimScript);
+        }
+        catch { }
+    }
+
+    public void Navigate(string url)
+    {
+        if (string.IsNullOrWhiteSpace(url)) return;
+        _source = url;
+        _browser.LoadUrl(url);
+    }
+
+    public void NavigateToString(string html)
+    {
+        _virtualHtml = html;
+        _source = "about:blank";
+        var id = Interlocked.Increment(ref _virtualSeq);
+        _browser.LoadUrl($"{VirtualOrigin}doc-{id}");
+    }
+
+    public void Reload()
+    {
+        if (_browser.IsBrowserInitialized) _browser.Reload();
+    }
+
+    public void Stop()
+    {
+        if (_browser.IsBrowserInitialized) _browser.Stop();
+    }
+
+    public void GoBack()
+    {
+        if (_browser.IsBrowserInitialized && _canGoBack) _browser.Back();
+    }
+
+    public void GoForward()
+    {
+        if (_browser.IsBrowserInitialized && _canGoForward) _browser.Forward();
+    }
+
+    public async Task<string> ExecuteScriptAsync(string script)
+    {
+        if (!_browser.IsBrowserInitialized) return "null";
+        var resp = await _browser.EvaluateScriptAsync(script);
+        if (!resp.Success) return "null";
+        return JsonSerializer.Serialize(resp.Result);
+    }
+
+    public void PostWebMessageAsJson(string json)
+    {
+        if (!_browser.IsBrowserInitialized) return;
+        _browser.ExecuteScriptAsync($"window.__vetraDispatchMessage && window.__vetraDispatchMessage({json});");
+    }
+
+    public async Task<string> AddScriptToExecuteOnDocumentCreatedAsync(string script)
+    {
+        if (_devTools is null) return Guid.NewGuid().ToString("N");
+        try
+        {
+            var res = await _devTools.Page.AddScriptToEvaluateOnNewDocumentAsync(script);
+            _docScripts[res.Identifier] = script;
+            return res.Identifier;
+        }
+        catch
+        {
+            return Guid.NewGuid().ToString("N");
+        }
+    }
+
+    public void RemoveScriptToExecuteOnDocumentCreated(string id)
+    {
+        if (_devTools is null || !_docScripts.Remove(id)) return;
+        _ = _devTools.Page.RemoveScriptToEvaluateOnNewDocumentAsync(id);
+    }
+
+    public async Task<string> CallDevToolsProtocolMethodAsync(string methodName, string parametersAsJson)
+    {
+        if (_devTools is null) return "{}";
+        Dictionary<string, object>? dict = null;
+        if (!string.IsNullOrWhiteSpace(parametersAsJson) && parametersAsJson != "{}")
+        {
+            try
+            {
+                using var doc = JsonDocument.Parse(parametersAsJson);
+                dict = ToObjectDict(doc.RootElement);
+            }
+            catch { }
+        }
+        var res = await _devTools.ExecuteDevToolsMethodAsync(methodName, dict);
+        return string.IsNullOrWhiteSpace(res.ResponseAsJsonString) ? "{}" : res.ResponseAsJsonString;
+    }
+
+    private static Dictionary<string, object> ToObjectDict(JsonElement el)
+    {
+        var dict = new Dictionary<string, object>();
+        if (el.ValueKind != JsonValueKind.Object) return dict;
+        foreach (var prop in el.EnumerateObject())
+        {
+            dict[prop.Name] = prop.Value.ValueKind switch
+            {
+                JsonValueKind.String => prop.Value.GetString() ?? "",
+                JsonValueKind.True => true,
+                JsonValueKind.False => false,
+                JsonValueKind.Number when prop.Value.TryGetInt64(out var l) => l,
+                JsonValueKind.Number => prop.Value.GetDouble(),
+                JsonValueKind.Object => ToObjectDict(prop.Value),
+                _ => prop.Value.GetRawText(),
+            };
+        }
+        return dict;
+    }
+
+    public async Task CapturePreviewAsync(VetraCaptureImageFormat _, Stream target)
+    {
+        if (_devTools is null) return;
+        var res = await _devTools.Page.CaptureScreenshotAsync(CefSharp.DevTools.Page.CaptureScreenshotFormat.Png);
+        if (res?.Data is { Length: > 0 } bytes)
+            await target.WriteAsync(bytes);
+    }
+
+    public async Task<Stream?> GetFaviconAsync(VetraFaviconImageFormat _)
+    {
+        var uri = _faviconUri;
+        if (string.IsNullOrWhiteSpace(uri) || !Uri.TryCreate(uri, UriKind.Absolute, out var u)) return null;
+        if (u.Scheme != Uri.UriSchemeHttp && u.Scheme != Uri.UriSchemeHttps) return null;
+        try
+        {
+            using var http = AppNet.CreateClient("Site simgesi (favicon)", userInitiated: false, TimeSpan.FromSeconds(5));
+            var bytes = await http.GetByteArrayAsync(u);
+            return new MemoryStream(bytes);
+        }
+        catch { return null; }
+    }
+
+    public async Task<bool> PrintToPdfAsync(string path)
+    {
+        if (!_browser.IsBrowserInitialized) return false;
+        return await _browser.PrintToPdfAsync(path);
+    }
+
+    public void ShowPrintUI(VetraPrintDialogKind _ = VetraPrintDialogKind.Browser)
+    {
+        if (_browser.IsBrowserInitialized) _browser.Print();
+    }
+
+    public async Task ShowSaveAsUIAsync()
+    {
+        if (!_browser.IsBrowserInitialized) return;
+        var res = await _browser.EvaluateScriptAsync("document.documentElement.outerHTML");
+        if (!res.Success || res.Result is not string html) return;
+        var dlg = new Microsoft.Win32.SaveFileDialog
+        {
+            Title = Loc.T("Sayfayı kaydet"),
+            Filter = "HTML (*.html)|*.html",
+            FileName = "sayfa.html",
+        };
+        if (dlg.ShowDialog() == true)
+            await File.WriteAllTextAsync(dlg.FileName, html);
+    }
+
+    public void OpenDevToolsWindow()
+    {
+        if (_browser.IsBrowserInitialized) _browser.ShowDevTools();
+    }
+
+    public Task<bool> TrySuspendAsync() => Task.FromResult(false);
+
+    // ---- Olay tetikleyicileri (CEF geri çağrılarından gelir, UI iş parçacığına yönlendirilir)
+
+    internal void InvokeOnUi(Action action) => _owner.Dispatcher.BeginInvoke(action);
+
+    internal void InvokeOnUiSync(Action action)
+    {
+        if (_owner.Dispatcher.CheckAccess()) action();
+        else _owner.Dispatcher.Invoke(action);
+    }
+
+    internal void RaiseWebResourceRequested(VetraWebResourceRequestedEventArgs args)
+        => WebResourceRequested?.Invoke(this, args);
+
+    internal void RaiseNavigationStarting(VetraNavigationStartingEventArgs args)
+    {
+        UpdateAudioFromEngine(false);
+        NavigationStarting?.Invoke(this, args);
+    }
+
+    internal void UpdateAudioFromEngine(bool playing)
+    {
+        if (_isAudioPlaying == playing) return;
+        _isAudioPlaying = playing;
+        InvokeOnUi(() => IsDocumentPlayingAudioChanged?.Invoke(this, EventArgs.Empty));
+    }
+
+    internal void RaiseNavigationCompleted(VetraNavigationCompletedEventArgs args)
+        => InvokeOnUi(() => NavigationCompleted?.Invoke(this, args));
+
+    internal void RaiseContentLoading(VetraContentLoadingEventArgs args)
+        => InvokeOnUi(() => ContentLoading?.Invoke(this, args));
+
+    internal void RaiseWebMessageReceived(string msg)
+        => InvokeOnUi(() => WebMessageReceived?.Invoke(this, new VetraWebMessageReceivedEventArgs(msg)));
+
+    internal void RaiseDownloadStarting(VetraDownloadStartingEventArgs args)
+        => DownloadStarting?.Invoke(this, args);
+
+    internal void RaiseContextMenuRequested(VetraContextMenuRequestedEventArgs args)
+        => ContextMenuRequested?.Invoke(this, args);
+
+    internal void RaiseNewWindowRequested(VetraNewWindowRequestedEventArgs args)
+        => InvokeOnUi(() => NewWindowRequested?.Invoke(this, args));
+
+    internal void RaisePermissionRequested(VetraPermissionRequestedEventArgs args)
+        => PermissionRequested?.Invoke(this, args);
+
+    internal void RaiseLaunchingExternal(VetraLaunchingExternalUriSchemeEventArgs args)
+        => InvokeOnUi(() => LaunchingExternalUriScheme?.Invoke(this, args));
+
+    internal void RaiseProcessFailed(VetraProcessFailedEventArgs args)
+        => InvokeOnUi(() => ProcessFailed?.Invoke(this, args));
+
+    internal void UpdateSourceFromEngine(string url)
+    {
+        if (url.StartsWith(VirtualOrigin, StringComparison.OrdinalIgnoreCase)) url = "about:blank";
+        _source = url;
+        InvokeOnUi(() => SourceChanged?.Invoke(this, EventArgs.Empty));
+    }
+
+    internal void UpdateTitleFromEngine(string title)
+    {
+        _title = title;
+        InvokeOnUi(() => DocumentTitleChanged?.Invoke(this, EventArgs.Empty));
+    }
+
+    internal void UpdateFaviconFromEngine(string url)
+    {
+        _faviconUri = url;
+        InvokeOnUi(() => FaviconChanged?.Invoke(this, EventArgs.Empty));
+    }
+
+    internal void UpdateFullscreenFromEngine(bool fs)
+    {
+        _containsFullscreen = fs;
+        InvokeOnUi(() => ContainsFullScreenElementChanged?.Invoke(this, EventArgs.Empty));
+    }
+
+    internal void UpdateHistoryStateFromEngine(bool back, bool forward)
+    {
+        _canGoBack = back;
+        _canGoForward = forward;
+        InvokeOnUi(() => HistoryChanged?.Invoke(this, EventArgs.Empty));
+    }
+
+    internal IRequestContext? GetRequestContext() => _browser.RequestContext ?? CefSharp.Cef.GetGlobalRequestContext();
+
+    internal void ClearHttpCache()
+    {
+        try { GetRequestContext()?.ClearHttpCache(null); } catch { }
+    }
+
+    public void Dispose()
+    {
+        try { _devTools?.Dispose(); } catch { }
+        _devTools = null;
+    }
+}

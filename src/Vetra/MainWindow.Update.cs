@@ -70,7 +70,20 @@ public partial class MainWindow
                 Msg.Show(this, "İndirilen dosyanın özeti imzalı listeyle uyuşmuyor. Kurulum yapılmadı.", "Güncelleme reddedildi", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
-            Process.Start(new ProcessStartInfo(path, "--install") { UseShellExecute = true });
+            var launchExe = path;
+            if (release.InstallerName.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
+            {
+                var extractDir = Path.Combine(dir, "pkg");
+                System.IO.Compression.ZipFile.ExtractToDirectory(path, extractDir);
+                launchExe = Path.Combine(extractDir, "Vetra.exe");
+                if (!File.Exists(launchExe))
+                {
+                    try { Directory.Delete(dir, true); } catch { }
+                    ShowToast("İndirilen pakette Vetra.exe bulunamadı.");
+                    return;
+                }
+            }
+            Process.Start(new ProcessStartInfo(launchExe, "--install") { UseShellExecute = true });
             Application.Current.Shutdown();
         }
         catch (Exception ex) { ShowToast("Güncelleme denetlenemedi: " + ex.Message); }

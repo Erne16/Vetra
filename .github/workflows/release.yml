@@ -1,6 +1,6 @@
 name: release
 
-# Bir "v*" etiketi itildiğinde: derler, testleri çalıştırır, tek dosyalık paketi üretir ve TASLAK bir GitHub sürümü açar.
+# Bir "v*" etiketi itildiğinde: derler, testleri çalıştırır, çok dosyalı bağımsız CEF paketini üretir ve TASLAK bir GitHub sürümü açar.
 # Sürüm imzası (SHA256SUMS.txt.sig) bu iş akışında ÜRETİLMEZ: imza anahtarı CI'a konmaz. Sürümü yayımlamadan önce
 # kendi bilgisayarınızda scripts/sign-release.ps1 ile imzalayıp dosyayı taslağa ekleyin (bkz. docs/RELEASING.md).
 
@@ -31,28 +31,47 @@ jobs:
           $v = "${{ github.ref_name }}".TrimStart("v")
           "version=$v" >> $env:GITHUB_OUTPUT
 
-      - name: Yayın paketi
+      - name: Yayın paketi (Bağımsız CEF)
         shell: pwsh
         run: |
           $v = "${{ steps.ver.outputs.version }}"
-          dotnet publish src/Vetra -c Release -r win-x64 --self-contained true `
-            -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true `
+          dotnet publish src/Vetra/Vetra.csproj -c Release -r win-x64 --self-contained true `
             -p:DebugType=none -p:GenerateDocumentationFile=false -p:Version=$v -o publish
-          New-Item -ItemType Directory -Force out, portable | Out-Null
-          Copy-Item publish/Vetra.exe "out/Vetra-Kurulum-$v.exe"
-          Copy-Item publish/Vetra.exe portable/Vetra.exe
-          "Vetra Taşınabilir: Vetra.exe dosyasını istediğiniz klasörden çalıştırın. Kurmak için dosya adını 'Vetra Kurulum.exe' yapıp açın ya da --install ile çalıştırın." |
-            Set-Content portable/README.txt -Encoding utf8
-          Compress-Archive -Path portable/* -DestinationPath "out/Vetra-Tasinabilir-$v.zip"
+          if ($LASTEXITCODE -ne 0) { throw "publish başarısız ($LASTEXITCODE)" }
+
+          foreach ($req in @("Vetra.exe", "libcef.dll", "icudtl.dat", "CefSharp.BrowserSubprocess.exe", "locales\en-US.pak")) {
+            if (-not (Test-Path (Join-Path "publish" $req))) { throw "Eksik CEF dosyası: $req" }
+          }
+
+          Get-ChildItem "publish" -Recurse -File -Include *.xml, *.pdb | Remove-Item -Force
+          "Vetra ${v} (Bağımsız Chromium / CEF): Klasördeki Vetra.exe dosyasını doğrudan çalıştırabilir ya da kalıcı kurulum için 'Vetra.exe --install' ile açabilirsiniz." |
+            Set-Content "publish/README.txt" -Encoding utf8
+
+          New-Item -ItemType Directory -Force out | Out-Null
+          Compress-Archive -Path "publish/*" -DestinationPath "out/Vetra-$v-win-x64.zip"
           Get-ChildItem out -File | Sort-Object Name | ForEach-Object {
             "{0}  {1}" -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower(), $_.Name
           } | Set-Content out/SHA256SUMS.txt -Encoding ascii
           Get-Content out/SHA256SUMS.txt
+
+      - name: Sürüm notlarını hazırla
+        shell: pwsh
+        run: |
+          $v = "${{ steps.ver.outputs.version }}"
+          $fallback = "Vetra $v`n`nDoğrulama: SHA256SUMS.txt ve (varsa) SHA256SUMS.txt.sig. İmza kontrolü Vetra'nın 'Güncellemeleri denetle' menüsünde yapılır."
+          if (Test-Path "CHANGELOG.md") {
+            $md = Get-Content "CHANGELOG.md" -Raw -Encoding utf8
+            $esc = [regex]::Escape($v)
+            $m = [regex]::Match($md, "(?ms)^## \[$esc\].*?(?=^## \[|\z)")
+            if ($m.Success) { $m.Value.Trim() | Set-Content "release-notes.md" -Encoding utf8 }
+            else { $fallback | Set-Content "release-notes.md" -Encoding utf8 }
+          } else {
+            $fallback | Set-Content "release-notes.md" -Encoding utf8
+          }
 
       - name: Taslak sürüm
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $notes = "Vetra ${{ steps.ver.outputs.version }}`n`nDoğrulama: SHA256SUMS.txt ve (varsa) SHA256SUMS.txt.sig. İmza kontrolü Vetra'nın 'Güncellemeleri denetle' menüsünde yapılır."
-          gh release create "${{ github.ref_name }}" out/* --draft --title "Vetra ${{ steps.ver.outputs.version }}" --notes $notes
+          gh release create "${{ github.ref_name }}" out/* --draft --title "Vetra ${{ steps.ver.outputs.version }}" --notes-file release-notes.md

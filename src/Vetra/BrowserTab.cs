@@ -1,5 +1,5 @@
 using System.ComponentModel;
-using Microsoft.Web.WebView2.Wpf;
+using Vetra.Cef;
 
 namespace Vetra;
 
@@ -8,9 +8,9 @@ public sealed class BrowserTab : INotifyPropertyChanged
 {
     private string _title = Loc.T("Yeni sekme");
 
-    public BrowserTab(WebView2 view) => View = view;
+    public BrowserTab(VetraWebView view) => View = view;
 
-    public WebView2 View { get; }
+    public VetraWebView View { get; }
 
     /// <summary>Ayarlar, geçmiş gibi uygulamanın kendi sayfaları: doluysa sekme web sayfası yerine bunu gösterir (View hiç başlatılmaz).</summary>
     public System.Windows.FrameworkElement? Page { get; init; }

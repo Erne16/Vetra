@@ -39,25 +39,29 @@ public static class AppData
     }
 
     /// <summary>
-    /// Veri klasörünü seçer. Özel klasör verilmediyse "Vetra" kullanılır; uygulamanın eski adıyla ("Tarayici")
-    /// kaydedilmiş verisi varsa ilk açılışta tek hamlede yeni klasöre taşınır, böylece geçmiş, yer imleri ve
-    /// ayarlar kaybolmaz. Taşıma başarısız olursa (ör. eski sürüm hâlâ açıksa) eski klasör kullanılmaya devam eder.
+    /// Ana veri klasörünü seçer: %LOCALAPPDATA%\Vetra kullanılır; henüz yoksa eski VetraCef ya da Tarayici
+    /// klasörü varsa ilk açılışta tek hamlede taşınır, taşıma olmazsa mevcut eski klasör kullanılmaya devam eder.
     /// </summary>
     public static string ResolveFolder(string localAppData, string? custom)
     {
         if (!string.IsNullOrEmpty(custom)) return custom;
 
         var folder = Path.Combine(localAppData, "Vetra");
-        var legacy = Path.Combine(localAppData, "Tarayici");
-        if (!Directory.Exists(folder) && Directory.Exists(legacy))
+        if (!Directory.Exists(folder))
         {
-            try
+            foreach (var oldName in new[] { "VetraCef", "Tarayici" })
             {
-                Directory.Move(legacy, folder);
-            }
-            catch
-            {
-                return legacy;
+                var legacy = Path.Combine(localAppData, oldName);
+                if (!Directory.Exists(legacy)) continue;
+                try
+                {
+                    Directory.Move(legacy, folder);
+                    break;
+                }
+                catch
+                {
+                    return legacy;
+                }
             }
         }
         return folder;

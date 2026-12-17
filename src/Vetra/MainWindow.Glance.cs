@@ -2,7 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
-using Microsoft.Web.WebView2.Wpf;
+using Vetra.Cef;
 
 namespace Vetra;
 
@@ -76,7 +76,7 @@ public partial class MainWindow
             Child = barGrid,
         };
 
-        var web = new WebView2 { DefaultBackgroundColor = ThemeBackground() };
+        var web = new VetraWebView { DefaultBackgroundColor = ThemeBackground() };
 
         var layout = new Grid();
         layout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -121,10 +121,9 @@ public partial class MainWindow
 
         win.Show();
 
-        if (_env is not null) await web.EnsureCoreWebView2Async(_env);
-        else await web.EnsureCoreWebView2Async();
+        await web.EnsureCoreAsync(_env);
 
-        var core = web.CoreWebView2;
+        var core = web.Core;
         if (core is null) return;
         core.Settings.AreDevToolsEnabled = false;
         core.DocumentTitleChanged += (_, _) =>
@@ -146,6 +145,6 @@ public partial class MainWindow
                 await AddTabAsync(ev.Uri);
             }
         };
-        web.Source = new Uri(rawUrl);
+        core.Navigate(rawUrl);
     }
 }

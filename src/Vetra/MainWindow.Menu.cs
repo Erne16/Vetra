@@ -3,8 +3,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using Microsoft.Web.WebView2.Core;
-using Microsoft.Web.WebView2.Wpf;
+using Vetra.Cef;
 
 namespace Vetra;
 
@@ -282,7 +281,7 @@ public partial class MainWindow
         // Ayarlar anında kaydedilir; sekmeden ayrılınca ya da sekme kapanınca sonuçları açık sayfalara uygulanır.
         OpenInternalTab("ayarlar", "Ayarlar", () =>
         {
-            var page = new SettingsPage(_prefs, ClearDataAsync, _env?.BrowserVersionString ?? "", OpenVaultTab);
+            var page = new SettingsPage(_prefs, ClearDataAsync, _env?.BrowserVersionString ?? CefRuntimeHost.EngineVersion, OpenVaultTab);
             page.CloseRequested += () => { if (_tabs.FirstOrDefault(t => t.InternalKey == "ayarlar") is { } t) CloseTab(t); };
             page.Changed += ApplySettingsEffects; // tema, ana sayfa vb. değişiklikler hemen görünsün
             page.ProfileProvider = () => _isPrivate ? null : _tabs.Select(t => t.View.CoreWebView2).FirstOrDefault(c => c is not null)?.Profile;
@@ -299,15 +298,15 @@ public partial class MainWindow
     private void OpenPrivateWindow() => new MainWindow(isPrivate: true).Show();
 
     /// <summary>Web motoru süreçleri çökerse sayfayı toparlamaya çalışır.</summary>
-    private void OnProcessFailed(CoreWebView2 core, CoreWebView2ProcessFailedEventArgs e)
+    private void OnProcessFailed(VetraWebCore core, VetraProcessFailedEventArgs e)
     {
         switch (e.ProcessFailedKind)
         {
-            case CoreWebView2ProcessFailedKind.RenderProcessExited:
-            case CoreWebView2ProcessFailedKind.RenderProcessUnresponsive:
+            case VetraProcessFailedKind.RenderProcessExited:
+            case VetraProcessFailedKind.RenderProcessUnresponsive:
                 try { core.Reload(); } catch { /* sekme kapanmış olabilir */ }
                 break;
-            case CoreWebView2ProcessFailedKind.BrowserProcessExited:
+            case VetraProcessFailedKind.BrowserProcessExited:
                 Msg.Show(this,
                     Loc.T("Web motoru beklenmedik şekilde kapandı. Bu pencere kapatılacak; tarayıcıyı yeniden açabilirsiniz."),
                     Loc.T("Vetra"), MessageBoxButton.OK, MessageBoxImage.Warning);
@@ -319,11 +318,10 @@ public partial class MainWindow
 
 
     /// <summary>Çalıştırılabilir ya da şifresiz (http) indirmelerde, başlamadan önce kullanıcıya sorar.</summary>
-    private void OnDownloadStarting(CoreWebView2 core, CoreWebView2DownloadStartingEventArgs e)
+    private void OnDownloadStarting(VetraWebCore core, VetraDownloadStartingEventArgs e)
     {
         CheckRiskyDownload(e);
         if (e.Cancel) return;
-        // Edge'in kendi indirme balonu yerine Vetra'nın indirme paneli gösterilir.
         e.Handled = true;
         ApplyDownloadFolder(e);
         if (_prefs.AskDownloadLocation) AskDownloadLocation(e);
@@ -332,14 +330,14 @@ public partial class MainWindow
         _ = StartDownloadAsync(core, e, deferral, persist: !_isPrivate && Current?.NoTrace != true);
     }
 
-    private CoreWebView2? PickCore(CoreWebView2? preferred)
+    private VetraWebCore? PickCore(VetraWebCore? preferred)
     {
         if (preferred is not null) { try { _ = preferred.Source; return preferred; } catch { /* sekme kapanmış */ } }
         return CurrentCore ?? _tabs.Select(t => t.View.CoreWebView2).FirstOrDefault(c => c is not null);
     }
 
     /// <summary>Çok bağlantılı indirmenin istek başlıkları: tarayıcının kendi çerezleri yalnızca kendi sitelerine gider.</summary>
-    private SegmentedDownload.HeaderProvider DownloadHeaders(CoreWebView2? core, string? referer) => async uri =>
+    private SegmentedDownload.HeaderProvider DownloadHeaders(VetraWebCore? core, string? referer) => async uri =>
     {
         var headers = new Dictionary<string, string>();
         var c = PickCore(core);
@@ -355,7 +353,7 @@ public partial class MainWindow
         return headers;
     };
 
-    private async Task StartDownloadAsync(CoreWebView2 core, CoreWebView2DownloadStartingEventArgs e, CoreWebView2Deferral deferral, bool persist)
+    private async Task StartDownloadAsync(VetraWebCore core, VetraDownloadStartingEventArgs e, VetraDeferral deferral, bool persist)
     {
         DownloadItem? item = null;
         string? error = null;
@@ -403,7 +401,7 @@ public partial class MainWindow
     }
 
     /// <summary>Ayarlardan seçilen indirme klasörü varsa dosya oraya (aynı ad varsa "ad (1).uzantı" olarak) kaydedilir.</summary>
-    private void ApplyDownloadFolder(CoreWebView2DownloadStartingEventArgs e)
+    private void ApplyDownloadFolder(VetraDownloadStartingEventArgs e)
     {
         var folder = _prefs.DownloadFolder;
         if (string.IsNullOrWhiteSpace(folder)) return;
@@ -422,7 +420,7 @@ public partial class MainWindow
     }
 
     /// <summary>"Nereye kaydedilsin" açıksa kaydetme penceresini gösterir; vazgeçilirse indirme iptal olur.</summary>
-    private void AskDownloadLocation(CoreWebView2DownloadStartingEventArgs e)
+    private void AskDownloadLocation(VetraDownloadStartingEventArgs e)
     {
         var deferral = e.GetDeferral();
         try
@@ -434,7 +432,7 @@ public partial class MainWindow
         finally { deferral.Complete(); }
     }
 
-    private void CheckRiskyDownload(CoreWebView2DownloadStartingEventArgs e)
+    private void CheckRiskyDownload(VetraDownloadStartingEventArgs e)
     {
         if (!_prefs.WarnRiskyDownloads) return; // kullanıcı uyarıyı Ayarlar'dan kapatmış
         var name = Path.GetFileName(e.ResultFilePath ?? "");

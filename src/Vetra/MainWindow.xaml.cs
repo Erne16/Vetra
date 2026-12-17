@@ -3,8 +3,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using Microsoft.Web.WebView2.Core;
-using Microsoft.Web.WebView2.Wpf;
+using Vetra.Cef;
 
 namespace Vetra;
 
@@ -91,7 +90,7 @@ public partial class MainWindow : Window
     private readonly bool _isPrivate;
     private readonly string? _privateFolder;
     private bool _exitCleanupDone;
-    private CoreWebView2Environment? _env;
+    private VetraEnvironment? _env;
 
     /// <summary>XAML başlangıcı için: normal pencere.</summary>
     public MainWindow() : this(false) { }
@@ -212,7 +211,7 @@ public partial class MainWindow : Window
         foreach (var tab in _tabs)
         {
             if (tab.View.CoreWebView2 is not { } core) continue;
-            try { core.MemoryUsageTargetLevel = minimized || tab != Current ? CoreWebView2MemoryUsageTargetLevel.Low : CoreWebView2MemoryUsageTargetLevel.Normal; } catch { }
+            try { core.MemoryUsageTargetLevel = minimized || tab != Current ? VetraMemoryUsageTargetLevel.Low : VetraMemoryUsageTargetLevel.Normal; } catch { }
         }
         if (minimized) _ = Task.Run(MemoryTrim.Run);
     }
@@ -226,7 +225,7 @@ public partial class MainWindow : Window
         ? seconds : null;
 
     /// <summary>Bir dakikada bir: seçilen süre boyunca arka planda duran, ses çalmayan ve istisna dışı sekmeleri uyutur.</summary>
-    private async void SleepIdleTabs()
+    private void SleepIdleTabs()
     {
         if (!_prefs.SleepingTabs) return;
         var sleepAfter = SleepSecondsOverride is { } secs
@@ -234,14 +233,16 @@ public partial class MainWindow : Window
             : TimeSpan.FromMinutes(_prefs.EffectiveSleepMinutes());
         foreach (var tab in _tabs.ToList())
         {
-            if (tab == Current || tab.IsSleeping || tab.Page is not null) continue;
+            if (tab == Current || tab == Current?.SplitPartner || tab.IsSleeping || tab.Page is not null) continue;
             if (DateTime.UtcNow - tab.LastActiveUtc < sleepAfter) continue;
             if (tab.View.CoreWebView2 is not { } core || tab.IsLoading) continue;
-            if (_prefs.IsSleepExcludedFor(HostOf(core.Source))) continue;
+            if (!IsWebAddress(core.Source) || _prefs.IsSleepExcludedFor(HostOf(core.Source))) continue;
             try
             {
                 if (core.IsDocumentPlayingAudio) continue; // müzik/video çalan sekme uyutulmaz
-                if (await core.TrySuspendAsync()) tab.IsSleeping = true;
+                tab.LazyUrl = core.Source;
+                tab.IsSleeping = true;
+                tab.View.Sleep();
             }
             catch { /* uyutulamazsa açık kalır */ }
         }
@@ -254,7 +255,7 @@ public partial class MainWindow : Window
     private static string? _cachedScript;
 
     private BrowserTab? Current => TabList.SelectedItem as BrowserTab;
-    private CoreWebView2? CurrentCore => Current?.View.CoreWebView2;
+    private VetraWebCore? CurrentCore => Current?.View.CoreWebView2;
 
     // ---------------------------------------------------------------- Başlangıç / kapanış
 
@@ -266,14 +267,7 @@ public partial class MainWindow : Window
             InstallTabStripHook();
             Activated += (_, _) => DownloadsPanel.ResumeHandler = ResumeSavedDownload;
             if (!_isPrivate) { DownloadsPanel.LoadRecords(); await PrepareCookieVaultAsync(); }
-            var dataFolder = _privateFolder ?? Path.Combine(AppData.Folder, "WebView2");
-            // Uzantılar yalnızca normal pencerelerde (gizli pencerede, Chrome'daki gibi kapalı).
-            var envOptions = new CoreWebView2EnvironmentOptions { AreBrowserExtensionsEnabled = !_isPrivate };
-            if (Prefs.NormalizeProxy(_prefs.ProxyServer) is { } proxy) envOptions.AdditionalBrowserArguments = "--proxy-server=" + proxy;
-            // "Google ile oturum aç" istemi (FedCM) WebView2'de gösterilemediği için sayfayı kilitliyordu: eski, sayfa içi yönteme düşsün.
-            envOptions.AdditionalBrowserArguments = ((envOptions.AdditionalBrowserArguments ?? "") + " --disable-features=FedCm,FedCmAutoReauthn,FedCmButtonMode --enable-features=ParallelDownloading"
-                + (_prefs.BlockWebRtcLeak ? " --force-webrtc-ip-handling-policy=default_public_interface_only" : "")).Trim();
-            _env = await CoreWebView2Environment.CreateAsync(null, dataFolder, envOptions);
+            _env = new VetraEnvironment();
             AppState.EnsureFilters(); // kurallar arka planda yüklenir
             if (!_isPrivate) { CleanStalePrivateFolders(); AppState.CleanStaleCookieSessions(); }
             InitWorkspaces();
@@ -361,20 +355,10 @@ public partial class MainWindow : Window
                 _cookieSaveTimer.Start();
             }
         }
-        catch (WebView2RuntimeNotFoundException)
-        {
-            Msg.Show(
-                Loc.T("Microsoft Edge WebView2 Runtime bulunamadı. Bu tarayıcı onu web motoru olarak kullanır.\n\n") +
-                Loc.T("Windows 11'de normalde kuruludur. Kurulu değilse Microsoft'un sitesinden \"WebView2 Runtime\" ") +
-                Loc.T("(Evergreen) indirip kurun, sonra tarayıcıyı yeniden açın."),
-                Loc.T("Vetra"), MessageBoxButton.OK, MessageBoxImage.Error);
-            _exitCleanupDone = true;
-            Close();
-        }
         catch (Exception ex)
         {
             Msg.Show(
-                Loc.T("Web motoru (WebView2) başlatılamadı:\n\n") + ex.Message,
+                Loc.T("Web motoru (CEF) başlatılamadı:\n\n") + ex.Message,
                 Loc.T("Vetra"), MessageBoxButton.OK, MessageBoxImage.Error);
             _exitCleanupDone = true;
             Close();

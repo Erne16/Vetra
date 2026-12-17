@@ -51,7 +51,7 @@ public static class Updater
             var tag = r.GetProperty("tag_name").GetString();
             var version = ParseVersion(tag);
             if (version is null) return null;
-            string? exe = null, exeName = null, sums = null, sig = null;
+            string? exe = null, exeName = null, zip = null, zipName = null, sums = null, sig = null;
             foreach (var a in r.GetProperty("assets").EnumerateArray())
             {
                 var name = a.GetProperty("name").GetString() ?? "";
@@ -59,11 +59,14 @@ public static class Updater
                 if (!IsTrustedAssetUrl(url)) continue;
                 if (name.Equals("SHA256SUMS.txt", StringComparison.Ordinal)) sums = url;
                 else if (name.Equals("SHA256SUMS.txt.sig", StringComparison.Ordinal)) sig = url;
+                else if (name.StartsWith("Vetra-", StringComparison.Ordinal) && name.EndsWith(".zip", StringComparison.Ordinal)) { zip = url; zipName = name; }
                 else if (name.StartsWith("Vetra-Kurulum-", StringComparison.Ordinal) && name.EndsWith(".exe", StringComparison.Ordinal)) { exe = url; exeName = name; }
             }
-            if (exe is null || exeName is null || sums is null || sig is null) return null;
+            var pkg = zip ?? exe;
+            var pkgName = zipName ?? exeName;
+            if (pkg is null || pkgName is null || sums is null || sig is null) return null;
             var notes = r.TryGetProperty("body", out var b) ? b.GetString() ?? "" : "";
-            return new ReleaseInfo(tag!, version, notes.Length > 4000 ? notes[..4000] : notes, exe, exeName, sums, sig);
+            return new ReleaseInfo(tag!, version, notes.Length > 4000 ? notes[..4000] : notes, pkg, pkgName, sums, sig);
         }
         catch { return null; }
     }

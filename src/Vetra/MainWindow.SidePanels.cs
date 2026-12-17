@@ -2,14 +2,13 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
-using Microsoft.Web.WebView2.Core;
-using Microsoft.Web.WebView2.Wpf;
+using Vetra.Cef;
 
 namespace Vetra;
 
 public partial class MainWindow
 {
-    private readonly Dictionary<string, WebView2> _sideWebViews = new();
+    private readonly Dictionary<string, VetraWebView> _sideWebViews = new();
     private string? _activeSidePanelId;
 
     private void InitSideRail()
@@ -383,48 +382,50 @@ public partial class MainWindow
 
         if (!_sideWebViews.TryGetValue(panel.Id, out var web))
         {
-            web = new WebView2 { DefaultBackgroundColor = ThemeBackground() };
+            web = new VetraWebView { DefaultBackgroundColor = ThemeBackground() };
             _sideWebViews[panel.Id] = web;
             SideWebHost.Children.Add(web);
 
-            if (_env is not null) await web.EnsureCoreWebView2Async(_env);
-            else await web.EnsureCoreWebView2Async();
+            await web.EnsureCoreAsync(_env);
 
-            var core = web.CoreWebView2;
-            core.Settings.AreDevToolsEnabled = false;
-            core.Settings.IsStatusBarEnabled = false;
-            core.NewWindowRequested += async (_, ev) =>
+            var core = web.Core;
+            if (core is not null)
             {
-                if (IsWebAddress(ev.Uri))
+                core.Settings.AreDevToolsEnabled = false;
+                core.Settings.IsStatusBarEnabled = false;
+                core.NewWindowRequested += async (_, ev) =>
                 {
-                    ev.Handled = true;
-                    await AddTabAsync(ev.Uri);
-                }
-            };
-            if (iconButton is not null)
-            {
-                core.FaviconChanged += async (_, _) =>
-                {
-                    try
+                    if (IsWebAddress(ev.Uri))
                     {
-                        if (string.IsNullOrEmpty(core.FaviconUri)) return;
-                        using var stream = await core.GetFaviconAsync(CoreWebView2FaviconImageFormat.Png);
-                        if (stream is null) return;
-                        var bmp = new System.Windows.Media.Imaging.BitmapImage();
-                        bmp.BeginInit();
-                        bmp.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
-                        bmp.DecodePixelWidth = 32;
-                        bmp.StreamSource = stream;
-                        bmp.EndInit();
-                        bmp.Freeze();
-                        var img = new Image { Source = bmp, Width = 18, Height = 18 };
-                        RenderOptions.SetBitmapScalingMode(img, BitmapScalingMode.HighQuality);
-                        iconButton.Content = img;
+                        ev.Handled = true;
+                        await AddTabAsync(ev.Uri);
                     }
-                    catch { }
                 };
+                if (iconButton is not null)
+                {
+                    core.FaviconChanged += async (_, _) =>
+                    {
+                        try
+                        {
+                            if (string.IsNullOrEmpty(core.FaviconUri)) return;
+                            using var stream = await core.GetFaviconAsync(VetraFaviconImageFormat.Png);
+                            if (stream is null) return;
+                            var bmp = new System.Windows.Media.Imaging.BitmapImage();
+                            bmp.BeginInit();
+                            bmp.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
+                            bmp.DecodePixelWidth = 32;
+                            bmp.StreamSource = stream;
+                            bmp.EndInit();
+                            bmp.Freeze();
+                            var img = new Image { Source = bmp, Width = 18, Height = 18 };
+                            RenderOptions.SetBitmapScalingMode(img, BitmapScalingMode.HighQuality);
+                            iconButton.Content = img;
+                        }
+                        catch { }
+                    };
+                }
+                core.Navigate(panel.Url);
             }
-            web.Source = new Uri(panel.Url);
         }
 
         web.Visibility = Visibility.Visible;

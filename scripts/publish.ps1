@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   Vetra'nın dağıtılabilir Windows paketini (zip + SHA256) üretir.
 
@@ -13,7 +13,7 @@
   powershell -ExecutionPolicy Bypass -File scripts\publish.ps1 -SelfContained
 #>
 param(
-    [string]$Version = "0.4.0",
+    [string]$Version = "1.0.0",
     [switch]$SelfContained
 )
 
@@ -30,10 +30,14 @@ Remove-Item $out -Recurse -Force -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force $dist | Out-Null
 
 $sc = if ($SelfContained) { "true" } else { "false" }
-dotnet publish (Join-Path $root "src\Vetra") -c Release -r win-x64 --self-contained $sc `
-    -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none `
-    -p:Version=$Version -o $out
+dotnet publish (Join-Path $root "src\Vetra\Vetra.csproj") -c Release -r win-x64 --self-contained $sc `
+    -p:DebugType=none -p:Version=$Version -o $out
 if ($LASTEXITCODE -ne 0) { throw "publish başarısız (çıkış kodu $LASTEXITCODE)" }
+
+# Zorunlu CEF çalışma zamanı dosyalarını doğrula.
+foreach ($req in @("Vetra.exe", "libcef.dll", "icudtl.dat", "CefSharp.BrowserSubprocess.exe", "locales\en-US.pak")) {
+    if (-not (Test-Path (Join-Path $out $req))) { throw "Eksik CEF dosyası: $req" }
+}
 
 # Pakete gereksiz geliştirici dosyaları (XML belgeleri, hata ayıklama sembolleri) girmesin.
 Get-ChildItem $out -Recurse -File -Include *.xml, *.pdb | Remove-Item -Force

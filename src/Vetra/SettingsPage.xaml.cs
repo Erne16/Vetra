@@ -271,6 +271,15 @@ public partial class SettingsPage : UserControl
             ?? SpeedLimitBox.Items.OfType<ComboBoxItem>().First();
         BindToggle(AskDownloadBox, () => prefs.AskDownloadLocation, v => prefs.AskDownloadLocation = v);
         ProxyBox.Text = prefs.ProxyServer;
+        BindCombo(DohCombo, new[] { "Cloudflare (önerilen)", "Quad9", "Özel adres", "Kapalı" },
+            () => (prefs.DohMode ?? "cloudflare").ToLowerInvariant() switch { "quad9" => 1, "custom" => 2, "off" => 3, _ => 0 },
+            i =>
+            {
+                prefs.DohMode = i switch { 1 => "quad9", 2 => "custom", 3 => "off", _ => "cloudflare" };
+                UpdateDohVisibility();
+                Vetra.Cef.CefRuntimeHost.ConfigureDoHLocalState(prefs.DohMode, prefs.EffectiveDohTemplate());
+            });
+        _refreshers.Add(() => { DohCustomBox.Text = prefs.DohCustomTemplate; UpdateDohVisibility(); });
 
         // ---- Vetra hakkında
         var version = typeof(SettingsPage).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
@@ -284,9 +293,8 @@ public partial class SettingsPage : UserControl
             Loc.T("• Gezdiğiniz siteler.\n") +
             Loc.T("• Seçtiğiniz arama motoru, bir şey aradığınızda (sorgunuzu o motor görür).\n") +
             Loc.T("• easylist.to: reklam/izleyici listeleri için ilk açılışta ve haftada bir (Gizlilik ayarlarından kapatılabilir), bir de \"Listeleri güncelle\"ye bastığınızda.\n\n") +
-            Loc.T("Web motoru olarak Microsoft Edge WebView2 kullanılır. Güvenlik güncellemelerini Microsoft getirir; ") +
-            Loc.T("motorun kendi tanılama ve güncelleme bağlantıları olabilir ve bunları bu uygulama kapatamaz.\n\n") +
-            Loc.T("DNS-over-HTTPS bu sürümde yok: WebView2 bunu uygulamadan ayarlamaya izin vermiyor.");
+            Loc.T("Web motoru olarak Microsoft Edge WebView2 yerine bağımsız Chromium (CEF) kullanılır; arka plan ağ bağlantıları ve güncelleme/telemetri servisleri kapalıdır.\n\n") +
+            Loc.T("DNS-over-HTTPS (DoH) Ağ ve bağlantı ayarlarından doğrudan yapılandırılabilir.");
 
         InitFeatureSettings();
         RefreshFromPrefs();
@@ -645,6 +653,33 @@ public partial class SettingsPage : UserControl
             NetList.Items.Add($"{e.Time:HH:mm:ss}  {(e.UserInitiated ? Loc.T("sizin isteğiniz") : Loc.T("kendiliğinden") + "  ")}  {e.Purpose}  {e.Url}  [{e.Outcome}]");
     }
 
+    private void UpdateDohVisibility()
+        => DohCustomBox.Visibility = string.Equals(_prefs.DohMode, "custom", StringComparison.OrdinalIgnoreCase)
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+
+    private void DohCustomBox_LostFocus(object sender, RoutedEventArgs e)
+    {
+        var text = DohCustomBox.Text.Trim();
+        if (text.Length == 0)
+        {
+            _prefs.DohCustomTemplate = "";
+        }
+        else if (Prefs.NormalizeDohTemplate(text) is { } ok)
+        {
+            _prefs.DohCustomTemplate = ok;
+            DohCustomBox.Text = ok;
+        }
+        else
+        {
+            DohCustomBox.Text = _prefs.DohCustomTemplate;
+            Msg.Show(Window.GetWindow(this), "Geçersiz DoH adresi. Örnek: https://dns.quad9.net/dns-query", "DNS-over-HTTPS", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        try { _prefs.Save(); } catch { }
+        Vetra.Cef.CefRuntimeHost.ConfigureDoHLocalState(_prefs.DohMode, _prefs.EffectiveDohTemplate());
+    }
+
     private void ProxyBox_LostFocus(object sender, RoutedEventArgs e)
     {
         var text = ProxyBox.Text.Trim();
@@ -738,7 +773,7 @@ public partial class SettingsPage : UserControl
     // ------------------------------------------------------------------ Uzantılar
 
     /// <summary>Uzantıların yükleneceği profil (ana pencerenin ilk sekmesinden).</summary>
-    public Func<Microsoft.Web.WebView2.Core.CoreWebView2Profile?>? ProfileProvider { get; set; }
+    public Func<Vetra.Cef.VetraProfile?>? ProfileProvider { get; set; }
 
     /// <summary>Bir adresi yeni sekmede açar (uzantı paneli, mağaza).</summary>
     public Action<string>? OpenUrl { get; set; }
@@ -752,7 +787,7 @@ public partial class SettingsPage : UserControl
             ExtList.Children.Add(new TextBlock { Text = Loc.T("Henüz uzantı yüklenmedi."), Style = (Style)FindResource("Hint"), Margin = new Thickness(18, 14, 18, 14) });
             return;
         }
-        IReadOnlyList<Microsoft.Web.WebView2.Core.CoreWebView2BrowserExtension> present = Array.Empty<Microsoft.Web.WebView2.Core.CoreWebView2BrowserExtension>();
+        IReadOnlyList<Vetra.Cef.VetraBrowserExtension> present = Array.Empty<Vetra.Cef.VetraBrowserExtension>();
         try { if (profile is not null) present = await profile.GetBrowserExtensionsAsync(); } catch { }
 
         var sepStyle = (Style)FindResource("CardSeparator");
@@ -784,6 +819,9 @@ public partial class SettingsPage : UserControl
                 _prefs.Save();
                 // Yalnızca Vetra'nın uzantı klasörünün altındakiler silinir (ayar dosyasındaki yol başka bir yeri gösterse bile).
                 if (SafePaths.IsStrictlyUnder(ext.Folder, Extensions.Root)) { try { Directory.Delete(ext.Folder, recursive: true); } catch { } }
+                ExtStatus.Text = Loc.T("Uzantı değişikliği kaydedildi. Geçerli olması için Vetra'yı yeniden başlatın.");
+                ExtStatus.Foreground = (System.Windows.Media.Brush)FindResource("FgMuted");
+                ExtRestartBtn.Visibility = Visibility.Visible;
                 await RefreshExtensionsAsync();
             };
             buttons.Children.Insert(0, toggle);
@@ -793,10 +831,15 @@ public partial class SettingsPage : UserControl
         }
     }
 
-    private async Task SetEnabledAsync(InstalledExtension ext, Microsoft.Web.WebView2.Core.CoreWebView2BrowserExtension? live, bool enabled)
+    private void RestartForExtensions_Click(object sender, RoutedEventArgs e) => App.Restart();
+
+    private async Task SetEnabledAsync(InstalledExtension ext, Vetra.Cef.VetraBrowserExtension? live, bool enabled)
     {
         ext.Enabled = enabled;
         _prefs.Save();
+        ExtStatus.Text = Loc.T("Uzantı değişikliği kaydedildi. Geçerli olması için Vetra'yı yeniden başlatın.");
+        ExtStatus.Foreground = (System.Windows.Media.Brush)FindResource("FgMuted");
+        ExtRestartBtn.Visibility = Visibility.Visible;
         try { if (live is not null) await live.EnableAsync(enabled); } catch { }
     }
 
@@ -824,6 +867,7 @@ public partial class SettingsPage : UserControl
             _prefs.Extensions.Add(new InstalledExtension { Folder = folder, Name = added.Name, WebViewId = added.Id, Enabled = true });
             _prefs.Save();
             ExtStatus.Text = Loc.Fmt("“{0}” yüklendi. Sayfalarda tam çalışması için Vetra'yı kapatıp yeniden açın.", added.Name);
+            ExtRestartBtn.Visibility = Visibility.Visible;
             StoreBox.Clear();
             await RefreshExtensionsAsync();
         }

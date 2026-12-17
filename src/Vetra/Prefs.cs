@@ -127,6 +127,27 @@ public sealed class Prefs
     /// <summary>Vekil sunucu: "host:port", "http://host:port" ya da "socks5://host:port". Boşsa kullanılmaz. Yeniden başlatınca geçerli olur.</summary>
     public string ProxyServer { get; set; } = "";
 
+    /// <summary>DNS-over-HTTPS kipi: "cloudflare", "quad9", "custom" ya da "off". Yeniden başlatınca geçerli olur.</summary>
+    public string DohMode { get; set; } = "cloudflare";
+    public string DohCustomTemplate { get; set; } = "";
+
+    public string EffectiveDohTemplate() => (DohMode ?? "cloudflare").Trim().ToLowerInvariant() switch
+    {
+        "off" => "",
+        "quad9" => "https://dns.quad9.net/dns-query",
+        "custom" => NormalizeDohTemplate(DohCustomTemplate) ?? "https://cloudflare-dns.com/dns-query",
+        _ => "https://cloudflare-dns.com/dns-query",
+    };
+
+    public static string? NormalizeDohTemplate(string? text)
+    {
+        var s = (text ?? "").Trim();
+        if (s.Length == 0 || s.Length > 300 || s.Any(char.IsWhiteSpace)) return null;
+        return Uri.TryCreate(s, UriKind.Absolute, out var u) && u.Scheme == Uri.UriSchemeHttps && !string.IsNullOrEmpty(u.Host)
+            ? u.AbsoluteUri
+            : null;
+    }
+
     /// <summary>Vekil adresini doğrular ve normalleştirir; geçersizse null. Kimlik bilgisi (kullanıcı:parola@) kabul edilmez.</summary>
     public static string? NormalizeProxy(string? text)
     {

@@ -2,7 +2,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using Microsoft.Web.WebView2.Core;
+using Vetra.Cef;
 
 namespace Vetra;
 
@@ -264,7 +264,7 @@ public partial class MainWindow
     }
 
     /// <summary>Sitenin (ve alt alan adlarının) çerezlerini siler; CDP ile yerel depolama, IndexedDB, önbellek vb. temizlenir. Silinen çerez sayısını döner.</summary>
-    private async Task<int> ForgetSiteAsync(CoreWebView2 core, string host)
+    private async Task<int> ForgetSiteAsync(VetraWebCore core, string host)
     {
         var reg = ThirdParties.Registrable(host);
         var removed = 0;

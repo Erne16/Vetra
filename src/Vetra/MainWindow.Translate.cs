@@ -3,8 +3,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using Microsoft.Web.WebView2.Core;
-using Microsoft.Web.WebView2.Wpf;
+using Vetra.Cef;
 
 namespace Vetra;
 
@@ -48,7 +47,7 @@ public partial class MainWindow
     private bool _translateFailedShown;
 
     /// <summary>Sayfadan gelen metin grubunu çevirtir ve cevabı sayfaya geri gönderir.</summary>
-    private async Task OnTranslateBatchAsync(BrowserTab tab, CoreWebView2 core, string json)
+    private async Task OnTranslateBatchAsync(BrowserTab tab, VetraWebCore core, string json)
     {
         try
         {
@@ -78,7 +77,7 @@ public partial class MainWindow
     }
 
     /// <summary>Bağlantıya sağ tık: "tek kullanımlık sekmede aç" ve "gizli pencerede aç".</summary>
-    private void AddLinkMenuItems(CoreWebView2ContextMenuRequestedEventArgs e)
+    private void AddLinkMenuItems(VetraContextMenuRequestedEventArgs e)
     {
         if (_env is null) return;
         try
@@ -86,17 +85,17 @@ public partial class MainWindow
             var target = e.ContextMenuTarget;
             if (!target.HasLinkUri || !IsWebAddress(target.LinkUri)) return;
             var link = target.LinkUri;
-            var priv = _env.CreateContextMenuItem(Loc.T("Bağlantıyı gizli pencerede aç"), null, CoreWebView2ContextMenuItemKind.Command);
+            var priv = _env.CreateContextMenuItem(Loc.T("Bağlantıyı gizli pencerede aç"), null, VetraContextMenuItemKind.Command);
             priv.CustomItemSelected += (_, _) => Dispatcher.BeginInvoke(() => new MainWindow(isPrivate: true, startUrl: link).Show());
             e.MenuItems.Insert(0, priv);
 
             if (!_isPrivate)
             {
-                var split = _env.CreateContextMenuItem(Loc.T("Bağlantıyı bölünmüş ekranda aç"), null, CoreWebView2ContextMenuItemKind.Command);
+                var split = _env.CreateContextMenuItem(Loc.T("Bağlantıyı bölünmüş ekranda aç"), null, VetraContextMenuItemKind.Command);
                 split.CustomItemSelected += (_, _) => Dispatcher.BeginInvoke(() => _ = OpenUrlInSplitAsync(link));
                 e.MenuItems.Insert(0, split);
 
-                var disp = _env.CreateContextMenuItem(Loc.T("Bağlantıyı tek kullanımlık sekmede aç"), null, CoreWebView2ContextMenuItemKind.Command);
+                var disp = _env.CreateContextMenuItem(Loc.T("Bağlantıyı tek kullanımlık sekmede aç"), null, VetraContextMenuItemKind.Command);
                 disp.CustomItemSelected += (_, _) => Dispatcher.BeginInvoke(() => _ = AddTabAsync(link, disposable: true));
                 e.MenuItems.Insert(0, disp);
             }
@@ -105,40 +104,40 @@ public partial class MainWindow
     }
 
     /// <summary>Sağ tık menüsüne: seçili metin varsa "çevir", yoksa "sayfayı çevir".</summary>
-    private void AddTranslateMenuItems(CoreWebView2 core, CoreWebView2ContextMenuRequestedEventArgs e)
+    private void AddTranslateMenuItems(VetraWebCore core, VetraContextMenuRequestedEventArgs e)
     {
         if (_env is null) return;
         try
         {
             var target = e.ContextMenuTarget;
-            CoreWebView2ContextMenuItem item;
+            VetraContextMenuItem item;
             if (target.HasSelection && !string.IsNullOrWhiteSpace(target.SelectionText))
             {
                 var text = target.SelectionText.Trim();
                 var shown = text.Length > 24 ? text[..24] + "…" : text;
-                var searchItem = _env.CreateContextMenuItem(Loc.Fmt("“{0}” için {1} ile ara", shown, SearchEngines.NameFor(_prefs)), null, CoreWebView2ContextMenuItemKind.Command);
+                var searchItem = _env.CreateContextMenuItem(Loc.Fmt("“{0}” için {1} ile ara", shown, SearchEngines.NameFor(_prefs)), null, VetraContextMenuItemKind.Command);
                 searchItem.CustomItemSelected += (_, _) => Dispatcher.BeginInvoke(() =>
                 {
                     if (Omnibox.Resolve(text) is { } dest) _ = AddTabAsync(dest);
                 });
                 e.MenuItems.Insert(0, searchItem);
 
-                item = _env.CreateContextMenuItem(Loc.Fmt("“{0}” metnini {1} diline çevir", shown, Languages.NameOf(TranslateTarget)), null, CoreWebView2ContextMenuItemKind.Command);
+                item = _env.CreateContextMenuItem(Loc.Fmt("“{0}” metnini {1} diline çevir", shown, Languages.NameOf(TranslateTarget)), null, VetraContextMenuItemKind.Command);
                 item.CustomItemSelected += (_, _) => Dispatcher.BeginInvoke(() => TranslateText(text));
             }
-            else if (target.Kind == CoreWebView2ContextMenuTargetKind.Page && IsWebAddress(core.Source))
+            else if (target.Kind == VetraContextMenuTargetKind.Page && IsWebAddress(core.Source))
             {
                 if (_prefs.Profile.HasAny)
                 {
-                    var fillItem = _env.CreateContextMenuItem(Loc.T("Formu bilgilerimle doldur"), null, CoreWebView2ContextMenuItemKind.Command);
+                    var fillItem = _env.CreateContextMenuItem(Loc.T("Formu bilgilerimle doldur"), null, VetraContextMenuItemKind.Command);
                     fillItem.CustomItemSelected += (_, _) => Dispatcher.BeginInvoke(() => _ = FillProfileAsync());
                     e.MenuItems.Insert(0, fillItem);
                 }
-                item = _env.CreateContextMenuItem(Loc.Fmt("Sayfayı {0} diline çevir", Languages.NameOf(TranslateTarget)), null, CoreWebView2ContextMenuItemKind.Command);
+                item = _env.CreateContextMenuItem(Loc.Fmt("Sayfayı {0} diline çevir", Languages.NameOf(TranslateTarget)), null, VetraContextMenuItemKind.Command);
                 item.CustomItemSelected += (_, _) => Dispatcher.BeginInvoke(TranslatePage);
             }
             else return;
-            e.MenuItems.Insert(0, _env.CreateContextMenuItem("", null, CoreWebView2ContextMenuItemKind.Separator));
+            e.MenuItems.Insert(0, _env.CreateContextMenuItem("", null, VetraContextMenuItemKind.Separator));
             e.MenuItems.Insert(0, item);
         }
         catch { /* menü değiştirilemezse varsayılan menü kalır */ }
@@ -151,7 +150,7 @@ public partial class MainWindow
     /// belirir (üstte çubuk çıkmaz). Yalnızca "her zaman çevir" listesindeki diller kendiliğinden çevrilir; çeviri ayarı
     /// kapalıysa hiçbir şey olmaz.
     /// </summary>
-    private async Task OfferTranslationAsync(BrowserTab tab, CoreWebView2 core)
+    private async Task OfferTranslationAsync(BrowserTab tab, VetraWebCore core)
     {
         try
         {

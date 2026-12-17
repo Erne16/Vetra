@@ -7,7 +7,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Shapes;
-using Microsoft.Web.WebView2.Core;
+using Vetra.Cef;
 
 namespace Vetra;
 
@@ -28,8 +28,8 @@ public sealed class DownloadRecord
 /// <summary>Web motorunun kendi indirmesini <see cref="ILiveDownload"/> olarak sarar.</summary>
 public sealed class WebViewLive : ILiveDownload
 {
-    private readonly CoreWebView2DownloadOperation _op;
-    public WebViewLive(CoreWebView2DownloadOperation op)
+    private readonly VetraDownloadOperation _op;
+    public WebViewLive(VetraDownloadOperation op)
     {
         _op = op;
         op.BytesReceivedChanged += (_, _) => Changed?.Invoke();
@@ -45,11 +45,11 @@ public sealed class WebViewLive : ILiveDownload
             {
                 return _op.State switch
                 {
-                    CoreWebView2DownloadState.Completed => LiveState.Completed,
-                    CoreWebView2DownloadState.Interrupted => _op.InterruptReason switch
+                    VetraDownloadState.Completed => LiveState.Completed,
+                    VetraDownloadState.Interrupted => _op.InterruptReason switch
                     {
-                        CoreWebView2DownloadInterruptReason.UserPaused => LiveState.Paused,
-                        CoreWebView2DownloadInterruptReason.UserCanceled => LiveState.Canceled,
+                        VetraDownloadInterruptReason.UserPaused => LiveState.Paused,
+                        VetraDownloadInterruptReason.UserCanceled => LiveState.Canceled,
                         _ => LiveState.Failed,
                     },
                     _ => LiveState.InProgress,

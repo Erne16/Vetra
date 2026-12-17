@@ -2,7 +2,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
-using Microsoft.Web.WebView2.Core;
+using Vetra.Cef;
 
 namespace Vetra;
 
@@ -20,7 +20,7 @@ public partial class MainWindow
     {
         Brush Res(string key) => (Brush)FindResource(key);
         var core = _tabs.Select(t => t.View.CoreWebView2).FirstOrDefault(c => c is not null);
-        IReadOnlyList<CoreWebView2BrowserExtension> present = Array.Empty<CoreWebView2BrowserExtension>();
+        IReadOnlyList<VetraBrowserExtension> present = Array.Empty<VetraBrowserExtension>();
         try { if (core is not null) present = await core.Profile.GetBrowserExtensionsAsync(); } catch { }
 
         PopupWindow? popup = null;
@@ -46,6 +46,43 @@ public partial class MainWindow
             inner.Children.Add(add);
             card.Child = inner;
             root.Children.Add(card);
+        }
+
+        Border? restartBanner = null;
+        if (_prefs.Extensions.Count > 0)
+        {
+            restartBanner = new Border
+            {
+                Visibility = Visibility.Collapsed,
+                Background = Res("InfoBg"),
+                BorderBrush = Res("InfoBorder"),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(10),
+                Padding = new Thickness(12, 10, 12, 10),
+                Margin = new Thickness(0, 0, 0, 10),
+            };
+            var rb = new DockPanel { LastChildFill = true };
+            var rbtn = new Button
+            {
+                Content = Loc.T("Şimdi yeniden başlat"),
+                Style = (Style)FindResource("PrimaryButton"),
+                Padding = new Thickness(12, 6, 12, 6),
+                Margin = new Thickness(10, 0, 0, 0),
+                VerticalAlignment = VerticalAlignment.Center,
+            };
+            DockPanel.SetDock(rbtn, Dock.Right);
+            rbtn.Click += (_, _) => { popup?.CloseOnce(); App.Restart(); };
+            rb.Children.Add(rbtn);
+            rb.Children.Add(new TextBlock
+            {
+                Text = Loc.T("Uzantı değişikliği yeniden başlatınca geçerli olur."),
+                TextWrapping = TextWrapping.Wrap,
+                Foreground = Res("Fg"),
+                FontSize = 12,
+                VerticalAlignment = VerticalAlignment.Center,
+            });
+            restartBanner.Child = rb;
+            root.Children.Add(restartBanner);
         }
 
         if (_prefs.Extensions.Count == 0)
@@ -81,6 +118,7 @@ public partial class MainWindow
                 async void Set(bool on)
                 {
                     ext.Enabled = on; _prefs.Save();
+                    if (restartBanner is not null) restartBanner.Visibility = Visibility.Visible;
                     try { if (live is not null) await live.EnableAsync(on); } catch { }
                 }
                 toggle.Checked += (_, _) => Set(true);

@@ -21,13 +21,15 @@ public static class SafePaths
         catch { return false; }
     }
 
-    /// <summary>Uygulamanın kendi veri klasörü mü? Yalnızca %LOCALAPPDATA%\Vetra (ya da eski adı) kabul edilir; özel (VETRA_DATA) klasörler değil.</summary>
+    /// <summary>Uygulamanın kendi veri klasörü mü? Yalnızca %LOCALAPPDATA%\Vetra, VetraCef (ya da eski adı) kabul edilir; özel (VETRA_DATA) klasörler değil.</summary>
     public static bool IsStandardDataFolder(string folder)
     {
         var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        var leaf = Path.GetFileName(folder.TrimEnd('\\', '/'));
         return IsStrictlyUnder(folder, local) &&
-               (string.Equals(Path.GetFileName(folder.TrimEnd('\\', '/')), "Vetra", StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(Path.GetFileName(folder.TrimEnd('\\', '/')), "Tarayici", StringComparison.OrdinalIgnoreCase));
+               (string.Equals(leaf, "Vetra", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(leaf, "VetraCef", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(leaf, "Tarayici", StringComparison.OrdinalIgnoreCase));
     }
 
     /// <summary>İndirilen dosyayı açmadan önce uyarılması gereken (çalıştırılabilir / betik / makrolu) türler.</summary>

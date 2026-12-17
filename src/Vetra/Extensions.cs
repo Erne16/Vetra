@@ -1,7 +1,7 @@
 using System.IO;
 using System.Net.Http;
 using System.Windows;
-using Microsoft.Web.WebView2.Core;
+using Vetra.Cef;
 
 namespace Vetra;
 
@@ -62,7 +62,7 @@ public static partial class Extensions
     }
 
     /// <summary>İndirir, (pencere verildiyse) izin onayı alır, profile ekler ve ayarlara kaydeder; uzantının adını döndürür.</summary>
-    public static async Task<string> InstallFromStoreAsync(CoreWebView2Profile profile, Prefs prefs, string id, bool edge, Window? owner = null)
+    public static async Task<string> InstallFromStoreAsync(VetraProfile profile, Prefs prefs, string id, bool edge, Window? owner = null)
     {
         var folder = await DownloadFromStoreAsync(id, edge);
         if (owner is not null && !ConfirmPermissions(owner, folder))
@@ -78,7 +78,7 @@ public static partial class Extensions
     }
 
     /// <summary>Açılışta: kayıtlı uzantılar profile (yoksa) eklenir ve açık/kapalı durumları uygulanır.</summary>
-    public static async Task SyncAsync(CoreWebView2Profile profile, Prefs prefs)
+    public static async Task SyncAsync(VetraProfile profile, Prefs prefs)
     {
         if (prefs.Extensions.Count == 0) return;
         try

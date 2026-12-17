@@ -1,5 +1,30 @@
 # Sürüm Geçmişi / Changelog
 
+## [1.1.0]
+
+### Düzeltilenler
+- **Tuş kısayolları:** Sayfa odaktayken F5, Ctrl+R, Ctrl +/-/0, Ctrl+T, Ctrl+W vb. çalışmıyordu; Chromium tuşları yutuyordu. Klavye işleyicisi eklendi. AltGr ile `#`, `$`, `{` yazarken çalışmalar kısayol sanılmıyor.
+- **Dosya yükleme:** Dosya seç / yükle pencereleri Windows'un kendi penceresiyle, Vetra'ya bağlı açılıyor (klasör seçme ve "farklı kaydet" dahil).
+- **İzinler:** Kamera, mikrofon, konum ve bildirim istekleri "sor" durumunda sessizce reddediliyordu; artık bilgi çubuğunda soruluyor ve karar o site için kaydediliyor.
+- **Giriş pencereleri:** HTTP kimlik doğrulama (router, NAS, ara sunucu) ve geçersiz sertifika uyarısı (varsayılan "hayır") geri geldi.
+- **Harici bağlantılar:** "Her zaman izin ver" denen mailto:, steam: gibi bağlantılar açılmıyordu.
+- **Gizli pencere:** Aynı gizli pencerenin sekmeleri artık oturumu paylaşıyor; tek kullanımlık sekme kapanınca bellek içi oturumu hemen bırakılıyor.
+- **Google / Microsoft girişi:** Giriş sırasında kendi alan adları arasında (accounts.google.com ↔ youtube.com ↔ google.com.tr, login.live.com ↔ microsoftonline.com) taşınan çerezler "üçüncü taraf" sayılıp kesiliyordu. Bu iki sağlayıcının kendi arasındaki istekler artık engellenmiyor; başka sitelerin onlara attığı istekler yine engelleniyor.
+- **Yazım denetimi:** Metin kutularında yanlış yazılan sözcüklerin altı çizilir ve sağ tıkta öneriler çıkar. Windows'un kendi sözlükleri kullanılır, hiçbir şey indirilmez.
+- **Bilinen sınırlar (CEF):** MP4 (H.264/AAC) video-ses, Widevine DRM (Netflix vb.) ve Windows Hello parola anahtarları bu motor sürümünde yoktur.
+- **Sekme simgeleri:** Sekmelerde site simgesi (favicon) görünmüyordu; Sessizlik Modu, kullanıcının açtığı sayfanın kendi simgesinin indirilmesini de engelliyordu.
+- **Sayfa çökmesi:** Çöken sayfa sonsuz yenileme döngüsüne girmiyor.
+- **Diğer:** `file://` ile yerel dosya açma, iptal/bozulan indirmelerin bellekten temizlenmesi.
+
+### Eklenenler
+- **JavaScript pencereleri:** `alert`, `confirm`, `prompt` ve "sayfadan ayrılınsın mı" pencereleri Vetra temalı ve hangi sitenin konuştuğunu gösteriyor.
+- **Arka planda aç:** Orta tık / Ctrl+tık ile açılan bağlantılar aktif sekmeyi değiştirmiyor.
+- **Bağlantı önizlemesi:** Fare bir bağlantının üstüne gelince hedef adres sol altta görünüyor.
+- **"X ile giriş" pencereleri:** Bilinen kimlik sağlayıcıların (Google, Microsoft, GitHub, Apple, Facebook, Discord, Twitch, X) kullanıcı tıklamasıyla açılan pencereleri `window.opener` bağını koruyor.
+- **Dil ve kimlik:** Sitelere arayüz dilinize uygun `Accept-Language` gidiyor; kullanıcı aracısı (User-Agent) sade Chrome dizesi. Chromium'un kendi parola ve otomatik doldurması kapalı.
+- **Donanım ivmesini kapat:** Ayarlar > Performans; siyah ekran/titreme yaşayanlar için (yeniden başlatınca geçerli).
+- **Dosya bırakma koruması:** Sayfaya yanlışlıkla bırakılan dosya sayfayı `file:///` adresine döndürüp form verisini kaybettirmiyor; dosya yeni sekmede açılıyor.
+
 ## [1.0.1]
 
 ### Eklenenler

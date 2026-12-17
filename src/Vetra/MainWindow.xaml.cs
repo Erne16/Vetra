@@ -38,6 +38,10 @@ public partial class MainWindow : Window
               else if (k === 'f') m = 'find';
               else if (k === 'j') m = 'downloads';
               else if (k === 'f5') m = 'hardreload';
+              else if (k === 'r') m = 'reload';
+              else if (k === '+' || k === '=') m = 'zoomin';
+              else if (k === '-') m = 'zoomout';
+              else if (k === '0') m = 'zoomreset';
               else if (k.length === 1 && k >= '1' && k <= '9') m = 'tab' + k;
             } else if (c && s && !a) {
               if (k === 'tab') m = 'prevtab';
@@ -58,7 +62,8 @@ public partial class MainWindow : Window
             } else if (c && a && !s) {
               if (k.length === 1 && k >= '1' && k <= '9') m = 'ws' + k;
             } else if (!c && !a && !s) {
-              if (k === 'f6') m = 'address';
+              if (k === 'f5') m = 'reload';
+              else if (k === 'f6') m = 'address';
               else if (k === 'f11') m = 'fullscreen';
               else if (k === 'f12') m = 'devtools';
               else if (k === 'escape') { m = 'stop'; pass = true; } // Esc sayfada da çalışsın: engellenmez
@@ -90,6 +95,8 @@ public partial class MainWindow : Window
     private readonly bool _isPrivate;
     private readonly string? _privateFolder;
     private bool _exitCleanupDone;
+    /// <summary>Bu pencerenin gizli sekmeleri tek bellek içi oturumu paylaşır; pencere kapanınca bırakılır.</summary>
+    private readonly string _sessionKey = Guid.NewGuid().ToString("N");
     private VetraEnvironment? _env;
 
     /// <summary>XAML başlangıcı için: normal pencere.</summary>
@@ -486,6 +493,7 @@ public partial class MainWindow : Window
     private void Window_Closed(object? sender, EventArgs e)
     {
         AppState.Vault.Locked -= _onVaultLocked;
+        if (_isPrivate) Vetra.Cef.VetraWebView.ReleasePrivateSession(_sessionKey);
         _shieldTimer.Stop();
         _sleepTimer?.Stop();
         _cookieSaveTimer?.Stop();

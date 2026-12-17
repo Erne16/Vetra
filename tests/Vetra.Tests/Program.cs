@@ -1394,6 +1394,12 @@ Test("üçüncü taraf: kayıtlı alan adı, üçüncü taraf kararı, şirket g
     True(ThirdParties.ShouldBlockThirdPartyCookie(true, "haber.example", "reklam.other", false));
     False(ThirdParties.ShouldBlockThirdPartyCookie(true, "www.ornek.com", "cdn.ornek.com", false));
     False(ThirdParties.ShouldBlockThirdPartyCookie(true, "haber.example", "reklam.other", true));
+    // Google / Microsoft girişi kendi alan adları arasında çerez taşır: bunlar engellenmez; başka sitenin Google'a isteği engellenir.
+    False(ThirdParties.ShouldBlockThirdPartyCookie(true, "accounts.google.com", "accounts.youtube.com", false));
+    False(ThirdParties.ShouldBlockThirdPartyCookie(true, "mail.google.com", "www.google.com.tr", false));
+    False(ThirdParties.ShouldBlockThirdPartyCookie(true, "login.live.com", "login.microsoftonline.com", false));
+    True(ThirdParties.ShouldBlockThirdPartyCookie(true, "haber.example", "accounts.youtube.com", false));
+    True(ThirdParties.ShouldBlockThirdPartyCookie(true, "accounts.google.com", "tracker.other", false));
     False(ThirdParties.ShouldBlockThirdPartyCookie(false, "haber.example", "reklam.other", false));
     Eq(ThirdParties.CompanyOf("www.google-analytics.com"), "Google"); True(ThirdParties.CompanyOf("bilinmeyen.example") is null);
     var g = ThirdParties.Group(new Dictionary<string, (int, int)> { ["doubleclick.net"] = (3, 3), ["google-analytics.com"] = (2, 0), ["tekil.example"] = (9, 1) });
@@ -2261,6 +2267,48 @@ Test("hazır duvar kağıtları: 8 gömülü JPEG yüklenir, başlangıç sayfas
     True(html.Contains("data:image/jpeg;base64,", StringComparison.Ordinal));
     True(html.Contains("blur(6px)", StringComparison.Ordinal));
     True(html.Contains("rgba(0,0,0,0.42)", StringComparison.Ordinal));
+});
+
+// ------------------------------------------------------------------ Motor kuralları (CEF işleyicilerinin saf mantığı)
+Test("OAuth açılır penceresi: yalnızca bilinen kimlik sağlayıcılar window.opener korur", () =>
+{
+    True(Vetra.Cef.EnginePolicies.KeepsOpener("https://accounts.google.com/o/oauth2/v2/auth?client_id=1"));
+    True(Vetra.Cef.EnginePolicies.KeepsOpener("https://github.com/login/oauth/authorize?x=1"));
+    True(Vetra.Cef.EnginePolicies.KeepsOpener("https://login.microsoftonline.com/common/oauth2/v2.0/authorize"));
+    False(Vetra.Cef.EnginePolicies.KeepsOpener("http://accounts.google.com/"));                  // https değil
+    False(Vetra.Cef.EnginePolicies.KeepsOpener("https://accounts.google.com.evil.example/"));     // benzer alan adı
+    False(Vetra.Cef.EnginePolicies.KeepsOpener("https://github.com/Erne16/vetra"));               // giriş yolu değil
+    False(Vetra.Cef.EnginePolicies.KeepsOpener("https://reklam.example/popup")); False(Vetra.Cef.EnginePolicies.KeepsOpener(null));
+});
+Test("dosya seçme süzgeci: uzantı, MIME ve tüm dosyalar", () =>
+{
+    Eq(Vetra.Cef.EnginePolicies.BuildFileFilter(Array.Empty<string>(), Array.Empty<string>(), "Desteklenen", "Tüm dosyalar"), "Tüm dosyalar|*.*");
+    Eq(Vetra.Cef.EnginePolicies.BuildFileFilter(new[] { ".pdf", "application/pdf" }, new[] { ".pdf", "docx" }, "D", "T"), "D|*.pdf;*.docx|T|*.*");
+    True(Vetra.Cef.EnginePolicies.BuildFileFilter(new[] { "image/*" }, Array.Empty<string>(), "D", "T").Contains("*.png;*.jpg"));
+    Eq(Vetra.Cef.EnginePolicies.BuildFileFilter(new[] { "foo/bar" }, Array.Empty<string>(), "D", "T"), "T|*.*");   // bilinmeyen MIME: süzgeç yok
+});
+Test("sekme simgesi: WPF'in çözebildiği (raster) adres seçilir, yalnızca SVG ise /favicon.ico denenir", () =>
+{
+    Eq(Vetra.Cef.EnginePolicies.PickFavicon(new[] { "https://github.githubassets.com/favicons/favicon-dark.svg", "https://github.githubassets.com/favicons/favicon-dark.png" }, "https://github.com/"), "https://github.githubassets.com/favicons/favicon-dark.png");
+    Eq(Vetra.Cef.EnginePolicies.PickFavicon(new[] { "https://www.youtube.com/s/img/favicon.ico", "https://www.youtube.com/s/img/f32.png" }, "https://www.youtube.com/"), "https://www.youtube.com/s/img/favicon.ico");
+    Eq(Vetra.Cef.EnginePolicies.PickFavicon(new[] { "https://site.example/ikon.svg" }, "https://site.example/sayfa"), "https://site.example/favicon.ico");
+    Eq(Vetra.Cef.EnginePolicies.PickFavicon(new[] { "https://x.example/icon.png?v=3" }, "https://x.example/"), "https://x.example/icon.png?v=3");
+    True(Vetra.Cef.EnginePolicies.PickFavicon(Array.Empty<string>(), "https://x.example/") is null);
+});
+Test("durum çubuğu metni uzunsa ortadan kısalır, kısaysa aynı kalır", () =>
+{
+    Eq(Vetra.Cef.EnginePolicies.ShortenForStatus("https://a.com/x"), "https://a.com/x");
+    var u = "https://example.com/" + new string('a', 300) + "/sonu.html";
+    var s = Vetra.Cef.EnginePolicies.ShortenForStatus(u);
+    Eq(s.Length, 100); True(s.StartsWith("https://example.com/")); True(s.EndsWith("sonu.html")); True(s.Contains('…'));
+    Eq(Vetra.Cef.EnginePolicies.ShortenForStatus(""), "");
+});
+Test("yanlışlıkla bırakılan dosya: web sayfasından file:// geçişi engellenir, yazılan adres engellenmez", () =>
+{
+    True(Vetra.Cef.EnginePolicies.IsAccidentalFileNavigation("file:///C:/a.html", "https://site.com/form", userTypedRecently: false));
+    False(Vetra.Cef.EnginePolicies.IsAccidentalFileNavigation("file:///C:/a.html", "https://site.com/form", userTypedRecently: true));
+    False(Vetra.Cef.EnginePolicies.IsAccidentalFileNavigation("file:///C:/a.html", "about:blank", userTypedRecently: false));
+    False(Vetra.Cef.EnginePolicies.IsAccidentalFileNavigation("https://x.com/", "https://site.com/", userTypedRecently: false));
 });
 
 // ------------------------------------------------------------------ Sonuç

@@ -96,6 +96,7 @@ public partial class SettingsPage : UserControl
         BindToggle(TurkishListBox, () => prefs.TurkishList, v => { prefs.TurkishList = v; ReloadFilters(); });
         BindToggle(CookieListBox, () => prefs.CookieNoticeList, v => { prefs.CookieNoticeList = v; ReloadFilters(); });
         CustomRulesBox.Text = ListUpdater.LoadCustom();
+        BindToggle(DisableGpuBox, () => prefs.DisableGpu, v => prefs.DisableGpu = v);
         BindToggle(SleepTabsBox, () => prefs.SleepingTabs, v => { prefs.SleepingTabs = v; SleepTimeoutCombo.IsEnabled = v; });
         BindCombo(SleepTimeoutCombo, SleepMinutesLabels,
             () => Math.Max(0, Array.IndexOf(SleepMinutesOptions, prefs.EffectiveSleepMinutes())),
@@ -293,7 +294,7 @@ public partial class SettingsPage : UserControl
             Loc.T("• Gezdiğiniz siteler.\n") +
             Loc.T("• Seçtiğiniz arama motoru, bir şey aradığınızda (sorgunuzu o motor görür).\n") +
             Loc.T("• easylist.to: reklam/izleyici listeleri için ilk açılışta ve haftada bir (Gizlilik ayarlarından kapatılabilir), bir de \"Listeleri güncelle\"ye bastığınızda.\n\n") +
-            Loc.T("Web motoru olarak Microsoft Edge WebView2 yerine bağımsız Chromium (CEF) kullanılır; arka plan ağ bağlantıları ve güncelleme/telemetri servisleri kapalıdır.\n\n") +
+            Loc.T("Web motoru bağımsız Chromium'dur (CEF); arka plan ağ bağlantıları ve güncelleme/telemetri servisleri kapalıdır.\n\n") +
             Loc.T("DNS-over-HTTPS (DoH) Ağ ve bağlantı ayarlarından doğrudan yapılandırılabilir.");
 
         InitFeatureSettings();

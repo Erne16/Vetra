@@ -42,6 +42,28 @@ public sealed class VetraWebView : Grid, IDisposable
 
     public event EventHandler? ZoomFactorChanged;
 
+    private static readonly Dictionary<string, IRequestContext> PrivateSessions = new();
+
+    /// <summary>Tek kullanımlık sekme profili kapanınca bellek içi oturumunu bırakır (başka sekme aynı profili kullanmıyorsa çağrılır).</summary>
+    public static void ReleaseDisposableSession(string profileName)
+    {
+        if (string.IsNullOrEmpty(profileName)) return;
+        lock (PrivateSessions)
+        {
+            if (PrivateSessions.Remove("p:" + profileName, out var ctx)) { try { ctx.Dispose(); } catch { } }
+        }
+    }
+
+    /// <summary>Gizli pencere kapanınca bellek içi oturumunu (çerezler dahil) bırakır.</summary>
+    public static void ReleasePrivateSession(string sessionKey)
+    {
+        if (string.IsNullOrEmpty(sessionKey)) return;
+        lock (PrivateSessions)
+        {
+            if (PrivateSessions.Remove("w:" + sessionKey, out var ctx)) { try { ctx.Dispose(); } catch { } }
+        }
+    }
+
     public async Task EnsureCoreAsync(VetraEnvironment? env = null, VetraControllerOptions? options = null)
     {
         if (_core is not null || _disposed) return;
@@ -53,8 +75,19 @@ public sealed class VetraWebView : Grid, IDisposable
         {
             if (options.IsInPrivateModeEnabled)
             {
-                // Boş CachePath = yalnızca bellekte tutulan gizli/tek kullanımlık profil
-                reqCtx = new RequestContext(new RequestContextSettings { CachePath = "", PersistSessionCookies = false });
+                // Boş CachePath = yalnızca bellekte tutulan gizli/tek kullanımlık profil.
+                // Aynı gizli pencerenin (ya da aynı tek kullanımlık profilin) sekmeleri tek oturumu paylaşır.
+                var sessionId = !string.IsNullOrEmpty(options.ProfileName) ? "p:" + options.ProfileName
+                    : !string.IsNullOrEmpty(options.SessionKey) ? "w:" + options.SessionKey : null;
+                if (sessionId is null) reqCtx = new RequestContext(new RequestContextSettings { CachePath = "", PersistSessionCookies = false });
+                else
+                {
+                    lock (PrivateSessions)
+                    {
+                        if (!PrivateSessions.TryGetValue(sessionId, out reqCtx))
+                            PrivateSessions[sessionId] = reqCtx = new RequestContext(new RequestContextSettings { CachePath = "", PersistSessionCookies = false });
+                    }
+                }
             }
             else if (!string.IsNullOrEmpty(options.ProfileName))
             {
@@ -87,6 +120,9 @@ public sealed class VetraWebView : Grid, IDisposable
         _browser.MenuHandler = new VetraCefContextMenuHandler(_core);
         _browser.PermissionHandler = new VetraCefPermissionHandler(_core);
         _browser.FindHandler = new VetraCefFindHandler(_core.Find);
+        _browser.KeyboardHandler = new VetraCefKeyboardHandler(_core);
+        _browser.DialogHandler = new VetraCefDialogHandler(_core);
+        _browser.JsDialogHandler = new VetraCefJsDialogHandler(_core);
         _browser.JavascriptMessageReceived += (_, e) =>
         {
             var msg = e.Message?.ToString();
@@ -302,6 +338,22 @@ public sealed class VetraWebCore : IDisposable
     {
         try
         {
+            // Chromium'un kendi parola yöneticisi ve otomatik doldurması kapalı: parolalar yalnızca Vetra kasasındadır.
+            try
+            {
+                await CefSharp.Cef.UIThreadTaskFactory.StartNew(() =>
+                {
+                    var rc = _browser.GetBrowserHost()?.RequestContext;
+                    if (rc is null) return;
+                    foreach (var name in new[] { "credentials_enable_service", "profile.password_manager_enabled", "autofill.profile_enabled", "autofill.credit_card_enabled", "spellcheck.use_spelling_service" })
+                        rc.SetPreference(name, false, out _);
+                    // Yazım denetimi (Windows sözlükleri): arayüz dili + İngilizce. Hata verirse sessizce kapalı kalır.
+                    rc.SetPreference("browser.enable_spellchecking", true, out _);
+                    var dicts = Loc.IsEnglish ? new List<object> { "en-US" } : new List<object> { "tr", "en-US" };
+                    rc.SetPreference("spellcheck.dictionaries", dicts, out _);
+                });
+            }
+            catch { }
             _devTools = _browser.GetDevToolsClient();
             await _devTools.Page.EnableAsync();
             await _devTools.Page.AddScriptToEvaluateOnNewDocumentAsync(WebMessageShimScript);
@@ -312,6 +364,7 @@ public sealed class VetraWebCore : IDisposable
     public void Navigate(string url)
     {
         if (string.IsNullOrWhiteSpace(url)) return;
+        _lastUserNavTicks = Environment.TickCount64;
         _source = url;
         _browser.LoadUrl(url);
     }
@@ -431,7 +484,8 @@ public sealed class VetraWebCore : IDisposable
         if (u.Scheme != Uri.UriSchemeHttp && u.Scheme != Uri.UriSchemeHttps) return null;
         try
         {
-            using var http = AppNet.CreateClient("Site simgesi (favicon)", userInitiated: false, TimeSpan.FromSeconds(5));
+            // Sekme simgesi, kullanıcının açtığı sayfanın kendi bildirdiği simgedir (eskiden motor bunu kendisi indirirdi); Sessizlik Modu bunu engellemesin.
+            using var http = AppNet.CreateClient("Site simgesi (favicon)", userInitiated: true, TimeSpan.FromSeconds(5));
             var bytes = await http.GetByteArrayAsync(u);
             return new MemoryStream(bytes);
         }
@@ -474,6 +528,17 @@ public sealed class VetraWebCore : IDisposable
     // ---- Olay tetikleyicileri (CEF geri çağrılarından gelir, UI iş parçacığına yönlendirilir)
 
     internal void InvokeOnUi(Action action) => _owner.Dispatcher.BeginInvoke(action);
+
+    /// <summary>Sayfa odaktayken basılan tuş birleşimi için Vetra penceresinin kararı: true = tarayıcı kısayoludur, sayfaya iletilmez.</summary>
+    public Func<System.Windows.Input.Key, bool, bool, bool, bool>? PreviewShortcut { get; set; }
+    /// <summary>Fare bir bağlantının üstüne gelince / sayfa durum yazısı değişince (boş = yazı kalktı).</summary>
+    public event EventHandler<string>? StatusMessageChanged;
+    internal void RaiseStatusMessage(string text) => InvokeOnUi(() => StatusMessageChanged?.Invoke(this, text));
+    private long _lastUserNavTicks;
+    internal bool UserNavigatedRecently => Environment.TickCount64 - _lastUserNavTicks < 3000;
+    /// <summary>Kullanıcının en son açmaya çalıştığı sitenin alan adı (sertifika uyarısı yalnızca bunun için sorulur).</summary>
+    internal string? LastNavigationHost { get; set; }
+    internal System.Windows.Window? OwnerWindow => System.Windows.Window.GetWindow(_owner);
 
     internal void InvokeOnUiSync(Action action)
     {

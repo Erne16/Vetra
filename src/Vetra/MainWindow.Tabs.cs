@@ -38,6 +38,7 @@ public partial class MainWindow
         {
             var options = _env!.CreateControllerOptions();
             options.IsInPrivateModeEnabled = _isPrivate || disposable;
+            options.SessionKey = _sessionKey;
             if (container is not null) options.ProfileName = ContainerProfileName(container);
             if (disposable) options.ProfileName = tab.DisposableProfile = sharedProfile ?? "tek" + Guid.NewGuid().ToString("N")[..16];
             await view.EnsureCoreAsync(_env, options);
@@ -74,6 +75,7 @@ public partial class MainWindow
             {
                 var options = _env!.CreateControllerOptions();
                 options.IsInPrivateModeEnabled = _isPrivate || tab.IsDisposable;
+                options.SessionKey = _sessionKey;
                 if (tab.ContainerName is not null) options.ProfileName = ContainerProfileName(tab.ContainerName);
                 if (tab.IsDisposable) options.ProfileName = tab.DisposableProfile ?? ("tek" + Guid.NewGuid().ToString("N")[..16]);
                 await tab.View.EnsureCoreAsync(_env, options);
@@ -124,6 +126,24 @@ public partial class MainWindow
             .Take(8)
             .Select(g => (Title: g.Key.StartsWith("www.", StringComparison.Ordinal) ? g.Key[4..] : g.Key, Url: "https://" + g.Key + "/"))
             .ToList();
+    }
+
+    // İzin soruları tek bilgi çubuğunu paylaşır: aynı anda gelenler sırayla sorulur.
+    private readonly Queue<Action<Action>> _permQueue = new();
+    private bool _permBusy;
+
+    private void EnqueuePermission(Action<Action> show)
+    {
+        _permQueue.Enqueue(show);
+        PumpPermissions();
+    }
+
+    private void PumpPermissions()
+    {
+        if (_permBusy || _permQueue.Count == 0) return;
+        _permBusy = true;
+        var next = _permQueue.Dequeue();
+        next(() => { _permBusy = false; PumpPermissions(); });
     }
 
     private async Task ConfigureTabAsync(BrowserTab tab)
@@ -280,6 +300,7 @@ public partial class MainWindow
         }
         catch { /* eski WebView2 çalışma zamanı: sayfada bul desteklenmez */ }
         core.ProcessFailed += (_, e) => Dispatcher.BeginInvoke(() => OnProcessFailed(core, e));
+        core.StatusMessageChanged += (_, text) => { if (tab == Current) ShowStatusBubble(text); };
 
         // Site izinleri (Ayarlar > Site izinleri): "engelle" ve "izin ver" sormadan uygulanır, "sor" WebView2'nin kendi istemine kalır.
         core.PermissionRequested += (_, e) =>
@@ -300,7 +321,50 @@ public partial class MainWindow
             {
                 case "block": e.State = VetraPermissionState.Deny; break;
                 case "allow": e.State = VetraPermissionState.Allow; break;
+                default:
+                    // "sor": CEF kendi istemini göstermez; Vetra bilgi çubuğunda sorar. Kararı o site için kaydeder (Ayarlar > Site izinleri'nden geri alınır).
+                    if (e.ProbeOnly || origin is null) break;
+                    var deferral = e.GetDeferral();
+                    var what = e.PermissionKind switch
+                    {
+                        VetraPermissionKind.Camera => "kamerayı kullanmak",
+                        VetraPermissionKind.Microphone => "mikrofonu kullanmak",
+                        VetraPermissionKind.Geolocation => "konumunuza erişmek",
+                        _ => "bildirim göndermek",
+                    };
+                    var siteName = HostOf(e.Uri) ?? e.Uri;
+                    EnqueuePermission(done =>
+                    {
+                        var decided = false;
+                        System.Windows.Threading.DispatcherTimer? timer = null;
+                        void Finish(bool allow, bool remember)
+                        {
+                            if (decided) return;
+                            decided = true;
+                            timer?.Stop();
+                            if (remember) { _prefs.SetPermission(origin + "|" + key, allow ? "allow" : "block"); try { _prefs.Save(); } catch { } }
+                            e.State = allow ? VetraPermissionState.Allow : VetraPermissionState.Deny;
+                            try { deferral.Complete(); } catch { }
+                            HideInfoBar();
+                            done();
+                        }
+                        ShowInfoBar(Loc.Fmt("{0}, {1} istiyor.", siteName, Loc.T(what)), "İzin ver", () => Finish(true, true), "Engelle", () => Finish(false, true), key is "camera" or "microphone" ? "IconCamera" : "IconWindow");
+                        timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(60) };
+                        timer.Tick += (_, _) => Finish(false, false); // yanıtsız kalırsa reddedilir, kaydedilmez
+                        timer.Start();
+                    });
+                    break;
             }
+        };
+
+        // Sayfa odaktayken basılan tarayıcı kısayolları (F5, Ctrl+R, yakınlaştırma, Ctrl+T...): Chromium tuşları yutar, burada Vetra'ya iletilir.
+        core.PreviewShortcut = (key, ctrl, shift, alt) =>
+        {
+            if (IsAltGr(ctrl, alt)) return false;
+            var command = ShortcutMap.ResolveCustom(_prefs.CustomShortcuts, key, ctrl, shift, alt) ?? MapKey(key, ctrl, shift, alt);
+            if (command is null) return false;
+            Dispatcher.BeginInvoke(() => HandleShortcut(command));
+            return command != "stop"; // Esc sayfaya da gitsin (açık pencereleri, tam ekranı kapatır)
         };
 
         // Dış uygulama açma ("bu site şunu açmak istiyor"): WebView2'nin kendi penceresinde "her zaman izin ver" yok; kendi çubuğumuzla soruyoruz.
@@ -311,7 +375,7 @@ public partial class MainWindow
             if (scheme is "file" or "javascript" or "data" or "vbscript" or "ms-msdt" or "search-ms" or "ms-officecmd") { e.Cancel = true; return; }
             var originKey = VaultEntry.OriginOf(e.InitiatingOrigin);
             var key = (originKey.Length > 0 ? originKey : e.InitiatingOrigin) + "|" + scheme;
-            if (_prefs.ExternalAllowed.Contains(key, StringComparer.OrdinalIgnoreCase)) return; // daha önce "her zaman" denmiş: açılır
+            if (_prefs.ExternalAllowed.Contains(key, StringComparer.OrdinalIgnoreCase)) { e.GetDeferral().Complete(); return; } // daha önce "her zaman" denmiş: sormadan açılır
             if (tab != Current) { e.Cancel = true; return; }
             e.Cancel = true; // karar gelene kadar açılmaz
             var deferral = e.GetDeferral();
@@ -357,6 +421,12 @@ public partial class MainWindow
                     return;
                 }
             }
+            // Orta tık / Ctrl+tık: arka planda açılır (aktif sekme değişmez). Henüz yüklenmeyen "tembel" sekme olarak eklenir, seçilince açılır.
+            if (e.IsBackground && !tab.IsDisposable && tab.ContainerName is null && IsWebAddress(e.Uri))
+            {
+                _ = AddTabAsync(e.Uri, lazy: true);
+                return;
+            }
             // Tek kullanımlık / konteyner sekmesinden açılan pencere aynı profili paylaşır (ör. giriş açılır pencereleri çalışsın, veri sızmasın).
             _ = AddTabAsync(e.Uri, tab.IsDisposable, tab.ContainerName, tab.DisposableProfile);
         };
@@ -391,6 +461,9 @@ public partial class MainWindow
         // kapatılmadan ÖNCE çağrılmasını ister (sonra çağrılırsa hata verir); silme, denetim kapanınca yapılır.
         try { if (tab.IsDisposable) tab.View.CoreWebView2?.Profile.Delete(); } catch { }
         tab.View.Dispose();
+        // Tek kullanımlık sekmenin bellek içi oturumu (çerezler dahil), aynı profili kullanan başka sekme kalmadıysa hemen bırakılır.
+        if (tab.IsDisposable && tab.DisposableProfile is { } dp && !_tabs.Any(t => t.IsDisposable && t.DisposableProfile == dp))
+            Vetra.Cef.VetraWebView.ReleaseDisposableSession(dp);
 
         if (_tabs.Count == 0)
         {
@@ -532,6 +605,7 @@ public partial class MainWindow
 
     private void TabList_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
+        HideStatusBubble();
         if (VTabList.SelectedItem != TabList.SelectedItem) VTabList.SelectedItem = TabList.SelectedItem;
         foreach (var tab in _tabs)
         {

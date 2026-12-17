@@ -248,6 +248,10 @@
                         <TextBlock Text="Performans ve medya" Style="{StaticResource SectionHead}"/>
                         <Border Style="{StaticResource Card}">
                             <StackPanel>
+                                <local:SettingRow Title="Donanım ivmesini kapat" Description="Sayfalarda siyah ekran ya da titreme görüyorsanız açın; çizim işlemci üzerinde yapılır. Vetra yeniden başlayınca geçerli olur.">
+                                    <CheckBox x:Name="DisableGpuBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Donanım ivmesini kapat"/>
+                                </local:SettingRow>
+                                <Border Style="{StaticResource CardSeparator}"/>
                                 <local:SettingRow Title="Kullanılmayan sekmeleri uyut"
                                                   Description="Seçilen süre boyunca arka planda duran (ses çalmayan) sekmeler dondurulur ve belleği geri verir; sekmeye dönünce kaldığı yerden devam eder.">
                                     <CheckBox x:Name="SleepTabsBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Sekmeleri uyut"/>
@@ -1290,7 +1294,7 @@
                                     </StackPanel>
                                 </Grid>
                                 <Border Style="{StaticResource CardSeparator}"/>
-                                <local:SettingRow Title="Web motoru" Description="Bağımsız Chromium Embedded Framework (CEF). Microsoft Edge WebView2 içermez.">
+                                <local:SettingRow Title="Web motoru" Description="Bağımsız Chromium Embedded Framework (CEF).">
                                     <TextBlock x:Name="EngineText" Foreground="{DynamicResource FgMuted}"/>
                                 </local:SettingRow>
                                 <Border Style="{StaticResource CardSeparator}"/>

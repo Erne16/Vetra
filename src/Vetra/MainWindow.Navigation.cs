@@ -115,12 +115,18 @@ public partial class MainWindow
 
     // ---------------------------------------------------------------- Kısayollar
 
+    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern short GetAsyncKeyState(int vk);
+
+    /// <summary>Türkçe/Avrupa klavyelerinde AltGr = Ctrl+Sağ Alt: # $ { [ ] @ gibi karakterler bu şekilde yazılır, kısayol sayılmaz.</summary>
+    private static bool IsAltGr(bool ctrl, bool alt) => ctrl && alt && (GetAsyncKeyState(0xA5) & 0x8000) != 0;
+
     private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
     {
         var key = e.Key == Key.System ? e.SystemKey : e.Key;
         var ctrl = Keyboard.Modifiers.HasFlag(ModifierKeys.Control);
         var shift = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift);
         var alt = Keyboard.Modifiers.HasFlag(ModifierKeys.Alt);
+        if (IsAltGr(ctrl, alt)) return;
 
         var command = ShortcutMap.ResolveCustom(_prefs.CustomShortcuts, key, ctrl, shift, alt) ?? MapKey(key, ctrl, shift, alt);
         if (command == "stop" && AddressBox.IsKeyboardFocusWithin) command = null; // adres çubuğunda Esc kendi işini yapar

@@ -32,14 +32,31 @@ public static class CefRuntimeHost
         // DNS-over-HTTPS ayarını Chromium global Local State dosyasına yaz.
         ConfigureDoHLocalState(prefs.DohMode, prefs.EffectiveDohTemplate());
 
+        // Arayüz dili sitelere de gitsin (Accept-Language); Chromium'un kendi yerel ayarı da buna uysun.
+        var turkish = prefs.Language == "tr" || (prefs.Language != "en" && System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "tr");
+        var chromeMajor = CefSharp.Cef.ChromiumVersion.Split('.')[0];
         var settings = new CefSettings
         {
+            Locale = turkish ? "tr" : "en-US",
+            AcceptLanguageList = turkish ? "tr-TR,tr,en-US,en" : "en-US,en", // q değerlerini Chromium kendisi ekler
+            // Temiz, sade Chrome dizesi (sürüm yalnızca ana sürüm: parmak izine katkısı azalır).
+            UserAgent = $"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/{chromeMajor}.0.0.0 Safari/537.36",
             RootCachePath = CacheRoot,
             CachePath = Path.Combine(CacheRoot, "Default"),
             PersistSessionCookies = true,
             LogSeverity = LogSeverity.Warning,
             LogFile = Path.Combine(AppData.Folder, "cef_debug.log"),
         };
+
+        // Geliştirici teşhisi: VETRA_REMOTE_DEBUGGING_PORT ortam değişkeni verilirse Chromium hata ayıklama bağlantısı (yalnızca bu bilgisayarda, 127.0.0.1) açılır.
+        // Varsayılan kapalıdır; ayarlarda karşılığı yoktur.
+        if (int.TryParse(Environment.GetEnvironmentVariable("VETRA_REMOTE_DEBUGGING_PORT"), out var debugPort) && debugPort is > 1023 and < 65536)
+            settings.RemoteDebuggingPort = debugPort;
+        if (prefs.DisableGpu)
+        {
+            settings.CefCommandLineArgs.Add("disable-gpu", "1");
+            settings.CefCommandLineArgs.Add("disable-gpu-compositing", "1");
+        }
 
         if (prefs.BlockWebRtcLeak)
             settings.CefCommandLineArgs.Add("force-webrtc-ip-handling-policy", "default_public_interface_only");
@@ -48,6 +65,8 @@ public static class CefRuntimeHost
             settings.CefCommandLineArgs.Add("proxy-server", proxy);
 
         // Gereksiz arka plan ağ bağlantılarını ve telemetriyi kes.
+        // Yazım denetimi: Windows'un kendi sözlükleri kullanılır (sözlük indirmesi yok, internete bağlanmaz).
+        settings.CefCommandLineArgs.Add("enable-features", "WinUseBrowserSpellChecker");
         settings.CefCommandLineArgs.Add("disable-background-networking", "1");
         settings.CefCommandLineArgs.Add("disable-component-update", "1");
         settings.CefCommandLineArgs.Add("disable-domain-reliability", "1");

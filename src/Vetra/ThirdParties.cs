@@ -31,7 +31,26 @@ public static class ThirdParties
     }
 
     public static bool ShouldBlockThirdPartyCookie(bool strict, string? pageHost, string? requestHost, bool siteDisabled)
-        => strict && !siteDisabled && IsThirdParty(pageHost, requestHost);
+        => strict && !siteDisabled && IsThirdParty(pageHost, requestHost) && !SameLoginProvider(pageHost, requestHost);
+
+    /// <summary>
+    /// Google ve Microsoft hesapları giriş sırasında kendi alan adları arasında çerez taşır (accounts.google.com ↔ youtube.com ↔ google.com.tr,
+    /// login.live.com ↔ microsoftonline.com). Bu sitelerin kendi aralarındaki istekler "üçüncü taraf" sayılıp çerezi kesilirse giriş
+    /// "çerez ayarlarınızda sorun var" diyerek takılır. Başka sitelerin Google/Microsoft'a attığı istekler yine engellenir.
+    /// </summary>
+    public static bool SameLoginProvider(string? pageHost, string? requestHost)
+    {
+        var a = OwnerOf(pageHost); var b = OwnerOf(requestHost);
+        return a is not null && a == b;
+    }
+
+    private static string? OwnerOf(string? host)
+    {
+        var reg = Registrable(host);
+        if (reg.StartsWith("google.", StringComparison.Ordinal)) return "Google"; // google.com.tr, google.de ...
+        var company = CompanyOf(host);
+        return company is "Google" or "Microsoft" ? company : null;
+    }
 
     private static readonly Dictionary<string, string> Companies = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -42,6 +61,8 @@ public static class ThirdParties
         ["twitter.com"] = "X", ["twimg.com"] = "X", ["t.co"] = "X", ["x.com"] = "X",
         ["linkedin.com"] = "Microsoft", ["licdn.com"] = "Microsoft", ["bing.com"] = "Microsoft", ["clarity.ms"] = "Microsoft", ["msn.com"] = "Microsoft",
         ["microsoft.com"] = "Microsoft", ["live.com"] = "Microsoft", ["office.com"] = "Microsoft",
+        ["microsoftonline.com"] = "Microsoft", ["msauth.net"] = "Microsoft", ["msftauth.net"] = "Microsoft", ["outlook.com"] = "Microsoft",
+        ["gmail.com"] = "Google", ["googleusercontent.com"] = "Google", ["gvt1.com"] = "Google",
         ["amazon-adsystem.com"] = "Amazon", ["amazonaws.com"] = "Amazon", ["cloudfront.net"] = "Amazon",
         ["tiktok.com"] = "TikTok", ["tiktokcdn.com"] = "TikTok", ["byteoversea.com"] = "TikTok",
         ["criteo.com"] = "Criteo", ["criteo.net"] = "Criteo", ["taboola.com"] = "Taboola", ["outbrain.com"] = "Outbrain",

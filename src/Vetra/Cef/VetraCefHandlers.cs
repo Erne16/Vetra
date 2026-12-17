@@ -25,7 +25,14 @@ internal sealed class VetraCefRequestHandler : RequestHandler
         if (Uri.TryCreate(url, UriKind.Absolute, out var uri))
         {
             var scheme = uri.Scheme.ToLowerInvariant();
-            if (scheme is not ("http" or "https" or "about" or "data" or "blob" or "view-source" or "devtools" or "chrome" or "chrome-extension"))
+            if (scheme is "http" or "https") _core.LastNavigationHost = uri.Host;
+            // Sayfaya yanlışlıkla dosya bırakılınca sayfa file:/// adresine dönüp form verisini kaybetmesin: dosya yeni sekmede açılır.
+            if (scheme == "file" && EnginePolicies.IsAccidentalFileNavigation(url, _core.Source, _core.UserNavigatedRecently))
+            {
+                _core.RaiseNewWindowRequested(new VetraNewWindowRequestedEventArgs { Uri = url, IsUserInitiated = true, Handled = true });
+                return true;
+            }
+            if (scheme is not ("http" or "https" or "about" or "data" or "blob" or "view-source" or "devtools" or "chrome" or "chrome-extension" or "file"))
             {
                 var initiating = _core.Source;
                 var ev = new VetraLaunchingExternalUriSchemeEventArgs(url, initiating, allowed =>
@@ -52,6 +59,31 @@ internal sealed class VetraCefRequestHandler : RequestHandler
         return args.Cancel;
     }
 
+    protected override bool GetAuthCredentials(IWebBrowser chromiumWebBrowser, IBrowser browser, string originUrl, bool isProxy, string host, int port, string realm, string scheme, IAuthCallback callback)
+    {
+        _core.InvokeOnUi(() =>
+        {
+            try
+            {
+                var r = VetraAuthPrompt.Ask(_core.OwnerWindow, host, port, realm, isProxy);
+                if (r is { } cred) callback.Continue(cred.User, cred.Pass);
+                else callback.Cancel();
+            }
+            catch { try { callback.Cancel(); } catch { } }
+        });
+        return true;
+    }
+
+    protected override bool OnCertificateError(IWebBrowser chromiumWebBrowser, IBrowser browser, CefErrorCode errorCode, string requestUrl, ISslInfo sslInfo, IRequestCallback callback)
+    {
+        string host;
+        try { host = new Uri(requestUrl).Host; } catch { return false; }
+        // Yalnızca kullanıcının açmaya çalıştığı sitenin kendisi için sorulur; arka plandaki bozuk sertifikalı istekler sessizce reddedilir.
+        if (!string.Equals(host, _core.LastNavigationHost, StringComparison.OrdinalIgnoreCase)) { callback.Continue(false); return true; }
+        VetraCertTrust.Decide(_core, host, errorCode, callback);
+        return true;
+    }
+
     protected override IResourceRequestHandler GetResourceRequestHandler(
         IWebBrowser chromiumWebBrowser, IBrowser browser, IFrame frame, IRequest request,
         bool isNavigation, bool isDownload, string requestInitiator, ref bool disableDefaultHandling)
@@ -64,7 +96,7 @@ internal sealed class VetraCefRequestHandler : RequestHandler
         _core.RaiseProcessFailed(new VetraProcessFailedEventArgs
         {
             ProcessFailedKind = status == CefTerminationStatus.ProcessWasKilled
-                ? VetraProcessFailedKind.RenderProcessExited
+                ? VetraProcessFailedKind.RenderProcessUnresponsive
                 : VetraProcessFailedKind.RenderProcessExited,
         });
     }
@@ -208,13 +240,22 @@ internal sealed class VetraCefDisplayHandler : DisplayHandler
     public VetraCefDisplayHandler(VetraWebCore core) => _core = core;
 
     protected override void OnAddressChanged(IWebBrowser chromiumWebBrowser, AddressChangedEventArgs addressChangedArgs)
-        => _core.UpdateSourceFromEngine(addressChangedArgs.Address ?? "");
+    {
+        if (addressChangedArgs.Browser?.IsPopup == true) return; // açılır giriş penceresi sekmenin adresini değiştirmesin
+        _core.UpdateSourceFromEngine(addressChangedArgs.Address ?? "");
+    }
+
+    protected override void OnStatusMessage(IWebBrowser chromiumWebBrowser, StatusMessageEventArgs statusMessageArgs)
+    {
+        if (statusMessageArgs.Browser?.IsPopup == true) return;
+        _core.RaiseStatusMessage(statusMessageArgs.Value ?? "");
+    }
 
     protected override void OnTitleChanged(IWebBrowser chromiumWebBrowser, TitleChangedEventArgs titleChangedArgs)
         => _core.UpdateTitleFromEngine(titleChangedArgs.Title ?? "");
 
     protected override void OnFaviconUrlChange(IWebBrowser chromiumWebBrowser, IBrowser browser, IList<string> urls)
-        => _core.UpdateFaviconFromEngine(urls.FirstOrDefault() ?? "");
+        => _core.UpdateFaviconFromEngine(EnginePolicies.PickFavicon(urls, _core.Source) ?? "");
 
     protected override void OnFullscreenModeChange(IWebBrowser chromiumWebBrowser, IBrowser browser, bool fullscreen)
         => _core.UpdateFullscreenFromEngine(fullscreen);
@@ -232,10 +273,14 @@ internal sealed class VetraCefLifeSpanHandler : LifeSpanHandler
         IBrowserSettings browserSettings, ref bool noJavascriptAccess, out IWebBrowser? newBrowser)
     {
         newBrowser = null;
+        // "Google/GitHub ile giriş" gibi açılır pencereler window.opener ister: bilinen kimlik sağlayıcılar için gerçek açılır pencere bırakılır.
+        if (userGesture && targetDisposition == WindowOpenDisposition.NewPopup && EnginePolicies.KeepsOpener(targetUrl))
+            return false;
         var args = new VetraNewWindowRequestedEventArgs
         {
             Uri = targetUrl ?? "",
             IsUserInitiated = userGesture,
+            IsBackground = targetDisposition == WindowOpenDisposition.NewBackgroundTab,
             Handled = true,
         };
         _core.RaiseNewWindowRequested(args);
@@ -250,13 +295,13 @@ internal sealed class VetraCefLoadHandler : LoadHandler
 
     protected override void OnFrameLoadStart(IWebBrowser chromiumWebBrowser, FrameLoadStartEventArgs frameLoadStartArgs)
     {
-        if (!frameLoadStartArgs.Frame.IsMain) return;
+        if (!frameLoadStartArgs.Frame.IsMain || frameLoadStartArgs.Browser?.IsPopup == true) return;
         _core.RaiseContentLoading(new VetraContentLoadingEventArgs { IsErrorPage = false });
     }
 
     protected override void OnFrameLoadEnd(IWebBrowser chromiumWebBrowser, FrameLoadEndEventArgs frameLoadEndArgs)
     {
-        if (!frameLoadEndArgs.Frame.IsMain) return;
+        if (!frameLoadEndArgs.Frame.IsMain || frameLoadEndArgs.Browser?.IsPopup == true) return;
         _core.RaiseNavigationCompleted(new VetraNavigationCompletedEventArgs
         {
             IsSuccess = true,
@@ -266,7 +311,7 @@ internal sealed class VetraCefLoadHandler : LoadHandler
 
     protected override void OnLoadError(IWebBrowser chromiumWebBrowser, LoadErrorEventArgs loadErrorArgs)
     {
-        if (!loadErrorArgs.Frame.IsMain) return;
+        if (!loadErrorArgs.Frame.IsMain || loadErrorArgs.Browser?.IsPopup == true) return;
         var status = loadErrorArgs.ErrorCode switch
         {
             CefErrorCode.Aborted => VetraWebErrorStatus.OperationCanceled,
@@ -312,7 +357,7 @@ internal sealed class VetraCefDownloadHandler : DownloadHandler
         {
             if (args is null) return;
             op.ResultFilePath = args.ResultFilePath;
-            if (args.Cancel) { callback.Dispose(); return; }
+            if (args.Cancel) { _active.Remove(downloadItem.Id); callback.Dispose(); return; }
             callback.Continue(args.ResultFilePath, showDialog: false);
         }
 
@@ -333,10 +378,12 @@ internal sealed class VetraCefDownloadHandler : DownloadHandler
         if (pair.Args.Cancel)
         {
             callback.Cancel();
+            _active.Remove(downloadItem.Id);
             return;
         }
         _core.InvokeOnUi(() => pair.Op.Update(downloadItem, callback));
-        if (downloadItem.IsComplete || downloadItem.IsCancelled)
+        // Bitti, iptal edildi ya da bağlantı koptu (artık sürmüyor): kaydı bırak.
+        if (downloadItem.IsComplete || downloadItem.IsCancelled || !downloadItem.IsInProgress)
             _active.Remove(downloadItem.Id);
     }
 }
@@ -407,30 +454,41 @@ internal sealed class VetraCefPermissionHandler : PermissionHandler
     private readonly VetraWebCore _core;
     public VetraCefPermissionHandler(VetraWebCore core) => _core = core;
 
+    /// <summary>Kararı sorar: kayıtlı ayar (izin ver / engelle) hemen uygulanır; "sor" ise Vetra bilgi çubuğunda kullanıcıya sorulur ve karar gelince done çağrılır.</summary>
+    private void Decide(string origin, VetraPermissionKind kind, Action<VetraPermissionState> done)
+    {
+        var args = new VetraPermissionRequestedEventArgs { Uri = origin ?? "", PermissionKind = kind };
+        args.SetCompletion(done);
+        _core.InvokeOnUiSync(() => _core.RaisePermissionRequested(args));
+        if (!args.Deferred) done(args.State);
+    }
+
     protected override bool OnRequestMediaAccessPermission(
         IWebBrowser chromiumWebBrowser, IBrowser browser, IFrame frame, string requestingOrigin,
         MediaAccessPermissionType requestedPermissions, IMediaAccessCallback callback)
     {
-        var kind = requestedPermissions.HasFlag(MediaAccessPermissionType.VideoCapture)
-            ? VetraPermissionKind.Camera
-            : requestedPermissions.HasFlag(MediaAccessPermissionType.AudioCapture)
-                ? VetraPermissionKind.Microphone
-                : VetraPermissionKind.Other;
+        var wantsVideo = requestedPermissions.HasFlag(MediaAccessPermissionType.VideoCapture);
+        var wantsAudio = requestedPermissions.HasFlag(MediaAccessPermissionType.AudioCapture);
+        if (!wantsVideo && !wantsAudio) return false; // ekran paylaşımı vb.: motorun varsayılanı
 
-        var args = new VetraPermissionRequestedEventArgs { Uri = requestingOrigin ?? "", PermissionKind = kind };
-        _core.InvokeOnUiSync(() => _core.RaisePermissionRequested(args));
+        // Kamera + mikrofon birlikte isteniyorsa ikisinin de engel ayarı gözetilir.
+        if (wantsVideo && wantsAudio)
+        {
+            var probe = new VetraPermissionRequestedEventArgs { Uri = requestingOrigin ?? "", PermissionKind = VetraPermissionKind.Microphone, ProbeOnly = true };
+            _core.InvokeOnUiSync(() => _core.RaisePermissionRequested(probe));
+            if (probe.State == VetraPermissionState.Deny) { callback.Cancel(); return true; }
+        }
 
-        if (args.State == VetraPermissionState.Allow)
+        Decide(requestingOrigin ?? "", wantsVideo ? VetraPermissionKind.Camera : VetraPermissionKind.Microphone, state =>
         {
-            callback.Continue(requestedPermissions);
-            return true;
-        }
-        if (args.State == VetraPermissionState.Deny)
-        {
-            callback.Cancel();
-            return true;
-        }
-        return false;
+            try
+            {
+                if (state == VetraPermissionState.Allow) callback.Continue(requestedPermissions);
+                else callback.Cancel();
+            }
+            catch { }
+        });
+        return true;
     }
 
     protected override bool OnShowPermissionPrompt(
@@ -441,21 +499,13 @@ internal sealed class VetraCefPermissionHandler : PermissionHandler
         var kind = s.Contains("Geolocation", StringComparison.OrdinalIgnoreCase) ? VetraPermissionKind.Geolocation
             : s.Contains("Notification", StringComparison.OrdinalIgnoreCase) ? VetraPermissionKind.Notifications
             : VetraPermissionKind.Other;
+        if (kind == VetraPermissionKind.Other) return false; // panoya okuma vb.: motorun varsayılanı
 
-        var args = new VetraPermissionRequestedEventArgs { Uri = requestingOrigin ?? "", PermissionKind = kind };
-        _core.InvokeOnUiSync(() => _core.RaisePermissionRequested(args));
-
-        if (args.State == VetraPermissionState.Allow)
+        Decide(requestingOrigin ?? "", kind, state =>
         {
-            callback.Continue(PermissionRequestResult.Accept);
-            return true;
-        }
-        if (args.State == VetraPermissionState.Deny)
-        {
-            callback.Continue(PermissionRequestResult.Deny);
-            return true;
-        }
-        return false;
+            try { callback.Continue(state == VetraPermissionState.Allow ? PermissionRequestResult.Accept : PermissionRequestResult.Deny); } catch { }
+        });
+        return true;
     }
 }
 

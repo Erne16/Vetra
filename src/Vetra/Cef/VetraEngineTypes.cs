@@ -86,6 +86,8 @@ public sealed class VetraControllerOptions
 {
     public string ProfileName { get; set; } = "";
     public bool IsInPrivateModeEnabled { get; set; }
+    /// <summary>Aynı gizli pencerenin sekmeleri aynı bellek içi oturumu paylaşsın (giriş yapılmış hesap diğer sekmede de görünsün).</summary>
+    public string SessionKey { get; set; } = "";
 }
 
 public sealed class VetraSettings
@@ -108,7 +110,7 @@ public sealed class VetraSettings
     public bool AreDefaultContextMenusEnabled { get; set; } = true;
     public bool AreDevToolsEnabled { get; set; } = true;
     public bool IsStatusBarEnabled { get; set; } = true;
-    public string UserAgent { get; set; } = $"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/{CefSharp.Cef.ChromiumVersion} Safari/537.36";
+    public string UserAgent { get; set; } = $"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/{CefSharp.Cef.ChromiumVersion.Split('.')[0]}.0.0.0 Safari/537.36";
 }
 
 public sealed class VetraDeferral
@@ -191,6 +193,8 @@ public sealed class VetraNewWindowRequestedEventArgs : EventArgs
     public string Uri { get; init; } = "";
     public bool Handled { get; set; }
     public bool IsUserInitiated { get; init; }
+    /// <summary>Orta tık / Ctrl+tıkla arka planda açılması istendi.</summary>
+    public bool IsBackground { get; init; }
 }
 
 public sealed class VetraPermissionRequestedEventArgs : EventArgs
@@ -198,6 +202,15 @@ public sealed class VetraPermissionRequestedEventArgs : EventArgs
     public string Uri { get; init; } = "";
     public VetraPermissionKind PermissionKind { get; init; }
     public VetraPermissionState State { get; set; } = VetraPermissionState.Default;
+    /// <summary>Yalnızca durumu öğren: kullanıcıya soru gösterme (kamera+mikrofon birlikte istendiğinde ikinci tür için).</summary>
+    public bool ProbeOnly { get; init; }
+
+    private VetraDeferral? _deferral;
+    private Action<VetraPermissionState>? _onComplete;
+    internal bool Deferred => _deferral is not null;
+    internal void SetCompletion(Action<VetraPermissionState> onComplete) => _onComplete = onComplete;
+    /// <summary>Karar sonradan (kullanıcı soruya yanıt verince) verilecekse alınır; Complete() çağrılınca State uygulanır.</summary>
+    public VetraDeferral GetDeferral() => _deferral ??= new VetraDeferral(() => _onComplete?.Invoke(State));
 }
 
 public sealed class VetraLaunchingExternalUriSchemeEventArgs : EventArgs
@@ -472,7 +485,9 @@ public sealed class VetraCookieManager
         {
             Name = cookie.Name,
             Value = cookie.Value,
-            Domain = cookie.Domain,
+            // Başında nokta yoksa çerez yalnızca o siteye aittir (host-only): Domain verilirse Chromium onu alan çerezine çevirir ve
+            // sitenin kendi koyduğu çerezle çift kayıt oluşur (Google "CookieMismatch" hatası). Bu yüzden Domain boş bırakılır.
+            Domain = cookie.Domain.StartsWith('.') ? cookie.Domain : null,
             Path = cookie.Path,
             HttpOnly = cookie.IsHttpOnly,
             Secure = cookie.IsSecure,

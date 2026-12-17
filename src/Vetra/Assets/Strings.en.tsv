@@ -1409,13 +1409,39 @@ DNS-over-HTTPS (DoH)	DNS-over-HTTPS (DoH)
 DNS sorgularını şifreleyerek ağ sağlayıcınızın gezdiğiniz alan adlarını görmesini engeller. Değişiklik yeniden başlatınca geçerli olur.	Encrypts DNS queries so your network provider cannot see which domains you visit. Takes effect after restarting.
 Geçersiz DoH adresi. Örnek: https://dns.quad9.net/dns-query	Invalid DoH address. Example: https://dns.quad9.net/dns-query
 Bağımsız Chromium (CEF) motoru başlatılamadı.	Independent Chromium (CEF) engine could not be started.
-Bağımsız Chromium Embedded Framework (CEF). Microsoft Edge WebView2 içermez.	Independent Chromium Embedded Framework (CEF). Does not include Microsoft Edge WebView2.
+Bağımsız Chromium Embedded Framework (CEF).	Independent Chromium Embedded Framework (CEF).
 Açıkken Vetra'nın kendi kodu yalnızca siz bir düğmeye bastığınızda dışarı bağlanır: filtre listesi güncelleme, ana sayfa simgeleri, adres çubuğu arama önerileri ve kendiliğinden çeviri durur. Gezdiğiniz sitelerin bağlantıları bu ayardan etkilenmez.	When enabled, Vetra's own code only connects when you click a button: filter list updates, start page icons, omnibox suggestions, and automatic translation stop. Connections from sites you visit are unaffected.
 Sayfa içinde çalışan uzantılar (ör. Dark Reader, çeviri ve yardımcı araçlar) çalışır. Reklam ve izleyici engellemesini Vetra'nın kendi ağ koruma motoru doğrudan yapar (kalkan simgesi). Uzantılar açılırken yüklenir ve ayarlardan yönetilebilir. Gizli pencerede uzantılar kapalıdır.	Extensions that run inside pages (e.g. Dark Reader, translators, and utilities) work. Ad and tracker blocking is handled directly by Vetra's built-in network protection engine (shield icon). Extensions are loaded at startup and can be managed in Settings. Extensions are disabled in private windows.
-Web motoru olarak Microsoft Edge WebView2 yerine bağımsız Chromium (CEF) kullanılır; arka plan ağ bağlantıları ve güncelleme/telemetri servisleri kapalıdır.\n\n	Independent Chromium (CEF) is used instead of Microsoft Edge WebView2; background network connections and telemetry/update services are disabled.\n\n
+Web motoru bağımsız Chromium'dur (CEF); arka plan ağ bağlantıları ve güncelleme/telemetri servisleri kapalıdır.\n\n	The web engine is independent Chromium (CEF); background network connections and telemetry/update services are disabled.\n\n
 DNS-over-HTTPS (DoH) Ağ ve bağlantı ayarlarından doğrudan yapılandırılabilir.	DNS-over-HTTPS (DoH) can be configured directly in Network & connections settings.
 DNS-over-HTTPS sağlayıcısı	DNS-over-HTTPS provider
 Özel DoH adresi	Custom DoH URL
 Şimdi yeniden başlat	Restart now
 Uzantı değişikliği yeniden başlatınca geçerli olur.	Extension changes take effect after restart.
 Uzantı değişikliği kaydedildi. Geçerli olması için Vetra'yı yeniden başlatın.	Extension change saved. Restart Vetra for it to take effect.
+{0}, {1} istiyor.	{0} wants {1}.
+kamerayı kullanmak	to use the camera
+mikrofonu kullanmak	to use the microphone
+konumunuza erişmek	to access your location
+bildirim göndermek	to send notifications
+Engelle	Block
+{0} sitesinin güvenlik sertifikası geçersiz ({1}).\n\nBağlantı güvenli olmayabilir; parolalarınız ve kişisel bilgileriniz ele geçirilebilir. Yine de devam edilsin mi?	The security certificate of {0} is not valid ({1}).\n\nThe connection may not be safe; your passwords and personal information could be intercepted. Continue anyway?
+Güvenlik uyarısı	Security warning
+{0} {1}:{2} kimlik bilgisi istiyor.	{0} {1}:{2} is asking for credentials.
+Giriş gerekli	Sign in required
+Ara sunucu (proxy)	Proxy server
+Site	Site
+Bilgiler yalnızca bu siteye gönderilir ve kaydedilmez.	The details are sent only to this site and are not saved.
+Parola	Password
+Giriş yap	Sign in
+Klasör seç	Select folder
+Tüm dosyalar	All files
+Desteklenen dosyalar	Supported files
+Bu sayfa tekrar tekrar çöktü. Yenilemek için F5'e basın.	This page keeps crashing. Press F5 to reload.
+Donanım ivmesini kapat	Turn off hardware acceleration
+Sayfalarda siyah ekran ya da titreme görüyorsanız açın; çizim işlemci üzerinde yapılır. Vetra yeniden başlayınca geçerli olur.	Turn this on if pages show a black screen or flicker; drawing is done on the CPU. Takes effect after Vetra restarts.
+{0} sitesi şunu diyor	{0} says
+Sayfa şunu diyor	This page says
+Bu sayfadan ayrılmak istiyor musunuz?\nYaptığınız değişiklikler kaydedilmeyebilir.	Do you want to leave this page?\nChanges you made may not be saved.
+Sayfa yenilensin mi?	Reload this page?
+Sayfadan ayrıl	Leave page

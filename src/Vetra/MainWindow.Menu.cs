@@ -298,12 +298,22 @@ public partial class MainWindow
     private void OpenPrivateWindow() => new MainWindow(isPrivate: true).Show();
 
     /// <summary>Web motoru süreçleri çökerse sayfayı toparlamaya çalışır.</summary>
+    private readonly Dictionary<VetraWebCore, long> _lastCrashReload = new();
+
     private void OnProcessFailed(VetraWebCore core, VetraProcessFailedEventArgs e)
     {
         switch (e.ProcessFailedKind)
         {
             case VetraProcessFailedKind.RenderProcessExited:
             case VetraProcessFailedKind.RenderProcessUnresponsive:
+                // Aynı sayfa üst üste çökerse sonsuz yenileme döngüsüne girmesin: 20 sn içinde ikinci çökmede yenilenmez.
+                var now = Environment.TickCount64;
+                if (_lastCrashReload.TryGetValue(core, out var last) && now - last < 20_000)
+                {
+                    ShowToast(Loc.T("Bu sayfa tekrar tekrar çöktü. Yenilemek için F5'e basın."));
+                    break;
+                }
+                _lastCrashReload[core] = now;
                 try { core.Reload(); } catch { /* sekme kapanmış olabilir */ }
                 break;
             case VetraProcessFailedKind.BrowserProcessExited:

@@ -14,6 +14,8 @@ public sealed class Prefs
     public bool BlockFingerprinting { get; set; } = true;
     /// <summary>WebRTC yerel (ağ içi) IP adresini sitelere sızdırmasın. Vetra yeniden başlayınca geçerli olur.</summary>
     public bool BlockWebRtcLeak { get; set; } = true;
+    /// <summary>Donanım ivmesini (GPU) kapatır: bazı ekran kartı sürücülerindeki siyah ekran/titremeyi giderir. Vetra yeniden başlayınca geçerli olur.</summary>
+    public bool DisableGpu { get; set; }
     /// <summary>Sıkı Referer: üçüncü taraf alt kaynak isteklerine (resim, betik vb.) hiç Referer gönderilmez.</summary>
     public bool StrictReferer { get; set; }
     public bool PhishingProtection { get; set; } = true;

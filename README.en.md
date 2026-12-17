@@ -57,6 +57,7 @@ Your data stays on this computer, in `%LOCALAPPDATA%\Vetra` (previous `VetraCef`
 
 👉 **[Download Latest Release (v1.0.0 — Big Major)](https://github.com/Erne16/vetra/releases/latest)**
 
+- **[Vetra-Kurulum-1.0.0.exe](https://github.com/Erne16/vetra/releases/download/v1.0.0/Vetra-Kurulum-1.0.0.exe)**: one-click installer. Double-click and the setup window opens.
 - **[Vetra-1.0.0-win-x64.zip](https://github.com/Erne16/vetra/releases/download/v1.0.0/Vetra-1.0.0-win-x64.zip)**: extract and run `Vetra.exe` directly (portable), or run `Vetra.exe --install` to install permanently into `%LOCALAPPDATA%\Programs\Vetra`. To uninstall: Settings > Apps > Vetra.
 - Releases & changelog: [All Releases](https://github.com/Erne16/vetra/releases) · [CHANGELOG.md](CHANGELOG.md)
 

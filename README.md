@@ -57,6 +57,7 @@ Verileriniz yalnızca bu bilgisayarda, `%LOCALAPPDATA%\Vetra` klasöründedir (�
 
 👉 **[Son Sürümü İndir (v1.0.0 — Big Major)](https://github.com/Erne16/vetra/releases/latest)**
 
+- **[Vetra-Kurulum-1.0.0.exe](https://github.com/Erne16/vetra/releases/download/v1.0.0/Vetra-Kurulum-1.0.0.exe)**: tek tık kurulum. Çift tıklayın, kurulum penceresi açılır.
 - **[Vetra-1.0.0-win-x64.zip](https://github.com/Erne16/vetra/releases/download/v1.0.0/Vetra-1.0.0-win-x64.zip)**: ZIP'i açıp doğrudan `Vetra.exe`'yi çalıştırabilir (taşınabilir) ya da `Vetra.exe --install` komutuyla `%LOCALAPPDATA%\Programs\Vetra` altına kalıcı kurabilirsiniz. Kaldırmak için: Ayarlar > Uygulamalar > Vetra.
 - Tüm sürümler ve değişiklik günlüğü: [Tüm Sürümler](https://github.com/Erne16/vetra/releases) · [CHANGELOG.md](CHANGELOG.md)
 

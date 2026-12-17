@@ -18,7 +18,7 @@ public static class Updater
     public const string PublicKeyBase64 =
         "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEX+ncsHDGpsezYK5P2zP/aZar1D/iQcZJZszkTG+y6BuFr+1tB1T7M9/NLF3Q/D6vXv/uj+GqscYVRKB/qv3NnA==";
 
-    public const long MaxInstallerBytes = 250L * 1024 * 1024;
+    public const long MaxInstallerBytes = 700L * 1024 * 1024;
     public const long MaxSmallFileBytes = 64 * 1024;
 
     public sealed record ReleaseInfo(string Tag, Version Version, string Notes, string InstallerUrl, string InstallerName, string SumsUrl, string SigUrl);

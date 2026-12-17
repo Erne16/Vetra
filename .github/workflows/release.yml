@@ -49,6 +49,8 @@ jobs:
 
           New-Item -ItemType Directory -Force out | Out-Null
           Compress-Archive -Path "publish/*" -DestinationPath "out/Vetra-$v-win-x64.zip"
+          # Tek tık kurulum dosyası: küçük açıcı + aynı paket (bkz. scripts/make-installer.ps1).
+          & "scripts/make-installer.ps1" -Zip "out/Vetra-$v-win-x64.zip" -Out "out/Vetra-Kurulum-$v.exe"
           Get-ChildItem out -File | Sort-Object Name | ForEach-Object {
             "{0}  {1}" -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower(), $_.Name
           } | Set-Content out/SHA256SUMS.txt -Encoding ascii

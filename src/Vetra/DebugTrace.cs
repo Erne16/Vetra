@@ -16,6 +16,13 @@ public static class DebugTrace
 
     public static bool Enabled => LogPath is not null;
 
+    /// <summary>İşlem başlangıcından bu yana geçen süreyle bir açılış aşaması kaydeder (yalnızca iz açıkken).</summary>
+    public static void Mark(string stage)
+    {
+        if (LogPath is null) return;
+        try { Write($"açılış +{(DateTime.Now - System.Diagnostics.Process.GetCurrentProcess().StartTime).TotalMilliseconds:F0}ms {stage}"); } catch { }
+    }
+
     public static void Write(string message)
     {
         if (LogPath is null) return;

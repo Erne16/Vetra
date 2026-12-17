@@ -1445,3 +1445,43 @@ Sayfa şunu diyor	This page says
 Bu sayfadan ayrılmak istiyor musunuz?\nYaptığınız değişiklikler kaydedilmeyebilir.	Do you want to leave this page?\nChanges you made may not be saved.
 Sayfa yenilensin mi?	Reload this page?
 Sayfadan ayrıl	Leave page
+Özel tema	Custom theme
+Özel tema oluştur	Create a custom theme
+Arka plan rengi	Background color
+Pencere çerçevesinin ve sayfa kenarlarının rengi. Açık mı koyu mu olduğu bu renkten anlaşılır.	Color of the window frame and page edges. Whether the theme is light or dark is decided from this color.
+Araç çubuğu rengi	Toolbar color
+Sekme şeridi, adres çubuğu ve yan panellerin yüzey rengi.	Surface color of the tab strip, address bar and side panels.
+Yazı rengi	Text color
+Diğer tonlar (alanlar, kenarlıklar, soluk yazılar) bu üç renkten otomatik üretilir. Vurgu rengini yukarıdan seçin.	Other tones (fields, borders, dim text) are generated from these three colors. Pick the accent color above.
+Arka plan rengini seç	Pick background color
+Araç çubuğu rengini seç	Pick toolbar color
+Yazı rengini seç	Pick text color
+Özel temayı kullan	Use the custom theme
+Üç rengi seçtikçe tema kendiliğinden uygulanır. Dışa aktarma ile arkadaşlarınızla paylaşabilirsiniz.	The theme applies as you pick the three colors. Use export to share it with friends.
+Özel temayı uygula	Apply custom theme
+Arayüz ölçeği	Interface scale
+Vetra'nın kendi arayüzünü (menüler, sekmeler, ayarlar) büyütür ya da küçültür. Sayfa içeriği etkilenmez; sayfaları büyütmek için Ctrl ve + kullanın.	Enlarges or shrinks Vetra's own interface (menus, tabs, settings). Page content is not affected; use Ctrl and + to zoom pages.
+Sekme genişliği	Tab width
+Yatay sekme şeridinde bir sekmenin en fazla ne kadar genişleyeceği.	How wide a single tab may grow in the horizontal tab strip.
+Dar	Narrow
+Geniş	Wide
+özel tema kendi renklerin arka plan araç çubuğu yazı rengi tema oluştur	custom theme own colors background toolbar text color create theme
+Saat tasarımı	Clock style
+Ana sayfadaki saatin görünümü.	How the clock on the home page looks.
+İnce	Thin
+Kalın	Bold
+Daktilo	Typewriter
+Parlak	Glow
+Saat ve tarih	Time and date
+Analog	Analog
+Ana sayfa saati	Home page clock
+Saati göster	Show the clock
+Ana sayfanın ortasında büyük bir saat gösterir.	Shows a large clock in the middle of the home page.
+Birine tıklayın, ana sayfada hemen değişir.	Click one; the home page changes right away.
+24 saat biçimi	24-hour format
+Kapalıysa 12 saat (AM/PM) gösterilir.	When off, a 12-hour clock (AM/PM) is shown.
+Saniyeyi göster	Show seconds
+Tarihi göster	Show the date
+Saatin altına gün ve ay yazılır (analog saatte yoktur).	Day and month are written under the clock (not on the analog clock).
+Cumartesi 17 Aralık	Saturday, December 17
+saat ana sayfa saati tasarım dijital analog 24 saat 12 saat saniye tarih	clock home page clock style digital analog 24 hour 12 hour seconds date

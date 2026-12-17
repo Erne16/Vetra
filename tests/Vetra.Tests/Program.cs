@@ -1987,9 +1987,9 @@ Test("özel klavye kısayolları ve yer imi güncelleme", () =>
     Eq(prefs2.CustomShortcuts["qr"], "Ctrl+Shift+Q");
 });
 
-Test("tema özelleştirme: 30 tema, 8 düzen stili, 10 desen ve dışa/içe aktarım", () =>
+Test("tema özelleştirme: 31 tema (özel dahil), 8 düzen stili, 10 desen ve dışa/içe aktarım", () =>
 {
-    Eq(ThemeManager.Themes.Length, 30);
+    Eq(ThemeManager.Themes.Length, 31);
     Eq(ThemeManager.UiStyles.Length, 8);
     Eq(ThemeManager.StartGradients.Length, 10);
     foreach (var t in ThemeManager.Themes)
@@ -2206,11 +2206,12 @@ Test("ayarlar kapsamı: çalışma alanı, kenar paneli, glance tercihleri ve no
     CleanData();
 
     var p = new Prefs();
-    True(p.ShowWorkspaces);
+    False(p.ShowWorkspaces); // varsayılan: yeni kullanıcıda kapalı
+    False(p.ShowSideRail);
     True(p.GlanceEnabled);
     Eq(p.EffectiveSideDrawerWidth(), 380);
 
-    p.ShowWorkspaces = false;
+    p.ShowWorkspaces = true;
     p.GlanceEnabled = false;
     p.SideDrawerWidth = 460;
     Eq(p.EffectiveSideDrawerWidth(), 460);
@@ -2232,7 +2233,7 @@ Test("ayarlar kapsamı: çalışma alanı, kenar paneli, glance tercihleri ve no
 
     p.Save();
     var loaded = Prefs.Load();
-    False(loaded.ShowWorkspaces);
+    True(loaded.ShowWorkspaces);
     False(loaded.GlanceEnabled);
     Eq(loaded.SideDrawerWidth, 320);
 
@@ -2294,6 +2295,23 @@ Test("sekme simgesi: WPF'in çözebildiği (raster) adres seçilir, yalnızca SV
     Eq(Vetra.Cef.EnginePolicies.PickFavicon(new[] { "https://site.example/ikon.svg" }, "https://site.example/sayfa"), "https://site.example/favicon.ico");
     Eq(Vetra.Cef.EnginePolicies.PickFavicon(new[] { "https://x.example/icon.png?v=3" }, "https://x.example/"), "https://x.example/icon.png?v=3");
     True(Vetra.Cef.EnginePolicies.PickFavicon(Array.Empty<string>(), "https://x.example/") is null);
+});
+Test("özel tema: üç renkten palet türetilir, açık/koyu anlaşılır, geçersiz renk varsayılana düşer, dışa/içe aktarımla korunur", () =>
+{
+    var dark = ThemeManager.BuildCustomPalette("#101820", "#1B2735", "#F0F4F8");
+    True(!dark.Light); Eq(dark.Frame, "#101820"); Eq(dark.Toolbar, "#1B2735"); Eq(dark.Fg, "#F0F4F8");
+    var light = ThemeManager.BuildCustomPalette("#F4F1EA", "#FFFFFF", "#222222");
+    True(light.Light);
+    True(ThemeManager.BuildCustomPalette("bozuk", null, "#zzz").Frame == "#1B1D26");
+    True(ThemeManager.BuildCustomPalette("#101820", "#1B2735", "#F0F4F8").Hover != dark.Frame);
+    var p = new Prefs { ThemeName = "custom", CustomBg = "#112233", CustomSurface = "#223344", CustomText = "#EEEEEE", TabWidth = "wide", UiScale = 125 };
+    var json = ThemeManager.ExportThemeJson(p);
+    var q = new Prefs();
+    True(ThemeManager.TryImportThemeJson(json, q));
+    Eq(q.ThemeName, "custom"); Eq(q.CustomBg, "#112233"); Eq(q.TabWidth, "wide"); Eq(q.UiScale, 125);
+    var bad = new Prefs();
+    True(ThemeManager.TryImportThemeJson("{\"UiScale\":999,\"TabWidth\":\"yok\",\"CustomBg\":\"x\"}", bad));
+    Eq(bad.UiScale, 100); Eq(bad.TabWidth, "normal"); Eq(bad.CustomBg, "#1B1D26");
 });
 Test("durum çubuğu metni uzunsa ortadan kısalır, kısaysa aynı kalır", () =>
 {

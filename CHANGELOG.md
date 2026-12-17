@@ -1,5 +1,24 @@
 # Sürüm Geçmişi / Changelog
 
+## [1.2.0]
+
+### Eklenenler
+- **Özel tema oluşturucu:** Ayarlar > Görünüm'de arka plan, araç çubuğu ve yazı rengini seçerek kendi temanızı yapın; diğer tonlar bu üç renkten otomatik üretilir. Dışa/içe aktarma ile paylaşılabilir.
+- **Arayüz ölçeği:** Vetra'nın kendi arayüzünü (menüler, sekmeler, ayarlar) %90 ile %150 arasında büyütün ya da küçültün. Web sayfaları etkilenmez.
+- **Sekme genişliği:** Yatay sekme şeridinde bir sekmenin en fazla genişliği (Dar / Normal / Geniş).
+- **Saat tasarımları:** Ana sayfadaki saat için 6 tasarım: İnce, Kalın, Daktilo, Parlak, Saat ve tarih, Analog (Ayarlar > Görünüm > Ana sayfada neler görünsün).
+- **Ana sayfa saati ayarları:** Saat için ayrı bir bölüm: tasarım galerisi, 12/24 saat, saniye ve tarih seçenekleri.
+- **Yeni sekme simgesi:** Yeni sekme ve ana sayfa sekmesinde artık Vetra simgesi görünür.
+
+### Düzeltilenler
+- **Açılış/kapanış titremesi:** Pencere önce boş bir üst şerit olarak, sonra parça parça beliriyordu; artık ilk sayfa hazır olunca tek seferde açılır, kapanırken de hemen gizlenir.
+- **Çerez uyuşmazlığı (Google girişi):** Vetra düzgün kapanmazsa (çökme, işlemin sonlandırılması) profilde kalan eski çerez ile kasadan geri yüklenen çerez aynı çerezin iki biçimini oluşturabiliyordu; site iki değer görüp girişi reddediyordu. Geri yüklemeden önce çakışan eski biçim silinir.
+- **Kurulum penceresi:** Tek tık kurulum dosyası çalıştırılınca Vetra Kurulum penceresi arkada açılabiliyordu; artık öne gelir.
+
+### Değişenler
+- **Varsayılanlar:** Sağ kenar çubuğu ve çalışma alanı düğmesi yeni kurulumlarda kapalı gelir (var olan ayarlarınız korunur; Ayarlar'dan açılır).
+- **Görev yöneticisi:** Chromium'un yardımcı işlemleri (sayfa, GPU, ağ) artık Chrome ve Brave gibi `Vetra.exe`'nin kendisi; "CefSharp.BrowserSubprocess" adıyla görünmüyor.
+
 ## [1.1.0]
 
 ### Düzeltilenler

@@ -12,6 +12,7 @@ public partial class App : Application
 
     protected override void OnStartup(StartupEventArgs e)
     {
+        DebugTrace.Mark("OnStartup başladı");
         foreach (var arg in e.Args)
         {
             if (arg.StartsWith("--restart-wait=", StringComparison.OrdinalIgnoreCase) &&
@@ -79,7 +80,10 @@ public partial class App : Application
         AppNet.SilentMode = AppState.Settings.SilentMode; // Mutlak Sessizlik Modu ilk istekten önce uygulanır
         if (AppState.Settings.DecoyFiles) AppState.SetDecoys(true);
         ThemeManager.Apply(AppState.Settings); // kayıtlı tema ve vurgu rengi, ilk pencere açılmadan uygulanır
-        if (!CefRuntimeHost.Initialize(AppState.Settings))
+        DebugTrace.Mark("Cef.Initialize başlıyor");
+        var cefOk = CefRuntimeHost.Initialize(AppState.Settings);
+        DebugTrace.Mark("Cef.Initialize bitti");
+        if (!cefOk)
         {
             Msg.Show(
                 Loc.T("Bağımsız Chromium (CEF) motoru başlatılamadı."),

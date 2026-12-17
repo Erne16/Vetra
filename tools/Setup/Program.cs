@@ -34,8 +34,12 @@ internal static unsafe class Program
                 Extract(file, offset, length, temp);
                 var exe = Path.Combine(temp, "Vetra.exe");
                 if (!File.Exists(exe)) throw new FileNotFoundException(Tr ? "Pakette Vetra.exe yok." : "Vetra.exe is missing in the package.");
-                PostMessage(_hwnd, WM_CLOSE, 0, 0);
+                // Kurulum penceresi öne gelebilsin: önce ön plan izni verilir, çocuk işlem başlar, sonra bu pencere kapanır
+                // (eskiden önce kapanıyordu; ön plan hakkı kaybolup Vetra Kurulum arkada açılıyordu).
+                AllowSetForegroundWindow(-1);
                 var p = Process.Start(new ProcessStartInfo(exe, "--install") { UseShellExecute = true, WorkingDirectory = temp });
+                try { p?.WaitForInputIdle(4000); } catch { }
+                PostMessage(_hwnd, WM_CLOSE, 0, 0);
                 p?.WaitForExit();
             }
             catch (Exception ex) { error = ex.Message; exitCode = 1; PostMessage(_hwnd, WM_CLOSE, 0, 0); }
@@ -123,6 +127,7 @@ internal static unsafe class Program
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern IntPtr CreateWindowExW(uint ex, string cls, string? title, uint style, int x, int y, int w, int h, IntPtr parent, IntPtr menu, IntPtr inst, IntPtr param);
     [DllImport("user32.dll")] private static extern IntPtr DefWindowProcW(IntPtr h, uint m, IntPtr w, IntPtr l);
     [DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr h, int cmd);
+    [DllImport("user32.dll")] private static extern bool AllowSetForegroundWindow(int pid);
     [DllImport("user32.dll")] private static extern int GetMessageW(out MSG m, IntPtr h, uint a, uint b);
     [DllImport("user32.dll")] private static extern bool TranslateMessage(ref MSG m);
     [DllImport("user32.dll")] private static extern IntPtr DispatchMessageW(ref MSG m);

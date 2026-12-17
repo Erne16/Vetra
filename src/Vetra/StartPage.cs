@@ -13,6 +13,11 @@ public static class StartPage
     /// <param name="topSites">En çok gezilen siteler (yalnızca yerel geçmişten); gizli pencerede boş verilir.</param>
     public static string BackgroundImagePath => System.IO.Path.Combine(AppData.Folder, "startbg.jpg");
 
+    public static readonly (string Id, string Label)[] ClockStyles =
+    {
+        ("thin", "İnce"), ("bold", "Kalın"), ("mono", "Daktilo"), ("neon", "Parlak"), ("date", "Saat ve tarih"), ("analog", "Analog"),
+    };
+
     public static readonly (string Id, string Label)[] BuiltinWallpapers =
     {
         ("alpine-dusk", "Alpler Akşamüstü"),
@@ -133,14 +138,15 @@ public static class StartPage
         var dim = Math.Clamp(prefs.StartBgDim, 0, 70) / 100.0;
         var blur = Math.Clamp(prefs.StartBgBlur, 0, 20);
         var photoCss = image is not null
-            ? $"body::before{{content:\"\";position:fixed;inset:-28px;background:url({image}) center/cover no-repeat;filter:blur({blur}px);z-index:-2}}body::after{{content:\"\";position:fixed;inset:0;background:rgba(0,0,0,{dim.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)});z-index:-1}}"
+            ? $"body::before{{content:\"\";position:fixed;inset:-28px;background:url({image}) center/cover no-repeat;filter:blur({blur}px);z-index:-2;opacity:0;transition:opacity .5s ease}}body.ph::before{{opacity:1}}body::after{{content:\"\";position:fixed;inset:0;background:rgba(0,0,0,{dim.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)});z-index:-1}}"
             : "";
         var vars = ThemeManager.StartCss(prefs, image is not null);
         var fontStack = ThemeManager.CssFontStack(prefs.UiFont);
         var logoFg = palette.Light && image is null ? "#0A0A0A" : "#FFFFFF";
         var logoWing = palette.Light && image is null ? "#646A73" : "#484C52";
 
-        var clock = prefs.StartShowClock ? "<div class=\"clock\" id=\"clk\"></div>" : "";
+        var clockStyle = ClockStyles.Any(c => c.Id == prefs.StartClockStyle) ? prefs.StartClockStyle : "thin";
+        var clock = prefs.StartShowClock ? $"<div class=\"clock clk-{clockStyle}\" id=\"clk\" data-style=\"{clockStyle}\" data-h24=\"{(prefs.StartClock24h ? 1 : 0)}\" data-sec=\"{(prefs.StartClockSeconds ? 1 : 0)}\" data-date=\"{(prefs.StartClockDate ? 1 : 0)}\"></div>" : "";
         var brand = prefs.StartShowLogo ? $"""
               <div class="brand">
                 <svg viewBox="80 96 350 320"><polygon points="92,104 180,104 256,296.5 212,408" fill="{logoFg}"/><polygon points="332,104 420,104 300,408 212,408" fill="{logoWing}"/></svg>
@@ -172,6 +178,13 @@ public static class StartPage
               {{photoCss}}
               main{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;padding:0 24px 6vh}
               .clock{font-size:58px;font-weight:200;letter-spacing:-1px;line-height:1;opacity:.92;margin-bottom:-8px;font-variant-numeric:tabular-nums}
+              .clk-bold{font-weight:700;letter-spacing:-2px}
+              .clk-mono{font-family:ui-monospace,Consolas,"Cascadia Mono",monospace;font-weight:300;letter-spacing:3px;font-size:52px}
+              .clk-neon{font-weight:300;color:var(--accent);opacity:1;text-shadow:0 0 12px var(--accent),0 0 34px var(--accent)}
+              .clk-date{font-weight:200;text-align:center}
+              .clk-date small{display:block;font-size:15px;font-weight:400;letter-spacing:.4px;opacity:.75;margin-top:10px;text-transform:capitalize}
+              .clk-analog{width:104px;height:104px;margin-bottom:0;opacity:1}
+              .clk-analog svg{width:100%;height:100%;overflow:visible}
               .brand{display:flex;align-items:center;gap:14px}
               .brand svg{width:52px;height:52px;filter:drop-shadow(0 4px 18px rgba(0,0,0,.25))}
               .brand h1{font-weight:300;font-size:46px;letter-spacing:.3px;margin:0}
@@ -225,10 +238,29 @@ public static class StartPage
             {{footer}}
             <button id="cust" type="button"><svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>{{custLabel}}</button>
             <script>
+              // Duvar kağıdı ilk çizimden sonra yumuşakça belirir: büyük resmin çözülmesi ilk kareyi geciktirmesin.
+              requestAnimationFrame(function(){ requestAnimationFrame(function(){ document.body.classList.add('ph'); }); });
               var clk = document.getElementById('clk');
               if (clk) {
-                var updClk = function(){ var d = new Date(); clk.textContent = String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0'); };
-                updClk(); setInterval(updClk, 15000);
+                var clkStyle = clk.getAttribute('data-style') || 'thin';
+                var pad2 = function(n){ return String(n).padStart(2,'0'); };
+                var h24 = clk.getAttribute('data-h24') !== '0', showSec = clk.getAttribute('data-sec') === '1', showDate = clk.getAttribute('data-date') === '1' || clkStyle === 'date';
+                var updClk = function(){
+                  var d = new Date(), hv = d.getHours(), suffix = '';
+                  if (!h24) { suffix = hv >= 12 ? ' PM' : ' AM'; hv = hv % 12; if (hv === 0) hv = 12; }
+                  var hh = h24 ? pad2(hv) : String(hv), mm = pad2(d.getMinutes()), txt = hh + ':' + mm + (showSec ? ':' + pad2(d.getSeconds()) : '') + suffix;
+                  if (clkStyle === 'analog') {
+                    var ha = ((d.getHours() % 12) + d.getMinutes() / 60) * 30, ma = d.getMinutes() * 6, ticks = '';
+                    for (var i = 0; i < 12; i++) ticks += '<line x1="0" y1="-41" x2="0" y2="' + (i % 3 === 0 ? -35 : -38) + '" transform="rotate(' + (i * 30) + ')" stroke="currentColor" stroke-width="' + (i % 3 === 0 ? 2.4 : 1.2) + '" stroke-linecap="round" opacity=".7"/>';
+                    clk.innerHTML = '<svg viewBox="-50 -50 100 100"><circle r="46" fill="none" stroke="currentColor" stroke-width="1.6" opacity=".35"/>' + ticks +
+                      '<line x1="0" y1="3" x2="0" y2="-22" transform="rotate(' + ha + ')" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/>' +
+                      '<line x1="0" y1="4" x2="0" y2="-33" transform="rotate(' + ma + ')" stroke="var(--accent)" stroke-width="2.4" stroke-linecap="round"/>' +
+                      '<circle r="3" fill="var(--accent)"/></svg>';
+                  } else if (showDate) {
+                    clk.innerHTML = txt + '<small>' + d.toLocaleDateString(document.documentElement.lang || 'tr', { weekday: 'long', day: 'numeric', month: 'long' }) + '</small>';
+                  } else clk.textContent = txt;
+                };
+                updClk(); setInterval(updClk, showSec || clkStyle === 'analog' ? 1000 : 15000);
               }
               var custBtn = document.getElementById('cust');
               if (custBtn) custBtn.addEventListener('click', function(){ window.chrome.webview.postMessage('{{token}}|customize'); });

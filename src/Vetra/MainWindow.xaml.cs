@@ -119,6 +119,7 @@ public partial class MainWindow : Window
         if (isPrivate) _privateFolder = Path.Combine(Path.GetTempPath(), "Vetra-private-" + Guid.NewGuid().ToString("N"));
         InitializeComponent();
         TabList.ItemsSource = _tabs;
+        SourceInitialized += (_, _) => BeginCloakedStart();
         StateChanged += (_, _) => OnWindowStateChanged();
         Deactivated += (_, _) => { CloseSuggestions(); HideFillPopup(); };
         RestorePlacement();
@@ -270,10 +271,12 @@ public partial class MainWindow : Window
     {
         try
         {
+            DebugTrace.Mark("Window_Loaded");
             // Tüm veriler (çerez, önbellek) yalnızca bu yerel klasörde tutulur.
             InstallTabStripHook();
             Activated += (_, _) => DownloadsPanel.ResumeHandler = ResumeSavedDownload;
             if (!_isPrivate) { DownloadsPanel.LoadRecords(); await PrepareCookieVaultAsync(); }
+            DebugTrace.Mark("çerez kasası hazır");
             _env = new VetraEnvironment();
             AppState.EnsureFilters(); // kurallar arka planda yüklenir
             if (!_isPrivate) { CleanStalePrivateFolders(); AppState.CleanStaleCookieSessions(); }
@@ -340,12 +343,15 @@ public partial class MainWindow : Window
                     restored = true;
                 }
             }
+            DebugTrace.Mark("oturum/sekmeler eklendi");
             if (!_appMode) _sessionRestored = true;
             var pendingUrl = _startUrl ?? (_isPrivate ? null : App.PendingUrl);
             App.PendingUrl = null;
             if (pendingUrl is not null) await AddTabAsync(pendingUrl, container: _startContainer); // başka uygulamadan tıklanan ya da sürüklenen bağlantı
             else if (!restored && seedTab is null) await AddTabAsync(null);
             if (!_isPrivate && !_appMode) { if (!MaybeShowWelcome()) OfferDefaultBrowser(); }
+            DebugTrace.Mark("Window_Loaded sonu");
+            if (Current?.Page is not null) RevealWindow(); // ayarlar gibi kendi sayfamız açıksa gezinme olayı gelmez
 
             // Yüklü uzantılar (uygulama açılışında bir kez) profile eklenir.
             if (!_isPrivate && !_extensionsSynced && _tabs.Select(t => t.View.CoreWebView2).FirstOrDefault(c => c is not null) is { } firstCore)
@@ -426,6 +432,7 @@ public partial class MainWindow : Window
     private async void Window_Closing(object? sender, System.ComponentModel.CancelEventArgs e)
     {
         if (!_exitCleanupDone) SavePlacement();
+        CloakForClose();
         // Son normal pencere kapanırken, istenmişse çerez/önbellek/geçmişi sil.
         if (_exitCleanupDone || _isPrivate) return;
         var lastNormal = !_appMode && Application.Current.Windows.OfType<MainWindow>().Count(w => !w._isPrivate && !w._appMode) <= 1;

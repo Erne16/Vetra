@@ -9,14 +9,22 @@ namespace Vetra;
 /// </summary>
 public sealed class TabStripPanel : Panel
 {
-    public double MaxTabWidth { get; set; } = 230;
+    public TabStripPanel()
+    {
+        void Changed() => Dispatcher.BeginInvoke(new Action(() => { InvalidateMeasure(); InvalidateArrange(); }));
+        Loaded += (_, _) => ThemeManager.TabMaxWidthChanged += Changed;
+        Unloaded += (_, _) => ThemeManager.TabMaxWidthChanged -= Changed;
+    }
+
+    public double MaxTabWidth { get; set; } = double.NaN;
+    private double Max => double.IsNaN(MaxTabWidth) ? ThemeManager.TabMaxWidth : MaxTabWidth;
     public double MinTabWidth { get; set; } = 46;
 
     private double TabWidth(double available, int count)
     {
         if (count == 0) return 0;
-        if (double.IsInfinity(available)) return MaxTabWidth;
-        return Math.Max(MinTabWidth, Math.Min(MaxTabWidth, available / count));
+        if (double.IsInfinity(available)) return Max;
+        return Math.Max(MinTabWidth, Math.Min(Max, available / count));
     }
 
     public double PinnedWidth { get; set; } = 48;

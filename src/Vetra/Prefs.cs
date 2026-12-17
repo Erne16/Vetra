@@ -212,6 +212,17 @@ public sealed class Prefs
     /// <summary>Arayüz yoğunluğu: "compact", "normal" veya "comfortable".</summary>
     public string UiDensity { get; set; } = "normal";
 
+    /// <summary>Arayüz ölçeği (yüzde): 90, 100, 110, 125 veya 150. Sayfa içeriğini değil Vetra'nın kendi arayüzünü büyütür.</summary>
+    public int UiScale { get; set; } = 100;
+
+    /// <summary>En geniş sekme genişliği: "narrow", "normal" veya "wide".</summary>
+    public string TabWidth { get; set; } = "normal";
+
+    /// <summary>Özel tema renkleri: arka plan, araç çubuğu ve yazı. Tema adı "custom" iken kullanılır.</summary>
+    public string CustomBg { get; set; } = "#1B1D26";
+    public string CustomSurface { get; set; } = "#252836";
+    public string CustomText { get; set; } = "#E8EAF2";
+
     /// <summary>Sayfa alanını yüzen yuvarlatılmış bir çerçeve içine alır (Stüdyo görünümü).</summary>
     public bool ContentFrame { get; set; }
 
@@ -219,13 +230,13 @@ public sealed class Prefs
     public string UiFont { get; set; } = "default";
 
     /// <summary>Sağ kenar çubuğu (hızlı notlar ve web panelleri) görünür mü?</summary>
-    public bool ShowSideRail { get; set; } = true;
+    public bool ShowSideRail { get; set; }
 
     /// <summary>Sağ kenar çekmecesinin genişliği (piksel: 320, 380 veya 460).</summary>
     public int SideDrawerWidth { get; set; } = 380;
 
     /// <summary>Sekme şeridinin solunda çalışma alanı düğmesini gösterir.</summary>
-    public bool ShowWorkspaces { get; set; } = true;
+    public bool ShowWorkspaces { get; set; }
 
     /// <summary>Alt + Sol Tık ile bağlantıların hızlı önizlemesini (Glance) açar.</summary>
     public bool GlanceEnabled { get; set; } = true;
@@ -303,6 +314,18 @@ public sealed class Prefs
     /// <summary>Hazır duvar kağıdı kimliği (StartBackground == "wallpaper" iken kullanılır).</summary>
     public string StartWallpaper { get; set; } = "alpine-dusk";
     public bool StartShowClock { get; set; }
+
+    /// <summary>Başlangıç sayfası saatinin tasarımı: thin, bold, mono, neon, date veya analog.</summary>
+    public string StartClockStyle { get; set; } = "thin";
+
+    /// <summary>Saat 24 saat biçiminde mi (false: 12 saat, ÖÖ/ÖS).</summary>
+    public bool StartClock24h { get; set; } = true;
+
+    /// <summary>Saatte saniye de gösterilsin mi.</summary>
+    public bool StartClockSeconds { get; set; }
+
+    /// <summary>Saatin altında tarih de gösterilsin mi (analog hariç).</summary>
+    public bool StartClockDate { get; set; }
     public int StartBgDim { get; set; } = 38;
     public int StartBgBlur { get; set; }
     public bool StartShowLogo { get; set; } = true;

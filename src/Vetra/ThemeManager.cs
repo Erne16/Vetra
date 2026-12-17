@@ -45,8 +45,31 @@ public static class ThemeManager
     private static readonly Palette Sky = new("#E5EFFA", "#F5F9FF", "#E9F1FC", "#FFFFFF", "#DCE7F7", "#CBD9F0", "#CEDCF0", "#182436", "#4D607A", "#7F93AD", true);
     private static readonly Palette Sand = new("#EFE9DF", "#FAF6EF", "#F0EAE0", "#FFFDF9", "#E5DDD0", "#D9CEBE", "#DDD4C4", "#2C2419", "#6E6150", "#9C8E7B", true);
 
+    /// <summary>Kullanıcının üç rengiyle ("custom" teması) oluşturulan palet; diğer tonlar bu üç renkten türetilir.</summary>
+    public static Palette BuildCustomPalette(string? bgHex, string? surfaceHex, string? textHex)
+    {
+        var bg = Parse(IsValidHex(bgHex) ? bgHex : "#1B1D26", "#1B1D26");
+        var surface = Parse(IsValidHex(surfaceHex) ? surfaceHex : "#252836", "#252836");
+        var text = Parse(IsValidHex(textHex) ? textHex : "#E8EAF2", "#E8EAF2");
+        var light = Luma(bg) > 0.55;
+        var dir = light ? Colors.Black : Colors.White;
+        string Hex(Color c) => $"#{c.R:X2}{c.G:X2}{c.B:X2}";
+        return new Palette(Hex(bg), Hex(surface), Hex(Mix(surface, dir, 0.07)), Hex(Mix(surface, dir, 0.03)), Hex(Mix(surface, dir, 0.13)),
+                           Hex(Mix(surface, dir, 0.20)), Hex(Mix(bg, dir, 0.16)), Hex(text), Hex(Mix(text, bg, 0.35)), Hex(Mix(text, bg, 0.62)), light);
+    }
+
+    /// <summary>Ayarlardaki sekme genişliği (en geniş sekme, piksel); sekme şeridi bunu okur.</summary>
+    public static double TabMaxWidth { get; private set; } = 230;
+    public static event Action? TabMaxWidthChanged;
+
+    private static Palette _custom = BuildCustomPalette(null, null, null);
+
+    public static readonly (string Id, string Label, double Max)[] TabWidths = { ("narrow", "Dar", 150), ("normal", "Normal", 230), ("wide", "Geniş", 320) };
+    public static readonly int[] UiScales = { 90, 100, 110, 125, 150 };
+
     public static readonly ThemeDef[] Themes =
     {
+        new("custom", "Özel tema", "#7C9CFF", _custom),
         new("system", "Sistem (Otomatik)", "#7C9CFF", Dark),
         new("dark", "Koyu", "#7C9CFF", Dark),
         new("black", "Gece (AMOLED)", "#7C9CFF", Black),
@@ -139,6 +162,7 @@ public static class ThemeManager
 
     public static Palette PaletteFor(string? theme) => theme switch
     {
+        "custom" => _custom,
         "system" => IsSystemLight() ? LightP : Dark,
         "black" => Black,
         "light" => LightP,
@@ -299,6 +323,9 @@ public static class ThemeManager
     public static void Apply(Prefs prefs)
     {
         if (Application.Current is null) return;
+        _custom = BuildCustomPalette(prefs.CustomBg, prefs.CustomSurface, prefs.CustomText);
+        var newMax = TabWidths.FirstOrDefault(t => t.Id == prefs.TabWidth).Max is > 0 and var tw ? tw : 230;
+        if (Math.Abs(newMax - TabMaxWidth) > 0.5) { TabMaxWidth = newMax; TabMaxWidthChanged?.Invoke(); }
         var p = PaletteFor(prefs.ThemeName);
         var accent = Parse(IsValidHex(prefs.AccentColor) ? prefs.AccentColor : "#7C9CFF", "#7C9CFF");
         var frame = Parse(p.Frame, p.Frame);
@@ -409,6 +436,11 @@ public static class ThemeManager
         public string? UiDensity { get; set; }
         public bool? ContentFrame { get; set; }
         public string? UiFont { get; set; }
+        public string? CustomBg { get; set; }
+        public string? CustomSurface { get; set; }
+        public string? CustomText { get; set; }
+        public string? TabWidth { get; set; }
+        public int? UiScale { get; set; }
         public bool? VerticalTabs { get; set; }
         public bool? VerticalTabsCompact { get; set; }
         public bool? ShowBookmarksBar { get; set; }
@@ -423,6 +455,10 @@ public static class ThemeManager
         public bool? StartShowTopSites { get; set; }
         public bool? StartShowFooter { get; set; }
         public bool? StartShowClock { get; set; }
+        public string? StartClockStyle { get; set; }
+        public bool? StartClock24h { get; set; }
+        public bool? StartClockSeconds { get; set; }
+        public bool? StartClockDate { get; set; }
         public int? StartBgDim { get; set; }
         public int? StartBgBlur { get; set; }
     }
@@ -437,6 +473,8 @@ public static class ThemeManager
         UiDensity = prefs.UiDensity,
         ContentFrame = prefs.ContentFrame,
         UiFont = prefs.UiFont,
+        CustomBg = prefs.CustomBg, CustomSurface = prefs.CustomSurface, CustomText = prefs.CustomText,
+        TabWidth = prefs.TabWidth, UiScale = prefs.UiScale,
         VerticalTabs = prefs.VerticalTabs,
         VerticalTabsCompact = prefs.VerticalTabsCompact,
         ShowBookmarksBar = prefs.ShowBookmarksBar,
@@ -451,6 +489,8 @@ public static class ThemeManager
         StartShowTopSites = prefs.StartShowTopSites,
         StartShowFooter = prefs.StartShowFooter,
         StartShowClock = prefs.StartShowClock,
+        StartClockStyle = prefs.StartClockStyle,
+        StartClock24h = prefs.StartClock24h, StartClockSeconds = prefs.StartClockSeconds, StartClockDate = prefs.StartClockDate,
         StartBgDim = prefs.StartBgDim,
         StartBgBlur = prefs.StartBgBlur,
     }, new JsonSerializerOptions { WriteIndented = true });
@@ -471,6 +511,11 @@ public static class ThemeManager
         if (dto.UiDensity is { } ud && Densities.Any(s => s.Id == ud)) target.UiDensity = ud;
         if (dto.ContentFrame is { } cf) target.ContentFrame = cf;
         if (dto.UiFont is { } uf && Fonts.Any(s => s.Id == uf)) target.UiFont = uf;
+        if (IsValidHex(dto.CustomBg)) target.CustomBg = dto.CustomBg!.ToUpperInvariant();
+        if (IsValidHex(dto.CustomSurface)) target.CustomSurface = dto.CustomSurface!.ToUpperInvariant();
+        if (IsValidHex(dto.CustomText)) target.CustomText = dto.CustomText!.ToUpperInvariant();
+        if (dto.TabWidth is { } tw2 && TabWidths.Any(s => s.Id == tw2)) target.TabWidth = tw2;
+        if (dto.UiScale is { } sc2 && UiScales.Contains(sc2)) target.UiScale = sc2;
         if (dto.VerticalTabs is { } vt) target.VerticalTabs = vt;
         if (dto.VerticalTabsCompact is { } vtc) target.VerticalTabsCompact = vtc;
         if (dto.ShowBookmarksBar is { } sb) target.ShowBookmarksBar = sb;
@@ -485,6 +530,10 @@ public static class ThemeManager
         if (dto.StartShowTopSites is { } st) target.StartShowTopSites = st;
         if (dto.StartShowFooter is { } sf) target.StartShowFooter = sf;
         if (dto.StartShowClock is { } sc) target.StartShowClock = sc;
+        if (dto.StartClock24h is { } c24) target.StartClock24h = c24;
+        if (dto.StartClockSeconds is { } csec) target.StartClockSeconds = csec;
+        if (dto.StartClockDate is { } cdt) target.StartClockDate = cdt;
+        if (dto.StartClockStyle is { } scs && StartPage.ClockStyles.Any(c => c.Id == scs)) target.StartClockStyle = scs;
         if (dto.StartBgDim is { } dim) target.StartBgDim = Math.Clamp(dim, 0, 70);
         if (dto.StartBgBlur is { } blur) target.StartBgBlur = Math.Clamp(blur, 0, 20);
         return true;

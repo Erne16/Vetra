@@ -222,6 +222,7 @@ public partial class MainWindow
         };
         core.NavigationCompleted += (_, e) =>
         {
+            if (tab == Current) { DebugTrace.Mark("ilk gezinme tamamlandı"); RevealWindow(core); }
             // Adres temizleme/HTTPS yükseltme için iptal edilip yeniden başlatılan gezinmede çubuk kesintisiz sürsün.
             if (e.WebErrorStatus == VetraWebErrorStatus.OperationCanceled && tab.PendingRedirect) tab.PendingRedirect = false;
             else tab.IsLoading = false;
@@ -658,7 +659,7 @@ public partial class MainWindow
     /// <summary>Yeni sekme başlığı küçükten büyüyerek belirir.</summary>
     private void AnimateNewTab(BrowserTab tab)
     {
-        if (!Anim.On) return;
+        if (!Anim.On || !_revealed) return; // açılışta gizliyken ilk sekme animasyonla gelmez (üst şerit sonradan beliriyordu)
         Dispatcher.BeginInvoke(() =>
         {
             if (TabList.ItemContainerGenerator.ContainerFromItem(tab) is FrameworkElement item) Anim.Pop(item, 200, 0.82);
@@ -678,6 +679,7 @@ public partial class MainWindow
         ContentHost.Children.Add(view);
         ContentHost.Children.Add(page);
         _tabs.Add(tab);
+        ApplyUiScale();
         TabList.SelectedItem = tab;
         AnimateNewTab(tab);
         return tab;
@@ -736,6 +738,21 @@ public partial class MainWindow
         UpdateDownloadsButton();
     }
 
+    /// <summary>
+    /// Arayüz ölçeği: Vetra'nın kendi arayüzü (menüler, sekmeler, ayarlar) büyür/küçülür, web sayfaları %100 kalır.
+    /// Chromium penceresi ölçeği uygulamadığı için sayfa alanına ters ölçek verilir; Vetra'nın kendi sayfaları (ayarlar vb.) ayrıca ölçeklenir.
+    /// </summary>
+    private void ApplyUiScale()
+    {
+        var s = _prefs.UiScale is >= 50 and <= 200 ? _prefs.UiScale / 100.0 : 1.0;
+        var scaled = Math.Abs(s - 1.0) > 0.001;
+        System.Windows.Media.Transform Fwd() => scaled ? new System.Windows.Media.ScaleTransform(s, s) : System.Windows.Media.Transform.Identity;
+        if (Content is FrameworkElement shell) shell.LayoutTransform = Fwd();
+        ContentInnerBorder.LayoutTransform = scaled ? new System.Windows.Media.ScaleTransform(1 / s, 1 / s) : System.Windows.Media.Transform.Identity;
+        foreach (var t in _tabs)
+            if (t.Page is FrameworkElement pg) pg.LayoutTransform = Fwd();
+    }
+
     private void ApplyChromeStyle()
     {
         var (tabH, addrH, tbPad, newTabMargin) = _prefs.UiDensity switch
@@ -744,6 +761,8 @@ public partial class MainWindow
             "comfortable" => (46.0, 40.0, new Thickness(10, 8, 10, 9), new Thickness(6, 8, 0, 0)),
             _ => (42.0, 36.0, new Thickness(8, 6, 8, 7), new Thickness(6, 6, 0, 0)),
         };
+
+        ApplyUiScale();
 
         TabStrip.Height = tabH;
         if (System.Windows.Shell.WindowChrome.GetWindowChrome(this) is { } wc) wc.CaptionHeight = tabH;

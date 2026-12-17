@@ -135,10 +135,19 @@ public partial class MainWindow
         if (plan.ToRestore.Count > 0)
         {
             HashSet<string>? live = null;
+            var current = await core.CookieManager.GetCookiesAsync(null);
             if (late)
-            {
-                var current = await core.CookieManager.GetCookiesAsync(null);
                 live = current.Select(c => CookieKey(new StoredCookie { Name = c.Name, Domain = c.Domain, Path = c.Path })).ToHashSet();
+            else
+            {
+                // Vetra düzgün kapanmadıysa (çökme, işlem sonlandırma) profilde eski çerezler kalır. Aynı çerezin "alan çerezi" (.site.com) ile
+                // "yalnızca o site" (site.com) biçimleri yan yana kalırsa site iki farklı değer görür ve "çerez uyuşmazlığı" der (Google girişi).
+                // Geri yüklenecek çerezle aynı adı taşıyan ama alan biçimi farklı olanlar önce silinir.
+                var incoming = new Dictionary<string, bool>(StringComparer.Ordinal);
+                foreach (var r in plan.ToRestore) incoming[CookieKey(r)] = r.Domain.StartsWith('.'); // kasada çift varsa sonuncusu geçerli
+                foreach (var c in current)
+                    if (incoming.TryGetValue(CookieKey(new StoredCookie { Name = c.Name, Domain = c.Domain, Path = c.Path }), out var wantsDot) && wantsDot != c.Domain.StartsWith('.'))
+                        try { core.CookieManager.DeleteCookie(c); } catch { }
             }
             AddCookies(core, plan.ToRestore, live);
             try { await core.CookieManager.GetCookiesAsync(null); } catch { }

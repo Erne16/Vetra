@@ -10,8 +10,8 @@
 <p align="center">
   <a href="https://github.com/Erne16/vetra/releases/latest"><strong>⬇️ Download Vetra (Latest — Windows 64-bit)</strong></a>
   <br>
-  <a href="https://github.com/Erne16/vetra/releases/download/v1.1.0/Vetra-1.1.0-win-x64.zip">Installer / Portable Bundle (.zip)</a> ·
-  <a href="CHANGELOG.md">Changelog (1.1.0)</a> ·
+  <a href="https://github.com/Erne16/vetra/releases/download/v1.2.0/Vetra-1.2.0-win-x64.zip">Installer / Portable Bundle (.zip)</a> ·
+  <a href="CHANGELOG.md">Changelog (1.2.0)</a> ·
   <a href="https://github.com/Erne16/vetra/releases">All Releases</a>
 </p>
 
@@ -20,7 +20,7 @@
 An **open-source, independent Chromium (CEF)-based Windows browser** that puts privacy and user control first.
 No Microsoft Edge WebView2 required; search goes to the engine you pick, while the interface, privacy engine, password vault, and data management are written entirely in this project.
 
-> **Status: 1.1.0 — Big Major Release (Independent Chromium / CEF 158).** Microsoft Edge WebView2 has been completely removed; built-in DNS-over-HTTPS (DoH) and network-level 3rd-party cookie blocking are now included. See [CHANGELOG.md](CHANGELOG.md) for full details.
+> **Status: 1.2.0 — Big Major Release (Independent Chromium / CEF 158).** Microsoft Edge WebView2 has been completely removed; built-in DNS-over-HTTPS (DoH) and network-level 3rd-party cookie blocking are now included. See [CHANGELOG.md](CHANGELOG.md) for full details.
 
 ## Why?
 
@@ -55,10 +55,10 @@ Your data stays on this computer, in `%LOCALAPPDATA%\Vetra` (previous `VetraCef`
 
 ## Installation
 
-👉 **[Download Latest Release (v1.1.0 — Big Major)](https://github.com/Erne16/vetra/releases/latest)**
+👉 **[Download Latest Release (v1.2.0 — Big Major)](https://github.com/Erne16/vetra/releases/latest)**
 
-- **[Vetra-Kurulum-1.1.0.exe](https://github.com/Erne16/vetra/releases/download/v1.1.0/Vetra-Kurulum-1.1.0.exe)**: one-click installer. Double-click and the setup window opens.
-- **[Vetra-1.1.0-win-x64.zip](https://github.com/Erne16/vetra/releases/download/v1.1.0/Vetra-1.1.0-win-x64.zip)**: extract and run `Vetra.exe` directly (portable), or run `Vetra.exe --install` to install permanently into `%LOCALAPPDATA%\Programs\Vetra`. To uninstall: Settings > Apps > Vetra.
+- **[Vetra-Kurulum-1.2.0.exe](https://github.com/Erne16/vetra/releases/download/v1.2.0/Vetra-Kurulum-1.2.0.exe)**: one-click installer. Double-click and the setup window opens.
+- **[Vetra-1.2.0-win-x64.zip](https://github.com/Erne16/vetra/releases/download/v1.2.0/Vetra-1.2.0-win-x64.zip)**: extract and run `Vetra.exe` directly (portable), or run `Vetra.exe --install` to install permanently into `%LOCALAPPDATA%\Programs\Vetra`. To uninstall: Settings > Apps > Vetra.
 - Releases & changelog: [All Releases](https://github.com/Erne16/vetra/releases) · [CHANGELOG.md](CHANGELOG.md)
 
 Requirements: Windows 10/11 (64-bit). **Microsoft Edge WebView2 Runtime is NOT required.**

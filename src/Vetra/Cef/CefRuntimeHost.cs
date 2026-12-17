@@ -65,8 +65,15 @@ public static class CefRuntimeHost
             settings.CefCommandLineArgs.Add("proxy-server", proxy);
 
         // Gereksiz arka plan ağ bağlantılarını ve telemetriyi kes.
+        // Yardımcı işlemler de Vetra.exe olur (Chrome/Brave gibi). Gerekli dosya yanında yoksa (ör. geliştirme derlemesi) CefSharp'ın kendi yardımcısı kullanılır.
+        if (Environment.ProcessPath is { } self && File.Exists(Path.Combine(AppContext.BaseDirectory, "CefSharp.BrowserSubprocess.Core.dll")))
+            settings.BrowserSubprocessPath = self;
+
         // Yazım denetimi: Windows'un kendi sözlükleri kullanılır (sözlük indirmesi yok, internete bağlanmaz).
         settings.CefCommandLineArgs.Add("enable-features", "WinUseBrowserSpellChecker");
+        // Açılışta pencere DWM ile gizli başlar; Chromium bunu "örtülü pencere" sayıp çizmeyi geciktirmesin.
+        settings.CefCommandLineArgs.Add("disable-features", "CalculateNativeWinOcclusion");
+        settings.CefCommandLineArgs.Add("disable-backgrounding-occluded-windows", "1");
         settings.CefCommandLineArgs.Add("disable-background-networking", "1");
         settings.CefCommandLineArgs.Add("disable-component-update", "1");
         settings.CefCommandLineArgs.Add("disable-domain-reliability", "1");

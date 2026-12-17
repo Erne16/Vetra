@@ -10,8 +10,8 @@
 <p align="center">
   <a href="https://github.com/Erne16/vetra/releases/latest"><strong>⬇️ Vetra'yı İndir (Son Sürüm — Windows 64-bit)</strong></a>
   <br>
-  <a href="https://github.com/Erne16/vetra/releases/download/v1.1.0/Vetra-1.1.0-win-x64.zip">Kurulum / Taşınabilir Paket (.zip)</a> ·
-  <a href="CHANGELOG.md">Sürüm Notları (1.1.0)</a> ·
+  <a href="https://github.com/Erne16/vetra/releases/download/v1.2.0/Vetra-1.2.0-win-x64.zip">Kurulum / Taşınabilir Paket (.zip)</a> ·
+  <a href="CHANGELOG.md">Sürüm Notları (1.2.0)</a> ·
   <a href="https://github.com/Erne16/vetra/releases">Tüm Sürümler</a>
 </p>
 
@@ -20,7 +20,7 @@
 Gizliliğe ve kullanıcı kontrolüne öncelik veren, **açık kaynaklı, bağımsız Chromium (CEF) tabanlı Windows tarayıcısı**.
 Microsoft Edge WebView2 gerektirmez; arama seçtiğiniz motorla yapılır, arayüz, gizlilik motoru, şifre ve veri yönetimi tamamen bu projede yazılmıştır.
 
-> **Durum: 1.1.0 — Big Major Release (Bağımsız Chromium / CEF 158).** Microsoft Edge WebView2 tamamen kaldırıldı; yerleşik DNS-over-HTTPS (DoH) ve ağ katmanında gerçek 3. taraf çerez engelleme eklendi. Tüm değişiklikler için [CHANGELOG.md](CHANGELOG.md) dosyasına bakın.
+> **Durum: 1.2.0 — Big Major Release (Bağımsız Chromium / CEF 158).** Microsoft Edge WebView2 tamamen kaldırıldı; yerleşik DNS-over-HTTPS (DoH) ve ağ katmanında gerçek 3. taraf çerez engelleme eklendi. Tüm değişiklikler için [CHANGELOG.md](CHANGELOG.md) dosyasına bakın.
 
 ## Neden?
 
@@ -55,10 +55,10 @@ Verileriniz yalnızca bu bilgisayarda, `%LOCALAPPDATA%\Vetra` klasöründedir (�
 
 ## Kurulum
 
-👉 **[Son Sürümü İndir (v1.1.0 — Big Major)](https://github.com/Erne16/vetra/releases/latest)**
+👉 **[Son Sürümü İndir (v1.2.0 — Big Major)](https://github.com/Erne16/vetra/releases/latest)**
 
-- **[Vetra-Kurulum-1.1.0.exe](https://github.com/Erne16/vetra/releases/download/v1.1.0/Vetra-Kurulum-1.1.0.exe)**: tek tık kurulum. Çift tıklayın, kurulum penceresi açılır.
-- **[Vetra-1.1.0-win-x64.zip](https://github.com/Erne16/vetra/releases/download/v1.1.0/Vetra-1.1.0-win-x64.zip)**: ZIP'i açıp doğrudan `Vetra.exe`'yi çalıştırabilir (taşınabilir) ya da `Vetra.exe --install` komutuyla `%LOCALAPPDATA%\Programs\Vetra` altına kalıcı kurabilirsiniz. Kaldırmak için: Ayarlar > Uygulamalar > Vetra.
+- **[Vetra-Kurulum-1.2.0.exe](https://github.com/Erne16/vetra/releases/download/v1.2.0/Vetra-Kurulum-1.2.0.exe)**: tek tık kurulum. Çift tıklayın, kurulum penceresi açılır.
+- **[Vetra-1.2.0-win-x64.zip](https://github.com/Erne16/vetra/releases/download/v1.2.0/Vetra-1.2.0-win-x64.zip)**: ZIP'i açıp doğrudan `Vetra.exe`'yi çalıştırabilir (taşınabilir) ya da `Vetra.exe --install` komutuyla `%LOCALAPPDATA%\Programs\Vetra` altına kalıcı kurabilirsiniz. Kaldırmak için: Ayarlar > Uygulamalar > Vetra.
 - Tüm sürümler ve değişiklik günlüğü: [Tüm Sürümler](https://github.com/Erne16/vetra/releases) · [CHANGELOG.md](CHANGELOG.md)
 
 Gereksinim: Windows 10/11 (64-bit). **Microsoft Edge WebView2 Runtime gerekmez.**

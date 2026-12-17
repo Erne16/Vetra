@@ -173,6 +173,8 @@ public sealed class InstallerWindow : Window
         ResizeMode = ResizeMode.NoResize;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         Style = (Style)Application.Current.FindResource("AppWindow");
+        // Tek tık kurulum dosyasından açılınca pencere arkada kalıyordu: açılınca öne alınır.
+        ContentRendered += (_, _) => { try { Activate(); Topmost = true; Topmost = false; Focus(); } catch { } };
 
         void BuildUi()
         {

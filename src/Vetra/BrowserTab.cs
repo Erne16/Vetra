@@ -19,7 +19,41 @@ public sealed class BrowserTab : INotifyPropertyChanged
     public string? InternalKey { get; init; }
 
     /// <summary>Sekmede yerel başlangıç sayfası gösteriliyor (ayarlar değişince yeniden çizilir).</summary>
-    public bool IsStartPage { get; set; }
+    private bool _isStartPage;
+    public bool IsStartPage
+    {
+        get => _isStartPage;
+        set
+        {
+            if (_isStartPage == value) return;
+            _isStartPage = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Favicon)));
+        }
+    }
+
+    private static System.Windows.Media.ImageSource? _vetraIcon;
+
+    /// <summary>Yeni sekme (ana sayfa) için Vetra'nın kendi simgesi.</summary>
+    private static System.Windows.Media.ImageSource? VetraIcon
+    {
+        get
+        {
+            if (_vetraIcon is not null) return _vetraIcon;
+            try
+            {
+                var img = new System.Windows.Media.Imaging.BitmapImage();
+                img.BeginInit();
+                img.UriSource = new Uri("pack://application:,,,/Assets/brand/vetra-icon-512.png");
+                img.DecodePixelWidth = 64;
+                img.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
+                img.EndInit();
+                img.Freeze();
+                _vetraIcon = img;
+            }
+            catch { }
+            return _vetraIcon;
+        }
+    }
 
     /// <summary>Sekmeden en son ayrıldığınız an (uyutma sayacı için).</summary>
     public DateTime LastActiveUtc { get; set; } = DateTime.UtcNow;
@@ -113,7 +147,7 @@ public sealed class BrowserTab : INotifyPropertyChanged
     /// <summary>Sitenin simgesi; yoksa null (arayüzde küre simgesi gösterilir).</summary>
     public System.Windows.Media.ImageSource? Favicon
     {
-        get => _favicon;
+        get => _favicon ?? (IsStartPage ? VetraIcon : null);
         set
         {
             if (ReferenceEquals(_favicon, value)) return;

@@ -614,6 +614,45 @@
                         </Border>
                     </StackPanel>
 
+                    <StackPanel Tag="özel tema kendi renklerin arka plan araç çubuğu yazı rengi tema oluştur" Margin="0,0,0,26">
+                        <TextBlock Text="Özel tema oluştur" Style="{StaticResource SectionHead}"/>
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <local:SettingRow Title="Arka plan rengi" Description="Pencere çerçevesinin ve sayfa kenarlarının rengi. Açık mı koyu mu olduğu bu renkten anlaşılır.">
+                                    <Button x:Name="CustomBgBtn" Padding="12,6" HorizontalAlignment="Right" Click="CustomBg_Click" AutomationProperties.Name="Arka plan rengini seç">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Border x:Name="CustomBgPreview" Width="16" Height="16" CornerRadius="8" Margin="0,0,8,0" BorderThickness="1" BorderBrush="{DynamicResource Border}"/>
+                                            <TextBlock Text="Renk seç…" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Button>
+                                </local:SettingRow>
+                                <Border Style="{StaticResource CardSeparator}"/>
+                                <local:SettingRow Title="Araç çubuğu rengi" Description="Sekme şeridi, adres çubuğu ve yan panellerin yüzey rengi.">
+                                    <Button x:Name="CustomSurfaceBtn" Padding="12,6" HorizontalAlignment="Right" Click="CustomSurface_Click" AutomationProperties.Name="Araç çubuğu rengini seç">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Border x:Name="CustomSurfacePreview" Width="16" Height="16" CornerRadius="8" Margin="0,0,8,0" BorderThickness="1" BorderBrush="{DynamicResource Border}"/>
+                                            <TextBlock Text="Renk seç…" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Button>
+                                </local:SettingRow>
+                                <Border Style="{StaticResource CardSeparator}"/>
+                                <local:SettingRow Title="Yazı rengi" Description="Diğer tonlar (alanlar, kenarlıklar, soluk yazılar) bu üç renkten otomatik üretilir. Vurgu rengini yukarıdan seçin.">
+                                    <Button x:Name="CustomTextBtn" Padding="12,6" HorizontalAlignment="Right" Click="CustomText_Click" AutomationProperties.Name="Yazı rengini seç">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Border x:Name="CustomTextPreview" Width="16" Height="16" CornerRadius="8" Margin="0,0,8,0" BorderThickness="1" BorderBrush="{DynamicResource Border}"/>
+                                            <TextBlock Text="Renk seç…" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Button>
+                                </local:SettingRow>
+                                <Border Style="{StaticResource CardSeparator}"/>
+                                <local:SettingRow Title="Özel temayı kullan" Description="Üç rengi seçtikçe tema kendiliğinden uygulanır. Dışa aktarma ile arkadaşlarınızla paylaşabilirsiniz.">
+                                    <Button x:Name="CustomApplyBtn" Padding="12,6" HorizontalAlignment="Right" Click="CustomApply_Click" Content="Özel temayı uygula"
+                                            AutomationProperties.Name="Özel temayı uygula"/>
+                                </local:SettingRow>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+
                     <StackPanel Tag="dikey sekmeler yer imleri çubuğu düzen sekme biçimi kapsül keskin yuvarlak adres çubuğu yoğunluk yazı tipi çerçeve" Margin="0,0,0,26">
                         <TextBlock Text="Pencere düzeni ve biçim" Style="{StaticResource SectionHead}"/>
                         <Border Style="{StaticResource Card}">
@@ -640,6 +679,14 @@
                                 <Border Style="{StaticResource CardSeparator}"/>
                                 <local:SettingRow Title="Arayüz yoğunluğu" Description="Sekme şeridi ve araç çubuğunun yüksekliği.">
                                     <ComboBox x:Name="DensityCombo" Width="210" AutomationProperties.Name="Arayüz yoğunluğu"/>
+                                </local:SettingRow>
+                                <Border Style="{StaticResource CardSeparator}"/>
+                                <local:SettingRow Title="Arayüz ölçeği" Description="Vetra'nın kendi arayüzünü (menüler, sekmeler, ayarlar) büyütür ya da küçültür. Sayfa içeriği etkilenmez; sayfaları büyütmek için Ctrl ve + kullanın.">
+                                    <ComboBox x:Name="UiScaleCombo" Width="210" AutomationProperties.Name="Arayüz ölçeği"/>
+                                </local:SettingRow>
+                                <Border Style="{StaticResource CardSeparator}"/>
+                                <local:SettingRow Title="Sekme genişliği" Description="Yatay sekme şeridinde bir sekmenin en fazla ne kadar genişleyeceği.">
+                                    <ComboBox x:Name="TabWidthCombo" Width="210" AutomationProperties.Name="Sekme genişliği"/>
                                 </local:SettingRow>
                                 <Border Style="{StaticResource CardSeparator}"/>
                                 <local:SettingRow Title="Arayüz yazı tipi" Description="Ayarlar, menüler ve başlangıç sayfasında kullanılan yazı tipi.">
@@ -776,6 +823,35 @@
                         </Border>
                     </StackPanel>
 
+                    <StackPanel Tag="saat ana sayfa saati tasarım dijital analog 24 saat 12 saat saniye tarih" Margin="0,0,0,26">
+                        <TextBlock Text="Ana sayfa saati" Style="{StaticResource SectionHead}"/>
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <local:SettingRow Title="Saati göster" Description="Ana sayfanın ortasında büyük bir saat gösterir.">
+                                    <CheckBox x:Name="StartClockBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Saati göster"/>
+                                </local:SettingRow>
+                                <Border Style="{StaticResource CardSeparator}"/>
+                                <StackPanel Margin="18,14,18,6">
+                                    <TextBlock Text="Saat tasarımı" FontSize="14" Foreground="{DynamicResource Fg}"/>
+                                    <TextBlock Text="Birine tıklayın, ana sayfada hemen değişir." Style="{StaticResource Hint}" Margin="0,3,0,12"/>
+                                    <WrapPanel x:Name="ClockStyleGallery"/>
+                                </StackPanel>
+                                <Border Style="{StaticResource CardSeparator}"/>
+                                <local:SettingRow Title="24 saat biçimi" Description="Kapalıysa 12 saat (AM/PM) gösterilir.">
+                                    <CheckBox x:Name="StartClock24Box" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="24 saat biçimi"/>
+                                </local:SettingRow>
+                                <Border Style="{StaticResource CardSeparator}"/>
+                                <local:SettingRow Title="Saniyeyi göster">
+                                    <CheckBox x:Name="StartClockSecBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Saniyeyi göster"/>
+                                </local:SettingRow>
+                                <Border Style="{StaticResource CardSeparator}"/>
+                                <local:SettingRow Title="Tarihi göster" Description="Saatin altına gün ve ay yazılır (analog saatte yoktur).">
+                                    <CheckBox x:Name="StartClockDateBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Tarihi göster"/>
+                                </local:SettingRow>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+
                     <StackPanel Tag="ana sayfada görünenler logo arama kutusu kısayollar en çok gezilen alt yazı saat" Margin="0,0,0,26">
                         <Expander x:Name="StartItemsExpander" Style="{StaticResource CardExpander}" IsExpanded="False">
                             <Expander.Header>
@@ -785,10 +861,6 @@
                                 </StackPanel>
                             </Expander.Header>
                             <StackPanel>
-                                <local:SettingRow Title="Dijital saat">
-                                    <CheckBox x:Name="StartClockBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Dijital saat"/>
-                                </local:SettingRow>
-                                <Border Style="{StaticResource CardSeparator}"/>
                                 <local:SettingRow Title="Vetra logosu">
                                     <CheckBox x:Name="StartLogoBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Logo"/>
                                 </local:SettingRow>

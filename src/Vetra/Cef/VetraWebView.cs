@@ -469,6 +469,21 @@ public sealed class VetraWebCore : IDisposable
         return dict;
     }
 
+    /// <summary>
+    /// Sayfa ilk kareyi gerçekten çizene kadar bekler (en çok <paramref name="timeoutMs"/> ms). "Yükleme bitti" sinyali ile ekrana ilk karenin
+    /// gelmesi arasında kısa bir boşluk vardır; pencere bu boşlukta gösterilirse sayfa alanı boş görünür.
+    /// </summary>
+    public async Task WaitForFirstFrameAsync(int timeoutMs = 1500)
+    {
+        try
+        {
+            if (_devTools is null) return;
+            var task = _devTools.Runtime.EvaluateAsync("new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r(1))))", awaitPromise: true);
+            await Task.WhenAny(task, Task.Delay(timeoutMs));
+        }
+        catch { }
+    }
+
     public async Task CapturePreviewAsync(VetraCaptureImageFormat _, Stream target)
     {
         if (_devTools is null) return;

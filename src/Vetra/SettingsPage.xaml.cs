@@ -126,6 +126,12 @@ public partial class SettingsPage : UserControl
         BindCombo(DensityCombo, ThemeManager.Densities.Select(s => s.Label).ToArray(),
             () => Math.Max(0, Array.FindIndex(ThemeManager.Densities, s => s.Id == prefs.UiDensity)),
             i => prefs.UiDensity = ThemeManager.Densities[i].Id);
+        BindCombo(UiScaleCombo, ThemeManager.UiScales.Select(s => "%" + s).ToArray(),
+            () => Math.Max(0, Array.IndexOf(ThemeManager.UiScales, prefs.UiScale)),
+            i => prefs.UiScale = ThemeManager.UiScales[i]);
+        BindCombo(TabWidthCombo, ThemeManager.TabWidths.Select(s => s.Label).ToArray(),
+            () => Math.Max(0, Array.FindIndex(ThemeManager.TabWidths, s => s.Id == prefs.TabWidth)),
+            i => prefs.TabWidth = ThemeManager.TabWidths[i].Id);
         BindCombo(FontCombo, ThemeManager.Fonts.Select(s => s.Label).ToArray(),
             () => Math.Max(0, Array.FindIndex(ThemeManager.Fonts, s => s.Id == prefs.UiFont)),
             i => prefs.UiFont = ThemeManager.Fonts[i].Id);
@@ -151,6 +157,11 @@ public partial class SettingsPage : UserControl
             () => Math.Max(0, Array.FindIndex(ThemeManager.StartGradients, s => s.Id == prefs.StartGradientStyle)),
             i => prefs.StartGradientStyle = ThemeManager.StartGradients[i].Id);
         BindToggle(StartClockBox, () => prefs.StartShowClock, v => prefs.StartShowClock = v);
+        BindToggle(StartClock24Box, () => prefs.StartClock24h, v => prefs.StartClock24h = v);
+        BindToggle(StartClockSecBox, () => prefs.StartClockSeconds, v => prefs.StartClockSeconds = v);
+        BindToggle(StartClockDateBox, () => prefs.StartClockDate, v => prefs.StartClockDate = v);
+        BuildClockGallery();
+        _refreshers.Add(UpdateClockGallery);
         BindToggle(StartLogoBox, () => prefs.StartShowLogo, v => prefs.StartShowLogo = v);
         BindToggle(StartSearchBox, () => prefs.StartShowSearch, v => prefs.StartShowSearch = v);
         BindToggle(StartShortcutsBox, () => prefs.StartShowShortcuts, v => prefs.StartShowShortcuts = v);
@@ -174,6 +185,9 @@ public partial class SettingsPage : UserControl
         _refreshers.Add(() =>
         {
             AccentPreview.Background = new System.Windows.Media.SolidColorBrush(ThemeManager.Parse(prefs.AccentColor, "#7C9CFF"));
+            CustomBgPreview.Background = new System.Windows.Media.SolidColorBrush(ThemeManager.Parse(prefs.CustomBg, "#1B1D26"));
+            CustomSurfacePreview.Background = new System.Windows.Media.SolidColorBrush(ThemeManager.Parse(prefs.CustomSurface, "#252836"));
+            CustomTextPreview.Background = new System.Windows.Media.SolidColorBrush(ThemeManager.Parse(prefs.CustomText, "#E8EAF2"));
             StartColorPreview.Background = new System.Windows.Media.SolidColorBrush(ThemeManager.Parse(prefs.StartBackgroundColor, "#17181C"));
             StartDimSlider.Value = Math.Clamp(prefs.StartBgDim, 0, 70);
             StartDimText.Text = "%" + (int)StartDimSlider.Value;
@@ -1130,6 +1144,94 @@ public partial class SettingsPage : UserControl
         }
     }
 
+    private readonly List<(string Id, Border Card)> _clockCards = new();
+
+    /// <summary>Saat tasarımlarını küçük örneklerle (tıklanınca seçilen kartlar) gösterir.</summary>
+    private void BuildClockGallery()
+    {
+        ClockStyleGallery.Children.Clear();
+        _clockCards.Clear();
+        foreach (var (id, label) in StartPage.ClockStyles)
+        {
+            var card = new Border
+            {
+                Width = 112, Height = 86, CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(1),
+                Margin = new Thickness(0, 0, 10, 10), Padding = new Thickness(6),
+            };
+            card.SetResourceReference(Border.BorderBrushProperty, "Border");
+            card.SetResourceReference(Border.BackgroundProperty, "BgField");
+            var panel = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+
+            FrameworkElement sample;
+            if (id == "analog")
+            {
+                var c = new Canvas { Width = 40, Height = 40, HorizontalAlignment = HorizontalAlignment.Center };
+                var ring = new System.Windows.Shapes.Ellipse { Width = 38, Height = 38, StrokeThickness = 1.4, Opacity = .5 };
+                ring.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, "Fg");
+                Canvas.SetLeft(ring, 1); Canvas.SetTop(ring, 1);
+                var hour = new System.Windows.Shapes.Line { X1 = 20, Y1 = 22, X2 = 20, Y2 = 10, StrokeThickness = 2.4, StrokeStartLineCap = System.Windows.Media.PenLineCap.Round, StrokeEndLineCap = System.Windows.Media.PenLineCap.Round };
+                hour.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, "Fg");
+                var min = new System.Windows.Shapes.Line { X1 = 20, Y1 = 22, X2 = 29, Y2 = 15, StrokeThickness = 1.8, StrokeStartLineCap = System.Windows.Media.PenLineCap.Round, StrokeEndLineCap = System.Windows.Media.PenLineCap.Round };
+                min.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, "Accent");
+                c.Children.Add(ring); c.Children.Add(hour); c.Children.Add(min);
+                sample = c;
+            }
+            else
+            {
+                var t = new TextBlock { Text = "12:34", FontSize = 22, HorizontalAlignment = HorizontalAlignment.Center, TextAlignment = TextAlignment.Center };
+                t.SetResourceReference(TextBlock.ForegroundProperty, "Fg");
+                switch (id)
+                {
+                    case "thin": t.FontWeight = FontWeights.ExtraLight; break;
+                    case "bold": t.FontWeight = FontWeights.Bold; break;
+                    case "mono": t.FontFamily = new System.Windows.Media.FontFamily("Consolas"); t.FontWeight = FontWeights.Light; break;
+                    case "neon":
+                        t.FontWeight = FontWeights.Light;
+                        t.SetResourceReference(TextBlock.ForegroundProperty, "Accent");
+                        t.Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 12, ShadowDepth = 0, Opacity = .9, Color = ((System.Windows.Media.SolidColorBrush)Application.Current.Resources["Accent"]).Color };
+                        break;
+                    case "date": t.FontWeight = FontWeights.ExtraLight; break;
+                }
+                sample = t;
+            }
+            panel.Children.Add(sample);
+            if (id == "date")
+            {
+                var d = new TextBlock { Text = Loc.T("Cumartesi 17 Aralık"), FontSize = 9, HorizontalAlignment = HorizontalAlignment.Center, Opacity = .75 };
+                d.SetResourceReference(TextBlock.ForegroundProperty, "FgMuted");
+                panel.Children.Add(d);
+            }
+            var lbl = new TextBlock { Text = Loc.T(label), FontSize = 11.5, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 6, 0, 0) };
+            lbl.SetResourceReference(TextBlock.ForegroundProperty, "FgMuted");
+            panel.Children.Add(lbl);
+            card.Child = panel;
+
+            var tpl = new ControlTemplate(typeof(Button)) { VisualTree = new FrameworkElementFactory(typeof(ContentPresenter)) };
+            var btn = new Button { Padding = new Thickness(0), BorderThickness = new Thickness(0), Background = System.Windows.Media.Brushes.Transparent, Template = tpl, Content = card };
+            System.Windows.Automation.AutomationProperties.SetName(btn, Loc.T(label));
+            var chosen = id;
+            btn.Click += (_, _) =>
+            {
+                _prefs.StartClockStyle = chosen; _prefs.StartShowClock = true; _prefs.Save();
+                RefreshFromPrefs(); Changed?.Invoke();
+            };
+            _clockCards.Add((id, card));
+            ClockStyleGallery.Children.Add(btn);
+        }
+        UpdateClockGallery();
+    }
+
+    private void UpdateClockGallery()
+    {
+        foreach (var (id, card) in _clockCards)
+        {
+            var on = id == _prefs.StartClockStyle;
+            card.SetResourceReference(Border.BorderBrushProperty, on ? "Accent" : "Border");
+            card.SetResourceReference(Border.BackgroundProperty, on ? "BgSelected" : "BgField");
+            card.BorderThickness = new Thickness(on ? 2 : 1);
+        }
+    }
+
     private void ApplyThemeFilter()
     {
         foreach (var btn in new[] { ThemeFilterAll, ThemeFilterDark, ThemeFilterLight })
@@ -1155,7 +1257,7 @@ public partial class SettingsPage : UserControl
         _themeCards.Clear();
         foreach (var theme in ThemeManager.Themes)
         {
-            var pal = theme.Id == "system" ? ThemeManager.PaletteFor("system") : theme.Palette;
+            var pal = theme.Id is "system" or "custom" ? ThemeManager.PaletteFor(theme.Id) : theme.Palette;
             var outer = new Border
             {
                 Width = 104,
@@ -1239,7 +1341,7 @@ public partial class SettingsPage : UserControl
             btn.Click += (_, _) =>
             {
                 _prefs.ThemeName = chosen.Id;
-                _prefs.AccentColor = chosen.DefaultAccent;
+                if (chosen.Id != "custom") _prefs.AccentColor = chosen.DefaultAccent;
                 _prefs.Save();
                 RefreshFromPrefs();
                 Changed?.Invoke();
@@ -1394,6 +1496,22 @@ public partial class SettingsPage : UserControl
         {
             _prefs.AccentColor = hex; _prefs.Save(); RefreshFromPrefs(); Changed?.Invoke();
         });
+
+    private async Task PickCustomAsync(Button anchor, string current, Action<string> set)
+        => await ColorPicker.ShowAsync(Window.GetWindow(this)!, anchor, current, hex =>
+        {
+            set(hex); _prefs.ThemeName = "custom"; _prefs.Save();
+            BuildThemeGallery(); RefreshFromPrefs(); Changed?.Invoke();
+        });
+
+    private async void CustomBg_Click(object sender, RoutedEventArgs e) => await PickCustomAsync(CustomBgBtn, _prefs.CustomBg, h => _prefs.CustomBg = h);
+    private async void CustomSurface_Click(object sender, RoutedEventArgs e) => await PickCustomAsync(CustomSurfaceBtn, _prefs.CustomSurface, h => _prefs.CustomSurface = h);
+    private async void CustomText_Click(object sender, RoutedEventArgs e) => await PickCustomAsync(CustomTextBtn, _prefs.CustomText, h => _prefs.CustomText = h);
+
+    private void CustomApply_Click(object sender, RoutedEventArgs e)
+    {
+        _prefs.ThemeName = "custom"; _prefs.Save(); BuildThemeGallery(); RefreshFromPrefs(); Changed?.Invoke();
+    }
 
     private async void StartColor_Click(object sender, RoutedEventArgs e)
         => await ColorPicker.ShowAsync(Window.GetWindow(this)!, StartColorBtn, _prefs.StartBackgroundColor, hex =>

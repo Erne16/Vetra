@@ -1,14 +1,14 @@
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
-using Vetra.Cef;
 
 namespace Vetra;
 
 public partial class MainWindow
 {
     // Açılış/kapanış titremesi: pencere önce boş bir çerçeve (üst şerit), sonra sayfa alanı olarak parça parça beliriyordu.
-    // Pencere açılırken DWM ile "gizlenir" (cloak: pencere çalışır ama görünmez), ilk sayfa çizilince tek seferde gösterilir.
+    // Pencere açılırken DWM ile "gizlenir" (cloak: pencere çalışır ama görünmez); üst şerit, araç çubuğu ve tema renginde dolu sayfa alanı
+    // çizilince tek seferde gösterilir. Sayfanın yüklenmesi BEKLENMEZ (Chrome/Brave gibi): yavaş site pencereyi geciktirmez.
     // Kapanırken de hemen gizlenir; çerez/önbellek temizliği ya da sekmelerin kapanışı gözle görülmez.
 
     [DllImport("dwmapi.dll")]
@@ -37,26 +37,31 @@ public partial class MainWindow
         DebugTrace.Mark("pencere oluşturuldu");
         SetCloak(true);
         if (!_cloaked) { _revealed = true; return; }
-        // Her ne olursa olsun pencere birkaç saniye sonra görünür (sayfa hiç yüklenmese bile).
+        ContentRendered += (_, _) => RevealWindow();
+        // Her ne olursa olsun pencere birkaç saniye sonra görünür (ilk çizim olayı hiç gelmese bile).
         var t = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(3.5) };
         t.Tick += (_, _) => { t.Stop(); RevealWindow(); };
         t.Start();
     }
 
-    /// <summary>İlk sayfa hazır olunca pencereyi gösterir (birden fazla çağrılabilir).</summary>
-    private async void RevealWindow(VetraWebCore? core = null)
+    /// <summary>Arayüz çizilince pencereyi gösterir (birden fazla çağrılabilir).</summary>
+    private void RevealWindow()
     {
         if (_revealed || _revealing) return;
-        // Sekme şeridi, araç çubuğu ve sayfa ilk karelerini çizsin diye boşta kalmayı bekler, sonra kısa bir pay tanır.
         _revealing = true;
-        if (core is not null) await core.WaitForFirstFrameAsync();
-        DebugTrace.Mark("ilk kare çizildi");
-        Dispatcher.InvokeAsync(() =>
+        DebugTrace.Mark("arayüz çizildi");
+        // Çizilen kare ekrana ulaşsın diye iki kare daha beklenir; yoksa pencere bir an boş görünebilir.
+        var frames = 0;
+        void OnFrame(object? sender, EventArgs e)
         {
-            var t = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(220) };
-            t.Tick += (_, _) => { t.Stop(); _revealed = true; _revealing = false; SetCloak(false); DebugTrace.Mark("pencere gösterildi"); };
-            t.Start();
-        }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+            if (++frames < 3) return;
+            System.Windows.Media.CompositionTarget.Rendering -= OnFrame;
+            _revealed = true;
+            _revealing = false;
+            SetCloak(false);
+            DebugTrace.Mark("pencere gösterildi");
+        }
+        System.Windows.Media.CompositionTarget.Rendering += OnFrame;
     }
 
     private void CloakForClose() => SetCloak(true);

@@ -473,8 +473,9 @@ public static class DownloadRow
         var resume = IconBtn("IconPlay", "Sürdür", () => { if (item.Live is { } l) l.Resume(); else DownloadsPanel.ResumeRecord(item); });
         var cancel = IconBtn("IconClose", "İptal", () => { if (item.Live is { } l) l.Cancel(); else DownloadsPanel.Remove(item, deleteFile: false); });
         var folder = IconBtn("IconFolder", "Klasörde göster", () => DownloadsPanel.OpenFolder(item.Path));
+        var verify = IconBtn("IconShield", "SHA-256 doğrula", () => ShowHashDialog(owner(), item));
         var remove = IconBtn("IconTrash", "Listeden kaldır", () => DownloadsPanel.Remove(item, deleteFile: false));
-        foreach (var b in new[] { pause, resume, cancel, folder, remove }) actions.Children.Add(b);
+        foreach (var b in new[] { pause, resume, cancel, verify, folder, remove }) actions.Children.Add(b);
         grid.Children.Add(actions);
 
         void Update()
@@ -488,6 +489,7 @@ public static class DownloadRow
             resume.Visibility = item.IsPaused && item.CanResume ? Visibility.Visible : Visibility.Collapsed;
             cancel.Visibility = active ? Visibility.Visible : Visibility.Collapsed;
             folder.Visibility = item.IsDone && item.FileExists ? Visibility.Visible : Visibility.Collapsed;
+            verify.Visibility = item.IsDone && item.FileExists ? Visibility.Visible : Visibility.Collapsed;
             remove.Visibility = active ? Visibility.Collapsed : Visibility.Visible;
             var openable = item.IsDone && item.FileExists;
             card.Cursor = openable ? System.Windows.Input.Cursors.Hand : System.Windows.Input.Cursors.Arrow;
@@ -513,6 +515,7 @@ public static class DownloadRow
         }
         Mi("Aç", OpenIt, () => item.IsDone && item.FileExists);
         Mi("Klasörde göster", () => DownloadsPanel.OpenFolder(item.Path));
+        Mi("SHA-256 doğrula…", () => ShowHashDialog(owner(), item), () => item.IsDone && item.FileExists);
         Mi("Bağlantıyı kopyala", () => { try { if (item.Url.Length > 0) Clipboard.SetText(item.Url); } catch { } }, () => item.Url.Length > 0);
         menu.Items.Add(new Separator());
         Mi("Listeden kaldır", () => DownloadsPanel.Remove(item, deleteFile: false), () => !item.IsActive);
@@ -525,6 +528,78 @@ public static class DownloadRow
 
         card.Child = grid;
         return card;
+    }
+
+    private static void ShowHashDialog(Window? owner, DownloadItem item)
+    {
+        if (!item.FileExists) return;
+        var win = new Window
+        {
+            Title = Loc.T("SHA-256 doğrula"),
+            Width = 540, SizeToContent = SizeToContent.Height, ResizeMode = ResizeMode.NoResize,
+            WindowStartupLocation = owner is null ? WindowStartupLocation.CenterScreen : WindowStartupLocation.CenterOwner,
+            ShowInTaskbar = false, Style = (Style)Application.Current.FindResource("AppWindow"),
+        };
+        if (owner is not null && owner.IsVisible) win.Owner = owner;
+
+        var root = new StackPanel { Margin = new Thickness(24) };
+        root.Children.Add(new TextBlock { Text = item.Name, FontSize = 16, FontWeight = FontWeights.SemiBold, Foreground = Res("Fg"), TextTrimming = TextTrimming.CharacterEllipsis });
+        root.Children.Add(new TextBlock { Text = Loc.T("Hesaplanan SHA-256 özeti"), Foreground = Res("FgMuted"), FontSize = 12, Margin = new Thickness(0, 12, 0, 4) });
+
+        var row = new DockPanel();
+        var copyBtn = new Button { Content = Loc.T("Kopyala"), Padding = new Thickness(12, 6, 12, 6), Margin = new Thickness(8, 0, 0, 0), IsEnabled = false };
+        DockPanel.SetDock(copyBtn, Dock.Right);
+        var actualBox = new TextBox { Text = Loc.T("Hesaplanıyor…"), IsReadOnly = true, FontFamily = new FontFamily("Consolas"), FontSize = 12, Padding = new Thickness(8, 6, 8, 6) };
+        row.Children.Add(copyBtn);
+        row.Children.Add(actualBox);
+        root.Children.Add(row);
+
+        root.Children.Add(new TextBlock { Text = Loc.T("Beklenen SHA-256 (isteğe bağlı)"), Foreground = Res("FgMuted"), FontSize = 12, Margin = new Thickness(0, 12, 0, 4) });
+        var expectedBox = new TextBox { FontFamily = new FontFamily("Consolas"), FontSize = 12, Padding = new Thickness(8, 6, 8, 6) };
+        root.Children.Add(expectedBox);
+
+        var status = new TextBlock { FontSize = 12.5, Margin = new Thickness(0, 8, 0, 0), TextWrapping = TextWrapping.Wrap, Foreground = Res("FgMuted") };
+        root.Children.Add(status);
+
+        var close = new Button { Content = Loc.T("Kapat"), IsCancel = true, Padding = new Thickness(16, 7, 16, 7), Margin = new Thickness(0, 16, 0, 0), HorizontalAlignment = HorizontalAlignment.Right };
+        close.Click += (_, _) => win.Close();
+        root.Children.Add(close);
+        win.Content = root;
+
+        string? computed = null;
+        void Check()
+        {
+            var inp = expectedBox.Text.Trim();
+            if (computed is null || inp.Length == 0) { status.Text = ""; return; }
+            if (Updater.CompareHash(computed, inp))
+            {
+                status.Text = Loc.T("Eşleşti — dosya sağlam.");
+                status.Foreground = Res("Accent");
+            }
+            else
+            {
+                status.Text = Loc.T("Uyuşmuyor — dosya farklı veya bozuk olabilir.");
+                status.Foreground = Res("Danger");
+            }
+        }
+        expectedBox.TextChanged += (_, _) => Check();
+        copyBtn.Click += (_, _) => { try { if (computed is not null) Clipboard.SetText(computed); } catch { } };
+
+        win.Loaded += async (_, _) =>
+        {
+            try
+            {
+                computed = await Task.Run(() => Updater.Sha256Hex(item.Path));
+                actualBox.Text = computed;
+                copyBtn.IsEnabled = true;
+                Check();
+            }
+            catch (Exception ex)
+            {
+                actualBox.Text = Loc.Fmt("Hesaplanamadı: {0}", ex.Message);
+            }
+        };
+        win.ShowDialog();
     }
 }
 

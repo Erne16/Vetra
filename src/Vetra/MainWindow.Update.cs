@@ -59,12 +59,11 @@ public partial class MainWindow
             if (ask != MessageBoxResult.Yes) return;
 
             ShowToast("İndiriliyor…");
-            var data = await DownloadLimitedAsync(http, release.InstallerUrl, Updater.MaxInstallerBytes);
             var dir = Path.Combine(Path.GetTempPath(), "Vetra-update-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(dir);
             var path = Path.Combine(dir, release.InstallerName);
-            await File.WriteAllBytesAsync(path, data);
-            if (!Updater.HashMatches(path, expected))
+            var actual = await DownloadToFileAsync(http, release.InstallerUrl, path, Updater.MaxInstallerBytes); // doğrudan dosyaya (bellekte tutulmaz)
+            if (!string.Equals(actual, expected, StringComparison.OrdinalIgnoreCase))
             {
                 try { Directory.Delete(dir, true); } catch { }
                 Msg.Show(this, "İndirilen dosyanın özeti imzalı listeyle uyuşmuyor. Kurulum yapılmadı.", "Güncelleme reddedildi", MessageBoxButton.OK, MessageBoxImage.Warning);
@@ -74,7 +73,7 @@ public partial class MainWindow
             if (release.InstallerName.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
             {
                 var extractDir = Path.Combine(dir, "pkg");
-                System.IO.Compression.ZipFile.ExtractToDirectory(path, extractDir);
+                Updater.ExtractZipSafe(path, extractDir);
                 launchExe = Path.Combine(extractDir, "Vetra.exe");
                 if (!File.Exists(launchExe))
                 {

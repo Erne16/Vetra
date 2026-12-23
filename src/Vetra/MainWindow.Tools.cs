@@ -128,7 +128,12 @@ public partial class MainWindow
     private async Task SavePageAsync()
     {
         if (CurrentCore is not { } core || !IsWebAddress(core.Source)) return;
-        try { await core.ShowSaveAsUIAsync(); }
+        try
+        {
+            if (await core.ShowSaveAsUIAsync() is { } file)
+                ShowInfoBar(Loc.Fmt("Sayfa kaydedildi: {0}", Path.GetFileName(file)), "Klasörde göster",
+                    () => System.Diagnostics.Process.Start("explorer.exe", $"/select,\"{file}\""));
+        }
         catch (Exception ex) { ShowToast("Sayfa kaydedilemedi: " + ex.Message); }
     }
 

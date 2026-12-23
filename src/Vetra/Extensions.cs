@@ -62,7 +62,7 @@ public static partial class Extensions
     }
 
     /// <summary>İndirir, (pencere verildiyse) izin onayı alır, profile ekler ve ayarlara kaydeder; uzantının adını döndürür.</summary>
-    public static async Task<string> InstallFromStoreAsync(VetraProfile profile, Prefs prefs, string id, bool edge, Window? owner = null)
+    public static async Task<(string Name, bool Live)> InstallFromStoreAsync(VetraProfile profile, Prefs prefs, string id, bool edge, Window? owner = null)
     {
         var folder = await DownloadFromStoreAsync(id, edge);
         if (owner is not null && !ConfirmPermissions(owner, folder))
@@ -74,12 +74,28 @@ public static partial class Extensions
         prefs.Extensions.RemoveAll(e => e.WebViewId == added.Id || e.Folder.Equals(folder, StringComparison.OrdinalIgnoreCase));
         prefs.Extensions.Add(new InstalledExtension { Folder = folder, Name = added.Name, WebViewId = added.Id, Enabled = true });
         prefs.Save();
-        return added.Name;
+        return (added.Name, added.IsLive);
+    }
+
+    /// <summary>
+    /// Yeniden başlatmadan yüklenen uzantıyı Chromium kendi profilinde de hatırlar. Vetra'nın listesinden çıkarılmış ama orada kalmış olan
+    /// (ör. kaldırma sırasında Vetra kapandıysa) açılışta temizlenir. Yalnızca Vetra'nın uzantı klasöründekilere dokunulur.
+    /// </summary>
+    private static async Task RemoveOrphansAsync(Prefs prefs)
+    {
+        try
+        {
+            foreach (var loaded in await ExtensionControl.ListAsync() ?? [])
+                if (SafePaths.IsStrictlyUnder(loaded.Path, Root) && !prefs.Extensions.Any(e => e.Folder.Equals(loaded.Path, StringComparison.OrdinalIgnoreCase)))
+                    await ExtensionControl.UninstallAsync(loaded.Id);
+        }
+        catch { }
     }
 
     /// <summary>Açılışta: kayıtlı uzantılar profile (yoksa) eklenir ve açık/kapalı durumları uygulanır.</summary>
     public static async Task SyncAsync(VetraProfile profile, Prefs prefs)
     {
+        await RemoveOrphansAsync(prefs);
         if (prefs.Extensions.Count == 0) return;
         try
         {

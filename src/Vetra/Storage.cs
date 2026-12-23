@@ -261,6 +261,17 @@ public sealed class HistoryStore
         ScheduleSave();
     }
 
+    /// <summary>Başka tarayıcıdan alınan geçmişi ekler; eklenen kayıt sayısını döndürür.</summary>
+    public int Import(IEnumerable<PageEntry> imported)
+    {
+        var (merged, added) = BrowserImporter.MergeHistory(_items, imported, MaxEntries);
+        if (added == 0) return 0;
+        _items.Clear();
+        _items.AddRange(merged);
+        Flush();
+        return added;
+    }
+
     /// <summary>Sayfa başlığı geç gelirse son kaydın başlığını günceller.</summary>
     public void UpdateTitle(string url, string title)
     {

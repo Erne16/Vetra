@@ -229,6 +229,15 @@ public sealed class Prefs
     /// <summary>Arayüz yazı tipi: "default", "geometric", "mono" veya "serif".</summary>
     public string UiFont { get; set; } = "default";
 
+    /// <summary>Otomatik güncelleme: "auto" (arka planda indir ve hazırla), "notify" (yalnızca bildir) veya "off" (kapalı).</summary>
+    public string AutoUpdateMode { get; set; } = "auto";
+
+    /// <summary>Son otomatik güncelleme denetimi (UTC). En az 12 saatte bir denetlenir.</summary>
+    public DateTime LastUpdateCheckUtc { get; set; }
+
+    /// <summary>Kullanıcının "bu sürümü atla" dediği sürüm; yalnızca bu sürüm için sorulmaz.</summary>
+    public string? SkippedUpdateVersion { get; set; }
+
     /// <summary>Sağ kenar çubuğu (hızlı notlar ve web panelleri) görünür mü?</summary>
     public bool ShowSideRail { get; set; }
 

@@ -132,7 +132,7 @@ public partial class MainWindow
         bmMenu.Items.Add(MakeItem("IconReader", "Okuma listesi", "", ShowReadingList));
         bmMenu.Items.Add(MakeItem("IconPlus", "Okuma listesine ekle (çevrimdışı)", "", () => _ = AddToReadingListAsync(), web));
         bmMenu.Items.Add(Sep());
-        bmMenu.Items.Add(MakeItem("IconDownload", "Chrome / Edge / Brave'den yer imlerini al…", "", ImportBrowserBookmarks));
+        bmMenu.Items.Add(MakeItem("IconDownload", "Başka tarayıcıdan yer imi ve geçmiş al…", "", ImportBrowserBookmarks));
         bmMenu.Items.Add(MakeItem("IconDownload", "Yer imlerini içe aktar (HTML)…", "", ImportBookmarksHtml));
         bmMenu.Items.Add(MakeItem("IconCopy", "Yer imlerini dışa aktar (HTML)…", "", ExportBookmarksHtml));
         menu.Items.Add(bmMenu);
@@ -478,7 +478,9 @@ public partial class MainWindow
         var host = IsWebAddress(top) ? HostOf(top) : null;
         var panel = new PrivacyPanel(_prefs, host, _filters, Current?.BlockedCount ?? 0,
             AppState.TotalBlocked, AppState.TopBlocked(8));
-        await new PopupWindow(this, ShieldBtn, panel, 540).ShowAsync();
+        var popup = new PopupWindow(this, ShieldBtn, panel, 540);
+        panel.OpenCookiesRequested += () => { popup.CloseOnce(); _ = ShowSiteCookiesAsync(); };
+        await popup.ShowAsync();
         panel.Commit();
 
         foreach (var tab in _tabs)

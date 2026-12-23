@@ -50,6 +50,7 @@ public partial class MainWindow
         await ConfigureTabAsync(tab);
         HookSplitFocus(tab);
 
+        await RestoreCookiesBeforeFirstPageAsync(tab);
         if (url is null)
         {
             ShowStartPage(tab);
@@ -86,6 +87,7 @@ public partial class MainWindow
             }
             await ConfigureTabAsync(tab);
             HookSplitFocus(tab);
+            await RestoreCookiesBeforeFirstPageAsync(tab);
             tab.View.CoreWebView2?.Navigate(url);
             RefreshChrome(forceAddress: true);
         }
@@ -222,7 +224,7 @@ public partial class MainWindow
         };
         core.NavigationCompleted += (_, e) =>
         {
-            if (tab == Current) { DebugTrace.Mark("ilk gezinme tamamlandı"); RevealWindow(core); }
+            if (tab == Current) { DebugTrace.Mark("gezinme tamamlandı"); }
             // Adres temizleme/HTTPS yükseltme için iptal edilip yeniden başlatılan gezinmede çubuk kesintisiz sürsün.
             if (e.WebErrorStatus == VetraWebErrorStatus.OperationCanceled && tab.PendingRedirect) tab.PendingRedirect = false;
             else tab.IsLoading = false;
@@ -732,6 +734,7 @@ public partial class MainWindow
         BookmarksBtn.Visibility = V(_prefs.ShowBookmarksButton);
         TranslateBtn.Visibility = V(_prefs.ShowTranslateButton);
         ExtensionsBtn.Visibility = V(_prefs.ShowExtensionsButton && !_isPrivate && !_appMode); // gizli pencerede uzantı yok
+        PinnedExtensionsBar.Visibility = V(_prefs.ShowExtensionsButton && !_isPrivate && !_appMode);
         PipBtn.Visibility = V(_prefs.ShowPipButton);
         ScreenshotBtn.Visibility = V(_prefs.ShowScreenshotButton);
         PrivateBtn.Visibility = V(_prefs.ShowPrivateButton && !_isPrivate);
@@ -817,7 +820,24 @@ public partial class MainWindow
     private void Home_Click(object sender, RoutedEventArgs e) => GoHome();
     private void Translate_Click(object sender, RoutedEventArgs e) => ShowTranslatePopup(TranslateBtn);
     private void Pip_Click(object sender, RoutedEventArgs e) => _ = PictureInPictureAsync();
-    private void Screenshot_Click(object sender, RoutedEventArgs e) => _ = SaveScreenshotAsync();
+    private void Screenshot_Click(object sender, RoutedEventArgs e)
+    {
+        if (PopupWindow.JustClosed(ScreenshotBtn) || CurrentCore is null) return;
+        System.Windows.Media.Brush Res(string k) => (System.Windows.Media.Brush)FindResource(k);
+        PopupWindow? popup = null;
+        var root = new StackPanel { Margin = new Thickness(12) };
+        root.Children.Add(new TextBlock { Text = Loc.T("Ekran görüntüsü"), FontSize = 14, FontWeight = FontWeights.SemiBold, Foreground = Res("Fg"), Margin = new Thickness(4, 0, 4, 8) });
+        Button Opt(string label, Action action, bool enabled = true)
+        {
+            var b = new Button { Content = Loc.T(label), Padding = new Thickness(14, 8, 14, 8), Margin = new Thickness(0, 0, 0, 6), HorizontalContentAlignment = HorizontalAlignment.Left, IsEnabled = enabled };
+            b.Click += (_, _) => { popup?.CloseOnce(); action(); };
+            return b;
+        }
+        root.Children.Add(Opt("Görünen alan", () => _ = SaveScreenshotAsync()));
+        root.Children.Add(Opt("Tam sayfa (kaydırmalı)", () => _ = SaveFullPageScreenshotAsync(), CurrentCore is not null && IsWebAddress(CurrentCore.Source)));
+        popup = new PopupWindow(this, ScreenshotBtn, root, 240);
+        _ = popup.ShowAsync();
+    }
     private void Private_Click(object sender, RoutedEventArgs e) => OpenPrivateWindow();
 
     /// <summary>Ana sayfadaki bir kutucuğa sağ tık: kendi resmini seç, sitenin simgesine dön, kaldır/gizle.</summary>

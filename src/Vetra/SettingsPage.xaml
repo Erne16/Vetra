@@ -1349,6 +1349,15 @@
 
                 <!-- ============ 4: Vetra hakkında ============ -->
                 <StackPanel x:Name="Page4">
+                    <StackPanel Tag="güncelleme otomatik güncellemeler yeni sürüm indir bildir kapalı sürüm denetimi" Margin="0,0,0,26">
+                        <TextBlock Text="Güncellemeler" Style="{StaticResource SectionHead}"/>
+                        <Border Style="{StaticResource Card}">
+                            <local:SettingRow Title="Otomatik güncellemeler" Description="Otomatik: yeni sürüm arka planda indirilip doğrulanır; siz onaylayınca ya da Vetra kapanırken kurulur. Yalnızca bildir: indirmeden haber verir. Kapalı: hiç denetlenmez. Mutlak Sessizlik Modu açıkken ve gizli pencerede hiçbir şey denetlenmez. Her sürüm imza ve özet doğrulanmadan açılmaz.">
+                                <ComboBox x:Name="AutoUpdateCombo" Width="230" AutomationProperties.Name="Otomatik güncellemeler"/>
+                            </local:SettingRow>
+                        </Border>
+                    </StackPanel>
+
                     <StackPanel Tag="hakkında sürüm web motoru cef chromium veri klasörü lisans" Margin="0,0,0,26">
                         <TextBlock Text="Vetra" Style="{StaticResource SectionHead}"/>
                         <Border Style="{StaticResource Card}">

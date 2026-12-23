@@ -110,6 +110,25 @@ public partial class MainWindow
 
     private static string CookieKey(StoredCookie c) => c.Domain.TrimStart('.').ToLowerInvariant() + "|" + c.Path + "|" + c.Name;
 
+    private Task? _cookieRestore;
+
+    /// <summary>
+    /// Kayıtlı çerezler, ana profildeki ilk sayfa açılmadan önce geri konur; aynı anda açılan diğer sekmeler de bunun bitmesini bekler
+    /// (yoksa site çerezsiz açılıp oturumu kapalı gösterirdi). Gizli, tek kullanımlık ve kapsayıcı sekmelerin profili ayrıdır, beklemezler.
+    /// </summary>
+    private async Task RestoreCookiesBeforeFirstPageAsync(BrowserTab tab)
+    {
+        if (_isPrivate || tab.NoTrace || AppState.CookiesRestored || tab.View.CoreWebView2 is not { } core) return;
+        if (_cookieRestore is null)
+        {
+            if (AppState.CookieVaultActive && AppState.CookieKey is { } key) _cookieRestore = EnsureCookiesRestoredAsync(core, key);
+            // Çerez şifreleme sonradan kapatıldıysa önceki şifreli çerezler normal profile taşınır.
+            else if (!_prefs.EncryptCookies && File.Exists(AppState.CookieFile)) _cookieRestore = RestoreEncryptedCookiesToPlainProfileAsync(core);
+            else return;
+        }
+        try { await _cookieRestore; } catch { /* geri yüklenemezse sayfa yine açılır; kayıt sırasında yeniden denenir */ }
+    }
+
     private bool _cookieHooked;
     private string? _lastCookieHash;
     private readonly SemaphoreSlim _cookieGate = new(1, 1);

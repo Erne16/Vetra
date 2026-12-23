@@ -104,6 +104,7 @@ public partial class App : Application
         var exe = Environment.ProcessPath;
         if (string.IsNullOrEmpty(exe)) return;
         SingleInstance.Release();
+        UpdateState.ApplyStarted = true; // yeniden başlatma sırasında güncelleme yarışı olmasın
         try
         {
             var psi = new System.Diagnostics.ProcessStartInfo(exe) { UseShellExecute = false };
@@ -118,6 +119,8 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        // "Sonra" denmiş, hazır ve doğrulanmış bir güncelleme varsa Vetra kapanırken sessizce uygulanır (yeniden başlatmadan).
+        try { Vetra.MainWindow.StartApply(relaunch: false); } catch { }
         CefRuntimeHost.Shutdown();
         base.OnExit(e);
     }

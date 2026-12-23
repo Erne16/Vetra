@@ -28,8 +28,10 @@ public partial class MainWindow
             ShowInfoBar("Uzantı indiriliyor ve yükleniyor…", null, null, icon: "IconPuzzle");
             try
             {
-                var name = await Extensions.InstallFromStoreAsync(core.Profile, _prefs, page.Id, page.Edge, this);
-                ShowInfoBar(Loc.Fmt("“{0}” eklendi. Sayfalarda tam çalışması için Vetra'yı yeniden başlatın.", name), "Şimdi yeniden başlat", App.Restart, icon: "IconPuzzle");
+                var (name, live) = await Extensions.InstallFromStoreAsync(core.Profile, _prefs, page.Id, page.Edge, this);
+                RebuildExtensionsToolbar();
+                if (live) ShowInfoBar(Loc.Fmt("“{0}” eklendi. Açık sayfalarda çalışması için sayfayı yenileyin.", name), "Sayfayı yenile", () => { HideInfoBar(); CurrentCore?.Reload(); }, "Kapat", HideInfoBar, "IconPuzzle");
+                else ShowInfoBar(Loc.Fmt("“{0}” eklendi. Sayfalarda tam çalışması için Vetra'yı yeniden başlatın.", name), "Şimdi yeniden başlat", App.Restart, icon: "IconPuzzle");
             }
             catch (OperationCanceledException)
             {

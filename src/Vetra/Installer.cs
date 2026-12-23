@@ -84,6 +84,15 @@ public static class Installer
         key.SetValue("EstimatedSize", (int)(totalBytes / 1024), RegistryValueKind.DWord);
     }
 
+    /// <summary>
+    /// Pencere açmadan güncelleme: yeni paketin dosyalarını kurulu klasöre kopyalar. Var olan masaüstü kısayolu ve dil ayarı korunur;
+    /// "Uygulamalar ve özellikler" kaydındaki sürüm ve boyut güncellenir.
+    /// </summary>
+    public static void InstallSilent() => Install(desktopShortcut: File.Exists(DesktopLink), language: null);
+
+    /// <summary>Kurulu klasördeki Vetra.exe'yi kullanan işlem (ana ya da Chromium yardımcısı) kaldı mı? (kendisi hariç)</summary>
+    public static bool IsInstalledCopyRunning() => RunningInstalled().Any();
+
     private static void CopyRuntimeTree(string srcRoot, string dstRoot, string sourceExeName)
     {
         foreach (var dir in Directory.EnumerateDirectories(srcRoot, "*", SearchOption.AllDirectories))

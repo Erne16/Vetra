@@ -2296,6 +2296,95 @@ Test("sekme simgesi: WPF'in çözebildiği (raster) adres seçilir, yalnızca SV
     Eq(Vetra.Cef.EnginePolicies.PickFavicon(new[] { "https://x.example/icon.png?v=3" }, "https://x.example/"), "https://x.example/icon.png?v=3");
     True(Vetra.Cef.EnginePolicies.PickFavicon(Array.Empty<string>(), "https://x.example/") is null);
 });
+Test("otomatik güncelleme: denetim kararı (sessizlik/gizli/kapalı/12 saat), kurulu kopya ve atlanan sürüm", () =>
+{
+    var now = new DateTime(2026, 12, 17, 12, 0, 0, DateTimeKind.Utc);
+    var old = now.AddHours(-13);
+    True(Updater.ShouldAutoCheck("auto", false, false, old, now));
+    True(Updater.ShouldAutoCheck("notify", false, false, old, now));
+    False(Updater.ShouldAutoCheck("off", false, false, old, now));
+    False(Updater.ShouldAutoCheck("auto", true, false, old, now));   // Mutlak Sessizlik Modu: ağ isteği yok
+    False(Updater.ShouldAutoCheck("auto", false, true, old, now));   // gizli pencere
+    False(Updater.ShouldAutoCheck("auto", false, false, now.AddHours(-11), now)); // 12 saat dolmadı
+    True(Updater.ShouldAutoCheck("auto", false, false, now.AddHours(-12), now));
+    True(Updater.ShouldAutoCheck("auto", false, false, default, now));              // hiç denetlenmemiş
+    True(Updater.ShouldAutoCheck("auto", false, false, now.AddDays(3), now));       // saat geri alınmış
+    False(Updater.ShouldAutoCheck("bozuk", false, false, old, now));
+    False(Updater.ShouldAutoCheck(null, false, false, old, now));
+
+    True(Updater.IsInstalledCopy(@"C:\Users\x\AppData\Local\Programs\Vetra\Vetra.exe", @"c:\users\x\appdata\local\programs\vetra\vetra.exe"));
+    False(Updater.IsInstalledCopy(@"D:\Tasinabilir\Vetra.exe", @"C:\Users\x\AppData\Local\Programs\Vetra\Vetra.exe"));
+    False(Updater.IsInstalledCopy(null, @"C:\Vetra.exe"));
+    False(Updater.IsInstalledCopy("", @"C:\Vetra.exe"));
+
+    True(Updater.ShouldPromptVersion(new Version(1, 3, 0), null));
+    False(Updater.ShouldPromptVersion(new Version(1, 3, 0), "1.3.0"));
+    True(Updater.ShouldPromptVersion(new Version(1, 3, 1), "1.3.0")); // daha yeni sürüm yine sorulur
+    True(Updater.ShouldPromptVersion(new Version(1, 3, 0), "bozuk"));
+});
+Test("güncelleme hazırlığı: zip-slip reddedilir, güvenli paket açılır, bozuk/eksik ready.json geçersiz, eski klasörler temizlenir", () =>
+{
+    var root = Path.Combine(Path.GetTempPath(), "vetra-upd-test-" + Guid.NewGuid().ToString("N"));
+    Directory.CreateDirectory(root);
+    try
+    {
+        // Zip-slip: "..\\evil.txt" girişi klasör dışına çıkar -> reddedilmeli, hiçbir şey yazılmamalı.
+        var bad = Path.Combine(root, "bad.zip");
+        using (var fs = File.Create(bad)) using (var z = new System.IO.Compression.ZipArchive(fs, System.IO.Compression.ZipArchiveMode.Create))
+        {
+            using var w = new StreamWriter(z.CreateEntry("..\\evil.txt").Open()); w.Write("x");
+        }
+        var outDir = Path.Combine(root, "out-bad");
+        var threw = false;
+        try { Updater.ExtractZipSafe(bad, outDir); } catch (InvalidDataException) { threw = true; }
+        True(threw);
+        False(File.Exists(Path.Combine(root, "evil.txt")));
+
+        // Güvenli paket
+        var good = Path.Combine(root, "good.zip");
+        using (var fs = File.Create(good)) using (var z = new System.IO.Compression.ZipArchive(fs, System.IO.Compression.ZipArchiveMode.Create))
+        {
+            using (var w = new StreamWriter(z.CreateEntry("Vetra.exe").Open())) w.Write("exe");
+            using (var w = new StreamWriter(z.CreateEntry("locales/tr.pak").Open())) w.Write("pak");
+        }
+        var verDir = Path.Combine(root, "Updates", "1.3.0");
+        Updater.ExtractZipSafe(good, Path.Combine(verDir, "pkg"));
+        True(File.Exists(Path.Combine(verDir, "pkg", "Vetra.exe")));
+        True(File.Exists(Path.Combine(verDir, "pkg", "locales", "tr.pak")));
+
+        // Toplam boyut ve giriş sayısı sınırı
+        var tooBig = false;
+        try { Updater.ExtractZipSafe(good, Path.Combine(root, "out-big"), maxTotalBytes: 2); } catch (InvalidDataException) { tooBig = true; }
+        True(tooBig);
+        var tooMany = false;
+        try { Updater.ExtractZipSafe(good, Path.Combine(root, "out-many"), maxEntries: 1); } catch (InvalidDataException) { tooMany = true; }
+        True(tooMany);
+
+        // ready.json: yok / bozuk / yanlış sürüm / yanlış özet geçersiz; doğru olan geçerli
+        False(Updater.IsReadyValid(verDir, "1.3.0", "abc"));
+        Updater.WriteReady(verDir, new Updater.ReadyInfo("1.3.0", "Vetra-1.3.0-win-x64.zip", "ABCDEF"));
+        True(Updater.IsReadyValid(verDir, "1.3.0", "abcdef"));
+        False(Updater.IsReadyValid(verDir, "1.3.1", "abcdef"));
+        False(Updater.IsReadyValid(verDir, "1.3.0", "000000"));
+        File.WriteAllText(Path.Combine(verDir, "ready.json"), "{bozuk");
+        False(Updater.IsReadyValid(verDir, "1.3.0", "abcdef"));
+        Updater.WriteReady(verDir, new Updater.ReadyInfo("1.3.0", "x.zip", "abcdef"));
+        File.Delete(Path.Combine(verDir, "pkg", "Vetra.exe"));
+        False(Updater.IsReadyValid(verDir, "1.3.0", "abcdef")); // paket eksik
+
+        // Eski klasörlerin temizliği: korunan sürüm kalır, diğerleri silinir
+        var updates = Path.Combine(root, "Updates");
+        Directory.CreateDirectory(Path.Combine(updates, "1.2.5"));
+        Directory.CreateDirectory(Path.Combine(updates, "1.3.1"));
+        Updater.CleanStaleStaging(updates, "1.3.0");
+        True(Directory.Exists(Path.Combine(updates, "1.3.0")));
+        False(Directory.Exists(Path.Combine(updates, "1.2.5")));
+        False(Directory.Exists(Path.Combine(updates, "1.3.1")));
+        Updater.CleanStaleStaging(updates, null);
+        False(Directory.Exists(Path.Combine(updates, "1.3.0")));
+    }
+    finally { try { Directory.Delete(root, true); } catch { } }
+});
 Test("özel tema: üç renkten palet türetilir, açık/koyu anlaşılır, geçersiz renk varsayılana düşer, dışa/içe aktarımla korunur", () =>
 {
     var dark = ThemeManager.BuildCustomPalette("#101820", "#1B2735", "#F0F4F8");
@@ -2327,6 +2416,109 @@ Test("yanlışlıkla bırakılan dosya: web sayfasından file:// geçişi engell
     False(Vetra.Cef.EnginePolicies.IsAccidentalFileNavigation("file:///C:/a.html", "https://site.com/form", userTypedRecently: true));
     False(Vetra.Cef.EnginePolicies.IsAccidentalFileNavigation("file:///C:/a.html", "about:blank", userTypedRecently: false));
     False(Vetra.Cef.EnginePolicies.IsAccidentalFileNavigation("https://x.com/", "https://site.com/", userTypedRecently: false));
+});
+Test("tarayıcıdan yer imi aktarma: klasörler düzleşir, tehlikeli şemalar reddedilir, bozuk JSON güvenlidir", () =>
+{
+    var json = """
+    {"roots":{
+      "bookmark_bar":{"type":"folder","name":"Bar","children":[
+        {"type":"url","name":"A","url":"https://a.example/"},
+        {"type":"url","name":"Bad","url":"javascript:alert(1)"},
+        {"type":"folder","name":"İş","children":[
+          {"type":"url","name":"B","url":"http://b.example/x"}
+        ]}
+      ]},
+      "other":{"type":"folder","name":"Other","children":[
+        {"type":"url","name":"C","url":"https://c.example/"}
+      ]}
+    }}
+    """;
+    var items = BrowserImporter.ParseChromiumBookmarksJson(json);
+    Eq(items.Count, 3);
+    Eq(items[0].Folder, null); Eq(items[0].Url, "https://a.example/");
+    Eq(items[1].Folder, "İş"); Eq(items[1].Url, "http://b.example/x");
+    True(items[2].Folder is not null); Eq(items[2].Url, "https://c.example/");
+    Eq(BrowserImporter.ParseChromiumBookmarksJson("{bozuk").Count, 0);
+});
+Test("aktarım: Firefox yer imleri/geçmişi ve Chromium geçmişi SQLite'tan okunur; etiket, gizli ve http dışı kayıt alınmaz", () =>
+{
+    [System.Runtime.InteropServices.DllImport("winsqlite3.dll")] static extern int sqlite3_open(byte[] file, out IntPtr db);
+    [System.Runtime.InteropServices.DllImport("winsqlite3.dll")] static extern int sqlite3_exec(IntPtr db, byte[] sql, IntPtr cb, IntPtr arg, IntPtr err);
+    [System.Runtime.InteropServices.DllImport("winsqlite3.dll")] static extern int sqlite3_close(IntPtr db);
+    static byte[] Z(string t) => System.Text.Encoding.UTF8.GetBytes(t + "\0");
+    var root = Path.Combine(dataDir, "aktarim");
+    var ffDir = Path.Combine(root, "Roaming", "Mozilla", "Firefox", "Profiles", "ab12.default-release");
+    var crDir = Path.Combine(root, "Local", "Google", "Chrome", "User Data", "Default");
+    Directory.CreateDirectory(ffDir); Directory.CreateDirectory(crDir);
+    void Make(string file, string sql) { Eq(sqlite3_open(Z(file), out var db), 0); Eq(sqlite3_exec(db, Z(sql), IntPtr.Zero, IntPtr.Zero, IntPtr.Zero), 0); sqlite3_close(db); }
+    Make(Path.Combine(ffDir, "places.sqlite"), """
+        CREATE TABLE moz_places(id INTEGER PRIMARY KEY, url TEXT, title TEXT, hidden INT, last_visit_date INT);
+        CREATE TABLE moz_bookmarks(id INTEGER PRIMARY KEY, type INT, fk INT, parent INT, position INT, title TEXT, guid TEXT);
+        INSERT INTO moz_places VALUES(1,'https://a.example/','A',0,1700000000000000),(2,'https://b.example/','B',0,1760000000000000),(3,'place:sort=8','x',0,1750000000000000),(4,'https://gizli.example/','G',1,1750000000000000),(5,'https://c.example/',NULL,0,NULL);
+        INSERT INTO moz_bookmarks VALUES(1,2,NULL,0,0,'','root________'),(2,2,NULL,1,0,'menu','menu________'),(3,2,NULL,1,1,'toolbar','toolbar_____'),(4,2,NULL,1,2,'tags','tags________'),
+          (5,2,NULL,3,0,'İş','x1'),(6,1,1,3,1,'Kök','x2'),(7,1,2,5,0,'Çalışma','x3'),(8,2,NULL,4,0,'etiket','x4'),(9,1,1,8,0,NULL,'x5'),(10,1,3,3,2,'kötü','x6'),(11,1,5,2,0,NULL,'x7');
+        """);
+    Make(Path.Combine(crDir, "History"), """
+        CREATE TABLE urls(id INTEGER PRIMARY KEY, url TEXT, title TEXT, last_visit_time INT, hidden INT);
+        INSERT INTO urls VALUES(1,'https://eski.example/','Eski',13300000000000000,0),(2,'https://yeni.example/','Yeni',13400000000000000,0),(3,'chrome://settings/','S',13400000000000000,0),(4,'https://gizli.example/','G',13400000000000000,1);
+        """);
+    var found = BrowserImporter.DetectProfiles(Path.Combine(root, "Local"), Path.Combine(root, "Roaming"));
+    Eq(found.Count, 2);
+    var ff = found.Single(f => f.IsFirefox); var cr = found.Single(f => !f.IsFirefox);
+    Eq(ff.ProfileName, "default-release"); True(cr.BookmarksPath is null);
+    var marks = BrowserImporter.ReadBookmarks(ff);
+    Eq(marks.Count, 3); // etiket kopyası ve "place:" alınmaz
+    Eq(marks.Single(m => m.Title == "Kök").Folder, null);
+    Eq(marks.Single(m => m.Title == "Çalışma").Folder, "İş");
+    True(marks.Single(m => m.Url == "https://c.example/").Folder is not null);
+    var fh = BrowserImporter.ReadHistory(ff);
+    Eq(string.Join(",", fh.Select(h => h.Title)), "B,A");
+    Eq(fh[1].Time.ToUniversalTime(), new DateTime(2023, 11, 14, 22, 13, 20, DateTimeKind.Utc));
+    var ch = BrowserImporter.ReadHistory(cr);
+    Eq(string.Join(",", ch.Select(h => h.Title)), "Yeni,Eski");
+    Eq(ch[0].Time.ToUniversalTime().Year, 2025);
+    // Bozuk dosya hata verir (arayüz "okunamadı" der), geçici kopya kalmaz
+    File.WriteAllText(Path.Combine(crDir, "History"), "bozuk dosya");
+    var threw = false; try { BrowserImporter.ReadHistory(cr); } catch { threw = true; }
+    True(threw);
+    // Birleştirme: var olan adres korunur, tarih sırası ve üst sınır uygulanır
+    var own = new[] { new PageEntry { Url = "https://a.example/", Title = "benim", Time = new DateTime(2026, 1, 1) } };
+    var (merged, added) = BrowserImporter.MergeHistory(own, fh, 5000);
+    Eq(added, 1); Eq(merged.Count, 2); Eq(merged.Single(m => m.Url == "https://a.example/").Title, "benim");
+    Eq(BrowserImporter.MergeHistory(own, ch.Concat(fh), 2).Items.Count, 2);
+});
+Test("uzantı simgesi: boyut seçimi yapılır ve klasör dışına kaçış reddedilir", () =>
+{
+    var extDir = Path.Combine(dataDir, "ext-icon-test");
+    var iconsDir = Path.Combine(extDir, "icons");
+    Directory.CreateDirectory(iconsDir);
+    File.WriteAllBytes(Path.Combine(iconsDir, "i32.png"), new byte[] { 1 });
+    File.WriteAllBytes(Path.Combine(iconsDir, "i16.png"), new byte[] { 1 });
+    File.WriteAllText(Path.Combine(extDir, "manifest.json"), "{\"name\":\"T\",\"icons\":{\"16\":\"icons/i16.png\",\"32\":\"icons/i32.png\"}}");
+    Eq(Path.GetFileName(Extensions.IconPathOf(extDir)), "i32.png");
+    File.WriteAllText(Path.Combine(extDir, "manifest.json"), "{\"name\":\"T\",\"icons\":{\"32\":\"../disari.png\"}}");
+    True(Extensions.IconPathOf(extDir) is null);
+});
+Test("SHA-256 karşılaştırma ve küçük yama paketi (Vetra-Patch) seçimi", () =>
+{
+    var h = new string('a', 64);
+    True(Updater.CompareHash(h, "  " + h.ToUpperInvariant() + "  "));
+    True(Updater.CompareHash(h, string.Join("-", Enumerable.Repeat("aaaa", 16))));
+    False(Updater.CompareHash(h, new string('b', 64)));
+    False(Updater.CompareHash(h, "kısa"));
+
+    var relJson = "{\"tag_name\":\"v1.3.0\",\"draft\":false,\"prerelease\":false,\"body\":\"ok\",\"assets\":[" +
+        "{\"name\":\"Vetra-1.3.0-win-x64.zip\",\"browser_download_url\":\"https://github.com/Erne16/vetra/releases/download/v1.3.0/Vetra-1.3.0-win-x64.zip\"}," +
+        "{\"name\":\"Vetra-Patch-1.3.0-cef158-win-x64.zip\",\"browser_download_url\":\"https://github.com/Erne16/vetra/releases/download/v1.3.0/Vetra-Patch-1.3.0-cef158-win-x64.zip\"}," +
+        "{\"name\":\"SHA256SUMS.txt\",\"browser_download_url\":\"https://github.com/Erne16/vetra/releases/download/v1.3.0/SHA256SUMS.txt\"}," +
+        "{\"name\":\"SHA256SUMS.txt.sig\",\"browser_download_url\":\"https://github.com/Erne16/vetra/releases/download/v1.3.0/SHA256SUMS.txt.sig\"}]}";
+    var match = Updater.ParseRelease(relJson, "158.0.70");
+    True(match is not null && match.PatchName == "Vetra-Patch-1.3.0-cef158-win-x64.zip");
+    Eq(Updater.SelectPackage(match!, canApplyPatch: true).Name, "Vetra-Patch-1.3.0-cef158-win-x64.zip");
+    Eq(Updater.SelectPackage(match!, canApplyPatch: false).Name, "Vetra-1.3.0-win-x64.zip");
+    var mismatch = Updater.ParseRelease(relJson, "159.0.10");
+    True(mismatch is not null && mismatch.PatchName is null);
+    Eq(Updater.SelectPackage(mismatch!, canApplyPatch: true).Name, "Vetra-1.3.0-win-x64.zip");
 });
 
 // ------------------------------------------------------------------ Sonuç

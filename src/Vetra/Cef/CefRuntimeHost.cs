@@ -90,6 +90,7 @@ public static class CefRuntimeHost
         if (extDirs.Count > 0)
             settings.CefCommandLineArgs.Add("load-extension", string.Join(",", extDirs));
 
+        ExtensionControl.Attach(settings);
         return CefSharp.Cef.Initialize(settings, performDependencyCheck: true, browserProcessHandler: null);
     }
 

@@ -208,10 +208,33 @@ public partial class MainWindow
             return;
         }
 
+        var localItems = new List<(string Key, int Length)>();
+        async Task LoadLocalStorageAsync()
+        {
+            localItems.Clear();
+            try
+            {
+                var raw = await core.ExecuteScriptAsync("(function(){try{var o=[];for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);o.push({k:k,l:(localStorage.getItem(k)||'').length});}return o;}catch(e){return [];}})()");
+                using var doc = System.Text.Json.JsonDocument.Parse(raw);
+                if (doc.RootElement.ValueKind == System.Text.Json.JsonValueKind.Array)
+                {
+                    foreach (var el in doc.RootElement.EnumerateArray())
+                    {
+                        var k = el.TryGetProperty("k", out var kp) ? kp.GetString() ?? "" : "";
+                        var l = el.TryGetProperty("l", out var lp) && lp.TryGetInt32(out var lv) ? lv : 0;
+                        if (k.Length > 0) localItems.Add((k, l));
+                    }
+                    localItems.Sort((a, b) => string.Compare(a.Key, b.Key, StringComparison.OrdinalIgnoreCase));
+                }
+            }
+            catch { }
+        }
+        await LoadLocalStorageAsync();
+
         var win = new Window
         {
-            Title = Loc.Fmt("{0} — Çerezler", reg),
-            Width = 540, Height = 560, Owner = this,
+            Title = Loc.Fmt("{0} — Çerezler ve depolama", reg),
+            Width = 560, Height = 580, Owner = this,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
             ShowInTaskbar = false, Style = (Style)FindResource("AppWindow"),
         };
@@ -226,8 +249,16 @@ public partial class MainWindow
         titleRow.Children.Add(countText);
         head.Children.Add(titleRow);
 
+        var mode = "cookies";
+        var tabs = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 10, 0, 0) };
+        var cookiesTab = new RadioButton { Content = Loc.T("Çerezler"), GroupName = "SiteDataTab", IsChecked = true, Style = (Style)FindResource("FilterPill") };
+        var storageTab = new RadioButton { Content = Loc.T("Site depolama (localStorage)"), GroupName = "SiteDataTab", Style = (Style)FindResource("FilterPill") };
+        tabs.Children.Add(cookiesTab);
+        tabs.Children.Add(storageTab);
+        head.Children.Add(tabs);
+
         var search = new TextBox { Padding = new Thickness(10, 7, 10, 7), Margin = new Thickness(0, 10, 0, 10) };
-        System.Windows.Automation.AutomationProperties.SetName(search, Loc.T("Çerezlerde ara"));
+        System.Windows.Automation.AutomationProperties.SetName(search, Loc.T("Çerezlerde ve depolamada ara"));
         head.Children.Add(search);
         root.Children.Add(head);
 
@@ -247,52 +278,103 @@ public partial class MainWindow
         {
             list.Children.Clear();
             var q = (search.Text ?? "").Trim();
-            var shown = allCookies.Where(c => q.Length == 0 ||
-                c.Name.Contains(q, StringComparison.OrdinalIgnoreCase) ||
-                c.Domain.Contains(q, StringComparison.OrdinalIgnoreCase)).ToList();
-            countText.Text = Loc.Fmt("{0} çerez", allCookies.Count);
-            delAll.IsEnabled = allCookies.Count > 0;
 
-            if (shown.Count == 0)
+            if (mode == "cookies")
             {
-                list.Children.Add(new TextBlock { Text = Loc.T("Bu sitede çerez yok."), Foreground = Res("FgMuted"), Margin = new Thickness(4, 18, 4, 18), HorizontalAlignment = HorizontalAlignment.Center });
-                return;
-            }
-            foreach (var c in shown)
-            {
-                var cookie = c;
-                var row = new Border { Background = Res("BgField"), BorderBrush = Res("Border"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(12), Padding = new Thickness(12, 9, 10, 9), Margin = new Thickness(0, 0, 0, 6) };
-                var grid = new Grid();
-                grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-                grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                var shown = allCookies.Where(c => q.Length == 0 ||
+                    c.Name.Contains(q, StringComparison.OrdinalIgnoreCase) ||
+                    c.Domain.Contains(q, StringComparison.OrdinalIgnoreCase)).ToList();
+                countText.Text = Loc.Fmt("{0} çerez", allCookies.Count);
+                delAll.IsEnabled = allCookies.Count > 0;
 
-                var info = new StackPanel();
-                info.Children.Add(new TextBlock { Text = cookie.Name, FontWeight = FontWeights.SemiBold, Foreground = Res("Fg"), TextTrimming = TextTrimming.CharacterEllipsis });
-                var flags = new List<string> { cookie.Domain + cookie.Path };
-                if (cookie.IsHttpOnly) flags.Add("HttpOnly");
-                if (cookie.IsSecure) flags.Add("Secure");
-                if (cookie.IsSession) flags.Add(Loc.T("Oturum"));
-                info.Children.Add(new TextBlock { Text = string.Join(" · ", flags), FontSize = 11.5, Foreground = Res("FgMuted"), TextTrimming = TextTrimming.CharacterEllipsis });
-                grid.Children.Add(info);
-
-                var del = new Button { Content = Loc.T("Sil"), Padding = new Thickness(10, 4, 10, 4), Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
-                del.Click += (_, _) =>
+                if (shown.Count == 0)
                 {
-                    try { core.CookieManager.DeleteCookie(cookie); } catch { }
-                    allCookies.Remove(cookie);
-                    Render();
-                };
-                Grid.SetColumn(del, 1);
-                grid.Children.Add(del);
-                row.Child = grid;
-                list.Children.Add(row);
+                    list.Children.Add(new TextBlock { Text = Loc.T("Bu sitede çerez yok."), Foreground = Res("FgMuted"), Margin = new Thickness(4, 18, 4, 18), HorizontalAlignment = HorizontalAlignment.Center });
+                    return;
+                }
+                foreach (var c in shown)
+                {
+                    var cookie = c;
+                    var row = new Border { Background = Res("BgField"), BorderBrush = Res("Border"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(12), Padding = new Thickness(12, 9, 10, 9), Margin = new Thickness(0, 0, 0, 6) };
+                    var grid = new Grid();
+                    grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                    grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+                    var info = new StackPanel();
+                    info.Children.Add(new TextBlock { Text = cookie.Name, FontWeight = FontWeights.SemiBold, Foreground = Res("Fg"), TextTrimming = TextTrimming.CharacterEllipsis });
+                    var flags = new List<string> { cookie.Domain + cookie.Path };
+                    if (cookie.IsHttpOnly) flags.Add("HttpOnly");
+                    if (cookie.IsSecure) flags.Add("Secure");
+                    if (cookie.IsSession) flags.Add(Loc.T("Oturum"));
+                    info.Children.Add(new TextBlock { Text = string.Join(" · ", flags), FontSize = 11.5, Foreground = Res("FgMuted"), TextTrimming = TextTrimming.CharacterEllipsis });
+                    grid.Children.Add(info);
+
+                    var del = new Button { Content = Loc.T("Sil"), Padding = new Thickness(10, 4, 10, 4), Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+                    del.Click += (_, _) =>
+                    {
+                        try { core.CookieManager.DeleteCookie(cookie); } catch { }
+                        allCookies.Remove(cookie);
+                        Render();
+                    };
+                    Grid.SetColumn(del, 1);
+                    grid.Children.Add(del);
+                    row.Child = grid;
+                    list.Children.Add(row);
+                }
+            }
+            else
+            {
+                var shown = localItems.Where(i => q.Length == 0 || i.Key.Contains(q, StringComparison.OrdinalIgnoreCase)).ToList();
+                countText.Text = Loc.Fmt("{0} anahtar", localItems.Count);
+                delAll.IsEnabled = localItems.Count > 0;
+
+                if (shown.Count == 0)
+                {
+                    list.Children.Add(new TextBlock { Text = Loc.T("Bu sitede localStorage kaydı yok."), Foreground = Res("FgMuted"), Margin = new Thickness(4, 18, 4, 18), HorizontalAlignment = HorizontalAlignment.Center });
+                    return;
+                }
+                foreach (var entry in shown)
+                {
+                    var key = entry.Key;
+                    var row = new Border { Background = Res("BgField"), BorderBrush = Res("Border"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(12), Padding = new Thickness(12, 9, 10, 9), Margin = new Thickness(0, 0, 0, 6) };
+                    var grid = new Grid();
+                    grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                    grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+                    var info = new StackPanel();
+                    info.Children.Add(new TextBlock { Text = key, FontWeight = FontWeights.SemiBold, Foreground = Res("Fg"), TextTrimming = TextTrimming.CharacterEllipsis });
+                    info.Children.Add(new TextBlock { Text = Loc.Fmt("{0} karakter", entry.Length), FontSize = 11.5, Foreground = Res("FgMuted") });
+                    grid.Children.Add(info);
+
+                    var del = new Button { Content = Loc.T("Sil"), Padding = new Thickness(10, 4, 10, 4), Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+                    del.Click += async (_, _) =>
+                    {
+                        try { await core.ExecuteScriptAsync($"localStorage.removeItem({System.Text.Json.JsonSerializer.Serialize(key)})"); } catch { }
+                        localItems.RemoveAll(x => x.Key == key);
+                        Render();
+                    };
+                    Grid.SetColumn(del, 1);
+                    grid.Children.Add(del);
+                    row.Child = grid;
+                    list.Children.Add(row);
+                }
             }
         }
 
-        delAll.Click += (_, _) =>
+        cookiesTab.Checked += (_, _) => { mode = "cookies"; Render(); };
+        storageTab.Checked += (_, _) => { mode = "storage"; Render(); };
+        delAll.Click += async (_, _) =>
         {
-            foreach (var c in allCookies.ToList()) try { core.CookieManager.DeleteCookie(c); } catch { }
-            allCookies.Clear();
+            if (mode == "cookies")
+            {
+                foreach (var c in allCookies.ToList()) try { core.CookieManager.DeleteCookie(c); } catch { }
+                allCookies.Clear();
+            }
+            else
+            {
+                try { await core.ExecuteScriptAsync("localStorage.clear()"); } catch { }
+                localItems.Clear();
+            }
             Render();
         };
         search.TextChanged += (_, _) => Render();

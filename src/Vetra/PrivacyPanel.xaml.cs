@@ -32,6 +32,7 @@ public partial class PrivacyPanel : UserControl
             SiteRow.IsEnabled = false;
             SiteJsRow.IsEnabled = false;
             SitePopupRow.IsEnabled = false;
+            CookiesBtn.IsEnabled = false;
         }
         else
         {
@@ -56,6 +57,9 @@ public partial class PrivacyPanel : UserControl
     public bool SiteSettingChanged { get; private set; }
     /// <summary>Reklam engelleme ya da sıkı izleme koruması değişti: sayfanın yenilenmesi gerekir.</summary>
     public bool GlobalChanged { get; private set; }
+    public event Action? OpenCookiesRequested;
+
+    private void Cookies_Click(object sender, RoutedEventArgs e) => OpenCookiesRequested?.Invoke();
 
     private async void Update_Click(object sender, RoutedEventArgs e)
     {

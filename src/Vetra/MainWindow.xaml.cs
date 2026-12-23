@@ -285,21 +285,7 @@ public partial class MainWindow : Window
             ApplyToolbarPrefs();
             _ = Task.Delay(TimeSpan.FromSeconds(20)).ContinueWith(_ => MemoryTrim.Run()); // açılış bittikten sonra bir kez
 
-            // Çerez kasası: şifreli çerezler, hiçbir sayfa yüklenmeden önce profile geri konur.
-            BrowserTab? seedTab = null;
-            if (!_isPrivate && AppState.CookieVaultActive && AppState.CookieKey is not null && !AppState.CookiesRestored)
-            {
-                await AddTabAsync(null);
-                seedTab = Current;
-                if (CurrentCore is not null) await EnsureCookiesRestoredAsync(CurrentCore, AppState.CookieKey);
-            }
-            else if (!_isPrivate && !_prefs.EncryptCookies && File.Exists(AppState.CookieFile))
-            {
-                // Çerez şifreleme sonradan kapatıldıysa önceki şifreli çerezler normal profile taşınır.
-                await AddTabAsync(null);
-                seedTab = Current;
-                if (CurrentCore is not null) await RestoreEncryptedCookiesToPlainProfileAsync(CurrentCore);
-            }
+            // Şifreli çerezler ilk sayfa açılmadan hemen önce geri konur (bkz. RestoreCookiesBeforeFirstPageAsync).
             // Kasa kilitli açıldıysa çerezler şimdi geri yüklenemez; kasa sonradan açılınca geri yüklenir (kilit açılınca olay gelir).
             if (!_isPrivate && AppState.CookieVaultActive) HookCookieLifecycle();
 
@@ -315,10 +301,14 @@ public partial class MainWindow : Window
                 {
                     var selectedIndex = Math.Clamp(session.Selected, 0, savedTabs.Count - 1);
                     var ix = 0;
+                    Task? selectedLoad = null;
                     foreach (var st in savedTabs)
                     {
                         // Yalnızca seçili sekme hemen yüklenir; diğerleri tıklanınca (onlarca sayfayı birden yüklemek açılışı çok yavaşlatıyordu).
-                        await AddTabAsync(st.Url, lazy: ix++ != selectedIndex, lazyTitle: st.Title);
+                        // Seçili sekmenin motoru beklenmeden kalan sekmeler de eklenir: şerit pencere görünürken eksiksiz olur.
+                        var isSelected = ix++ == selectedIndex;
+                        var adding = AddTabAsync(st.Url, lazy: !isSelected, lazyTitle: st.Title);
+                        if (isSelected) selectedLoad = adding;
                         if (_tabs.LastOrDefault() is { } addedTab)
                         {
                             addedTab.IsPinned = st.Pinned;
@@ -334,13 +324,13 @@ public partial class MainWindow : Window
                     }
                     ApplyWorkspaceVisibility();
                     RefreshGroupVisibility();
-                    if (seedTab is not null) { CloseTab(seedTab); seedTab = null; }
                     var sel = Math.Clamp(session.Selected, 0, _tabs.Count - 1);
                     if (_tabs[sel].IsHiddenByWorkspace)
                         TabList.SelectedItem = _tabs.FirstOrDefault(t => !t.IsHiddenByWorkspace) ?? _tabs[sel];
                     else
                         TabList.SelectedIndex = sel;
                     restored = true;
+                    if (selectedLoad is not null) await selectedLoad;
                 }
             }
             DebugTrace.Mark("oturum/sekmeler eklendi");
@@ -348,10 +338,11 @@ public partial class MainWindow : Window
             var pendingUrl = _startUrl ?? (_isPrivate ? null : App.PendingUrl);
             App.PendingUrl = null;
             if (pendingUrl is not null) await AddTabAsync(pendingUrl, container: _startContainer); // başka uygulamadan tıklanan ya da sürüklenen bağlantı
-            else if (!restored && seedTab is null) await AddTabAsync(null);
+            else if (!restored) await AddTabAsync(null);
             if (!_isPrivate && !_appMode) { if (!MaybeShowWelcome()) OfferDefaultBrowser(); }
             DebugTrace.Mark("Window_Loaded sonu");
-            if (Current?.Page is not null) RevealWindow(); // ayarlar gibi kendi sayfamız açıksa gezinme olayı gelmez
+            ScheduleAutoUpdateCheck();
+        RebuildExtensionsToolbar();
 
             // Yüklü uzantılar (uygulama açılışında bir kez) profile eklenir.
             if (!_isPrivate && !_extensionsSynced && _tabs.Select(t => t.View.CoreWebView2).FirstOrDefault(c => c is not null) is { } firstCore)

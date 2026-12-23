@@ -1,5 +1,25 @@
 # Sürüm Geçmişi / Changelog
 
+## [1.3.0]
+
+### Eklenenler
+- **Otomatik güncelleme:** Yeni sürüm arka planda indirilir, imzası ve SHA-256 özeti doğrulanır; siz onaylayınca ya da Vetra kapanırken kurulur. Ayarlar > Vetra hakkında'dan "Yalnızca bildir" ya da "Kapalı" seçilebilir. Mutlak Sessizlik Modu'nda ve gizli pencerede hiçbir şey denetlenmez; taşınabilir kopya yalnızca haber verir.
+- **Uzantılar yeniden başlatmadan:** Uzantı ekleme, açma/kapatma ve kaldırma hemen uygulanır; açık sayfayı yenilemek yeterlidir. Bunun için ağ portu açılmaz.
+- **Uzantı simgeleri:** Açık uzantıların simgeleri araç çubuğunda görünür; tıklayınca uzantının kendi penceresi açılır.
+- **Başka tarayıcıdan aktarma:** Chrome, Edge, Brave, Vivaldi, Opera, Opera GX ve Firefox profillerinden yer imleri ve isteğe bağlı olarak geçmiş alınır. Şifrelere ve çerezlere dokunulmaz.
+- **SHA-256 doğrulama:** İnen dosyanın özeti İndirilenler'den hesaplanıp beklenen değerle karşılaştırılabilir.
+- **Site verileri:** Çerez penceresinde sitenin localStorage kayıtları da görülür ve silinir; pencere kalkan panelinden de açılır.
+- **Sayfayı tek dosya kaydetme:** Sayfa, resimleriyle birlikte tek dosya (MHTML) olarak kaydedilebilir.
+- **Ekran görüntüsü düğmesi:** Görünen alan ya da tam sayfa seçilebilir.
+
+### Düzeltilenler
+- **Yavaş açılış:** Pencere artık sayfanın yüklenmesini beklemeden görünür; yavaş açılan bir site pencereyi geciktirmez.
+- **Güncelleme indirirken bellek:** Paket belleğe alınmadan doğrudan diske yazılır.
+- **Parola anahtarları (passkey):** 1.1.0 notundaki "Windows Hello yoktur" bilgisi yanlıştı. Windows Hello'nun bilgisayarda kurulu olması gerekir (Windows Ayarlar > Hesaplar > Oturum açma seçenekleri).
+
+### Bilinen sınırlar
+- MP4 (H.264/AAC) video-ses ve Widevine DRM (Netflix, Spotify vb.) bu motor sürümünde yoktur.
+
 ## [1.2.0]
 
 ### Eklenenler

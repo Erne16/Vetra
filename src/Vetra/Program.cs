@@ -12,6 +12,9 @@ public static class Program
     [STAThread]
     public static int Main(string[] args)
     {
+        // Güncellemeyi uygula (pencere ve Chromium açmadan): Vetra.exe --apply-update --wait-pid=N [--relaunch]
+        if (UpdateApplier.IsApplyMode(args)) return UpdateApplier.Run(args);
+
         if (args.Any(a => a.StartsWith("--type=", StringComparison.OrdinalIgnoreCase)))
         {
             // CefSharp.BrowserSubprocess.Core derleme zamanında başvurulmaz (yalnızca çalışma zamanı dosyasıdır); yansıma ile çağrılır.

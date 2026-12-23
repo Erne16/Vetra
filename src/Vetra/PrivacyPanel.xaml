@@ -102,16 +102,13 @@
             <TextBlock x:Name="TopList" Style="{StaticResource Muted}" Foreground="{DynamicResource Fg}"/>
         </Border>
 
-        <!-- Listeler -->
-        <Grid Margin="0,16,0,0">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto"/>
-                <ColumnDefinition Width="*"/>
-            </Grid.ColumnDefinitions>
-            <Button x:Name="UpdateBtn" Content="Listeleri güncelle" Click="Update_Click" VerticalAlignment="Top"/>
-            <TextBlock x:Name="Status" Grid.Column="1" Style="{StaticResource Muted}" Margin="14,2,0,0" VerticalAlignment="Center"
-                       Text="Listeler ilk açılışta ve haftada bir kendiliğinden, ya da bu düğmeyle indirilir."/>
-        </Grid>
+        <!-- Listeler ve site verisi -->
+        <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
+            <Button x:Name="UpdateBtn" Content="Listeleri güncelle" Click="Update_Click" VerticalAlignment="Center"/>
+            <Button x:Name="CookiesBtn" Content="Çerezler ve depolama…" Click="Cookies_Click" Margin="8,0,0,0" VerticalAlignment="Center"/>
+        </StackPanel>
+        <TextBlock x:Name="Status" Style="{StaticResource Muted}" Margin="2,8,0,0"
+                   Text="Listeler ilk açılışta ve haftada bir kendiliğinden, ya da bu düğmeyle indirilir."/>
         <TextBlock x:Name="Stats" Style="{StaticResource Muted}" Foreground="{DynamicResource FgDim}" Margin="0,12,0,0"/>
     </StackPanel>
 </UserControl>

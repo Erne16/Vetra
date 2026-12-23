@@ -534,8 +534,11 @@ public sealed class VetraBrowserExtension
     public string Name { get; }
     public string Folder { get; }
     public bool IsEnabled { get; private set; }
+    /// <summary>Yeni eklenen uzantı yeniden başlatmadan yüklendi mi?</summary>
+    public bool IsLive { get; init; }
 
-    public Task EnableAsync(bool enabled)
+    /// <summary>Hemen uygulandıysa true; false ise yeniden başlatınca geçerli olur.</summary>
+    public async Task<bool> EnableAsync(bool enabled)
     {
         IsEnabled = enabled;
         var entry = _prefs.Extensions.FirstOrDefault(e => e.WebViewId == Id || e.Folder.Equals(Folder, StringComparison.OrdinalIgnoreCase));
@@ -544,14 +547,25 @@ public sealed class VetraBrowserExtension
             entry.Enabled = enabled;
             try { _prefs.Save(); } catch { }
         }
-        return Task.CompletedTask;
+        if (await ExtensionControl.ListAsync() is not { } loaded) return false;
+        var id = loaded.FirstOrDefault(l => l.Id == Id || l.Path.Equals(Folder, StringComparison.OrdinalIgnoreCase))?.Id;
+        if (id is null)
+        {
+            if (!enabled) return true;
+            if ((id = await ExtensionControl.LoadAsync(Folder)) is null) return false; // açılışta kapalıydı: motorda henüz yok
+        }
+        return await ExtensionControl.SetEnabledAsync(id, enabled);
     }
 
-    public Task RemoveAsync()
+    /// <summary>Hemen kaldırıldıysa true; false ise yeniden başlatınca kaybolur.</summary>
+    public async Task<bool> RemoveAsync()
     {
         _prefs.Extensions.RemoveAll(e => e.WebViewId == Id || e.Folder.Equals(Folder, StringComparison.OrdinalIgnoreCase));
         try { _prefs.Save(); } catch { }
-        return Task.CompletedTask;
+        if (await ExtensionControl.ListAsync() is not { } loaded) return false;
+        var id = loaded.FirstOrDefault(l => l.Id == Id || l.Path.Equals(Folder, StringComparison.OrdinalIgnoreCase))?.Id;
+        // Açılışta yüklenmiş uzantıyı Chromium kaldırmaz; o zaman kapatılır, sonraki açılışta da artık yüklenmez.
+        return id is null || await ExtensionControl.UninstallAsync(id) || await ExtensionControl.SetEnabledAsync(id, false);
     }
 }
 
@@ -604,12 +618,14 @@ public sealed class VetraProfile
         return Task.FromResult(list);
     }
 
-    public Task<VetraBrowserExtension> AddBrowserExtensionAsync(string folder)
+    public async Task<VetraBrowserExtension> AddBrowserExtensionAsync(string folder)
     {
         var (name, _) = Extensions.ReadManifestInfo(folder);
-        var id = Extensions.ComputeExtensionId(folder);
-        var ext = new VetraBrowserExtension(id, name, folder, true, AppState.Settings);
-        return Task.FromResult(ext);
+        var loadedId = await ExtensionControl.LoadAsync(folder);
+        // Daha önce kapatılıp yeniden eklenen uzantıyı Chromium kapalı hatırlayabilir.
+        if (loadedId is not null && (await ExtensionControl.ListAsync())?.Any(l => l.Id == loadedId && !l.Enabled) == true &&
+            !await ExtensionControl.SetEnabledAsync(loadedId, true)) loadedId = null;
+        return new VetraBrowserExtension(loadedId ?? Extensions.ComputeExtensionId(folder), name, folder, true, AppState.Settings) { IsLive = loadedId is not null };
     }
 
     public async Task ClearBrowsingDataAsync(VetraBrowsingDataKinds kinds)

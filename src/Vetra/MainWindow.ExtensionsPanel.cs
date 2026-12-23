@@ -10,6 +10,78 @@ public partial class MainWindow
 {
     // ---------------------------------------------------------------- Araç çubuğundaki uzantılar paneli
 
+    private void RebuildExtensionsToolbar()
+    {
+        PinnedExtensionsBar.Children.Clear();
+        if (_isPrivate || _appMode || !_prefs.ShowExtensionsButton) return;
+
+        foreach (var ext in _prefs.Extensions.Where(e => e.Enabled && Directory.Exists(e.Folder)).Take(8))
+        {
+            var eCopy = ext;
+            var name = ext.Name.Length > 0 ? ext.Name : Path.GetFileName(ext.Folder);
+            FrameworkElement content;
+            if (Extensions.IconPathOf(ext.Folder) is { } iconPath)
+            {
+                try
+                {
+                    var bmp = new System.Windows.Media.Imaging.BitmapImage();
+                    bmp.BeginInit();
+                    bmp.UriSource = new Uri(iconPath, UriKind.Absolute);
+                    bmp.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
+                    bmp.EndInit();
+                    bmp.Freeze();
+                    var img = new Image { Source = bmp, Width = 18, Height = 18 };
+                    RenderOptions.SetBitmapScalingMode(img, BitmapScalingMode.HighQuality);
+                    content = img;
+                }
+                catch
+                {
+                    content = new TextBlock { Text = name.Length > 0 ? char.ToUpperInvariant(name[0]).ToString() : "?", FontSize = 11.5, FontWeight = FontWeights.SemiBold };
+                }
+            }
+            else
+            {
+                content = new TextBlock { Text = name.Length > 0 ? char.ToUpperInvariant(name[0]).ToString() : "?", FontSize = 11.5, FontWeight = FontWeights.SemiBold };
+            }
+
+            var btn = new Button
+            {
+                Style = (Style)FindResource("IconButton"),
+                Width = 30, Height = 30, Padding = new Thickness(0), Margin = new Thickness(1, 0, 1, 0),
+                ToolTip = name, Content = content,
+            };
+            System.Windows.Automation.AutomationProperties.SetName(btn, name);
+            btn.Click += (_, _) => { if (!PopupWindow.JustClosed(btn)) _ = OpenExtensionPopupAsync(btn, eCopy); };
+            PinnedExtensionsBar.Children.Add(btn);
+        }
+    }
+
+    private async Task OpenExtensionPopupAsync(Button anchor, InstalledExtension ext)
+    {
+        var page = Extensions.PageOf(ext.Folder);
+        if (page is null)
+        {
+            await ShowExtensionsPanelAsync();
+            return;
+        }
+        var id = string.IsNullOrWhiteSpace(ext.WebViewId) || ext.WebViewId.Length != 32
+            ? Extensions.ComputeExtensionId(ext.Folder)
+            : ext.WebViewId;
+        var url = $"chrome-extension://{id}/{page.TrimStart('/')}";
+        var view = new VetraWebView { Width = 380, Height = 520 };
+        var popup = new PopupWindow(this, anchor, view, 380);
+        try
+        {
+            await view.EnsureCoreAsync(_env);
+            view.CoreWebView2?.Navigate(url);
+            await popup.ShowAsync();
+        }
+        finally
+        {
+            try { view.Dispose(); } catch { }
+        }
+    }
+
     private async void Extensions_Click(object sender, RoutedEventArgs e)
     {
         if (PopupWindow.JustClosed(ExtensionsBtn)) return;
@@ -104,8 +176,24 @@ public partial class MainWindow
                 grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
                 grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
                 var name = ext.Name.Length > 0 ? ext.Name : Path.GetFileName(ext.Folder);
-                var tile = new Border { Width = 34, Height = 34, CornerRadius = new CornerRadius(9), Background = Res("BgPressed"), Margin = new Thickness(0, 0, 12, 0), VerticalAlignment = VerticalAlignment.Center,
-                    Child = new TextBlock { Text = name.Length > 0 ? char.ToUpperInvariant(name[0]).ToString() : "?", Foreground = Res("Fg"), FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center } };
+                FrameworkElement tileChild = new TextBlock { Text = name.Length > 0 ? char.ToUpperInvariant(name[0]).ToString() : "?", Foreground = Res("Fg"), FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+                if (Extensions.IconPathOf(ext.Folder) is { } rowIcon)
+                {
+                    try
+                    {
+                        var bmp = new System.Windows.Media.Imaging.BitmapImage();
+                        bmp.BeginInit();
+                        bmp.UriSource = new Uri(rowIcon, UriKind.Absolute);
+                        bmp.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
+                        bmp.EndInit();
+                        bmp.Freeze();
+                        var img = new Image { Source = bmp, Width = 22, Height = 22, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+                        RenderOptions.SetBitmapScalingMode(img, BitmapScalingMode.HighQuality);
+                        tileChild = img;
+                    }
+                    catch { }
+                }
+                var tile = new Border { Width = 34, Height = 34, CornerRadius = new CornerRadius(9), Background = Res("BgPressed"), Margin = new Thickness(0, 0, 12, 0), VerticalAlignment = VerticalAlignment.Center, Child = tileChild };
                 grid.Children.Add(tile);
                 var info = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
                 Grid.SetColumn(info, 1);
@@ -118,8 +206,10 @@ public partial class MainWindow
                 async void Set(bool on)
                 {
                     ext.Enabled = on; _prefs.Save();
-                    if (restartBanner is not null) restartBanner.Visibility = Visibility.Visible;
-                    try { if (live is not null) await live.EnableAsync(on); } catch { }
+                    RebuildExtensionsToolbar();
+                    var applied = false;
+                    try { applied = live is not null && await live.EnableAsync(on); } catch { }
+                    if (restartBanner is not null && !applied) restartBanner.Visibility = Visibility.Visible;
                 }
                 toggle.Checked += (_, _) => Set(true);
                 toggle.Unchecked += (_, _) => Set(false);

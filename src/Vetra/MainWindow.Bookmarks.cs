@@ -420,53 +420,98 @@ public partial class MainWindow
         _ = popup.ShowAsync();
     }
 
-    // ---- Başka tarayıcıdan yer imi alma (yalnızca düz JSON "Bookmarks" dosyası; şifrelere dokunulmaz)
+    // ---- Başka tarayıcıdan yer imi ve geçmiş alma (şifrelere ve çerezlere dokunulmaz)
 
-    private void ImportBrowserBookmarks()
+    private async void ImportBrowserBookmarks()
     {
-        var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        var sources = new (string Name, string Path)[]
+        var profiles = BrowserImporter.DetectProfiles();
+        if (profiles.Count == 0)
         {
-            ("Chrome", Path.Combine(local, "Google", "Chrome", "User Data", "Default", "Bookmarks")),
-            ("Edge", Path.Combine(local, "Microsoft", "Edge", "User Data", "Default", "Bookmarks")),
-            ("Brave", Path.Combine(local, "BraveSoftware", "Brave-Browser", "User Data", "Default", "Bookmarks")),
-        }.Where(s => File.Exists(s.Path)).ToList();
-        if (sources.Count == 0) { ShowToast("Chrome, Edge ya da Brave yer imi dosyası bulunamadı."); return; }
+            ShowToast("İçe aktarılacak başka tarayıcı bulunamadı.");
+            return;
+        }
 
+        System.Windows.Media.Brush Res(string k) => (System.Windows.Media.Brush)FindResource(k);
+        var win = new Window
+        {
+            Title = Loc.T("Başka tarayıcıdan al"),
+            Width = 460, SizeToContent = SizeToContent.Height, ResizeMode = ResizeMode.NoResize,
+            Owner = this, WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            ShowInTaskbar = false, Style = (Style)FindResource("AppWindow"),
+        };
+
+        var root = new StackPanel { Margin = new Thickness(24) };
+        root.Children.Add(new TextBlock { Text = Loc.T("Başka tarayıcıdan al"), FontSize = 18, FontWeight = FontWeights.SemiBold, Foreground = Res("Fg") });
+        root.Children.Add(new TextBlock
+        {
+            Text = Loc.T("Nelerin, hangi profillerden alınacağını seçin. Her şey bu bilgisayarda kalır; şifrelere ve çerezlere dokunulmaz."),
+            Foreground = Res("FgMuted"), FontSize = 12.5, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 14),
+        });
+
+        CheckBox What(string text, bool on) => new() { IsChecked = on, Margin = new Thickness(0, 0, 22, 0), Foreground = Res("Fg"), Content = Loc.T(text) };
+        var wantBookmarks = What("Yer imleri", true);
+        var wantHistory = What("Geçmiş", false); // özel bilgi: kullanıcı isterse alınır
+        var what = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 14) };
+        what.Children.Add(wantBookmarks);
+        what.Children.Add(wantHistory);
+        root.Children.Add(what);
+
+        var checks = new List<(CheckBox Box, DetectedBrowserProfile Profile)>();
+        var list = new StackPanel();
+        foreach (var p in profiles)
+        {
+            var cb = new CheckBox
+            {
+                IsChecked = true,
+                Margin = new Thickness(0, 0, 0, 8),
+                Foreground = Res("Fg"),
+                Content = p.BookmarkCount is { } n ? Loc.Fmt("{0} ({1}) — {2} yer imi", p.Browser, p.ProfileName, n) : $"{p.Browser} ({p.ProfileName})",
+            };
+            checks.Add((cb, p));
+            list.Children.Add(cb);
+        }
+        root.Children.Add(new ScrollViewer { Content = list, MaxHeight = 280, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
+
+        var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 16, 0, 0) };
+        var cancel = new Button { Content = Loc.T("İptal"), IsCancel = true, Padding = new Thickness(16, 7, 16, 7), Margin = new Thickness(0, 0, 8, 0) };
+        var importBtn = new Button { Content = Loc.T("İçe aktar"), Style = (Style)FindResource("PrimaryButton"), IsDefault = true, Padding = new Thickness(18, 7, 18, 7) };
+        var selected = new List<DetectedBrowserProfile>();
+        importBtn.Click += (_, _) =>
+        {
+            selected = checks.Where(c => c.Box.IsChecked == true).Select(c => c.Profile).ToList();
+            win.DialogResult = true;
+        };
+        buttons.Children.Add(cancel);
+        buttons.Children.Add(importBtn);
+        root.Children.Add(buttons);
+        win.Content = root;
+
+        if (win.ShowDialog() != true || selected.Count == 0) return;
+
+        bool bookmarks = wantBookmarks.IsChecked == true, history = wantHistory.IsChecked == true;
+        if (!bookmarks && !history) return;
+        ShowToast("Alınıyor…");
         var items = new List<BookmarkHtml.Item>();
-        foreach (var (name, path) in sources)
+        var visits = new List<PageEntry>();
+        var failed = new List<string>();
+        await Task.Run(() => // büyük profillerde arayüz donmasın
         {
-            try
+            foreach (var prof in selected)
             {
-                if (new FileInfo(path).Length > 64 * 1024 * 1024) continue;
-                using var doc = System.Text.Json.JsonDocument.Parse(File.ReadAllText(path));
-                if (!doc.RootElement.TryGetProperty("roots", out var roots)) continue;
-                foreach (var root in roots.EnumerateObject())
-                    if (root.Value.ValueKind == System.Text.Json.JsonValueKind.Object) Walk(root.Value, null, true, items);
+                try
+                {
+                    if (bookmarks) items.AddRange(BrowserImporter.ReadBookmarks(prof));
+                    if (history) visits.AddRange(BrowserImporter.ReadHistory(prof));
+                }
+                catch { failed.Add(prof.Browser); }
             }
-            catch { /* bozuk dosya: atlanır */ }
-        }
-        var (added, skipped) = _bookmarks.Import(items);
-        ShowToast(items.Count == 0 ? "Alınacak yer imi bulunamadı." : Loc.Fmt("{0} yer imi eklendi", added) + (skipped > 0 ? Loc.Fmt(", {0} tanesi zaten vardı.", skipped) : "."));
+        });
+        var parts = new List<string>();
+        if (bookmarks) parts.Add(Loc.Fmt("{0} yer imi eklendi.", _bookmarks.Import(items).Item1));
+        if (history) parts.Add(Loc.Fmt("{0} geçmiş kaydı eklendi.", _history.Import(visits)));
+        if (failed.Count > 0) parts.Add(Loc.Fmt("Okunamayan: {0}. O tarayıcıyı kapatıp yeniden deneyin.", string.Join(", ", failed.Distinct())));
+        ShowToast(string.Join(" ", parts));
         UpdateStar();
-
-        static void Walk(System.Text.Json.JsonElement node, string? folder, bool top, List<BookmarkHtml.Item> into)
-        {
-            if (into.Count >= BookmarkHtml.MaxItems) return;
-            var type = node.TryGetProperty("type", out var t) ? t.GetString() : null;
-            var name = node.TryGetProperty("name", out var n) ? n.GetString() ?? "" : "";
-            if (type == "url" && node.TryGetProperty("url", out var u) && u.GetString() is { } url &&
-                Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https")
-            {
-                into.Add(new BookmarkHtml.Item(folder, name.Length > 0 ? name : uri.AbsoluteUri, uri.AbsoluteUri));
-            }
-            else if (node.TryGetProperty("children", out var kids) && kids.ValueKind == System.Text.Json.JsonValueKind.Array)
-            {
-                var next = top ? (node.TryGetProperty("name", out _) && name is "Diğer yer işaretleri" or "Other bookmarks" or "Mobile bookmarks" ? name : null)
-                               : (folder is null ? name : folder + " / " + name);
-                foreach (var k in kids.EnumerateArray()) Walk(k, next, false, into);
-            }
-        }
     }
 
     // ---- HTML içe / dışa aktarma (Chrome, Edge, Brave, Firefox "yer imlerini dışa aktar" dosyası)

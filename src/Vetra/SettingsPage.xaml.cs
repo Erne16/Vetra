@@ -126,6 +126,9 @@ public partial class SettingsPage : UserControl
         BindCombo(DensityCombo, ThemeManager.Densities.Select(s => s.Label).ToArray(),
             () => Math.Max(0, Array.FindIndex(ThemeManager.Densities, s => s.Id == prefs.UiDensity)),
             i => prefs.UiDensity = ThemeManager.Densities[i].Id);
+        BindCombo(AutoUpdateCombo, new[] { "Otomatik indir ve hazırla", "Yalnızca bildir", "Kapalı" },
+            () => prefs.AutoUpdateMode switch { "notify" => 1, "off" => 2, _ => 0 },
+            i => prefs.AutoUpdateMode = i switch { 1 => "notify", 2 => "off", _ => "auto" });
         BindCombo(UiScaleCombo, ThemeManager.UiScales.Select(s => "%" + s).ToArray(),
             () => Math.Max(0, Array.IndexOf(ThemeManager.UiScales, prefs.UiScale)),
             i => prefs.UiScale = ThemeManager.UiScales[i]);
@@ -307,6 +310,7 @@ public partial class SettingsPage : UserControl
             Loc.T("Yalnızca sizin yaptığınız şeylerde bağlantı kurulur:\n") +
             Loc.T("• Gezdiğiniz siteler.\n") +
             Loc.T("• Seçtiğiniz arama motoru, bir şey aradığınızda (sorgunuzu o motor görür).\n") +
+            Loc.T("• GitHub (Erne16/vetra): Otomatik güncellemeler açıksa en az 12 saatte bir yeni sürüm sorulur. Mutlak Sessizlik Modu'nda ve gizli pencerede sorulmaz; Ayarlar'dan kapatılabilir.\n") +
             Loc.T("• easylist.to: reklam/izleyici listeleri için ilk açılışta ve haftada bir (Gizlilik ayarlarından kapatılabilir), bir de \"Listeleri güncelle\"ye bastığınızda.\n\n") +
             Loc.T("Web motoru bağımsız Chromium'dur (CEF); arka plan ağ bağlantıları ve güncelleme/telemetri servisleri kapalıdır.\n\n") +
             Loc.T("DNS-over-HTTPS (DoH) Ağ ve bağlantı ayarlarından doğrudan yapılandırılabilir.");
@@ -829,14 +833,13 @@ public partial class SettingsPage : UserControl
             var remove = new Button { Content = Loc.T("Kaldır"), Padding = new Thickness(14, 6, 14, 6) };
             remove.Click += async (_, _) =>
             {
-                try { if (live is not null) await live.RemoveAsync(); } catch { }
+                var removed = false;
+                try { removed = live is not null && await live.RemoveAsync(); } catch { }
                 _prefs.Extensions.Remove(ext);
                 _prefs.Save();
                 // Yalnızca Vetra'nın uzantı klasörünün altındakiler silinir (ayar dosyasındaki yol başka bir yeri gösterse bile).
                 if (SafePaths.IsStrictlyUnder(ext.Folder, Extensions.Root)) { try { Directory.Delete(ext.Folder, recursive: true); } catch { } }
-                ExtStatus.Text = Loc.T("Uzantı değişikliği kaydedildi. Geçerli olması için Vetra'yı yeniden başlatın.");
-                ExtStatus.Foreground = (System.Windows.Media.Brush)FindResource("FgMuted");
-                ExtRestartBtn.Visibility = Visibility.Visible;
+                ShowExtensionResult(removed);
                 await RefreshExtensionsAsync();
             };
             buttons.Children.Insert(0, toggle);
@@ -852,10 +855,19 @@ public partial class SettingsPage : UserControl
     {
         ext.Enabled = enabled;
         _prefs.Save();
-        ExtStatus.Text = Loc.T("Uzantı değişikliği kaydedildi. Geçerli olması için Vetra'yı yeniden başlatın.");
+        var applied = false;
+        try { applied = live is not null && await live.EnableAsync(enabled); } catch { }
+        ShowExtensionResult(applied);
+    }
+
+    /// <summary>Değişiklik hemen uygulandıysa yalnızca bilgi verir; uygulanamadıysa yeniden başlatma düğmesini gösterir.</summary>
+    private void ShowExtensionResult(bool applied)
+    {
+        ExtStatus.Text = applied
+            ? Loc.T("Uygulandı. Açık sayfalarda geçerli olması için sayfayı yenileyin.")
+            : Loc.T("Uzantı değişikliği kaydedildi. Geçerli olması için Vetra'yı yeniden başlatın.");
         ExtStatus.Foreground = (System.Windows.Media.Brush)FindResource("FgMuted");
-        ExtRestartBtn.Visibility = Visibility.Visible;
-        try { if (live is not null) await live.EnableAsync(enabled); } catch { }
+        if (!applied) ExtRestartBtn.Visibility = Visibility.Visible;
     }
 
     private async Task InstallAsync(Func<Task<string>> getFolder)
@@ -881,8 +893,10 @@ public partial class SettingsPage : UserControl
             _prefs.Extensions.RemoveAll(e => e.WebViewId == added.Id || e.Folder.Equals(folder, StringComparison.OrdinalIgnoreCase));
             _prefs.Extensions.Add(new InstalledExtension { Folder = folder, Name = added.Name, WebViewId = added.Id, Enabled = true });
             _prefs.Save();
-            ExtStatus.Text = Loc.Fmt("“{0}” yüklendi. Sayfalarda tam çalışması için Vetra'yı kapatıp yeniden açın.", added.Name);
-            ExtRestartBtn.Visibility = Visibility.Visible;
+            ExtStatus.Text = added.IsLive
+                ? Loc.Fmt("“{0}” yüklendi. Açık sayfalarda çalışması için sayfayı yenileyin.", added.Name)
+                : Loc.Fmt("“{0}” yüklendi. Sayfalarda tam çalışması için Vetra'yı kapatıp yeniden açın.", added.Name);
+            if (!added.IsLive) ExtRestartBtn.Visibility = Visibility.Visible;
             StoreBox.Clear();
             await RefreshExtensionsAsync();
         }

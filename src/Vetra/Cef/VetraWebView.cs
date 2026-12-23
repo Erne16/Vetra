@@ -100,7 +100,7 @@ public sealed class VetraWebView : Grid, IDisposable
         Background = new System.Windows.Media.SolidColorBrush(
             System.Windows.Media.Color.FromRgb(DefaultBackgroundColor.R, DefaultBackgroundColor.G, DefaultBackgroundColor.B));
 
-        _browser = new ChromiumWebBrowser
+        var control = new VetraBrowserControl
         {
             Address = "about:blank",
             RequestContext = reqCtx,
@@ -111,6 +111,7 @@ public sealed class VetraWebView : Grid, IDisposable
             },
         };
 
+        _browser = control;
         _core = new VetraWebCore(this, _browser, containerCache);
         _browser.RequestHandler = new VetraCefRequestHandler(_core, args => _core.RaiseWebResourceRequested(args));
         _browser.DisplayHandler = new VetraCefDisplayHandler(_core);
@@ -147,7 +148,18 @@ public sealed class VetraWebView : Grid, IDisposable
 
         await tcs.Task;
         await _core.OnBrowserReadyAsync();
+        _ = UncoverWhenPaintedAsync(control, _core);
         StartZoomWatcher();
+    }
+
+    /// <summary>İlk kare çizilince sayfayı gösterir. Gezinme beklemeyi yarıda keserse yeniden denenir; her durumda en geç 3 sn sonra gösterilir.</summary>
+    private static async Task UncoverWhenPaintedAsync(VetraBrowserControl control, VetraWebCore core)
+    {
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        while (sw.ElapsedMilliseconds < 3000 && !await core.WaitForFirstFrameAsync(3000 - (int)sw.ElapsedMilliseconds))
+            await Task.Delay(30);
+        DebugTrace.Mark("sayfa alanı gösterildi");
+        try { control.Uncover(); } catch { /* sekme bu arada kapatıldı */ }
     }
 
     private void StartZoomWatcher()
@@ -472,16 +484,18 @@ public sealed class VetraWebCore : IDisposable
     /// <summary>
     /// Sayfa ilk kareyi gerçekten çizene kadar bekler (en çok <paramref name="timeoutMs"/> ms). "Yükleme bitti" sinyali ile ekrana ilk karenin
     /// gelmesi arasında kısa bir boşluk vardır; pencere bu boşlukta gösterilirse sayfa alanı boş görünür.
+    /// Sayfa gerçekten bir kare çizdiyse true; süre dolduysa ya da gezinme beklemeyi kestiyse false.
     /// </summary>
-    public async Task WaitForFirstFrameAsync(int timeoutMs = 1500)
+    public async Task<bool> WaitForFirstFrameAsync(int timeoutMs)
     {
         try
         {
-            if (_devTools is null) return;
+            if (_devTools is null) return false;
             var task = _devTools.Runtime.EvaluateAsync("new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r(1))))", awaitPromise: true);
-            await Task.WhenAny(task, Task.Delay(timeoutMs));
+            if (await Task.WhenAny(task, Task.Delay(Math.Max(1, timeoutMs))) != task) return false;
+            return (await task)?.ExceptionDetails is null;
         }
-        catch { }
+        catch { return false; }
     }
 
     public async Task CapturePreviewAsync(VetraCaptureImageFormat _, Stream target)
@@ -518,19 +532,40 @@ public sealed class VetraWebCore : IDisposable
         if (_browser.IsBrowserInitialized) _browser.Print();
     }
 
-    public async Task ShowSaveAsUIAsync()
+    public async Task<string?> ShowSaveAsUIAsync()
     {
-        if (!_browser.IsBrowserInitialized) return;
-        var res = await _browser.EvaluateScriptAsync("document.documentElement.outerHTML");
-        if (!res.Success || res.Result is not string html) return;
+        if (!_browser.IsBrowserInitialized) return null;
+        var cleanTitle = string.Concat((_title ?? "").Where(c => !Path.GetInvalidFileNameChars().Contains(c))).Trim();
+        var baseName = cleanTitle.Length > 0 ? cleanTitle[..Math.Min(cleanTitle.Length, 80)] : "sayfa";
         var dlg = new Microsoft.Win32.SaveFileDialog
         {
             Title = Loc.T("Sayfayı kaydet"),
-            Filter = "HTML (*.html)|*.html",
-            FileName = "sayfa.html",
+            Filter = Loc.T("Tek dosya web sayfası (MHTML) (*.mhtml)|*.mhtml|Yalnızca HTML (*.html)|*.html"),
+            FilterIndex = 1,
+            DefaultExt = ".mhtml",
+            FileName = baseName,
         };
-        if (dlg.ShowDialog() == true)
-            await File.WriteAllTextAsync(dlg.FileName, html);
+        if (dlg.ShowDialog(OwnerWindow) != true) return null;
+
+        if (dlg.FileName.EndsWith(".mhtml", StringComparison.OrdinalIgnoreCase))
+        {
+            try
+            {
+                var snapJson = await CallDevToolsProtocolMethodAsync("Page.captureSnapshot", "{\"format\":\"mhtml\"}");
+                using var doc = JsonDocument.Parse(snapJson);
+                if (doc.RootElement.TryGetProperty("data", out var dataProp) && dataProp.GetString() is { Length: > 0 } mhtml)
+                {
+                    await File.WriteAllTextAsync(dlg.FileName, mhtml, System.Text.Encoding.UTF8);
+                    return dlg.FileName;
+                }
+            }
+            catch { }
+        }
+
+        var res = await _browser.EvaluateScriptAsync("document.documentElement.outerHTML");
+        if (!res.Success || res.Result is not string html) return null;
+        await File.WriteAllTextAsync(dlg.FileName, html, System.Text.Encoding.UTF8);
+        return dlg.FileName;
     }
 
     public void OpenDevToolsWindow()

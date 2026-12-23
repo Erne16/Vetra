@@ -127,6 +127,50 @@ public static partial class Extensions
         return EncodeChromiumId(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.Unicode.GetBytes(full)));
     }
 
+    /// <summary>Uzantının en uygun raster simge yolunu (manifest.json içinden) döndürür; yoksa null.</summary>
+    public static string? IconPathOf(string folder)
+    {
+        try
+        {
+            var manifestPath = Path.Combine(folder, "manifest.json");
+            if (!File.Exists(manifestPath)) return null;
+            using var doc = JsonDocument.Parse(File.ReadAllText(manifestPath));
+            var root = doc.RootElement;
+
+            string? PickFromElement(JsonElement el)
+            {
+                if (el.ValueKind == JsonValueKind.String) return el.GetString();
+                if (el.ValueKind != JsonValueKind.Object) return null;
+                foreach (var size in new[] { "32", "48", "64", "128", "16" })
+                {
+                    if (el.TryGetProperty(size, out var s) && s.ValueKind == JsonValueKind.String)
+                        return s.GetString();
+                }
+                foreach (var prop in el.EnumerateObject())
+                {
+                    if (prop.Value.ValueKind == JsonValueKind.String)
+                        return prop.Value.GetString();
+                }
+                return null;
+            }
+
+            string? rel = null;
+            if (root.TryGetProperty("action", out var act) && act.ValueKind == JsonValueKind.Object && act.TryGetProperty("default_icon", out var ai))
+                rel = PickFromElement(ai);
+            if (rel is null && root.TryGetProperty("browser_action", out var ba) && ba.ValueKind == JsonValueKind.Object && ba.TryGetProperty("default_icon", out var bi))
+                rel = PickFromElement(bi);
+            if (rel is null && root.TryGetProperty("icons", out var icons))
+                rel = PickFromElement(icons);
+            if (string.IsNullOrWhiteSpace(rel)) return null;
+
+            var full = Path.GetFullPath(Path.Combine(folder, rel.TrimStart('/', '\\').Replace('/', Path.DirectorySeparatorChar)));
+            if (!SafePaths.IsStrictlyUnder(full, folder) || !File.Exists(full)) return null;
+            var ext = Path.GetExtension(full).ToLowerInvariant();
+            return ext is ".png" or ".jpg" or ".jpeg" or ".ico" or ".bmp" ? full : null;
+        }
+        catch { return null; }
+    }
+
     /// <summary>Uzantının açılır paneli ya da ayar sayfası (sekmede açmak için), yoksa null.</summary>
     public static string? PageOf(string folder)
     {

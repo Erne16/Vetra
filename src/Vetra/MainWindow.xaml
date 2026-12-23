@@ -323,6 +323,7 @@
                             ToolTip="Ses çalan sekmeler" Visibility="Collapsed">
                         <Path Style="{StaticResource Icon}" Data="{StaticResource IconVolume}"/>
                     </Button>
+                    <StackPanel x:Name="PinnedExtensionsBar" Orientation="Horizontal" VerticalAlignment="Center"/>
                     <Button x:Name="ExtensionsBtn" Click="Extensions_Click" AutomationProperties.Name="Uzantılar" Style="{StaticResource IconButton}"
                             ToolTip="Uzantılar">
                         <Path Style="{StaticResource Icon}" Data="{StaticResource IconPuzzle}"/>

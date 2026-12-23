@@ -1485,3 +1485,53 @@ Tarihi göster	Show the date
 Saatin altına gün ve ay yazılır (analog saatte yoktur).	Day and month are written under the clock (not on the analog clock).
 Cumartesi 17 Aralık	Saturday, December 17
 saat ana sayfa saati tasarım dijital analog 24 saat 12 saat saniye tarih	clock home page clock style digital analog 24 hour 12 hour seconds date
+Güncellemeler	Updates
+Otomatik güncellemeler	Automatic updates
+Otomatik: yeni sürüm arka planda indirilip doğrulanır; siz onaylayınca ya da Vetra kapanırken kurulur. Yalnızca bildir: indirmeden haber verir. Kapalı: hiç denetlenmez. Mutlak Sessizlik Modu açıkken ve gizli pencerede hiçbir şey denetlenmez. Her sürüm imza ve özet doğrulanmadan açılmaz.	Automatic: a new version is downloaded and verified in the background, then installed when you confirm or when Vetra closes. Notify only: tells you without downloading. Off: never checks. Nothing is checked while Absolute Silent Mode is on or in a private window. No version is opened before its signature and checksum are verified.
+Otomatik indir ve hazırla	Download and prepare automatically
+Yalnızca bildir	Notify only
+Yeni sürüm var: Vetra {0}.	A new version is available: Vetra {0}.
+Vetra {0} hazır.	Vetra {0} is ready.
+Yeniden başlat ve güncelle	Restart and update
+Sonra	Later
+Bu sürümü atla	Skip this version
+Güncelleme başlatılamadı.	Could not start the update.
+güncelleme otomatik güncellemeler yeni sürüm indir bildir kapalı sürüm denetimi	update automatic updates new version download notify off version check
+• GitHub (Erne16/vetra): Otomatik güncellemeler açıksa en az 12 saatte bir yeni sürüm sorulur. Mutlak Sessizlik Modu'nda ve gizli pencerede sorulmaz; Ayarlar'dan kapatılabilir.\n	• GitHub (Erne16/vetra): when automatic updates are on, a new version is asked about at most every 12 hours. Not asked in Absolute Silent Mode or private windows; can be turned off in Settings.\n
+
+Tek dosya web sayfası (MHTML) (*.mhtml)|*.mhtml|Yalnızca HTML (*.html)|*.html	Single-file web page (MHTML) (*.mhtml)|*.mhtml|HTML only (*.html)|*.html
+Sayfa kaydedildi: {0}	Page saved: {0}
+Görünen alan	Visible area
+Tam sayfa (kaydırmalı)	Full page (scrolling)
+Diğer yer imleri	Other bookmarks
+Eşitlenen yer imleri	Synced bookmarks
+Tarayıcıdan yer imi al	Import bookmarks from browser
+Bulunan profillerden almak istediklerinizi seçin. Yalnızca yer imleri okunur; şifrelere ve çerezlere dokunulmaz.	Select the detected profiles to import from. Only bookmarks are read; passwords and cookies are never touched.
+{0} ({1}) — {2} yer imi	{0} ({1}) — {2} bookmarks
+{0} — Çerezler ve depolama	{0} — Cookies & storage
+Site depolama (localStorage)	Site storage (localStorage)
+Çerezlerde ve depolamada ara	Search cookies and storage
+{0} anahtar	{0} keys
+Bu sitede localStorage kaydı yok.	No localStorage entries for this site.
+{0} karakter	{0} chars
+Çerezler ve depolama…	Cookies & storage…
+SHA-256 doğrula	Verify SHA-256
+SHA-256 doğrula…	Verify SHA-256…
+Hesaplanan SHA-256 özeti	Computed SHA-256 hash
+Hesaplanıyor…	Computing…
+Beklenen SHA-256 (isteğe bağlı)	Expected SHA-256 (optional)
+Eşleşti — dosya sağlam.	Matched — file is intact.
+Uyuşmuyor — dosya farklı veya bozuk olabilir.	Mismatch — file may be different or corrupted.
+Hesaplanamadı: {0}	Could not compute: {0}
+“{0}” eklendi. Açık sayfalarda çalışması için sayfayı yenileyin.	“{0}” was added. Reload open pages for it to work on them.
+Sayfayı yenile	Reload page
+Uygulandı. Açık sayfalarda geçerli olması için sayfayı yenileyin.	Applied. Reload open pages for it to take effect there.
+“{0}” yüklendi. Açık sayfalarda çalışması için sayfayı yenileyin.	“{0}” was installed. Reload open pages for it to work on them.
+İçe aktarılacak başka tarayıcı bulunamadı.	No other browser was found to import from.
+Başka tarayıcıdan al	Import from another browser
+Nelerin, hangi profillerden alınacağını seçin. Her şey bu bilgisayarda kalır; şifrelere ve çerezlere dokunulmaz.	Choose what to import and from which profiles. Everything stays on this computer; passwords and cookies are not touched.
+Alınıyor…	Importing…
+{0} yer imi eklendi.	{0} bookmarks added.
+{0} geçmiş kaydı eklendi.	{0} history entries added.
+Okunamayan: {0}. O tarayıcıyı kapatıp yeniden deneyin.	Could not read: {0}. Close that browser and try again.
+Başka tarayıcıdan yer imi ve geçmiş al…	Import bookmarks and history from another browser…

@@ -33,6 +33,8 @@ jobs:
 
       - name: Yayın paketi (Bağımsız CEF)
         shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           $v = "${{ steps.ver.outputs.version }}"
           dotnet publish src/Vetra/Vetra.csproj -c Release -r win-x64 --self-contained true `
@@ -41,6 +43,14 @@ jobs:
 
           foreach ($req in @("Vetra.exe", "libcef.dll", "icudtl.dat", "CefSharp.BrowserSubprocess.exe", "locales\en-US.pak")) {
             if (-not (Test-Path (Join-Path "publish" $req))) { throw "Eksik CEF dosyası: $req" }
+          }
+
+          # H.264/AAC destekli kendi motorumuz: ayrı bir ön sürümden indirilir, özeti scripts/engine.json ile doğrulanır.
+          if (Test-Path "scripts/engine.json") {
+            $e = Get-Content "scripts/engine.json" -Raw -Encoding utf8 | ConvertFrom-Json
+            gh release download $e.tag --pattern $e.file --dir motor
+            if ($LASTEXITCODE -ne 0) { throw "Motor indirilemedi: $($e.tag) / $($e.file)" }
+            & "scripts/use-engine.ps1" -Target "publish" -Zip "motor/$($e.file)"
           }
 
           Get-ChildItem "publish" -Recurse -File -Include *.xml, *.pdb | Remove-Item -Force

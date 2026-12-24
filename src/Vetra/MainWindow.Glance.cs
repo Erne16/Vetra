@@ -126,6 +126,7 @@ public partial class MainWindow
         var core = web.Core;
         if (core is null) return;
         core.Settings.AreDevToolsEnabled = false;
+        core.DownloadStarting += (_, ev) => OnDownloadStarting(core, ev);
         core.DocumentTitleChanged += (_, _) =>
         {
             if (!string.IsNullOrWhiteSpace(core.DocumentTitle))

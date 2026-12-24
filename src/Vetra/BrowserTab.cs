@@ -132,9 +132,10 @@ public sealed class BrowserTab : INotifyPropertyChanged
     /// <summary>Oltalama/zararlı site uyarısı gösteriliyorsa engellenen adres.</summary>
     public string? PhishingBlockedUrl { get; set; }
 
-    /// <summary>Bu sekmede etkin olan parmak izi koruma betiğinin kimliği (kapatıldığında kaldırmak için).</summary>
-    public string? FpScriptId { get; set; }
-    public string? FpSig { get; set; }
+    public readonly SemaphoreSlim ProtectionGate = new(1, 1);
+    /// <summary>Bu sekmede etkin olan koruma betiği ve motordaki kimliği (değişince eskisini kaldırmak için).</summary>
+    public string? ProtectionScriptId { get; set; }
+    public string? ProtectionScript { get; set; }
 
     /// <summary>Sayfa yükleniyor mu (yüklenme çubuğu ve yenile/durdur düğmesi için).</summary>
     public bool IsLoading { get; set; }

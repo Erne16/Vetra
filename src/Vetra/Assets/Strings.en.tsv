@@ -690,7 +690,9 @@ ya da ana parola:	or master password:
 • Gezdiğiniz siteler.\n	• The sites you visit.\n
 • Kasa dosyanız çalınırsa başka bilgisayarda yine açılamaz.\n	• If your vault file is stolen it still cannot be opened on another computer.\n
 • Seçtiğiniz arama motoru, bir şey aradığınızda (sorgunuzu o motor görür).\n	• The search engine you chose, when you search for something (that engine sees your query).\n
-• easylist.to: reklam/izleyici listeleri için ilk açılışta ve haftada bir (Gizlilik ayarlarından kapatılabilir), bir de "Listeleri güncelle"ye bastığınızda.\n\n	• easylist.to: for ad/tracker lists at first start and weekly (can be turned off in Privacy settings), and when you press "Update lists".\n\n
+• easylist.to, filters.adtidy.org, secure.fanboy.co.nz ve phishing.army: reklam, izleyici ve oltalama listeleri için ilk açılışta ve haftada bir (Gizlilik ayarlarından kapatılabilir), bir de "Listeleri güncelle"ye bastığınızda.\n	• easylist.to, filters.adtidy.org, secure.fanboy.co.nz and phishing.army: for ad, tracker and phishing lists at first start and weekly (can be turned off in Privacy settings), and when you press "Update lists".\n
+• api.pwnedpasswords.com: yalnızca siz sızan şifre kontrolünü başlatınca. Şifreniz değil, özetinin ilk 5 karakteri gider.\n	• api.pwnedpasswords.com: only when you start the leaked-password check. Not your password, just the first 5 characters of its hash is sent.\n
+• Arama önerileri açıksa seçtiğiniz arama motoru (yazdıklarınızı görür); ana sayfa kısayollarının simgeleri için o sitenin kendisi; Google Çeviri ve uzantı mağazaları, yalnızca siz kullanınca.\n\n	• If search suggestions are on, your chosen search engine (it sees what you type); for start-page shortcut icons, the site itself; Google Translate and the extension stores, only when you use them.\n\n
 “{0}” çalıştırılabilir bir dosya. Çalıştırırsanız bilgisayarınızda istediğini yapabilir.\n\n	“{0}” is an executable file. If you run it, it can do anything it wants on your computer.\n\n
 “{0}” uzantısı aşağıdaki izinleri istiyor:\n\n{1}\n\n	The extension “{0}” is asking for these permissions:\n\n{1}\n\n
 {0} kayıt	{0} entries
@@ -1424,6 +1426,17 @@ kamerayı kullanmak	to use the camera
 mikrofonu kullanmak	to use the microphone
 konumunuza erişmek	to access your location
 bildirim göndermek	to send notifications
+birden fazla dosya indirmek	to download multiple files
+Birden fazla indirme	Multiple downloads
+Panoyu okuma	Reading the clipboard
+Ev ağı	Home network
+Bu bilgisayardaki programlar	Programs on this computer
+ev ağınızdaki cihazlara (modem, yazıcı gibi) bağlanmak	to connect to devices on your home network (such as a router or printer)
+bu bilgisayardaki programlara (e-imza uygulaması gibi) bağlanmak	to connect to programs on this computer (such as an e-signature app)
+panoya kopyaladıklarınızı okumak	to read what you have copied to the clipboard
+{0}, ekranınızın tamamını görmek istiyor. Paylaşım, siteden durdurana ya da sekmeyi kapatana kadar sürer.	{0} wants to see your entire screen. Sharing continues until you stop it on the site or close the tab.
+Ekranı paylaş	Share screen
+Paylaşma	Don't share
 Engelle	Block
 {0} sitesinin güvenlik sertifikası geçersiz ({1}).\n\nBağlantı güvenli olmayabilir; parolalarınız ve kişisel bilgileriniz ele geçirilebilir. Yine de devam edilsin mi?	The security certificate of {0} is not valid ({1}).\n\nThe connection may not be safe; your passwords and personal information could be intercepted. Continue anyway?
 Güvenlik uyarısı	Security warning
@@ -1439,7 +1452,7 @@ Tüm dosyalar	All files
 Desteklenen dosyalar	Supported files
 Bu sayfa tekrar tekrar çöktü. Yenilemek için F5'e basın.	This page keeps crashing. Press F5 to reload.
 Donanım ivmesini kapat	Turn off hardware acceleration
-Sayfalarda siyah ekran ya da titreme görüyorsanız açın; çizim işlemci üzerinde yapılır. Vetra yeniden başlayınca geçerli olur.	Turn this on if pages show a black screen or flicker; drawing is done on the CPU. Takes effect after Vetra restarts.
+Sayfalarda siyah ekran ya da titreme görüyorsanız açın; çizim işlemci üzerinde yapılır, MP4 videolar oynamaz. Vetra yeniden başlayınca geçerli olur.	Turn this on if pages show a black screen or flicker; drawing is done on the CPU and MP4 videos will not play. Takes effect after Vetra restarts.
 {0} sitesi şunu diyor	{0} says
 Sayfa şunu diyor	This page says
 Bu sayfadan ayrılmak istiyor musunuz?\nYaptığınız değişiklikler kaydedilmeyebilir.	Do you want to leave this page?\nChanges you made may not be saved.
@@ -1515,13 +1528,8 @@ Site depolama (localStorage)	Site storage (localStorage)
 Bu sitede localStorage kaydı yok.	No localStorage entries for this site.
 {0} karakter	{0} chars
 Çerezler ve depolama…	Cookies & storage…
-SHA-256 doğrula	Verify SHA-256
-SHA-256 doğrula…	Verify SHA-256…
 Hesaplanan SHA-256 özeti	Computed SHA-256 hash
 Hesaplanıyor…	Computing…
-Beklenen SHA-256 (isteğe bağlı)	Expected SHA-256 (optional)
-Eşleşti — dosya sağlam.	Matched — file is intact.
-Uyuşmuyor — dosya farklı veya bozuk olabilir.	Mismatch — file may be different or corrupted.
 Hesaplanamadı: {0}	Could not compute: {0}
 “{0}” eklendi. Açık sayfalarda çalışması için sayfayı yenileyin.	“{0}” was added. Reload open pages for it to work on them.
 Sayfayı yenile	Reload page
@@ -1535,3 +1543,30 @@ Alınıyor…	Importing…
 {0} geçmiş kaydı eklendi.	{0} history entries added.
 Okunamayan: {0}. O tarayıcıyı kapatıp yeniden deneyin.	Could not read: {0}. Close that browser and try again.
 Başka tarayıcıdan yer imi ve geçmiş al…	Import bookmarks and history from another browser…
+Koruma bu sitede kapalı. Açmak için tıklayın.	Protection is off on this site. Click to turn it on.
+Kalkan bu sitede tamamen kapalı. Site yine de uyarı gösteriyorsa bunu kendi verilerinde saklıyor olabilir: aşağıdaki Çerezler ve depolama düğmesinden silin.	The shield is completely off on this site. If the site still shows a warning, it may have stored it in its own data: delete it with the Cookies and storage button below.
+Yeniden indir	Download again
+Diğer işlemler	More actions
+Dosyayı doğrula (SHA-256)	Verify file (SHA-256)
+Gizle	Hide
+Dosyanın SHA-256 kodu. İndirdiğiniz sitede yazan kodla aynıysa dosya bozulmamış ve değiştirilmemiştir.	The file's SHA-256 code. If it matches the code shown on the site you downloaded it from, the file is intact and unchanged.
+Sitede yazan kod (isteğe bağlı)	Code shown on the site (optional)
+Eşleşti: dosya sağlam.	Match: the file is intact.
+Eşleşmedi: dosya bozuk, farklı ya da kod yanlış.	No match: the file is damaged or different, or the code is wrong.
+Kopyalandı	Copied
+Yeniden indirmek için açık bir sekme gerekli.	An open tab is needed to download again.
+{0} uzantısını aç	Open {0}
+İndirme başlamadı: site yanıt vermiyor ya da bağlantının süresi dolmuş.	Download did not start: the site is not responding or the link has expired.
+Sustur	Mute
+Tümünü sil	Delete all
+Varsayılana sıfırla	Reset to defaults
+Doldur	Fill
+Okuma listesine ve çevrimdışı arşive eklendi.	Added to the reading list and offline archive.
+Ekran görüntüsü alınamadı.	Could not take the screenshot.
+İndirilen pakette Vetra.exe bulunamadı.	Vetra.exe was not found in the downloaded package.
+Web motoru (CEF) başlatılamadı:\n\n	The web engine (CEF) could not start:\n\n
+İndiriliyor: {0}	Downloading: {0}
+Dosya silinemedi: başka bir program kullanıyor olabilir.	The file could not be deleted: another program may be using it.
+Okuma listesine eklendi.	Added to the reading list.
+Bir daha sorma	Don't ask again
+Ara ya da adres yaz	Search or type an address

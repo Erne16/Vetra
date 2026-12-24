@@ -28,6 +28,8 @@ public partial class MainWindow
             ContentHost.Children.Add(_splitter);
         }
         _splitter.Visibility = splitting ? Visibility.Visible : Visibility.Collapsed;
+        // Öbür yarı uyutulmuş ya da henüz yüklenmemiş olabilir; uyandırılmazsa boş kalır, tıklanmaz ve yazılmaz.
+        if (splitting && partner!.LazyUrl is not null) _ = EnsureTabLoadedAsync(partner);
 
         foreach (var tab in _tabs)
         {
@@ -55,6 +57,7 @@ public partial class MainWindow
         if (tab.SplitPartner is { } p)
         {
             p.SplitPartner = null; tab.SplitPartner = null;
+            p.LastActiveUtc = DateTime.UtcNow; // az önce ekrandaydı, hemen uyutulmasın
             foreach (var t in _tabs) t.View.Visibility = t == Current ? Visibility.Visible : Visibility.Collapsed;
             ApplySplitLayout();
             return;
@@ -70,12 +73,11 @@ public partial class MainWindow
     private void SplitWithTab(BrowserTab other)
     {
         if (Current is not { Page: null } cur || other.Page is not null || cur == other) return;
-        if (cur.SplitPartner is { } oldCur) oldCur.SplitPartner = null;
+        if (cur.SplitPartner is { } oldCur) { oldCur.SplitPartner = null; oldCur.LastActiveUtc = DateTime.UtcNow; }
         if (other.SplitPartner is { } oldOther) oldOther.SplitPartner = null;
         cur.SplitPartner = other;
         other.SplitPartner = cur;
-        other.View.Visibility = Visibility.Visible;
-        cur.View.Visibility = Visibility.Visible;
+        foreach (var t in _tabs) t.View.Visibility = t == cur || t == other ? Visibility.Visible : Visibility.Collapsed;
         ApplySplitLayout();
     }
 
@@ -97,13 +99,11 @@ public partial class MainWindow
     /// <summary>Bölmeye tıklanınca o sekme etkin olur (adres çubuğu ve kısayollar ona geçer).</summary>
     private void HookSplitFocus(BrowserTab tab)
     {
-        tab.View.GotKeyboardFocus += (_, _) =>
+        if (tab.View.CoreWebView2 is not { } core) return;
+        core.GotFocus += (_, _) =>
         {
-            if (Current is { } c && c != tab && c.SplitPartner == tab) TabList.SelectedItem = tab;
-        };
-        tab.View.PreviewMouseDown += (_, _) =>
-        {
-            if (Current is { } c && c != tab && c.SplitPartner == tab) TabList.SelectedItem = tab;
+            // Bildirim geç gelebilir; klavye bu arada öbür yarıya döndüyse sekme değiştirilmez.
+            if (Current is { } c && c != tab && c.SplitPartner == tab && tab.View.HasNativeFocus) TabList.SelectedItem = tab;
         };
     }
 }

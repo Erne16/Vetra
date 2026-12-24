@@ -8,19 +8,16 @@
 <p align="center"><a href="README.md">Türkçe</a> · <b>English</b></p>
 
 <p align="center">
-  <a href="https://github.com/Erne16/vetra/releases/latest"><strong>⬇️ Download Vetra (Latest — Windows 64-bit)</strong></a>
+  <a href="https://github.com/Erne16/vetra/releases/latest"><strong>Download Vetra (Windows 64-bit)</strong></a>
   <br>
-  <a href="https://github.com/Erne16/vetra/releases/download/v1.4.0/Vetra-1.4.0-win-x64.zip">Installer / Portable Bundle (.zip)</a> ·
-  <a href="CHANGELOG.md">Changelog (1.4.0)</a> ·
-  <a href="https://github.com/Erne16/vetra/releases">All Releases</a>
+  <a href="CHANGELOG.md">Changelog</a> ·
+  <a href="https://github.com/Erne16/vetra/releases">All releases</a>
 </p>
 
 # Vetra
 
 An **open-source, independent Chromium (CEF)-based Windows browser** that puts privacy and user control first.
 No Microsoft Edge WebView2 required; search goes to the engine you pick, while the interface, privacy engine, password vault, and data management are written entirely in this project.
-
-> **Status: 1.4.0 — Big Major Release (Independent Chromium / CEF 158).** Microsoft Edge WebView2 has been completely removed; built-in DNS-over-HTTPS (DoH) and network-level 3rd-party cookie blocking are now included. See [CHANGELOG.md](CHANGELOG.md) for full details.
 
 ## Why?
 
@@ -38,8 +35,8 @@ When launching independent Chromium (CEF), background networking, component upda
 | **Isolated tabs** | Disposable tabs (separate profile deleted on close) and container tabs (persistent separate profiles such as Work or Banking). Privacy x-ray shows contacted third parties and clears cookies, HTTP cache, and DOM storage across origins |
 | **Password & cookie vault** | Serverless local password vault (AES-256-GCM + Windows PIN / Argon2id), **TOTP (RFC 6238)** codes, password health & breach checks, optional DPAPI-encrypted **cookie vault** (`cookies.vetra`), encrypted folder sync, and stealer decoy files |
 | **Appearance & new tab** | 30 preset themes, 8 layout/shape styles, 8 offline high-res wallpapers, custom photo support, site shortcuts, and customizable toolbar |
-| **Extensions & scripts** | Install Chrome Web Store / Edge Add-ons / folder extensions (real Chromium extension IDs + **1-click restart**) plus per-site Userscripts |
-| **Updates & language** | "Check for updates" connects only on demand; nothing installs until ECDSA P-256 signature and SHA-256 digest verification succeeds (`docs/RELEASING.md`). Full Turkish & English UI |
+| **Extensions & scripts** | Install Chrome Web Store / Edge Add-ons / folder extensions (with real Chromium extension IDs); adding, toggling, and removing them works **without a restart**. Per-site userscripts are supported too |
+| **Updates & language** | New versions are downloaded in the background and installed when you confirm or when Vetra closes; you can choose "notify only" or "off". Nothing installs until the ECDSA P-256 signature and SHA-256 digest are verified (`docs/RELEASING.md`). Full Turkish & English UI |
 
 ## Privacy: what exactly happens?
 
@@ -47,21 +44,24 @@ When launching independent Chromium (CEF), background networking, component upda
 
 - The sites you visit, your chosen DoH resolver (if enabled), and your search engine when you search.
 - If search suggestions are on: what you type in the address bar goes to the search engine (never in private windows; can be turned off).
-- `easylist.to`: ad/tracker lists (on first run and weekly; can be turned off).
+- `easylist.to`, `filters.adtidy.org`, `secure.fanboy.co.nz`, and `phishing.army`: ad, tracker, and phishing lists (on first run and weekly; can be turned off).
+- `api.pwnedpasswords.com`: only when you start a breached-password check; it receives the first 5 characters of the password's hash, never the password.
 - Shortcut icons on the new tab page: fetched only from that site itself.
-- Google Translate, extension stores, and GitHub update checks: only when you trigger them.
+- `github.com`: update checks (at most every 12 hours; can be turned off). Never automatic in Absolute Silence Mode or private windows.
+- Google Translate and extension stores: only when you use them.
 
 Your data stays on this computer, in `%LOCALAPPDATA%\Vetra` (previous `VetraCef` / `Tarayici` folders are migrated automatically).
 
 ## Installation
 
-👉 **[Download Latest Release (v1.4.0 — Big Major)](https://github.com/Erne16/vetra/releases/latest)**
+Get one of these from the [latest release page](https://github.com/Erne16/vetra/releases/latest):
 
-- **[Vetra-Kurulum-1.4.0.exe](https://github.com/Erne16/vetra/releases/download/v1.4.0/Vetra-Kurulum-1.4.0.exe)**: one-click installer. Double-click and the setup window opens.
-- **[Vetra-1.4.0-win-x64.zip](https://github.com/Erne16/vetra/releases/download/v1.4.0/Vetra-1.4.0-win-x64.zip)**: extract and run `Vetra.exe` directly (portable), or run `Vetra.exe --install` to install permanently into `%LOCALAPPDATA%\Programs\Vetra`. To uninstall: Settings > Apps > Vetra.
-- Releases & changelog: [All Releases](https://github.com/Erne16/vetra/releases) · [CHANGELOG.md](CHANGELOG.md)
+- **`Vetra-Kurulum-….exe`**: one-click installer. Double-click it and press "Install".
+- **`Vetra-…-win-x64.zip`**: portable. Extract it and run `Vetra.exe`.
 
-Requirements: Windows 10/11 (64-bit). **Microsoft Edge WebView2 Runtime is NOT required.**
+To uninstall: Windows Settings > Apps > Vetra.
+
+Requirements: Windows 10/11 (64-bit). No .NET or WebView2 runtime needed.
 
 ## Building from source
 
@@ -77,10 +77,13 @@ powershell -ExecutionPolicy Bypass -File scripts/publish.ps1 -SelfContained
 
 Tests: `dotnet run --project tests/Vetra.Tests`
 
+**MP4 (H.264/AAC):** In released builds, Windows decodes MP4; the package contains no H.264/AAC decoder. The stock CEF package cannot do this, so MP4 videos do not play in a Vetra built from source. To build the same engine yourself, use the [Colab notebook](tools/ColabCef/Vetra-CEF-Derleme.ipynb) and install the resulting package with `scripts/use-engine.ps1`.
+
 ## Known limitations
 
 - Windows only (64-bit).
-- Because Chrome extensions load via `--load-extension` at startup, installing/toggling/removing an extension takes effect after clicking the built-in **"Restart now"** button. Ad & tracker blocking runs directly in Vetra's network engine.
+- Copy-protected (Widevine DRM) streams cannot be played: Netflix, Disney+, Spotify, etc.
+- MP4 (H.264) video is decoded on the GPU; it does not play while "Turn off hardware acceleration" is on.
 - Without Windows Hello (a security chip) on the PC, a vault opened with the Windows PIN is protected by your Windows account; adding a master password is stronger against malware running under the same account.
 - Private windows leave no local traces, but they are not a VPN.
 

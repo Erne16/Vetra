@@ -21,6 +21,12 @@ public static class CefRuntimeHost
             ? $"Chromium {CefSharp.Cef.ChromiumVersion} (Bağımsız CEF {CefSharp.Cef.CefVersion})"
             : "Bağımsız Chromium (CEF)";
 
+    /// <summary>
+    /// Motorun teknik günlüğü; yalnızca geliştirici izinde (VETRA_TRACE) tutulur. Windows'un kendi tanılama izlemesi, motorun ayrıntılı kaydını
+    /// çalışırken açabiliyor ve o zaman gizli pencereler dahil ziyaret edilen bütün adresler bu dosyaya yazılıyordu.
+    /// </summary>
+    private static string EngineLog => Path.Combine(AppData.Folder, "cef_debug.log");
+
     public static bool Initialize(Prefs prefs)
     {
         if (CefSharp.Cef.IsInitialized == true) return true;
@@ -44,9 +50,10 @@ public static class CefRuntimeHost
             RootCachePath = CacheRoot,
             CachePath = Path.Combine(CacheRoot, "Default"),
             PersistSessionCookies = true,
-            LogSeverity = LogSeverity.Warning,
-            LogFile = Path.Combine(AppData.Folder, "cef_debug.log"),
+            LogSeverity = DebugTrace.Enabled ? LogSeverity.Warning : LogSeverity.Disable,
+            LogFile = EngineLog,
         };
+        if (!DebugTrace.Enabled) try { File.Delete(EngineLog); } catch { } // eski sürümden kalan
 
         // Geliştirici teşhisi: VETRA_REMOTE_DEBUGGING_PORT ortam değişkeni verilirse Chromium hata ayıklama bağlantısı (yalnızca bu bilgisayarda, 127.0.0.1) açılır.
         // Varsayılan kapalıdır; ayarlarda karşılığı yoktur.
@@ -71,8 +78,10 @@ public static class CefRuntimeHost
 
         // Yazım denetimi: Windows'un kendi sözlükleri kullanılır (sözlük indirmesi yok, internete bağlanmaz).
         settings.CefCommandLineArgs.Add("enable-features", "WinUseBrowserSpellChecker");
-        // Açılışta pencere DWM ile gizli başlar; Chromium bunu "örtülü pencere" sayıp çizmeyi geciktirmesin.
-        settings.CefCommandLineArgs.Add("disable-features", "CalculateNativeWinOcclusion");
+        // CalculateNativeWinOcclusion: açılışta pencere DWM ile gizli başlar; Chromium bunu "örtülü pencere" sayıp çizmeyi geciktirmesin.
+        // FedCm: sitelerdeki "Google ile oturum aç" kutusu. Motor kutuyu Chrome'un kendi penceresine çizmek ister; Vetra'da öyle bir pencere
+        // olmadığından bütün tarayıcı çöküyordu. Kapalıyken siteler her zamanki giriş penceresini açar.
+        settings.CefCommandLineArgs.Add("disable-features", "CalculateNativeWinOcclusion,FedCm");
         settings.CefCommandLineArgs.Add("disable-backgrounding-occluded-windows", "1");
         settings.CefCommandLineArgs.Add("disable-background-networking", "1");
         settings.CefCommandLineArgs.Add("disable-component-update", "1");

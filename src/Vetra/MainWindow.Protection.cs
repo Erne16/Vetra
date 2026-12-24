@@ -23,6 +23,7 @@ public partial class MainWindow
     {
         try
         {
+            core.Profile.SetThirdPartyCookieExceptions(_prefs.DisabledHosts.Select(Prefs.SiteScope));
             core.Profile.PreferredTrackingPreventionLevel = _prefs.StrictTrackingPrevention
                 ? VetraTrackingPreventionLevel.Strict
                 : VetraTrackingPreventionLevel.Balanced;
@@ -49,11 +50,12 @@ public partial class MainWindow
         var top = tab.TopLevelUrl;
         var pageHost = HostOf(top);
         if (pageHost is null || _env is null) return;
-        if (_prefs.SendGpc) { try { e.Request.Headers.SetHeader("Sec-GPC", "1"); } catch { } }
+        var off = _prefs.IsDisabledFor(pageHost); // kalkan bu sitede kapalı: isteklere hiç dokunulmaz, yalnızca sayılır
+        if (_prefs.SendGpc && !off) { try { e.Request.Headers.SetHeader("Sec-GPC", "1"); } catch { } }
         tab.TotalRequests++; // engellenenler de dahil: sayfanın yapmaya çalıştığı tüm istekler
         var reqHost = HostOf(e.Request.Uri);
         var third = ThirdParties.IsThirdParty(pageHost, reqHost);
-        if (third && e.ResourceContext != VetraWebResourceContext.Document)
+        if (third && !off && e.ResourceContext != VetraWebResourceContext.Document)
         {
             // Üçüncü taraflara sayfanın tam adresi (yol, sorgu) gitmez: yalnızca alan adı ("origin") gider. Sıkı kipte boş gider.
             try
@@ -75,16 +77,16 @@ public partial class MainWindow
                 }
             }
         }
-        if (!_prefs.BlockAds || _prefs.IsDisabledFor(pageHost)) return;
+        if (off || !_prefs.BlockAds) return;
 
         var url = e.Request.Uri;
         if (e.ResourceContext == VetraWebResourceContext.Document &&
             string.Equals(url, top, StringComparison.OrdinalIgnoreCase))
             return; // sayfanın kendisi engellenmez
 
-        if (!_filters.ShouldBlock(url, pageHost, MapType(e.ResourceContext))) return;
+        if (!_filters.ShouldBlock(url, pageHost, MapType(e.ResourceContext), out var redirect)) return;
 
-        e.Response = new VetraWebResourceResponse { StatusCode = 403, ReasonPhrase = "Blocked" };
+        e.Response = new VetraWebResourceResponse { StatusCode = 403, ReasonPhrase = "Blocked", Stub = RequestStubs.Find(redirect) };
         tab.BlockedCount++;
         if (third && ThirdParties.Registrable(reqHost) is { Length: > 0 } bk)
         {
@@ -110,6 +112,7 @@ public partial class MainWindow
                 HideFillPopup();
                 if (_pending is not null) _pendingNavigated = true; // giriş sonrası sayfa değişti: yenisi yüklenince teklif et
             }
+            else if (tab == Current?.SplitPartner && _pending is not null) _pendingNavigated = true;
         });
 
         if (IsWebAddress(uri)) tab.IsStartPage = false; // başlangıç sayfasından bir siteye geçildi
@@ -173,6 +176,7 @@ public partial class MainWindow
         tab.PhishingBlockedUrl = null;
         if (HostOf(tab.TopLevelUrl) != host) { tab.Favicon = null; tab.Preview = null; } // başka siteye geçildi: eski site simgesi ve önizlemesi kalmasın
         tab.TopLevelUrl = uri;
+        SyncEnginePermissions(tab, core, uri);
         tab.BlockedCount = 0;
         tab.TotalRequests = 0;
         lock (tab.ThirdParty) tab.ThirdParty.Clear();
@@ -180,19 +184,28 @@ public partial class MainWindow
         Dispatcher.BeginInvoke(() => { if (tab == Current) UpdateShield(); });
     }
 
+    /// <summary>Bağlantı sayfa açmayıp indirmeye döndü: ekranda hâlâ önceki sayfa var, kalkan da onun adresine göre çalışmaya devam eder.</summary>
+    private void RestorePageAddress(BrowserTab tab, VetraWebCore core, VetraDownloadOperation download)
+    {
+        var target = HostOf(tab.TopLevelUrl);
+        if (target is null || target != HostOf(download.Uri) && target != HostOf(download.OriginalUri)) return;
+        var page = core.Source;
+        if (!IsWebAddress(page)) { tab.TopLevelUrl = null; return; }
+        tab.TopLevelUrl = page;
+        core.Settings.IsScriptEnabled = !_prefs.IsJsDisabledFor(HostOf(page));
+    }
+
     // Kozmetik filtre CSS'ini sayfaya enjekte eder. CSP'den etkilenmesin diye (style-src engellemesi) önce
     // oluşturulabilir stil sayfası (adoptedStyleSheets) denenir; olmazsa <style> öğesine düşülür.
     private const string CosmeticScript = """
         (function (css) {
           if (window !== window.top) return;
-          var t0 = performance.now(), took = -1;
           function apply() {
             try {
               if ('adoptedStyleSheets' in document && typeof CSSStyleSheet === 'function') {
                 var sheet = new CSSStyleSheet();
                 sheet.replaceSync(css);
                 document.adoptedStyleSheets = Array.prototype.concat.call([], document.adoptedStyleSheets, [sheet]);
-                took = performance.now() - t0;
                 return true;
               }
             } catch (e) { }
@@ -201,17 +214,15 @@ public partial class MainWindow
             var s = document.createElement('style');
             s.textContent = css;
             p.appendChild(s);
-            took = performance.now() - t0;
             return true;
           }
           if (!apply()) {
             var n = 0, t = setInterval(function () { if (apply() || ++n > 100) clearInterval(t); }, 30);
           }
-          return took; // yalnızca ölçüm izi için (ms); -1: sonradan uygulanacak
         })(__CSS__);
         """;
 
-    private async void ApplyCosmeticFilter(BrowserTab tab, VetraWebCore core, VetraContentLoadingEventArgs e)
+    private void ApplyCosmeticFilter(BrowserTab tab, VetraWebCore core, VetraContentLoadingEventArgs e)
     {
         try
         {
@@ -219,7 +230,7 @@ public partial class MainWindow
             var host = HostOf(tab.TopLevelUrl);
             if (host is null || _prefs.IsDisabledFor(host)) return;
 
-            var css = AppState.Cosmetic.BuildCss(host);
+            var css = AppState.Cosmetic.BuildCss(host, generic: !_filters.SkipsGenericHiding(tab.TopLevelUrl!));
             if (css.Length == 0) return;
 
             var sw = System.Diagnostics.Stopwatch.StartNew();
@@ -234,9 +245,8 @@ public partial class MainWindow
                 _cachedCss = css;
                 _cachedScript = script;
             }
-            var result = await core.ExecuteScriptAsync(script);
-            if (DebugTrace.Enabled)
-                DebugTrace.Write($"cosmetic host={host} css={css.Length / 1024}KB roundtrip={sw.ElapsedMilliseconds}ms inpage={result}ms");
+            core.RunScript(script);
+            if (DebugTrace.Enabled) DebugTrace.Write($"cosmetic host={host} css={css.Length / 1024}KB {sw.ElapsedMilliseconds}ms");
         }
         catch
         {
@@ -436,37 +446,65 @@ public partial class MainWindow
         """;
     }
 
-    private async Task ApplyFingerprintProtectionAsync(BrowserTab tab, VetraWebCore core)
+    /// <summary>
+    /// Sayfa oluşurken (aynı siteden çerçevelerde de) çalışan koruma betiğini sekmeye ekler: GPC işareti, parmak izi koruması, dikkat
+    /// kalkanı ve listelerin siteye özel kuralları. Ayarlar, listeler ya da kalkanın kapalı olduğu siteler değişince yenilenir.
+    /// </summary>
+    private async Task ApplyPageProtectionAsync(BrowserTab tab, VetraWebCore core)
     {
+        await tab.ProtectionGate.WaitAsync(); // aynı anda iki kez eklenirse eski betik sekmede unutulur ve kapatılamazdı
         try
         {
-            if (_prefs.BlockFingerprinting)
-            {
-                // Koruması kapatılan siteler (kalkan paneli) betiğe verilir; liste değişince betik yenilenir.
-                var sites = _prefs.DisabledHosts.Select(h => h.ToLowerInvariant()).OrderBy(h => h).ToList();
-                var sig = string.Join(",", sites);
-                if (tab.FpScriptId is not null && tab.FpSig != sig) { core.RemoveScriptToExecuteOnDocumentCreated(tab.FpScriptId); tab.FpScriptId = null; }
-                if (tab.FpScriptId is null)
-                {
-                    tab.FpScriptId = await core.AddScriptToExecuteOnDocumentCreatedAsync(FingerprintScript(_fpSeed, System.Text.Json.JsonSerializer.Serialize(sites)));
-                    tab.FpSig = sig;
-                }
-            }
-            else if (tab.FpScriptId is not null)
-            {
-                core.RemoveScriptToExecuteOnDocumentCreated(tab.FpScriptId);
-                tab.FpScriptId = null;
-            }
+            var script = ProtectionScript();
+            if (script == tab.ProtectionScript) return;
+            var old = tab.ProtectionScriptId;
+            tab.ProtectionScript = script;
+            tab.ProtectionScriptId = script is null ? null : await core.AddScriptToExecuteOnDocumentCreatedAsync(script);
+            if (old is not null) core.RemoveScriptToExecuteOnDocumentCreated(old);
         }
         catch { }
+        finally { tab.ProtectionGate.Release(); }
     }
 
-    private static string FingerprintScript(int seed, string offSitesJson) => $$"""
+    /// <summary>Sekmenin ilk sayfasından önce kuralların yüklenmesini bekler (yavaş diskte en çok 1,5 sn), sonra koruma betiğini tamamlar.</summary>
+    private async Task AwaitProtectionAsync(BrowserTab tab)
+    {
+        if (!AppState.FiltersLoaded.IsCompleted) await Task.WhenAny(AppState.FiltersLoaded, Task.Delay(1500));
+        if (tab.View.CoreWebView2 is { } core) await ApplyPageProtectionAsync(tab, core);
+    }
+
+    /// <summary>Listeler yeniden yüklendi: açık sekmeler bir sonraki sayfada yeni kuralları kullansın.</summary>
+    internal void RefreshPageProtection()
+    {
+        foreach (var tab in _tabs.ToList())
+            if (tab.View.CoreWebView2 is { } core) _ = ApplyPageProtectionAsync(tab, core);
+    }
+
+    private string? ProtectionScript()
+    {
+        var rules = _prefs.BlockAds ? AppState.Scriptlets.Script : "";
+        if (!_prefs.SendGpc && !_prefs.BlockFingerprinting && !_prefs.AttentionShield && rules.Length == 0) return null;
+        var off = System.Text.Json.JsonSerializer.Serialize(_prefs.DisabledHosts.Select(Prefs.SiteScope).Distinct().Order());
+        var gpc = _prefs.SendGpc ? "try{Object.defineProperty(Navigator.prototype,'globalPrivacyControl',{get:()=>true,configurable:true})}catch(e){}" : "";
+        return $$"""
+            (function(){
+              // Kalkanın kapalı olduğu sitede hiçbir şey yapılmaz. Çerçevelerde karar, adres çubuğundaki siteye göre verilir.
+              var off = {{off}}, host = location.hostname, up = location.ancestorOrigins;
+              try { if (up && up.length) host = new URL(up[up.length - 1]).hostname || host; } catch(e){}
+              host = (host || '').toLowerCase();
+              for (var k = 0; k < off.length; k++) if (host === off[k] || host.endsWith('.' + off[k])) return;
+              {{gpc}}
+              {{(_prefs.BlockFingerprinting ? FingerprintScript(_fpSeed) : "")}}
+              {{(_prefs.AttentionShield ? AttentionScript() : "")}}
+              {{(rules.Length > 0 ? "try{\n" + rules + "\n}catch(e){}" : "")}}
+            })();
+            """;
+    }
+
+    private static string FingerprintScript(int seed) => $$"""
         (function(){
           if (window.__vetraFp) return; window.__vetraFp = true;
           var host = (location.hostname || '').toLowerCase();
-          var off = {{offSitesJson}};
-          for (var k = 0; k < off.length; k++) if (host === off[k] || host.endsWith('.' + off[k])) return;
           // Robot doğrulaması (captcha) kutuları bozulmasın.
           if (/(^|\.)(challenges\.cloudflare\.com|hcaptcha\.com|recaptcha\.net|turnstile\.com)$/.test(host)) return;
           if (/(^|\.)google\.com$/.test(host) && location.pathname.indexOf('/recaptcha') === 0) return;
@@ -530,8 +568,7 @@ public partial class MainWindow
     {
         _prefs.BlockAds = !_prefs.BlockAds;
         try { _prefs.Save(); } catch { }
-        UpdateShield();
-        try { CurrentCore?.Reload(); } catch { }
+        _ = ApplyShieldAsync(reload: true, Current);
         ShowToast(_prefs.BlockAds ? "Reklam engelleme açıldı." : "Reklam engelleme tamamen kapatıldı.");
     }
 
@@ -539,15 +576,18 @@ public partial class MainWindow
     {
         var blocked = Current?.BlockedCount ?? 0;
         var total = Current?.TotalRequests ?? 0;
-        var key = $"{blocked}/{total}/{_prefs.BlockAds}";
+        var siteOff = _prefs.BlockAds && _prefs.IsDisabledFor(HostOf(Current?.TopLevelUrl));
+        var key = $"{blocked}/{total}/{_prefs.BlockAds}/{siteOff}";
         if (key == _lastShieldText) return; // sayılar değişmediyse arayüze dokunma
         _lastShieldText = key;
         ShieldCount.Text = blocked.ToString();
-        if (!_prefs.BlockAds) ShieldIcon.Fill = (System.Windows.Media.Brush)FindResource("Warn");
+        ShieldCount.Visibility = siteOff ? Visibility.Collapsed : Visibility.Visible;
+        if (!_prefs.BlockAds || siteOff) ShieldIcon.Fill = (System.Windows.Media.Brush)FindResource("Warn");
         else if (blocked > 0) ShieldIcon.Fill = (System.Windows.Media.Brush)FindResource("Accent");
         else ShieldIcon.ClearValue(System.Windows.Shapes.Shape.FillProperty);
         var text = !_prefs.BlockAds
             ? Loc.T("Reklam engelleme kapalı. Açmak için tıklayın.")
+            : siteOff ? Loc.T("Koruma bu sitede kapalı. Açmak için tıklayın.")
             : Loc.Fmt("Bu sayfa {0} istek yaptı, {1} tanesi engellendi. Gizlilik ve koruma ayarları için tıklayın.", total, blocked);
         ShieldBtn.ToolTip = text;
         System.Windows.Automation.AutomationProperties.SetHelpText(ShieldBtn, $"toplam={total};engellenen={blocked}");

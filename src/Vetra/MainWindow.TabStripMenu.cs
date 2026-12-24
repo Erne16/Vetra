@@ -10,6 +10,7 @@ public partial class MainWindow
 
     private const int WM_NCRBUTTONUP = 0x00A5;
     private const int WM_CONTEXTMENU = 0x007B;
+    private const int WM_ENDSESSION = 0x0016;
     private const int HTCAPTION = 2;
 
     private void InstallTabStripHook()
@@ -25,6 +26,7 @@ public partial class MainWindow
             handled = true;
             Dispatcher.BeginInvoke(ShowTabStripMenu);
         }
+        if (msg == WM_ENDSESSION && wParam != IntPtr.Zero) OnWindowsSessionEnd();
         return IntPtr.Zero;
     }
 

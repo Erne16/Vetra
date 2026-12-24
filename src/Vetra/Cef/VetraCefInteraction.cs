@@ -35,6 +35,18 @@ internal sealed class VetraCefKeyboardHandler : KeyboardHandler
     }
 }
 
+/// <summary>Sayfaya tıklanınca klavye doğrudan Chromium'un penceresine geçer, WPF bunu görmez; bölünmüş ekranda hangi yarıda olunduğu buradan anlaşılır.</summary>
+internal sealed class VetraCefFocusHandler : CefSharp.Wpf.HwndHost.FocusHandler
+{
+    private readonly VetraWebCore _core;
+    public VetraCefFocusHandler(VetraWebCore core) => _core = core;
+
+    protected override void OnGotFocus(IWebBrowser chromiumWebBrowser, IBrowser browser)
+    {
+        if (!browser.IsPopup) _core.RaiseGotFocus();
+    }
+}
+
 /// <summary>Sayfadaki "dosya seç" (input type=file, yükleme düğmeleri) ve "farklı kaydet" pencereleri: Windows'un kendi iletişim kutusu, Vetra penceresine bağlı.</summary>
 internal sealed class VetraCefDialogHandler : DialogHandler
 {
@@ -49,9 +61,11 @@ internal sealed class VetraCefDialogHandler : DialogHandler
         var extensions = acceptExtensions?.ToList() ?? new List<string>();
         _core.InvokeOnUi(() =>
         {
+            var owner = _core.OwnerWindow;
+            var panel = owner as PopupWindow;
+            if (panel is not null) panel.KeepOpen = true; // uzantı penceresi, açtığı dosya seçme penceresi yüzünden kapanmasın
             try
             {
-                var owner = _core.OwnerWindow;
                 if (kind == 2)
                 {
                     var folder = new Microsoft.Win32.OpenFolderDialog { Title = string.IsNullOrWhiteSpace(title) ? Loc.T("Klasör seç") : title };
@@ -88,6 +102,7 @@ internal sealed class VetraCefDialogHandler : DialogHandler
                 }
             }
             catch { try { callback.Cancel(); } catch { } }
+            finally { if (panel is not null) panel.KeepOpen = false; }
         });
         return true;
     }

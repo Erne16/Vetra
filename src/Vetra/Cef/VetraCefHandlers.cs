@@ -88,7 +88,7 @@ internal sealed class VetraCefRequestHandler : RequestHandler
         IWebBrowser chromiumWebBrowser, IBrowser browser, IFrame frame, IRequest request,
         bool isNavigation, bool isDownload, string requestInitiator, ref bool disableDefaultHandling)
     {
-        return new VetraCefResourceRequestHandler(_core, _onResource);
+        return new VetraCefResourceRequestHandler(_core, _onResource, requestInitiator);
     }
 
     protected override void OnRenderProcessTerminated(IWebBrowser chromiumWebBrowser, IBrowser browser, CefTerminationStatus status, int errorCode, string errorMessage)
@@ -106,11 +106,14 @@ internal sealed class VetraCefResourceRequestHandler : ResourceRequestHandler
 {
     private readonly VetraWebCore _core;
     private readonly Action<VetraWebResourceRequestedEventArgs> _onResource;
+    private readonly string? _initiator;
+    private RequestStub? _stub; // bu istek (her istek için ayrı bir nesne kurulur) ağdan alınmayıp hazır yanıtla karşılanacak
 
-    public VetraCefResourceRequestHandler(VetraWebCore core, Action<VetraWebResourceRequestedEventArgs> onResource)
+    public VetraCefResourceRequestHandler(VetraWebCore core, Action<VetraWebResourceRequestedEventArgs> onResource, string? initiator)
     {
         _core = core;
         _onResource = onResource;
+        _initiator = initiator;
     }
 
     protected override IResourceHandler? GetResourceHandler(IWebBrowser chromiumWebBrowser, IBrowser browser, IFrame frame, IRequest request)
@@ -120,6 +123,15 @@ internal sealed class VetraCefResourceRequestHandler : ResourceRequestHandler
             _core.CurrentVirtualHtml is { } html)
         {
             return ResourceHandler.FromString(html, System.Text.Encoding.UTF8, false, "text/html");
+        }
+        if (_stub is { } stub)
+        {
+            var answer = new ResourceHandler(stub.Mime, new System.IO.MemoryStream(stub.Body), autoDisposeStream: true);
+            // Sayfa bu adresi fetch ile de deneyebilir: yanıtı okuyabilmesi için izin başlıkları gerekir.
+            answer.Headers["Access-Control-Allow-Origin"] = _initiator is { Length: > 0 } and not "null" ? _initiator : "*";
+            if (answer.Headers["Access-Control-Allow-Origin"] != "*") answer.Headers["Access-Control-Allow-Credentials"] = "true";
+            answer.Headers["Cross-Origin-Resource-Policy"] = "cross-origin";
+            return answer;
         }
         return base.GetResourceHandler(chromiumWebBrowser, browser, frame, request);
     }
@@ -169,8 +181,11 @@ internal sealed class VetraCefResourceRequestHandler : ResourceRequestHandler
                 request.SetHeaderByName(kv.Key, kv.Value, overwrite: true);
         }
 
-        if (args.Response is not null)
-            return CefReturnValue.Cancel;
+        if (args.Response is { } response)
+        {
+            _stub = response.Stub; // varsa GetResourceHandler verir (CEF onu bu çağrıdan sonra çağırır)
+            return _stub is null ? CefReturnValue.Cancel : CefReturnValue.Continue;
+        }
 
         return CefReturnValue.Continue;
     }
@@ -200,7 +215,11 @@ internal sealed class VetraCefCookieAccessFilter : CookieAccessFilter
         => !IsBlocked(browser, request);
 
     protected override bool CanSaveCookie(IWebBrowser chromiumWebBrowser, IBrowser browser, IFrame frame, IRequest request, IResponse response, CefSharp.Cookie cookie)
-        => !IsBlocked(browser, request);
+    {
+        if (IsBlocked(browser, request)) return false;
+        if (cookie.HttpOnly && _core.IsMainProfile) CookieKeeper.Touch(cookie.Domain, cookie.Name);
+        return true;
+    }
 
     private bool IsBlocked(IBrowser? browser, IRequest request)
     {
@@ -335,7 +354,7 @@ internal sealed class VetraCefLoadHandler : LoadHandler
 internal sealed class VetraCefDownloadHandler : DownloadHandler
 {
     private readonly VetraWebCore _core;
-    private readonly Dictionary<int, (VetraDownloadOperation Op, VetraDownloadStartingEventArgs Args)> _active = new();
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<int, (VetraDownloadOperation Op, VetraDownloadStartingEventArgs Args)> _active = new(); // hem motorun hem arayüzün iş parçacığından
 
     public VetraCefDownloadHandler(VetraWebCore core) => _core = core;
 
@@ -348,6 +367,7 @@ internal sealed class VetraCefDownloadHandler : DownloadHandler
         var op = new VetraDownloadOperation
         {
             Uri = downloadItem.Url ?? "",
+            OriginalUri = downloadItem.OriginalUrl ?? "",
             MimeType = downloadItem.MimeType ?? "",
             ResultFilePath = defaultPath,
         };
@@ -357,7 +377,7 @@ internal sealed class VetraCefDownloadHandler : DownloadHandler
         {
             if (args is null) return;
             op.ResultFilePath = args.ResultFilePath;
-            if (args.Cancel) { _active.Remove(downloadItem.Id); callback.Dispose(); return; }
+            if (args.Cancel) { _active.TryRemove(downloadItem.Id, out _); callback.Dispose(); return; }
             callback.Continue(args.ResultFilePath, showDialog: false);
         }
 
@@ -366,8 +386,8 @@ internal sealed class VetraCefDownloadHandler : DownloadHandler
 
         _core.InvokeOnUi(() =>
         {
-            _core.RaiseDownloadStarting(args);
-            if (!args.HasDeferral) Finish();
+            try { _core.RaiseDownloadStarting(args); }
+            finally { args.Release(); }
         });
         return true;
     }
@@ -378,13 +398,13 @@ internal sealed class VetraCefDownloadHandler : DownloadHandler
         if (pair.Args.Cancel)
         {
             callback.Cancel();
-            _active.Remove(downloadItem.Id);
+            _active.TryRemove(downloadItem.Id, out _);
             return;
         }
         _core.InvokeOnUi(() => pair.Op.Update(downloadItem, callback));
         // Bitti, iptal edildi ya da bağlantı koptu (artık sürmüyor): kaydı bırak.
         if (downloadItem.IsComplete || downloadItem.IsCancelled || !downloadItem.IsInProgress)
-            _active.Remove(downloadItem.Id);
+            _active.TryRemove(downloadItem.Id, out _);
     }
 }
 
@@ -469,17 +489,26 @@ internal sealed class VetraCefPermissionHandler : PermissionHandler
     {
         var wantsVideo = requestedPermissions.HasFlag(MediaAccessPermissionType.VideoCapture);
         var wantsAudio = requestedPermissions.HasFlag(MediaAccessPermissionType.AudioCapture);
-        if (!wantsVideo && !wantsAudio) return false; // ekran paylaşımı vb.: motorun varsayılanı
-
-        // Kamera + mikrofon birlikte isteniyorsa ikisinin de engel ayarı gözetilir.
-        if (wantsVideo && wantsAudio)
+        const MediaAccessPermissionType desktop = MediaAccessPermissionType.DesktopVideoCapture | MediaAccessPermissionType.DesktopAudioCapture;
+        if ((requestedPermissions & desktop) != 0)
         {
-            var probe = new VetraPermissionRequestedEventArgs { Uri = requestingOrigin ?? "", PermissionKind = VetraPermissionKind.Microphone, ProbeOnly = true };
-            _core.InvokeOnUiSync(() => _core.RaisePermissionRequested(probe));
-            if (probe.State == VetraPermissionState.Deny) { callback.Cancel(); return true; }
+            // Ekran, kamera ya da mikrofonla aynı istekte gelirse reddedilir: yalnızca kamera sorulup ekran ya da bilgisayar sesi de verilmiş olurdu.
+            if (wantsVideo || wantsAudio || !requestedPermissions.HasFlag(MediaAccessPermissionType.DesktopVideoCapture)) { callback.Cancel(); return true; }
+            Decide(requestingOrigin ?? "", VetraPermissionKind.ScreenCapture, state =>
+            {
+                try
+                {
+                    // Bilgisayarın sesi verilmez: görüşmedeki sesler karşı tarafa yankı olarak geri giderdi.
+                    if (state == VetraPermissionState.Allow) callback.Continue(MediaAccessPermissionType.DesktopVideoCapture);
+                    else callback.Cancel();
+                }
+                catch { }
+            });
+            return true;
         }
+        if (!wantsVideo && !wantsAudio) return false;
 
-        Decide(requestingOrigin ?? "", wantsVideo ? VetraPermissionKind.Camera : VetraPermissionKind.Microphone, state =>
+        void Finish(VetraPermissionState state)
         {
             try
             {
@@ -487,7 +516,16 @@ internal sealed class VetraCefPermissionHandler : PermissionHandler
                 else callback.Cancel();
             }
             catch { }
-        });
+        }
+
+        // Kamera ve mikrofon birlikte isteniyorsa ikisi ayrı ayrı sorulur: kameraya verilen izin mikrofonu da sormadan açıyordu.
+        if (wantsVideo && wantsAudio)
+            Decide(requestingOrigin ?? "", VetraPermissionKind.Microphone, state =>
+            {
+                if (state == VetraPermissionState.Allow) Decide(requestingOrigin ?? "", VetraPermissionKind.Camera, Finish);
+                else Finish(state);
+            });
+        else Decide(requestingOrigin ?? "", wantsVideo ? VetraPermissionKind.Camera : VetraPermissionKind.Microphone, Finish);
         return true;
     }
 
@@ -495,15 +533,28 @@ internal sealed class VetraCefPermissionHandler : PermissionHandler
         IWebBrowser chromiumWebBrowser, IBrowser browser, ulong promptId, string requestingOrigin,
         PermissionRequestType requestedPermissions, IPermissionPromptCallback callback)
     {
-        var s = requestedPermissions.ToString();
-        var kind = s.Contains("Geolocation", StringComparison.OrdinalIgnoreCase) ? VetraPermissionKind.Geolocation
-            : s.Contains("Notification", StringComparison.OrdinalIgnoreCase) ? VetraPermissionKind.Notifications
-            : VetraPermissionKind.Other;
-        if (kind == VetraPermissionKind.Other) return false; // panoya okuma vb.: motorun varsayılanı
+        var kind = requestedPermissions switch
+        {
+            PermissionRequestType.Geolocation => VetraPermissionKind.Geolocation,
+            PermissionRequestType.Notifications => VetraPermissionKind.Notifications,
+            PermissionRequestType.MultipleDownloads => VetraPermissionKind.MultipleDownloads,
+            PermissionRequestType.LocalNetwork or PermissionRequestType.LocalNetworkAccess => VetraPermissionKind.LocalNetwork,
+            PermissionRequestType.LoopbackNetwork => VetraPermissionKind.LoopbackNetwork,
+            PermissionRequestType.Clipboard => VetraPermissionKind.Clipboard,
+            _ => VetraPermissionKind.Other,
+        };
+        if (kind == VetraPermissionKind.Other)
+        {
+            // false dönülürse motor isteği yanıtsız bırakır: site sonsuza kadar bekler, sekmenin sonraki izin soruları da hiç gelmezdi.
+            DebugTrace.Mark("sorulmayan izin: " + requestedPermissions);
+            callback.Continue(PermissionRequestResult.Dismiss);
+            return true;
+        }
 
         Decide(requestingOrigin ?? "", kind, state =>
         {
-            try { callback.Continue(state == VetraPermissionState.Allow ? PermissionRequestResult.Accept : PermissionRequestResult.Deny); } catch { }
+            // Yanıtsız kalan soru "kapatıldı" diye bildirilir: Deny dense motor siteyi kalıcı olarak engellerdi.
+            try { callback.Continue(state switch { VetraPermissionState.Allow => PermissionRequestResult.Accept, VetraPermissionState.Deny => PermissionRequestResult.Deny, _ => PermissionRequestResult.Dismiss }); } catch { }
         });
         return true;
     }

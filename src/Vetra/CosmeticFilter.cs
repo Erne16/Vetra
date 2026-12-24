@@ -140,7 +140,8 @@ public sealed class CosmeticFilter
     private static string SpecificKey(string[] include, string selector) => string.Join(',', include) + "##" + selector;
 
     /// <summary>Bu ana bilgisayar için gizleme CSS'i; uygulanacak kural yoksa boş dize.</summary>
-    public string BuildCss(string host)
+    /// <param name="generic">false: yalnızca bu siteye özel kurallar (bkz. <see cref="FilterEngine.SkipsGenericHiding"/>).</param>
+    public string BuildCss(string host, bool generic = true)
     {
         if (string.IsNullOrEmpty(host)) return "";
         var s = _snap;
@@ -169,7 +170,7 @@ public sealed class CosmeticFilter
         {
             if (ExcludesHost(r, host)) return;
             if (exceptions is not null && exceptions.Contains(r.Selector)) return;
-            if (s.GenericSet.Contains(r.Selector)) return; // genel kurallarda zaten var
+            if (generic && s.GenericSet.Contains(r.Selector)) return; // genel kurallarda zaten var
             if (seen.Add(r.Selector)) specific.Add(r.Selector);
         }
         foreach (var suf in suffixes)
@@ -177,6 +178,8 @@ public sealed class CosmeticFilter
                 foreach (var r in list) Add(r);
         foreach (var (prefix, r) in s.Entity)
             if (EntityMatches(prefix, host)) Add(r);
+
+        if (!generic) return ToCss(specific);
 
         // Genel kurallar
         var extraGeneric = new List<string>();

@@ -18,12 +18,14 @@ public enum ResType
     WebSocket = 512,
     Other = 1024,
     Object = 2048,
+    Popup = 4096, // yeni pencere ya da sekme; yalnızca "popup" yazan kurallar uygulanır
 }
 
 /// <summary>
 /// Adblock Plus söz diziminin yaygın alt kümesini işleyen istek filtresi.
 /// Desteklenen: ||alan^, |başlangıç, bitiş|, *, ^, @@ istisnaları, $third-party/$~third-party,
-/// kaynak türleri ($script, $image ...) ve $domain=. Kozmetik (##) ve regex kuralları atlanır.
+/// kaynak türleri ($script, $image, $popup ...), $domain=, $important, $redirect= (engelle ve boş yanıt ver) ve
+/// $generichide. Kozmetik (##) ve regex kuralları atlanır.
 /// </summary>
 public sealed class FilterEngine
 {
@@ -34,6 +36,8 @@ public sealed class FilterEngine
         public int ThirdParty; // 0: fark etmez, 1: yalnızca üçüncü taraf, -1: yalnızca birinci taraf
         public ResType Include, Exclude;
         public string[]? DomainsInc, DomainsExc;
+        public bool Important, NoGenericHide, RedirectOnly;
+        public string? Redirect; // engellenince verilecek hazır yanıtın adı (bkz. RequestStubs)
     }
 
     private sealed class RuleSet
@@ -67,6 +71,10 @@ public sealed class FilterEngine
         }
 
         public bool Match(string url, int hostStart, int hostEnd, bool third, string pageHost, ResType type)
+            => Count > 0 && Find(url, hostStart, hostEnd, third, pageHost, type) is not null;
+
+        /// <summary>İsteğe uyan ilk kural; yoksa null.</summary>
+        public Rule? Find(string url, int hostStart, int hostEnd, bool third, string pageHost, ResType type)
         {
             // 1) Alan çapalı kurallar: ana bilgisayarın her etiket sonekini ara.
             for (var i = hostStart; i < hostEnd; i++)
@@ -76,7 +84,7 @@ public sealed class FilterEngine
                 {
                     foreach (var r in list)
                         if (OptionsMatch(r, third, pageHost, type) && MatchHere(r.Pattern, 0, url, i, r.EndAnchor))
-                            return true;
+                            return r;
                 }
             }
 
@@ -92,59 +100,85 @@ public sealed class FilterEngine
                 {
                     foreach (var r in list)
                         if (OptionsMatch(r, third, pageHost, type) && MatchRule(r, url, hostStart, hostEnd))
-                            return true;
+                            return r;
                 }
             }
 
             // 3) Belirteci olmayan kurallar (az sayıda).
             foreach (var r in Loose)
                 if (OptionsMatch(r, third, pageHost, type) && MatchRule(r, url, hostStart, hostEnd))
-                    return true;
+                    return r;
 
-            return false;
+            return null;
         }
     }
 
     private RuleSet _block = new();
+    private RuleSet _important = new();  // $important: istisna kurallarına bakılmadan engeller
     private RuleSet _allow = new();
+    private RuleSet _redirect = new();
+    private RuleSet _noGeneric = new();
 
-    public int RuleCount => _block.Count + _allow.Count;
+    public int RuleCount => _block.Count + _important.Count + _allow.Count;
 
     /// <summary>Verilen satırlardan yeni bir kural kümesi kurar ve bir anda devreye alır.</summary>
     public void Load(IEnumerable<string> lines)
     {
-        var block = new RuleSet();
-        var allow = new RuleSet();
+        RuleSet block = new(), important = new(), allow = new(), redirect = new(), noGeneric = new();
         foreach (var line in lines)
         {
             var rule = Parse(line, out var exception);
             if (rule is null) continue;
-            (exception ? allow : block).Add(rule);
+            if (rule.NoGenericHide) { if (exception) noGeneric.Add(rule); }
+            else if (exception) { if (rule.Redirect is null) allow.Add(rule); }
+            else
+            {
+                if (rule.Redirect is not null) redirect.Add(rule);
+                if (!rule.RedirectOnly) (rule.Important ? important : block).Add(rule);
+            }
         }
         _block = block;
+        _important = important;
         _allow = allow;
+        _redirect = redirect;
+        _noGeneric = noGeneric;
     }
 
-    public bool ShouldBlock(string requestUrl, string pageHost, ResType type)
+    public bool ShouldBlock(string requestUrl, string pageHost, ResType type) => ShouldBlock(requestUrl, pageHost, type, out _);
+
+    /// <param name="redirect">İstek engellenecek ama hata yerine boş bir yanıt verilecekse yanıtın adı (bkz. <see cref="RequestStubs"/>).</param>
+    public bool ShouldBlock(string requestUrl, string pageHost, ResType type, out string? redirect)
     {
+        redirect = null;
         var url = requestUrl.ToLowerInvariant();
+        if (!FindHost(url, out var hostStart, out var hostEnd)) return false;
+        var third = IsThirdParty(url[hostStart..hostEnd], pageHost);
+
+        if (!_important.Match(url, hostStart, hostEnd, third, pageHost, type) &&
+            (!_block.Match(url, hostStart, hostEnd, third, pageHost, type) || _allow.Match(url, hostStart, hostEnd, third, pageHost, type)))
+            return false;
+        redirect = _redirect.Find(url, hostStart, hostEnd, third, pageHost, type)?.Redirect;
+        return true;
+    }
+
+    /// <summary>
+    /// Listeler bu sayfada genel gizleme kurallarının kapatılmasını istiyor mu ($generichide)? Böyle siteler sahte bir reklam kutusu
+    /// koyup gizlenip gizlenmediğine bakar ve engelleyici uyarısı gösterir; siteye özel gizleme kuralları yine uygulanır.
+    /// </summary>
+    public bool SkipsGenericHiding(string pageUrl)
+    {
+        var url = pageUrl.ToLowerInvariant();
+        return FindHost(url, out var start, out var end) && _noGeneric.Match(url, start, end, false, url[start..end], ResType.Document);
+    }
+
+    private static bool FindHost(string url, out int start, out int end)
+    {
+        start = end = 0;
         var schemeEnd = url.IndexOf("://", StringComparison.Ordinal);
-        if (schemeEnd < 0) return false;
-        var scheme = url[..schemeEnd];
-        if (scheme is not ("http" or "https" or "ws" or "wss")) return false;
-
-        var hostStart = schemeEnd + 3;
-        var hostEnd = hostStart;
-        while (hostEnd < url.Length && url[hostEnd] is not ('/' or '?' or '#' or ':')) hostEnd++;
-        if (hostEnd == hostStart) return false;
-
-        var reqHost = url[hostStart..hostEnd];
-        var third = IsThirdParty(reqHost, pageHost);
-        var block = _block;
-        var allow = _allow;
-
-        if (!block.Match(url, hostStart, hostEnd, third, pageHost, type)) return false;
-        return !allow.Match(url, hostStart, hostEnd, third, pageHost, type);
+        if (schemeEnd < 0 || url[..schemeEnd] is not ("http" or "https" or "ws" or "wss")) return false;
+        start = end = schemeEnd + 3;
+        while (end < url.Length && url[end] is not ('/' or '?' or '#' or ':')) end++;
+        return end > start;
     }
 
     // ------------------------------------------------------------------ Ayrıştırma
@@ -178,7 +212,8 @@ public sealed class FilterEngine
         else if (line.StartsWith('|')) { rule.StartAnchor = true; line = line[1..]; }
         if (line.EndsWith('|')) { rule.EndAnchor = true; line = line[..^1]; }
 
-        if (line.Length == 0) return null;
+        // Adres yazılmamış kural ("$image,redirect-rule=...,domain=a.com") yalnızca siteleri belliyse ve kendisi engelleme yapmıyorsa alınır.
+        if (line.Length == 0 && !(rule.DomainsInc is not null && (rule.NoGenericHide || rule.RedirectOnly))) return null;
         rule.Pattern = line;
         return rule;
     }
@@ -204,12 +239,23 @@ public sealed class FilterEngine
                 if (exc.Count > 0) rule.DomainsExc = exc.ToArray();
                 continue;
             }
+            if (name.StartsWith("rewrite=abp-resource:", StringComparison.Ordinal)) name = "redirect=" + name["rewrite=abp-resource:".Length..]; // EasyList'in yazımı
+            if (name.StartsWith("redirect=", StringComparison.Ordinal) || name.StartsWith("redirect-rule=", StringComparison.Ordinal))
+            {
+                rule.Redirect = name[(name.IndexOf('=') + 1)..];
+                if (rule.Redirect.IndexOf(':') is >= 0 and var priority) rule.Redirect = rule.Redirect[..priority]; // "noop.js:100"
+                rule.RedirectOnly = name.StartsWith("redirect-rule=", StringComparison.Ordinal);
+                if (RequestStubs.Find(rule.Redirect) is null) return false; // karşılığı yok: düz engellemek siteyi bozabilir
+                continue;
+            }
 
             switch (name)
             {
                 case "third-party": case "3p": rule.ThirdParty = negated ? -1 : 1; continue;
                 case "first-party": case "1p": rule.ThirdParty = negated ? 1 : -1; continue;
-                case "important": case "match-case": continue;
+                case "important": rule.Important = true; continue;
+                case "match-case": continue;
+                case "generichide": case "ghide": rule.NoGenericHide = true; continue;
             }
 
             var type = name switch
@@ -225,6 +271,7 @@ public sealed class FilterEngine
                 "ping" => ResType.Ping,
                 "websocket" => ResType.WebSocket,
                 "other" => ResType.Other,
+                "popup" => ResType.Popup,
                 _ => ResType.None,
             };
             if (type != ResType.None)
@@ -233,7 +280,7 @@ public sealed class FilterEngine
                 continue;
             }
 
-            // Tanınmayan ya da desteklenmeyen seçenek (csp, redirect, removeparam, popup, document ...):
+            // Tanınmayan ya da desteklenmeyen seçenek (csp, removeparam, document ...):
             // yanlış engelleme riskine girmemek için kuralın tamamını atla.
             return false;
         }
@@ -246,7 +293,7 @@ public sealed class FilterEngine
     {
         if (r.ThirdParty == 1 && !third) return false;
         if (r.ThirdParty == -1 && third) return false;
-        if (r.Include != ResType.None && (r.Include & type) == 0) return false;
+        if ((r.Include & type) == 0 && (r.Include != ResType.None || type == ResType.Popup)) return false;
         if (r.Exclude != ResType.None && (r.Exclude & type) != 0) return false;
         if (r.DomainsInc is not null && !r.DomainsInc.Any(d => HostMatches(pageHost, d))) return false;
         if (r.DomainsExc is not null && r.DomainsExc.Any(d => HostMatches(pageHost, d))) return false;

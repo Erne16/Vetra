@@ -286,6 +286,7 @@ public partial class MainWindow
                 await core.CallDevToolsProtocolMethodAsync("Storage.clearDataForOrigin", System.Text.Json.JsonSerializer.Serialize(new { origin, storageTypes = "all" }));
         }
         catch { }
+        if (removed > 0) await CookieKeeper.AfterUserClearAsync(); // silinen çerezler kasadan geri gelmesin
         return removed;
     }
 
@@ -294,7 +295,7 @@ public partial class MainWindow
     private void ShowSitePermissions()
     {
         var origin = VaultEntry.OriginOf(CurrentCore?.Source);
-        if (origin is null) return;
+        if (origin is null || Current is not { } tab) return;
         var win = new Window
         {
             Title = Loc.T("Site izinleri"), Width = 420, SizeToContent = SizeToContent.Height, ResizeMode = ResizeMode.NoResize, Owner = this,
@@ -303,17 +304,19 @@ public partial class MainWindow
         var panel = new StackPanel { Margin = new Thickness(24) };
         panel.Children.Add(new TextBlock { Text = origin, FontWeight = FontWeights.SemiBold, Foreground = (System.Windows.Media.Brush)FindResource("Fg"), Margin = new Thickness(0, 0, 0, 4) });
         panel.Children.Add(new TextBlock { Text = Loc.T("Bu siteye özel ayar, genel ayarın önüne geçer. \"Genel ayar\" seçeneği istisnayı kaldırır."), TextWrapping = TextWrapping.Wrap, Foreground = (System.Windows.Media.Brush)FindResource("FgMuted"), Margin = new Thickness(0, 0, 0, 12) });
-        foreach (var (kind, label) in new[] { ("camera", "Kamera"), ("microphone", "Mikrofon"), ("geolocation", "Konum"), ("notifications", "Bildirimler") })
+        foreach (var (kind, label) in new[] { ("camera", "Kamera"), ("microphone", "Mikrofon"), ("geolocation", "Konum"), ("notifications", "Bildirimler"), ("downloads", "Birden fazla indirme"), ("clipboard", "Panoyu okuma"), ("localnetwork", "Ev ağı"), ("loopback", "Bu bilgisayardaki programlar") })
         {
             var row = new Grid { Margin = new Thickness(0, 4, 0, 4) };
             row.ColumnDefinitions.Add(new ColumnDefinition()); row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             row.Children.Add(new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center, Foreground = (System.Windows.Media.Brush)FindResource("Fg") });
             var combo = new ComboBox { Width = 160, ItemsSource = new[] { "Genel ayar", "Engelle", "İzin ver" } };
-            combo.SelectedIndex = _prefs.GetPermission(origin + "|" + kind) switch { "block" => 1, "allow" => 2, _ => 0 };
+            combo.SelectedIndex = PermissionFor(tab, origin, kind) switch { "block" => 1, "allow" => 2, _ => 0 };
             combo.SelectionChanged += (_, _) =>
             {
-                _prefs.SetPermission(origin + "|" + kind, combo.SelectedIndex switch { 1 => "block", 2 => "allow", _ => "ask" });
-                try { _prefs.Save(); } catch { }
+                var value = combo.SelectedIndex switch { 1 => "block", 2 => "allow", _ => "ask" };
+                if (LeavesNoTrace(tab)) _temporaryPermissions[origin + "|" + kind] = value; // gizli pencerede site adı diske yazılmaz
+                else { _prefs.SetPermission(origin + "|" + kind, value); try { _prefs.Save(); } catch { } }
+                SyncOpenPages();
             };
             Grid.SetColumn(combo, 1); row.Children.Add(combo);
             panel.Children.Add(row);

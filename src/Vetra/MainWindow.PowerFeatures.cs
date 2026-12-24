@@ -313,6 +313,7 @@ public partial class MainWindow
                     del.Click += (_, _) =>
                     {
                         try { core.CookieManager.DeleteCookie(cookie); } catch { }
+                        _ = CookieKeeper.AfterUserClearAsync(); // silinen çerez kasadan geri gelmesin
                         allCookies.Remove(cookie);
                         Render();
                     };
@@ -368,6 +369,7 @@ public partial class MainWindow
             if (mode == "cookies")
             {
                 foreach (var c in allCookies.ToList()) try { core.CookieManager.DeleteCookie(c); } catch { }
+                await CookieKeeper.AfterUserClearAsync();
                 allCookies.Clear();
             }
             else

@@ -5,9 +5,6 @@
 (function () {
   try {
     if (window.top !== window) return;
-    var off = __OFF__;
-    var host = location.hostname.toLowerCase();
-    for (var i = 0; i < off.length; i++) if (host === off[i] || host.endsWith('.' + off[i])) return;
 
     // 1) Otomatik oynatma: kullanıcı etkinliği (tıklama/dokunma/tuş) olmadan play() çağrılarını reddet.
     var proto = HTMLMediaElement.prototype, origPlay = proto.play;

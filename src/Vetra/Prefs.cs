@@ -362,7 +362,7 @@ public sealed class Prefs
     public bool WarnRiskyDownloads { get; set; } = true;
 
     /// <summary>
-    /// Site izinleri: "camera", "microphone", "geolocation", "notifications" için "ask" (sor), "allow" ya da "block".
+    /// Site izinleri: "camera", "microphone", "geolocation", "notifications", "downloads" (arka arkaya indirme) için "ask" (sor), "allow" ya da "block".
     /// Listede olmayan izin "ask" sayılır.
     /// </summary>
     public Dictionary<string, string> SitePermissions { get; set; } = new();
@@ -413,13 +413,38 @@ public sealed class Prefs
     }
     public void Save() => AppData.Save(FileName, this);
 
+    /// <summary>Kalkan bu adreste kapalı mı? Kayıtlı site bütün alt alanlarını kapsar: "site.com" kapalıysa www.site.com ve haber.site.com da kapalıdır.</summary>
     public bool IsDisabledFor(string? host)
-        => host is not null && DisabledHosts.Contains(host, StringComparer.OrdinalIgnoreCase);
+    {
+        if (string.IsNullOrEmpty(host)) return false;
+        foreach (var site in DisabledHosts)
+            if (Covers(SiteScope(site), host)) return true;
+        return false;
+    }
 
+    /// <summary>Kalkanı sitenin tamamında kapatır ya da açar. İstekler sürerken başka iş parçacıkları okuduğu için liste yerinde değiştirilmez.</summary>
     public void SetDisabledFor(string host, bool disabled)
     {
-        DisabledHosts.RemoveAll(h => h.Equals(host, StringComparison.OrdinalIgnoreCase));
-        if (disabled) DisabledHosts.Add(host.ToLowerInvariant());
+        if (disabled && IsDisabledFor(host)) return;
+        var site = SiteScope(host);
+        var list = DisabledHosts.Where(h => !Covers(SiteScope(h), host) && !(disabled && Covers(site, h))).ToList();
+        if (disabled) list.Add(site);
+        DisabledHosts = list;
+    }
+
+    private static bool Covers(string site, string host)
+        => host.EndsWith(site, StringComparison.OrdinalIgnoreCase) && (host.Length == site.Length || host[host.Length - site.Length - 1] == '.');
+
+    private static readonly string[] SameSitePrefixes = { "www.", "m.", "mobil.", "mobile.", "amp." };
+
+    /// <summary>Sitenin kapsamı: aynı sitenin "www" ve mobil adresleri tek sitedir (www.site.com.tr ve m.site.com.tr → site.com.tr).</summary>
+    public static string SiteScope(string host)
+    {
+        host = host.Trim().TrimEnd('.').ToLowerInvariant();
+        foreach (var prefix in SameSitePrefixes)
+            if (host.StartsWith(prefix, StringComparison.Ordinal) && host.IndexOf('.', prefix.Length) > 0 && !ThirdParties.IsSharedSuffix(host[prefix.Length..]))
+                return host[prefix.Length..];
+        return host;
     }
 
     public bool IsForceDarkFor(string? host)

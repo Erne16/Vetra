@@ -21,17 +21,24 @@ public partial class MainWindow
 
     private static string? _attentionJs;
 
-    /// <summary>Dikkat kalkanı betiği; koruması kapalı siteler listesi betiğe gömülür (yeni sayfalarda geçerli).</summary>
-    private string AttentionScript()
+    /// <summary>Dikkat kalkanı betiği; kalkanın kapalı olduğu siteler, içine konduğu koruma betiğinde elenir (bkz. ProtectionScript).</summary>
+    private static string AttentionScript()
     {
-        if (_attentionJs is null)
-        {
-            using var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("Attention.js")!;
-            using var r = new StreamReader(s);
-            _attentionJs = r.ReadToEnd();
-        }
-        var off = JsonSerializer.Serialize(_prefs.DisabledHosts.Select(h => h.ToLowerInvariant()).ToArray());
-        return _attentionJs.Replace("__OFF__", off);
+        if (_attentionJs is not null) return _attentionJs;
+        using var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("Attention.js")!;
+        using var r = new StreamReader(s);
+        return _attentionJs = r.ReadToEnd();
+    }
+
+    private static string? _aacJs;
+
+    /// <summary>Web Audio'nun açamadığı AAC seslerini Windows'a çözdüren yedek (bkz. Assets/AacDecode.js).</summary>
+    private static string AacScript()
+    {
+        if (_aacJs is not null) return _aacJs;
+        using var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("AacDecode.js")!;
+        using var r = new StreamReader(s);
+        return _aacJs = r.ReadToEnd();
     }
 
     private async Task OpenReaderAsync()

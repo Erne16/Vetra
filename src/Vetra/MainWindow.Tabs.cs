@@ -58,6 +58,7 @@ public partial class MainWindow
         }
         else
         {
+            await AwaitProtectionAsync(tab);
             view.CoreWebView2?.Navigate(url);
         }
         RefreshChrome(forceAddress: true);
@@ -88,8 +89,9 @@ public partial class MainWindow
             await ConfigureTabAsync(tab);
             HookSplitFocus(tab);
             await RestoreCookiesBeforeFirstPageAsync(tab);
+            await AwaitProtectionAsync(tab);
             tab.View.CoreWebView2?.Navigate(url);
-            RefreshChrome(forceAddress: true);
+            if (tab == Current) RefreshChrome(forceAddress: true); // bölünmüş ekranın öbür yarısı uyanırken adres çubuğuna yazılan silinmesin
         }
         catch { tab.LazyUrl = url; }
     }
@@ -130,22 +132,101 @@ public partial class MainWindow
             .ToList();
     }
 
-    // İzin soruları tek bilgi çubuğunu paylaşır: aynı anda gelenler sırayla sorulur.
-    private readonly Queue<Action<Action>> _permQueue = new();
-    private bool _permBusy;
+    /// <summary>Yanıt bekleyen izin sorusu. Dismiss: yanıtsız kaldı (reddedilir, kaydedilmez).</summary>
+    private sealed record PermissionAsk(BrowserTab Tab, Action Show, Action Dismiss);
 
-    private void EnqueuePermission(Action<Action> show)
+    // İzin soruları tek bilgi çubuğunu paylaşır: aynı anda gelenler sırayla sorulur, listenin başındaki görünür.
+    private readonly List<PermissionAsk> _permAsks = new();
+
+    private void AskPermission(PermissionAsk ask)
     {
-        _permQueue.Enqueue(show);
-        PumpPermissions();
+        _permAsks.Add(ask);
+        if (_permAsks.Count > 1) return;
+        _permShownAt = Environment.TickCount64;
+        ask.Show();
     }
 
-    private void PumpPermissions()
+    // Yeni soru, az önce basılan düğmenin yerinde belirir: çift tıklamanın ikincisi okunmamış soruya "izin ver" demiş olmasın.
+    private long _permShownAt;
+    private bool PermissionJustShown => _permAsks.Count > 0 && Environment.TickCount64 - _permShownAt < 500;
+
+    /// <summary>Soru yanıtlandı ya da düştü: sıradaki gösterilir, yoksa çubuk kalkar.</summary>
+    private void PermissionDone(PermissionAsk ask)
     {
-        if (_permBusy || _permQueue.Count == 0) return;
-        _permBusy = true;
-        var next = _permQueue.Dequeue();
-        next(() => { _permBusy = false; PumpPermissions(); });
+        var visible = _permAsks.IndexOf(ask) == 0;
+        if (!_permAsks.Remove(ask) || !visible) return;
+        _permShownAt = Environment.TickCount64;
+        HideInfoBar();
+    }
+
+    /// <summary>Sekmenin soruları anlamsızlaştı (yeni sayfa açıldı, sekme değişti ya da kapandı): sıradaki sorular beklemesin.</summary>
+    private void DismissPermissions(BrowserTab? tab)
+    {
+        foreach (var ask in _permAsks.Where(a => a.Tab == tab).Reverse().ToList()) ask.Dismiss();
+    }
+
+    /// <summary>Gizli pencerede ve iz bırakmayan sekmede verilen izin kararları: yalnızca bu pencere açıkken geçerlidir, diske yazılmaz.</summary>
+    private readonly Dictionary<string, string> _temporaryPermissions = new();
+    private readonly HashSet<string> _temporaryPopups = new(StringComparer.OrdinalIgnoreCase);
+
+    private string PermissionFor(BrowserTab tab, string origin, string key)
+        => LeavesNoTrace(tab) && _temporaryPermissions.TryGetValue(origin + "|" + key, out var value) ? value : _prefs.GetPermission(origin + "|" + key);
+
+    private bool LeavesNoTrace(BrowserTab tab) => _isPrivate || tab.NoTrace;
+
+    /// <summary>
+    /// Motor da verilen izinleri kendi ayarına yazar ve bir daha sormaz; Vetra'da sonradan değiştirilen izin bu yüzden etkisiz kalıyordu.
+    /// Her sayfadan önce motorun kaydı Vetra'nınkiyle eşitlenir. Siteye özel karar yoksa site adı yazılmaz, eski kayıt silinir.
+    /// </summary>
+    private void SyncEnginePermissions(BrowserTab tab, VetraWebCore core, string url)
+    {
+        var origin = VaultEntry.OriginOf(url);
+        if (origin.Length == 0) return;
+        foreach (var (key, kind) in new[] { ("geolocation", VetraPermissionKind.Geolocation), ("notifications", VetraPermissionKind.Notifications), ("downloads", VetraPermissionKind.MultipleDownloads),
+                     ("clipboard", VetraPermissionKind.Clipboard), ("localnetwork", VetraPermissionKind.LocalNetwork), ("loopback", VetraPermissionKind.LoopbackNetwork) })
+            core.SetEnginePermission(origin, kind, StateOf(PermissionFor(tab, origin, key)), StateOf(_prefs.GetPermission(key)));
+
+        core.ForgetUnansweredPermissions(origin);
+
+        static VetraPermissionState StateOf(string value) => value switch { "allow" => VetraPermissionState.Allow, "block" => VetraPermissionState.Deny, _ => VetraPermissionState.Default };
+    }
+
+    /// <summary>İzin ayarı değişti: motor eski izni tuttuğu için açık sayfalarda da hemen eşitlenir (yoksa geri alınan izin sayfa yenilenene kadar sürerdi).</summary>
+    public static void SyncOpenPages()
+    {
+        foreach (var window in Application.Current.Windows.OfType<MainWindow>())
+            foreach (var tab in window._tabs)
+                if (tab.View.CoreWebView2 is { } core && IsWebAddress(core.Source)) window.SyncEnginePermissions(tab, core, core.Source);
+    }
+
+    /// <summary>Ekran paylaşımı: her seferinde sorulur, hiçbir karar kaydedilmez. Motor yalnızca ekranın tamamını verebilir, soru bunu açıkça söyler.</summary>
+    private void AskScreenCapture(BrowserTab tab, VetraPermissionRequestedEventArgs e)
+    {
+        if (VaultEntry.OriginOf(e.Uri).Length == 0) return;
+        var deferral = e.GetDeferral();
+        var decided = false;
+        System.Windows.Threading.DispatcherTimer? timer = null;
+        PermissionAsk? ask = null;
+        void Finish(VetraPermissionState state)
+        {
+            if (decided) return;
+            decided = true;
+            timer?.Stop();
+            if (state != VetraPermissionState.Default && tab == Current?.SplitPartner) tab.View.Focus();
+            e.State = state;
+            try { deferral.Complete(); } catch { }
+            PermissionDone(ask!);
+        }
+        ask = new PermissionAsk(tab, () =>
+        {
+            ShowInfoBar(Loc.Fmt("{0}, ekranınızın tamamını görmek istiyor. Paylaşım, siteden durdurana ya da sekmeyi kapatana kadar sürer.", HostOf(e.Uri) ?? e.Uri),
+                "Ekranı paylaş", () => Finish(VetraPermissionState.Allow), "Paylaşma", () => Finish(VetraPermissionState.Deny), "IconWindow");
+            if (timer is not null) return;
+            timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(60) };
+            timer.Tick += (_, _) => Finish(VetraPermissionState.Default);
+            timer.Start();
+        }, () => Finish(VetraPermissionState.Default));
+        AskPermission(ask);
     }
 
     private async Task ConfigureTabAsync(BrowserTab tab)
@@ -160,13 +241,14 @@ public partial class MainWindow
 
         // Her sekmenin kendine özel gizli bir anahtarı var: sayfa betikleri bunu bilmediği için
         // tarayıcıya sahte komut (yeni sekme, sekme kapatma vb.) gönderemez.
-        if (_prefs.SendGpc) await core.AddScriptToExecuteOnDocumentCreatedAsync("try{Object.defineProperty(Navigator.prototype,'globalPrivacyControl',{get:()=>true,configurable:true})}catch(e){}");
-        await ApplyFingerprintProtectionAsync(tab, core);
+        tab.ProtectionScriptId = tab.ProtectionScript = tab.GestureScriptId = null; // uykudan uyanan sekmenin motoru yenidir, eski betikler onda yok
         await ApplyMouseGesturesAsync(tab, core);
         await core.AddScriptToExecuteOnDocumentCreatedAsync(KeyScript.Replace("__T__", tab.Token));
         await core.AddScriptToExecuteOnDocumentCreatedAsync(VaultScript.Replace("__T__", tab.Token));
         if (_prefs.PipButton) await core.AddScriptToExecuteOnDocumentCreatedAsync(PipScript);
-        if (_prefs.AttentionShield) await core.AddScriptToExecuteOnDocumentCreatedAsync(AttentionScript());
+        await core.AddScriptToExecuteOnDocumentCreatedAsync(AacScript());
+        // En sona eklenir: listelerdeki "şu dinleyiciyi sustur" kuralları Vetra'nın kendi betiklerini (parola, hareketler) susturmasın.
+        await ApplyPageProtectionAsync(tab, core);
         core.WebMessageReceived += (_, e) =>
         {
             if (tab != Current) return; // arka plandaki sekme kısayol tetikleyemez
@@ -256,6 +338,7 @@ public partial class MainWindow
                 if (e.IsSuccess && _pending is not null && _pendingNavigated) ShowPendingBar();
                 else if (e.IsSuccess) _ = OfferTranslationAsync(tab, core);
             }
+            else if (tab == Current?.SplitPartner && e.IsSuccess && _pending is not null && _pendingNavigated) ShowPendingBar();
         };
 
         ApplyTrackingPrevention(core);
@@ -271,10 +354,11 @@ public partial class MainWindow
         core.DownloadStarting += (_, e) =>
         {
             tab.IsLoading = false; // indirmeye dönen gezinmede yüklenme çubuğu takılı kalmasın
-            if (tab == Current) UpdateLoadingUi();
+            RestorePageAddress(tab, core, e.DownloadOperation);
+            if (tab == Current) { UpdateLoadingUi(); UpdateShield(); }
             OnDownloadStarting(core, e);
         };
-        core.ContentLoading += (_, e) => ApplyCosmeticFilter(tab, core, e);
+        core.ContentLoading += (_, e) => { DismissPermissions(tab); ApplyCosmeticFilter(tab, core, e); };
         core.ContextMenuRequested += (_, e) =>
         {
             AddTranslateMenuItems(core, e);
@@ -308,54 +392,72 @@ public partial class MainWindow
         // Site izinleri (Ayarlar > Site izinleri): "engelle" ve "izin ver" sormadan uygulanır, "sor" WebView2'nin kendi istemine kalır.
         core.PermissionRequested += (_, e) =>
         {
+            if (e.PermissionKind == VetraPermissionKind.ScreenCapture) { AskScreenCapture(tab, e); return; }
             var key = e.PermissionKind switch
             {
                 VetraPermissionKind.Camera => "camera",
                 VetraPermissionKind.Microphone => "microphone",
                 VetraPermissionKind.Geolocation => "geolocation",
                 VetraPermissionKind.Notifications => "notifications",
+                VetraPermissionKind.MultipleDownloads => "downloads",
+                VetraPermissionKind.LocalNetwork => "localnetwork",
+                VetraPermissionKind.LoopbackNetwork => "loopback",
+                VetraPermissionKind.Clipboard => "clipboard",
                 _ => null,
             };
             if (key is null) return;
             // Önce o siteye özel istisna ("origin|tür"), yoksa genel ayar.
             var origin = VaultEntry.OriginOf(e.Uri);
-            var site = origin is null ? "ask" : _prefs.GetPermission(origin + "|" + key);
+            var site = origin.Length == 0 ? "ask" : PermissionFor(tab, origin, key);
             switch (site != "ask" ? site : _prefs.GetPermission(key))
             {
                 case "block": e.State = VetraPermissionState.Deny; break;
                 case "allow": e.State = VetraPermissionState.Allow; break;
                 default:
                     // "sor": CEF kendi istemini göstermez; Vetra bilgi çubuğunda sorar. Kararı o site için kaydeder (Ayarlar > Site izinleri'nden geri alınır).
-                    if (e.ProbeOnly || origin is null) break;
+                    if (e.ProbeOnly || origin.Length == 0) break;
                     var deferral = e.GetDeferral();
                     var what = e.PermissionKind switch
                     {
                         VetraPermissionKind.Camera => "kamerayı kullanmak",
                         VetraPermissionKind.Microphone => "mikrofonu kullanmak",
                         VetraPermissionKind.Geolocation => "konumunuza erişmek",
+                        VetraPermissionKind.MultipleDownloads => "birden fazla dosya indirmek",
+                        VetraPermissionKind.LocalNetwork => "ev ağınızdaki cihazlara (modem, yazıcı gibi) bağlanmak",
+                        VetraPermissionKind.LoopbackNetwork => "bu bilgisayardaki programlara (e-imza uygulaması gibi) bağlanmak",
+                        VetraPermissionKind.Clipboard => "panoya kopyaladıklarınızı okumak",
                         _ => "bildirim göndermek",
                     };
                     var siteName = HostOf(e.Uri) ?? e.Uri;
-                    EnqueuePermission(done =>
+                    var icon = key is "camera" or "microphone" ? "IconCamera" : key == "downloads" ? "IconDownload" : key == "clipboard" ? "IconCopy" : key is "localnetwork" or "loopback" ? "IconGlobe" : "IconWindow";
+                    var decided = false;
+                    System.Windows.Threading.DispatcherTimer? timer = null;
+                    PermissionAsk? ask = null;
+                    void Finish(VetraPermissionState state) // Default: yanıtsız kaldı; reddedilir ama ne Vetra ne motor bunu "engelle" diye kaydeder
                     {
-                        var decided = false;
-                        System.Windows.Threading.DispatcherTimer? timer = null;
-                        void Finish(bool allow, bool remember)
+                        if (decided) return;
+                        decided = true;
+                        timer?.Stop();
+                        if (state != VetraPermissionState.Default)
                         {
-                            if (decided) return;
-                            decided = true;
-                            timer?.Stop();
-                            if (remember) { _prefs.SetPermission(origin + "|" + key, allow ? "allow" : "block"); try { _prefs.Save(); } catch { } }
-                            e.State = allow ? VetraPermissionState.Allow : VetraPermissionState.Deny;
-                            try { deferral.Complete(); } catch { }
-                            HideInfoBar();
-                            done();
+                            var value = state == VetraPermissionState.Allow ? "allow" : "block";
+                            if (LeavesNoTrace(tab)) _temporaryPermissions[origin + "|" + key] = value;
+                            else { _prefs.SetPermission(origin + "|" + key, value); try { _prefs.Save(); } catch { } }
                         }
-                        ShowInfoBar(Loc.Fmt("{0}, {1} istiyor.", siteName, Loc.T(what)), "İzin ver", () => Finish(true, true), "Engelle", () => Finish(false, true), key is "camera" or "microphone" ? "IconCamera" : "IconWindow");
+                        if (state != VetraPermissionState.Default && tab == Current?.SplitPartner) tab.View.Focus(); // soru öbür yarınındı
+                        e.State = state;
+                        try { deferral.Complete(); } catch { }
+                        PermissionDone(ask!);
+                    }
+                    ask = new PermissionAsk(tab, () =>
+                    {
+                        ShowInfoBar(Loc.Fmt("{0}, {1} istiyor.", siteName, Loc.T(what)), "İzin ver", () => Finish(VetraPermissionState.Allow), "Engelle", () => Finish(VetraPermissionState.Deny), icon);
+                        if (timer is not null) return; // araya giren bir bildirimden sonra yeniden gösteriliyor
                         timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(60) };
-                        timer.Tick += (_, _) => Finish(false, false); // yanıtsız kalırsa reddedilir, kaydedilmez
+                        timer.Tick += (_, _) => Finish(VetraPermissionState.Default);
                         timer.Start();
-                    });
+                    }, () => Finish(VetraPermissionState.Default));
+                    AskPermission(ask);
                     break;
             }
         };
@@ -405,10 +507,12 @@ public partial class MainWindow
         core.NewWindowRequested += (_, e) =>
         {
             e.Handled = true;
-            if (_prefs.BlockPopups && !e.IsUserInitiated && IsWebAddress(core.Source) && IsWebAddress(e.Uri))
+            if (_prefs.BlockPopups && IsWebAddress(core.Source) && IsWebAddress(e.Uri))
             {
                 var srcHost = HostOf(core.Source);
-                if (srcHost is not null && !_prefs.IsDisabledFor(srcHost) && !_prefs.IsPopupAllowedFor(srcHost))
+                if (srcHost is not null && !_prefs.IsDisabledFor(srcHost) && !_prefs.IsPopupAllowedFor(srcHost) && !_temporaryPopups.Contains(srcHost) &&
+                    // Kendiliğinden açılanlar ve sayfanın herhangi bir yerine tıklayınca açılan, listelerdeki reklam adresleri.
+                    (!e.IsUserInitiated || _prefs.BlockAds && _filters.ShouldBlock(e.Uri, srcHost, ResType.Popup)))
                 {
                     tab.BlockedCount++;
                     AppState.RecordBlocked(srcHost);
@@ -418,7 +522,7 @@ public partial class MainWindow
                         Dispatcher.BeginInvoke(() => ShowInfoBar(
                             Loc.Fmt("{0} sitesinde bir açılır pencere engellendi.", srcHost),
                             "Aç", () => _ = AddTabAsync(e.Uri, tab.IsDisposable, tab.ContainerName, tab.DisposableProfile),
-                            "Her zaman izin ver", () => { _prefs.SetPopupAllowedFor(srcHost, true); _prefs.Save(); _ = AddTabAsync(e.Uri, tab.IsDisposable, tab.ContainerName, tab.DisposableProfile); },
+                            "Her zaman izin ver", () => { if (LeavesNoTrace(tab)) _temporaryPopups.Add(srcHost); else { _prefs.SetPopupAllowedFor(srcHost, true); _prefs.Save(); } _ = AddTabAsync(e.Uri, tab.IsDisposable, tab.ContainerName, tab.DisposableProfile); },
                             "IconShield"));
                     }
                     return;
@@ -456,8 +560,10 @@ public partial class MainWindow
         ForgetOnCloseIfListed(tab);
         RememberClosedTab(tab);
         Dispatcher.BeginInvoke(UpdateMediaButton, System.Windows.Threading.DispatcherPriority.Background);
-        if (tab.SplitPartner is { } sp) { sp.SplitPartner = null; tab.SplitPartner = null; }
+        var wasSplit = tab.SplitPartner is not null;
+        if (tab.SplitPartner is { } sp) { sp.SplitPartner = null; tab.SplitPartner = null; sp.LastActiveUtc = DateTime.UtcNow; }
         _tabs.Remove(tab);
+        DismissPermissions(tab);
         ContentHost.Children.Remove(tab.View);
         if (tab.Page is not null) { ContentHost.Children.Remove(tab.Page); ApplySettingsEffects(); }
         // Tek kullanımlık sekmenin profili kapanınca silinir (çerez, depolama, önbellek). WebView2, Delete'in denetim
@@ -489,6 +595,7 @@ public partial class MainWindow
             }
             TabList.SelectedItem = next;
         }
+        else if (wasSplit) ApplySplitLayout(); // kapanan yarının yeri boş kalmasın
     }
 
     private void TabList_MouseEnter(object sender, MouseEventArgs e)
@@ -628,6 +735,7 @@ public partial class MainWindow
         foreach (var gone in e.RemovedItems.OfType<BrowserTab>())
         {
             gone.LastActiveUtc = DateTime.UtcNow;
+            if (gone.SplitPartner is { } half) half.LastActiveUtc = DateTime.UtcNow; // öbür yarı da az önce ekrandaydı, hemen uyutulmasın
             // Arka plandaki sekme daha az bellek kullanmaya çalışır (bölünmüş ekranda görünen eş hariç).
             if (gone.View.CoreWebView2 is { } bg && Current?.SplitPartner != gone) { try { bg.MemoryUsageTargetLevel = VetraMemoryUsageTargetLevel.Low; } catch { } }
         }
@@ -642,11 +750,17 @@ public partial class MainWindow
         }
         RefreshChrome(forceAddress: true);
 
-        HideInfoBar();
+        foreach (var left in _permAsks.Select(a => a.Tab).Where(t => t != Current && t != Current?.SplitPartner).Distinct().ToList()) DismissPermissions(left);
+        // Bölünmüş ekranda öbür yarıya tıklamak sekme değiştirmek sayılmaz: kaydedilmeyi bekleyen şifrenin teklifi kaybolmasın.
+        var otherHalf = Current?.SplitPartner is { } visible && e.RemovedItems.Contains(visible);
+        if (!otherHalf || _pending is null)
+        {
+            HideInfoBar();
+            _pending = null; // bekleyen şifre başka sekmeye taşınmasın
+        }
         HideFindBar();
         CloseSuggestions();
         HideFillPopup();
-        _pending = null; // bekleyen şifre başka sekmeye taşınmasın
 
         // Sekme değişince (ya da biri kapanınca) odak sayfaya geçsin; yoksa klavye kısayolları sessizce durur.
         Dispatcher.BeginInvoke(() => { if (_dragging) return; if (Current is { Page: { } page }) page.Focus(); else Current?.View.Focus(); }, System.Windows.Threading.DispatcherPriority.Input);
@@ -695,7 +809,7 @@ public partial class MainWindow
             if (!w.AllowsTransparency) WindowStyling.Apply(w);
         AppNet.SilentMode = _prefs.SilentMode;
         ApplyToolbarPrefs();
-        if (_prefs.ClearCookiesOnExit && AppState.CookieVaultActive) { try { File.Delete(AppState.CookieFile); } catch { } }
+        if (_prefs.ClearCookiesOnExit && AppState.CookieVaultActive) CookieKeeper.DeleteFiles();
         var background = ThemeBackground();
         foreach (var t in _tabs) try { t.View.DefaultBackgroundColor = background; } catch { }
         foreach (var tab in _tabs.Where(t => t.IsStartPage && t.View.CoreWebView2 is { } sc && !IsWebAddress(sc.Source))) ShowStartPage(tab); // yeni görünüm
@@ -704,7 +818,7 @@ public partial class MainWindow
             if (tab.View.CoreWebView2 is { } core)
             {
                 ApplyTrackingPrevention(core);
-                _ = ApplyFingerprintProtectionAsync(tab, core);
+                _ = ApplyPageProtectionAsync(tab, core);
                 _ = ApplyMouseGesturesAsync(tab, core);
                 if (IsWebAddress(core.Source))
                 {
@@ -713,6 +827,10 @@ public partial class MainWindow
                     ApplySiteZoom(tab, core);
                 }
             }
+        // Kalkanın kapalı olduğu siteler sekmelere eklenen betiğin içindedir: diğer pencerelerin sekmeleri de yenilenir.
+        foreach (var other in Application.Current.Windows.OfType<MainWindow>().Where(w => w != this).ToList())
+            foreach (var tab in other._tabs.ToList())
+                if (tab.View.CoreWebView2 is { } core) { ApplyTrackingPrevention(core); _ = ApplyPageProtectionAsync(tab, core); }
         SyncWorkspacesFromSettings();
         SyncSidePanelsFromSettings();
         UpdateZoomIndicator();
@@ -734,7 +852,6 @@ public partial class MainWindow
         BookmarksBtn.Visibility = V(_prefs.ShowBookmarksButton);
         TranslateBtn.Visibility = V(_prefs.ShowTranslateButton);
         ExtensionsBtn.Visibility = V(_prefs.ShowExtensionsButton && !_isPrivate && !_appMode); // gizli pencerede uzantı yok
-        PinnedExtensionsBar.Visibility = V(_prefs.ShowExtensionsButton && !_isPrivate && !_appMode);
         PipBtn.Visibility = V(_prefs.ShowPipButton);
         ScreenshotBtn.Visibility = V(_prefs.ShowScreenshotButton);
         PrivateBtn.Visibility = V(_prefs.ShowPrivateButton && !_isPrivate);
@@ -1282,6 +1399,9 @@ public partial class MainWindow
         if (sender is FrameworkElement { DataContext: BrowserTab tab } && tab.View.CoreWebView2 is { } core)
             core.IsMuted = !core.IsMuted;
     }
+
+    /// <summary>Sağ tık yalnızca menüyü açar, sekmeyi değiştirmez; değiştirince "Etkin sekmeyle yan yana böl" hiç görünmüyordu.</summary>
+    private void TabList_RightDown(object sender, MouseButtonEventArgs e) => e.Handled = true;
 
     private void TabList_RightClick(object sender, MouseButtonEventArgs e)
     {

@@ -45,7 +45,7 @@ jobs:
             if (-not (Test-Path (Join-Path "publish" $req))) { throw "Eksik CEF dosyası: $req" }
           }
 
-          # H.264/AAC destekli kendi motorumuz: ayrı bir ön sürümden indirilir, özeti scripts/engine.json ile doğrulanır.
+          # Kendi derlediğimiz motor (H.264/AAC'yi Windows çözer): ayrı bir ön sürümden indirilir, özeti scripts/engine.json ile doğrulanır.
           if (Test-Path "scripts/engine.json") {
             $e = Get-Content "scripts/engine.json" -Raw -Encoding utf8 | ConvertFrom-Json
             gh release download $e.tag --pattern $e.file --dir motor

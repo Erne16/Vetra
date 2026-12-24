@@ -5,9 +5,27 @@
 1.3.0 ayrıca yayımlanmadı; aşağıdaki 1.3.0 yenilikleri de bu sürümle gelir.
 
 ### Eklenenler
-- **MP4 (H.264/AAC) video ve ses:** Yalnızca bu biçimi kullanan sitelerdeki videolar artık oynar. Motor (CEF 158) bunun için kaynak kodundan derlendi; derleme defteri `tools/ColabCef` klasöründedir.
+- **Listelerin site kuralları:** Reklam listelerindeki siteye özel kurallar (`+js`, `$redirect`, `$popup`, `$important`, `$generichide`) uygulanır; "reklam engelleyicini kapat" uyarılarının çoğunu bunlar önler. Listeden yalnızca veri okunur, çalışan kod Vetra'nındır.
+- **İndirmeler:** Sadeleşen panel, dosyaların Windows'taki kendi simgesi, "Yeniden indir", satır içinde SHA-256 doğrulama; bir site birden fazla dosya indirmek isteyince sorulur.
+- **MP4 (H.264/AAC) video ve ses:** Yalnızca bu biçimi kullanan sitelerdeki videolar artık oynar. Çözme işini Windows yapar, Vetra H.264/AAC çözücüsü içermez; "Donanım ivmesini kapat" açıkken MP4 video oynamaz. Motor (CEF 158) kaynak kodundan derlendi; defter ve yamalar `tools/ColabCef` klasöründedir.
 
 ### Düzeltilenler
+- **Google'dan çıkış yapılması:** Son çerezler bazı kapanışlarda (Windows'un kapanması gibi) kaydedilmiyordu; artık her kapanışta kaydedilir.
+- **"Google ile oturum aç" kutusu çıkan sitelerde Vetra tümden çöküyordu.** Bu kutu kapatıldı; siteler her zamanki giriş penceresini açar.
+- **Sayfa yüklenirken kapatınca çökme.**
+- **Önbelleği silince çökme:** Ayarlar'dan silince ya da "çıkarken önbelleği sil" açıkken Vetra çöküyor, son çerezler de kaydedilmiyordu (1.0.0'dan beri).
+- **İzin soruları:** Yanıtsız kalan soru siteyi kalıcı olarak engellemez ve sonraki soruları bekletmez; Vetra'da değiştirilen izin motorda da geçerli olur. Gizli pencerede verilen izinler diske yazılmaz.
+- **Bölünmüş ekran:** Başka bir sekmeye geçip dönünce yarılardan biri uyutulmuş kalıyor, tıklanmıyor ve yazılmıyordu; artık ikisi de uyanır. Tıklanan yarı etkin olur, adres çubuğu ona geçer. Bir yarı kapatılınca kalan sayfa pencereyi doldurur; sekmeye sağ tıklayınca "Etkin sekmeyle yan yana böl" görünür.
+- **Kamera ve mikrofon ayrı sorulur:** Yalnızca kameraya izin verilen bir site mikrofonu da sorulmadan açabiliyordu.
+- **Geri alınan izin** açık sayfada da hemen geçerli olur; gizli pencerede değiştirilen izin diske yazılmaz.
+- **Ekran paylaşımı (Meet, Discord):** Sorulmadan reddediliyordu; artık her seferinde sorulur. Şimdilik yalnızca ekranın tamamı, sessiz paylaşılabilir; tek pencere seçilemez.
+- **Yanıtsız kalan izinler:** Panoyu okuma, ev ağındaki cihazlara ve bu bilgisayardaki programlara (e-imza gibi) bağlanma istekleri sonsuza kadar bekliyordu; artık sorulur.
+- **Bilgi çubuğundan sonra klavye:** "İzin ver" gibi bir düğmeye basınca sayfaya yeniden tıklamadan yazılamıyordu.
+- **Kalkan bir sitede kapatılınca gerçekten kapanır:** Alt alan adlarında da; daha önce bazı korumalar açık kalıyordu.
+- **SHA-256'ya basınca pencerenin kilitlenmesi;** aynı adlı dosyaların birbirinin üstüne yazılması; konum sorulurken dosyanın iki kez inmesi.
+- **Uzantı pencereleri, yan paneller ve hızlı önizlemeden inen dosyalar** da listede görünür, aynı adlı dosyanın üstüne yazmaz ve riskli dosya uyarısından geçer.
+- **Uzantı simgeleri araç çubuğundan kaldırıldı:** Uzantının penceresi Uzantılar düğmesindeki listeden açılır (önceden hiç açılmıyordu).
+- **Motor günlüğü tutulmaz:** Windows'un tanılama izlemesi açıkken ziyaret edilen adresler `cef_debug.log` dosyasına yazılabiliyordu.
 - **Donanım hızlandırma kapalı kalıyordu:** 1.2.0'dan beri Chromium'un ekran kartı işlemi açılışta çöküyor, sayfalar ve videolar yalnızca işlemciyle çiziliyordu; WebGL hiç çalışmıyordu. Video çözme, WebGL ve sayfa çizimi yeniden ekran kartını kullanır.
 
 ### Bilinen sınırlar
@@ -85,7 +103,7 @@
 ### Düzeltmeler
 - **Uygulama içi güncelleme sınırı:** İndirme üst sınırı 250 MB idi, çok dosyalı CEF paketi (~274 MB) bunu aştığı için güncellemeler reddedilirdi. Sınır 700 MB yapıldı.
 
-## [1.0.0] — Big Major Release (Bağımsız Chromium / CEF)
+## [1.0.0] — Bağımsız Chromium / CEF
 
 > **Büyük Mimari Geçiş:** Vetra, `1.0.0` sürümüyle birlikte Microsoft Edge WebView2 bağımlılığını tamamen geride bırakarak kendi bağımsız **Chromium Embedded Framework (CEF 158 / Chromium 158)** motoruna geçti. Eski `0.7.2` sürümündeki tüm özellikler %100 korundu; üzerine motor düzeyinde gizlilik, ağ kontrolü ve performans yetenekleri eklendi.
 
@@ -117,7 +135,7 @@
 
 ---
 
-### English Summary (1.0.0 — Big Major Release)
+### English Summary (1.0.0)
 
 - **Independent Chromium (CEF 158) Engine:** Replaced Microsoft Edge WebView2 with `CefSharp.Wpf.HwndHost 158.0.70` (`0` WebView2 dependencies). Background networking, component updates, domain reliability, sync, and pings are disabled via CEF startup flags.
 - **Built-in DNS-over-HTTPS (DoH):** Cloudflare, Quad9, custom DoH URL, or Off configured in *Settings > Network & connections* and applied to Chromium `Local State`.

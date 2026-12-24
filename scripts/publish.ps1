@@ -15,7 +15,7 @@
 param(
     [string]$Version = "1.4.0",
     [switch]$SelfContained,
-    [string]$EngineZip # kendi derlediğimiz H.264/AAC destekli motor (bkz. scripts/engine.json); verilmezse hazır CEF kullanılır
+    [string]$EngineZip # kendi derlediğimiz, H.264/AAC'yi Windows'a çözdüren motor (bkz. scripts/engine.json); verilmezse hazır CEF kullanılır
 )
 
 $ErrorActionPreference = "Stop"

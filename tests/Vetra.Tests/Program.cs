@@ -86,7 +86,7 @@ Test("başlangıç ve bitiş çapaları", () =>
 Test("desteklenmeyen seçenekli, kozmetik, regex ve yorum satırları atlanır", () =>
 {
     var e = Engine("! yorum", "[Adblock Plus 2.0]", "example.com##.reklam", "example.com#@#.x", "||x.test^$csp=foo",
-                   "||y.test^$removeparam=a", "/regex[0-9]+/", "||z.test^$popup", "||w.test^$document");
+                   "||y.test^$removeparam=a", "/regex[0-9]+/", "||z.test^$redirect=bilinmeyen.js", "||w.test^$document");
     Eq(e.RuleCount, 0);
     False(e.ShouldBlock("https://x.test/a", "y.com", ResType.Script));
 });
@@ -128,6 +128,96 @@ Test("hız: 60 bin kural yükle, 20 bin sorgu", () =>
     Console.WriteLine($"        yükleme {load} ms, 20 bin sorgu {query} ms");
     True(load < 3000, $"yükleme çok yavaş: {load} ms");
     True(query < 2000, $"sorgu çok yavaş: {query} ms");
+});
+
+Test("$popup kuralları yalnızca açılır pencereye uygulanır; türsüz kural pencereyi engellemez", () =>
+{
+    var e = Engine("||reklam.com^$popup", "||izleyici.com^", "||ikisi.com^$popup,script", "@@||reklam.com/izinli^$popup");
+    True(e.ShouldBlock("https://reklam.com/ac", "film.com", ResType.Popup)); False(e.ShouldBlock("https://reklam.com/a.js", "film.com", ResType.Script));
+    False(e.ShouldBlock("https://izleyici.com/", "film.com", ResType.Popup)); True(e.ShouldBlock("https://izleyici.com/a.js", "film.com", ResType.Script));
+    True(e.ShouldBlock("https://ikisi.com/", "film.com", ResType.Popup)); True(e.ShouldBlock("https://ikisi.com/x", "film.com", ResType.Script));
+    False(e.ShouldBlock("https://ikisi.com/x.png", "film.com", ResType.Image)); False(e.ShouldBlock("https://reklam.com/izinli/1", "film.com", ResType.Popup));
+});
+Test("$important istisnayı aşar, $redirect boş yanıt adı verir, bilinmeyen yanıtlı kural atlanır", () =>
+{
+    var e = Engine("||ads.com/a.js$script,redirect=noop.js,domain=film.com,important", "||ads.com^", "@@||ads.com/a.js$script",
+        "||cdn.com/ima3.js$script,redirect=google-ima.js", "$image,redirect-rule=1x1.gif,domain=tv.com", "||vid.com/r.mp4$media,redirect=noop-1s.mp4:100", "||vid.com/s.mp3$rewrite=abp-resource:blank-mp3,media");
+    True(e.ShouldBlock("https://ads.com/a.js", "film.com", ResType.Script, out var r)); Eq(r, "noop.js");
+    False(e.ShouldBlock("https://ads.com/a.js", "baska.com", ResType.Script, out r)); Eq(r, null);          // istisna geçerli
+    True(e.ShouldBlock("https://ads.com/b.js", "film.com", ResType.Script, out r)); Eq(r, null);            // düz engelleme
+    False(e.ShouldBlock("https://cdn.com/ima3.js", "film.com", ResType.Script));                            // karşılığı olmayan yanıt: dokunulmaz
+    True(e.ShouldBlock("https://ads.com/x.gif", "tv.com", ResType.Image, out r)); Eq(r, "1x1.gif");
+    False(e.ShouldBlock("https://tv.com/afis.jpg", "tv.com", ResType.Image));                               // redirect-rule tek başına engellemez
+    True(e.ShouldBlock("https://vid.com/r.mp4", "tv.com", ResType.Media, out r)); Eq(r, "noop-1s.mp4");
+    True(e.ShouldBlock("https://vid.com/s.mp3", "tv.com", ResType.Media, out r)); Eq(r, "blank-mp3");
+    foreach (var name in new[] { "noop.js", "1x1.gif", "noop-1s.mp4", "googlesyndication_adsbygoogle.js" }) True(RequestStubs.Find(name) is not null, name);
+    True(RequestStubs.Find("google-ima.js") is null); True(RequestStubs.Find(null) is null);
+    var wav = RequestStubs.Find("noop-0.1s.mp3")!; Eq(wav.Mime, "audio/wav"); Eq(wav.Body.Length, 44 + 800);
+});
+Test("$generichide: o sitede genel gizleme kapanır, siteye özel gizleme sürer", () =>
+{
+    var e = Engine("@@||oyun.com^$generichide", "@@$generichide,domain=a.com|b.com", "||site.com^$generichide");
+    True(e.SkipsGenericHiding("https://www.oyun.com/x")); True(e.SkipsGenericHiding("https://b.com/")); True(e.SkipsGenericHiding("https://x.a.com/"));
+    False(e.SkipsGenericHiding("https://c.com/?a.com")); False(e.SkipsGenericHiding("https://site.com/")); False(e.SkipsGenericHiding("about:blank"));
+    Eq(e.RuleCount, 0); False(e.ShouldBlock("https://site.com/a.js", "c.com", ResType.Script));             // hiçbir isteği engellemez ya da serbest bırakmaz
+    var c = Cos("##.reklam", "oyun.com##.afis", "oyun.com##.reklam", "~c.com##.genel");
+    Eq(c.BuildCss("oyun.com", generic: false), ".afis{display:none!important}\n.reklam{display:none!important}\n"); Eq(c.BuildCss("d.com", generic: false), "");
+    True(c.BuildCss("oyun.com").Contains(".genel{"));
+});
+
+// ------------------------------------------------------------------ Siteye özel kural betikleri (##+js)
+Console.WriteLine("Siteye özel kurallar (##+js)");
+ScriptletRules Js(params string[] rules) { var s = new ScriptletRules(); s.Load(rules); return s; }
+Test("+js değerleri: virgül, kaçış ve tırnaklar", () =>
+{
+    string P(string x) => string.Join('|', ScriptletRules.ParseArgs(x));
+    Eq(P("set-constant, a.b, ''"), "set-constant|a.b|"); Eq(P("no-window-open-if, , 1"), "no-window-open-if||1"); Eq(P(""), "");
+    Eq(P(@"nostif, /a{1\,3}\d/"), @"nostif|/a{1,3}\d/"); Eq(P("rmnt, script, '\"data-adm\"'"), "rmnt|script|\"data-adm\"");
+    Eq(P("nosiif, .addClass('getir')"), "nosiif|.addClass('getir')"); Eq(P("ra, x, input[id=\"y\"]"), "ra|x|input[id=\"y\"]"); // ortadaki tırnak değerin parçasıdır
+    Eq(P("acs, $, 'a, b'"), "acs|$|a, b"); Eq(P("acs, $, 'yarım"), "acs|$|'yarım");
+});
+Test("+js kuralları: siteye bağlanır, kısa adlar açılır, aynı kural bir kez saklanır", () =>
+{
+    var s = Js("a.com,b.*##+js(set, x.y, true)", "c.com##+js(set-constant, x.y, true)", @"/^tv\d+\.(com\|live)$/##+js(aopr, popns)", "a.com##.afis", "! yorum", "||a.com^");
+    Eq(s.RuleCount, 2); Eq(s.SkippedCount, 0);
+    True(s.Script.Contains("set-constant")); True(s.Script.Contains("(com|live)")); True(s.Script.Contains("abort-on-property-read"));
+    False(s.Script.Contains("__DATA__")); False(s.Script.Contains("__ANY__")); Eq(Js("a.com##.x").Script, "");
+});
+Test("+js: tek bir bozuk satır diğer kuralları ve koruma betiğini durduramaz", () =>
+{
+    // .NET'in kabul edip JavaScript'in "geçersiz grup" dediği desenler alınmaz; kaçışlı ve köşeli parantez içindeki "(?" serbesttir.
+    foreach (var bad in new[] { "(?i)^film", "(?m)a", "(?#x)a", "(?>a)b", "(?<ad>a)", "(?'q'a)", "(?i:a)b" }) { var b = Js($"/{bad}/##+js(aopr, a)"); True(b.RuleCount == 0, bad); }
+    foreach (var good in new[] { @"^(?:www\.)?film\d+", "(?=a)a", "(?!b)a", "(?<=a)b", "(?<!a)b", @"\(?a", "[(?]a" }) { var g = Js($"/{good}/##+js(aopr, a)"); True(g.RuleCount == 1, good); }
+    // Yer tutucunun adını taşıyan değer olduğu gibi veri kalır.
+    var s = Js("a.com##+js(rmnt, script, __ANY__)", "a.com##+js(rmnt, script, __DATA__)", @"/^tv\d+/##+js(aopr, popns)");
+    Eq(s.RuleCount, 3); True(s.Script.Contains("__ANY__")); True(s.Script.Contains("__DATA__"));
+    var plain = Js("a.com##+js(rmnt, script, __XYZ__)", "a.com##+js(rmnt, script, __UVWX__)", @"/^tv\d+/##+js(aopr, popns)");
+    Eq(s.Script.Replace("__ANY__", "__XYZ__").Replace("__DATA__", "__UVWX__"), plain.Script);
+});
+Test("+js güvenliği: site adı olmayan, tanınmayan ya da serbest değerli kurallar alınmaz", () =>
+{
+    foreach (var bad in new[]
+    {
+        "##+js(set-constant, a, true)", "~a.com##+js(set-constant, a, true)", "a.com##+js(trusted-set-cookie, a, b)", "a.com##+js(kod, alert)", "a.com##+js()",
+        "a.com##+js(set-constant, a, alert(1))", "a.com##+js(set-constant, a, 99999)", "a.com##+js(set-constant, a[0]();, true)", "a.com##+js(set-constant, a)",
+        "a.com##+js(set-cookie, oturum, calinti-deger)", "a.com##+js(set-cookie, a, 1, /, domain, kotu.com)", "a.com##+js(set-cookie, a;b, 1)",
+        "a.com##+js(set-local-storage-item, rol, admin)", "a.com##+js(remove-attr, integrity, script)", "a.com##+js(ra, sandbox|x, iframe)",
+        "a.com##+js(set-attr, a, href, 1)x", "a.com##+js(set-attr, a, onclick, 1)", "a.com##+js(set-attr, a, data-x, kotu)", "a.com##+js(aeld)", "a.com##+js(aeld, , )",
+        "a.com##+js(nostif)", "a.com##+js(prevent-fetch)", "a.com##+js(json-prune, $.a[?(@.b)])", "/[/##+js(aopr, a)", "a b.com##+js(aopr, a)", "*##+js(aopr, a)", ".*##+js(aopr, a)",
+    }) { var s = Js(bad); True(s.RuleCount == 0 && s.Script == "", bad); }
+    foreach (var good in new[]
+    {
+        "a.com##+js(set-constant, a.b, noopFunc)", "a.com##+js(set, a, '')", "a.com##+js(set-cookie, GPC, 1, , reload, 1)", "a.com##+js(set-local-storage-item, /^x/, $remove$)",
+        "a.com##+js(nowoif)", "a.com##+js(aeld, click)", "a.com##+js(aeld, , popup)", "a.com##+js(ra, style, body, stay)", "a.com##+js(nano-sib, sayac, *, 0.02)", "a.com##+js(json-prune, ads [].x.*, y)",
+        "a.com##+js(set-attr, .p, data-ad, false)", "a.com##+js(rmnt, script, x)", "a.com##+js(acs, $, x)", "a.com##+js(no-xhr-if, /a|b/)",
+    }) True(Js(good).RuleCount == 1, good);
+});
+Test("+js istisnası: #@#+js o sitede tek kuralı ya da hepsini kapatır; değişince haber verir", () =>
+{
+    var s = Js("a.com##+js(aopr, x)", "b.com##+js(aopr, y)", "alt.a.com#@#+js(aopr, x)", "c.b.com#@#+js()");
+    True(s.Script.Contains("\\\"n\\\":{\\\"0\\\":[\\\"alt.a.com\\\",\\\"c.b.com\\\"],\\\"1\\\":[\\\"c.b.com\\\"]}"));
+    var changes = 0; s.Changed += () => changes++;
+    s.Load(new[] { "a.com##+js(aopr, x)" }); s.Load(new[] { "a.com##+js(aopr, x)", "! yorum" }); Eq(changes, 1); s.Load(Array.Empty<string>()); Eq(changes, 2); Eq(s.Script, "");
 });
 
 // ------------------------------------------------------------------ Kozmetik filtre
@@ -419,6 +509,26 @@ Test("site istisnası büyük/küçük harf duyarsız, tekrar eklenmez", () =>
     p.SetDisabledFor("example.com", false);
     False(p.IsDisabledFor("example.com"));
     False(p.IsDisabledFor(null));
+});
+Test("kalkan bir sitede kapatılınca www, mobil ve alt alanlarında da kapanır; başka siteler etkilenmez", () =>
+{
+    var p = new Prefs();
+    p.SetDisabledFor("www.site.com.tr", true); Eq(p.DisabledHosts.Single(), "site.com.tr");
+    foreach (var h in new[] { "site.com.tr", "WWW.site.com.tr", "m.site.com.tr", "haber.site.com.tr", "a.b.site.com.tr" }) True(p.IsDisabledFor(h), h);
+    foreach (var h in new[] { "kotusite.com.tr", "com.tr", "site.com", "site.com.tr.kotu.com", "", null }) False(p.IsDisabledFor(h), h ?? "null");
+    p.SetDisabledFor("haber.site.com.tr", true); Eq(p.DisabledHosts.Count, 1); // zaten kapsanıyor, daraltmaz
+    p.SetDisabledFor("m.site.com.tr", false); Eq(p.DisabledHosts.Count, 0);   // aynı siteden açmak hepsini açar
+    // Alt alanda kapatmak ana siteyi kapatmaz; sonra ana site kapatılırsa tek kayıt kalır.
+    p.SetDisabledFor("oyun.site.com", true); False(p.IsDisabledFor("site.com")); True(p.IsDisabledFor("x.oyun.site.com"));
+    p.SetDisabledFor("www.site.com", true); Eq(string.Join(",", p.DisabledHosts), "site.com");
+    // Eski sürümün tam adla kaydettiği siteler de artık bütün siteyi kapsar.
+    var old = new Prefs { DisabledHosts = { "www.eski.com" } }; True(old.IsDisabledFor("eski.com")); True(old.IsDisabledFor("www.eski.com"));
+    old.SetDisabledFor("eski.com", false); Eq(old.DisabledHosts.Count, 0);
+    // Ortak uzantılar ve kısa adlar yanlışlıkla genişlemez.
+    Eq(Prefs.SiteScope("www.com.tr"), "www.com.tr"); Eq(Prefs.SiteScope("m.co.uk"), "m.co.uk"); Eq(Prefs.SiteScope("www.localhost"), "www.localhost");
+    foreach (var h in new[] { "mobile.github.io", "m.web.app", "amp.pages.dev", "www.bel.tr", "m.blogspot.com" }) Eq(Prefs.SiteScope(h), h); // barındırma alanının tamamı kapanmaz
+    Eq(Prefs.SiteScope("www.ankara.bel.tr"), "ankara.bel.tr"); Eq(ThirdParties.Registrable("a.ankara.bel.tr"), "ankara.bel.tr");
+    Eq(Prefs.SiteScope("proje.github.io"), "proje.github.io"); Eq(Prefs.SiteScope("192.168.1.5"), "192.168.1.5"); Eq(Prefs.SiteScope("www.m.site.com"), "m.site.com");
 });
 Test("ayarlar kaydedilip geri okunur", () =>
 {
@@ -1160,6 +1270,60 @@ Test("çerez kasası: açılış planı: yoksa izin, tamsa geri yükle, bozuksa 
     // bozuk ve yedek de yok: sıfırdan başla ama kaydetmeye izin (zaten kurtarılacak bir şey yok), dosya kenara alınır
     var lost = Path.Combine(dataDir, "plan-kayip.vetra"); File.WriteAllText(lost, "çöp");
     var fresh = CookieVault.PlanRestore(lost, key); True(fresh.AllowSave); Eq(fresh.ToRestore.Count, 0); True(fresh.Notice is not null);
+});
+Test("çerez kasası: kayıt anı, düzgün kapanış, öncelik ve oluşma zamanı saklanır; eski dosyada dosya tarihi kullanılır", () =>
+{
+    var f = Path.Combine(dataDir, "ck-an.vetra"); var key = System.Security.Cryptography.RandomNumberGenerator.GetBytes(32);
+    var one = new List<StoredCookie> { new() { Name = "sid", Value = "v", Domain = ".a.com", Priority = 1, SameSite = "Unspecified", Created = 1700000000123 } };
+    CookieVault.Save(f, key, one, savedAt: 1700000000500, closed: true);
+    var plan = CookieVault.PlanRestore(f, key); Eq(plan.SavedAt, 1700000000500L); True(plan.Closed);
+    Eq(plan.ToRestore[0].Priority, 1); Eq(plan.ToRestore[0].Created, 1700000000123L); Eq(plan.ToRestore[0].SameSite, "Unspecified");
+    CookieVault.Save(f, key, one); // eski sürüm böyle yazar
+    var raw = File.ReadAllText(f); False(raw.Contains("SavedAt")); False(raw.Contains("Closed"));
+    var when = new DateTime(2026, 12, 1, 8, 0, 0, DateTimeKind.Utc); File.SetLastWriteTimeUtc(f, when);
+    var old = CookieVault.PlanRestore(f, key); False(old.Closed); Eq(old.SavedAt, new DateTimeOffset(when).ToUnixTimeMilliseconds());
+    True(CookieVault.PlanRestore(Path.Combine(dataDir, "ck-an-yok.vetra"), key).SavedAt is null);
+});
+Test("çerez kasası: yarım kapanıştan sonra her çerezin en yeni değeri kalır (Google çıkışı)", () =>
+{
+    static StoredCookie C(string name, string value, long? created, string domain = ".google.com") => new() { Name = name, Value = value, Domain = domain, Created = created };
+    static string List(IEnumerable<StoredCookie> l) => string.Join(",", l.Select(c => c.Name + "=" + c.Value).OrderBy(x => x, StringComparer.Ordinal));
+    const long start = 100_000;
+    var vault = new List<StoredCookie> { C("SID", "s", 10), C("TS", "eski", 20), C("NID", "n", 10), C("CC", "kasada yeni", 45), C("silinen", "x", 10) };
+    CookieRestorePlan Plan(bool closed = false, long? at = 50) => new(true, vault, null, at, closed);
+
+    // Profil kayıttan sonra yazılmış: yenilenen anahtar korunur, kasada daha yeni olan geri konur, arada silinen geri gelmez, yeni giriş kalır.
+    var live = new List<StoredCookie> { C("SID", "s", 10), C("TS", "yeni", 60), C("NID", "n", 10), C("CC", "profilde eski", 30), C("giris", "g", 70) };
+    var m = CookieVault.Merge(Plan(), live, start);
+    Eq(List(m.ToSet), "CC=kasada yeni"); Eq(m.ToDelete.Count, 0); Eq(m.KeptNewer, 2);
+
+    // Profil dosyası kayıttan geride kalmış: yalnızca kasada olan yeni giriş geri konur, kasada artık olmayan silinir.
+    var behind = CookieVault.Merge(Plan(), new[] { C("SID", "s", 10), C("TS", "daha eski", 5), C("NID", "n", 10), C("cikis", "c", 8) }, start);
+    Eq(List(behind.ToSet), "CC=kasada yeni,TS=eski,silinen=x"); Eq(List(behind.ToDelete), "cikis=c");
+
+    // Bu açılışta, geri yüklemeden önce gelen çerezsiz yanıt girişin yerine geçmez.
+    var early = CookieVault.Merge(Plan(), new[] { C("SID", "misafir", start + 5), C("TS", "eski", 20), C("NID", "n", 10), C("CC", "kasada yeni", 45), C("silinen", "x", 10) }, start);
+    Eq(List(early.ToSet), "SID=s"); Eq(early.ToDelete.Count, 0);
+});
+Test("çerez kasası: düzgün kapanış, boş profil ve eski sürüm dosyasında kasa geçerlidir", () =>
+{
+    static StoredCookie C(string name, string value, long? created = null, string domain = ".a.com") => new() { Name = name, Value = value, Domain = domain, Created = created };
+    var vault = new List<StoredCookie> { C("a", "1"), C("b", "2"), C("c", "3") };
+    // Düzgün kapanış: kapanırken profile düşen kalıntı (aynı adlı ya da başka) kasanın yerine geçmez.
+    var closed = CookieVault.Merge(new(true, vault, null, 50, Closed: true), new[] { C("a", "kalıntı", 60), C("z", "kalıntı", 60) }, 1000);
+    Eq(closed.ToSet.Count, 3); Eq(closed.ToDelete.Single().Name, "z");
+    // Profil boş (veritabanı bozulmuş ya da eski sürüm boşaltmış): hepsi geri konur.
+    Eq(CookieVault.Merge(new(true, vault, null, 50), Array.Empty<StoredCookie>(), 1000).ToSet.Count, 3);
+    // Eski sürümün dosyası (oluşma zamanı yok) + yarım kapanış: kayıttan sonra değişen profilde kalır, ötekiler kasadan gelir.
+    var old = CookieVault.Merge(new(true, vault, null, 50), new[] { C("a", "yeni", 60), C("b", "eski", 40), C("c", "3", 40) }, 1000);
+    Eq(old.ToSet.Single().Value, "2"); Eq(old.KeptNewer, 1);
+    // Aynı adlı alan çerezi (.a.com) ile siteye özel çerez (a.com) ayrı çerezdir: eskiden kalan yanlış biçim silinir.
+    var twin = CookieVault.Merge(new(true, new List<StoredCookie> { C("a", "1") }, null, 50), new[] { C("a", "1", 40), C("a", "9", 40, "a.com") }, 1000);
+    Eq(twin.ToSet.Count, 0); Eq(twin.ToDelete.Single().Domain, "a.com");
+    // Dosya yok ya da okunamadı: profile dokunulmaz.  Sayfalar açıkken geç yükleme: yalnızca eksikler eklenir.
+    var none = CookieVault.Merge(new(true, new List<StoredCookie>(), null), new[] { C("a", "1", 40) }, 1000); Eq(none.ToSet.Count + none.ToDelete.Count, 0);
+    var late = CookieVault.Merge(new(true, vault, null, 50, Closed: true), new[] { C("a", "açık", 60), C("z", "açık", 60) }, 1000, late: true);
+    Eq(string.Join(",", late.ToSet.Select(c => c.Name)), "b,c"); Eq(late.ToDelete.Count, 0);
 });
 Test("çerez kasası: eşzamanlı kayıtlar dosyayı bozmaz", () =>
 {
@@ -2528,6 +2692,18 @@ Test("Yardımcı işlem STA'dan MTA'ya geçer", () =>
     t.SetApartmentState(ApartmentState.STA); t.Start(); t.Join();
     Eq(before, ApartmentState.STA);
     Eq(after, ApartmentState.MTA);
+});
+Test("İndirilen dosyanın Windows simgesi türünden alınır; kısayolların içine bakılmaz", () =>
+{
+    var zip = ShellIcons.ForType("arşiv.zip");
+    True(zip is { PixelWidth: >= 32 } && zip.IsFrozen);
+    True(ReferenceEquals(zip, ShellIcons.ForType("başka.ZIP")));
+    True(ShellIcons.ForType("uzantısız") is not null);
+    True(ShellIcons.HasOwnIcon(@"C:\x\kurulum.EXE"));
+    False(ShellIcons.HasOwnIcon(@"C:\x\a.lnk") || ShellIcons.HasOwnIcon(@"C:\x\a.url") || ShellIcons.HasOwnIcon(@"C:\x\a.zip") || ShellIcons.HasOwnIcon(@"\\sunucu\p\a.exe"));
+    var notepad = Path.Combine(Environment.SystemDirectory, "notepad.exe");
+    True(ShellIcons.ForFileAsync(notepad).GetAwaiter().GetResult() is { PixelWidth: >= 32 });
+    True(ShellIcons.ForFileAsync(@"C:\olmayan\yok.exe").GetAwaiter().GetResult() is null);
 });
 Test("Vetra.exe Windows 10/11 uyumluluğunu bildirir (yoksa GPU işlemi çöker) ve motor kaydı geçerlidir", () =>
 {

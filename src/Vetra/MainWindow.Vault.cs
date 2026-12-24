@@ -311,6 +311,8 @@ public partial class MainWindow
 
     private void HideInfoBar()
     {
+        // Yanıt bekleyen izin sorusu, sayfanın başlattığı bir indirme ya da araya giren bir bildirim yüzünden kaybolmaz.
+        if (_permAsks.Count > 0) { _permAsks[0].Show(); return; }
         InfoBar.Visibility = Visibility.Collapsed;
         _infoPrimary = null;
         _infoSecondary = null;
@@ -332,8 +334,10 @@ public partial class MainWindow
 
     private void InfoPrimary_Click(object sender, RoutedEventArgs e)
     {
+        if (PermissionJustShown) return;
         var action = _infoPrimary;
         HideInfoBar();
+        FocusPage();
         action?.Invoke();
     }
 
@@ -343,6 +347,7 @@ public partial class MainWindow
         // Çubuk kalkmadan önce çağrılır: "başka hesap" menüsü düğmeye yaslanabilsin.
         if (action is not null && InfoSecondary.Content is string text && text.EndsWith('▾')) { action(); return; }
         HideInfoBar();
+        FocusPage();
         action?.Invoke();
     }
 
@@ -352,7 +357,15 @@ public partial class MainWindow
         var origin = VaultEntry.OriginOf(CurrentCore?.Source);
         if (origin.Length > 0) _dismissedOrigins.Add(origin);
         _pending = null;
-        HideInfoBar();
+        if (_permAsks.Count > 0) _permAsks[0].Dismiss();
+        else HideInfoBar();
+        FocusPage();
+    }
+
+    /// <summary>Bilgi çubuğundaki düğmeye basınca klavye düğmede kalıyordu: sayfaya yeniden tıklamadan yazılamıyordu.</summary>
+    private void FocusPage()
+    {
+        if (Current is { Page: null } tab) tab.View.Focus();
     }
 
     // ---- Giriş formu görününce: doldurmayı öner

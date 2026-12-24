@@ -9,9 +9,20 @@ public static class ThirdParties
     // Basit kayıtlı-alan-adı kuralı: son iki etiket, ama aşağıdaki iki parçalı sonekler için son üç etiket.
     private static readonly HashSet<string> TwoPartSuffixes = new(StringComparer.OrdinalIgnoreCase)
     {
-        "com.tr", "org.tr", "net.tr", "gov.tr", "edu.tr", "gen.tr", "web.tr", "co.uk", "org.uk", "ac.uk", "gov.uk",
+        "com.tr", "org.tr", "net.tr", "gov.tr", "edu.tr", "gen.tr", "web.tr", "bel.tr", "k12.tr", "av.tr", "dr.tr", "pol.tr", "mil.tr", "biz.tr", "info.tr", "name.tr", "tel.tr", "tv.tr", "co.uk", "org.uk", "ac.uk", "gov.uk",
         "com.au", "net.au", "org.au", "co.jp", "co.kr", "co.in", "com.br", "com.mx", "co.za", "com.cn", "com.sg", "co.nz",
     };
+
+    /// <summary>Herkesin kendi alt adresini açtığı barındırma alanları: "ali.github.io" ile "veli.github.io" aynı site değildir.</summary>
+    private static readonly HashSet<string> HostingDomains = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "github.io", "gitlab.io", "blogspot.com", "blogspot.com.tr", "wordpress.com", "web.app", "firebaseapp.com", "pages.dev", "workers.dev",
+        "vercel.app", "netlify.app", "herokuapp.com", "onrender.com", "azurewebsites.net", "cloudfront.net", "amazonaws.com", "myshopify.com",
+        "wixsite.com", "weebly.com", "tumblr.com", "glitch.me", "surge.sh", "neocities.org", "fly.dev", "translate.goog",
+    };
+
+    /// <summary>Birçok sitenin paylaştığı ortak uzantı mı ("com.tr", "co.uk", "github.io")?</summary>
+    public static bool IsSharedSuffix(string domain) => TwoPartSuffixes.Contains(domain) || HostingDomains.Contains(domain);
 
     public static string Registrable(string? host)
     {

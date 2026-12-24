@@ -248,7 +248,7 @@
                         <TextBlock Text="Performans ve medya" Style="{StaticResource SectionHead}"/>
                         <Border Style="{StaticResource Card}">
                             <StackPanel>
-                                <local:SettingRow Title="Donanım ivmesini kapat" Description="Sayfalarda siyah ekran ya da titreme görüyorsanız açın; çizim işlemci üzerinde yapılır. Vetra yeniden başlayınca geçerli olur.">
+                                <local:SettingRow Title="Donanım ivmesini kapat" Description="Sayfalarda siyah ekran ya da titreme görüyorsanız açın; çizim işlemci üzerinde yapılır, MP4 videolar oynamaz. Vetra yeniden başlayınca geçerli olur.">
                                     <CheckBox x:Name="DisableGpuBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Donanım ivmesini kapat"/>
                                 </local:SettingRow>
                                 <Border Style="{StaticResource CardSeparator}"/>

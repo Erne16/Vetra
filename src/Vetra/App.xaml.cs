@@ -81,6 +81,7 @@ public partial class App : Application
         if (AppState.Settings.DecoyFiles) AppState.SetDecoys(true);
         ThemeManager.Apply(AppState.Settings); // kayıtlı tema ve vurgu rengi, ilk pencere açılmadan uygulanır
         DebugTrace.Mark("Cef.Initialize başlıyor");
+        CookieKeeper.MarkStart();
         var cefOk = CefRuntimeHost.Initialize(AppState.Settings);
         DebugTrace.Mark("Cef.Initialize bitti");
         if (!cefOk)
@@ -121,6 +122,8 @@ public partial class App : Application
     {
         // "Sonra" denmiş, hazır ve doğrulanmış bir güncelleme varsa Vetra kapanırken sessizce uygulanır (yeniden başlatmadan).
         try { Vetra.MainWindow.StartApply(relaunch: false); } catch { }
+        // Pencere kapanışını beklemeyen çıkışlarda (yeniden başlatma, güncelleme, Windows'un kapanması) son çerez kaydı burada tamamlanır.
+        try { Vetra.MainWindow.RunBlocking(CookieKeeper.FinishAsync(), TimeSpan.FromSeconds(5)); } catch { }
         CefRuntimeHost.Shutdown();
         base.OnExit(e);
     }

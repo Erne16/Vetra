@@ -10,75 +10,66 @@ public partial class MainWindow
 {
     // ---------------------------------------------------------------- Araç çubuğundaki uzantılar paneli
 
-    private void RebuildExtensionsToolbar()
+    /// <summary>Uzantının kendi penceresini (yoksa ayar sayfasını) uzantılar düğmesinin altında açar.</summary>
+    private async Task OpenExtensionPopupAsync(InstalledExtension ext)
     {
-        PinnedExtensionsBar.Children.Clear();
-        if (_isPrivate || _appMode || !_prefs.ShowExtensionsButton) return;
-
-        foreach (var ext in _prefs.Extensions.Where(e => e.Enabled && Directory.Exists(e.Folder)).Take(8))
-        {
-            var eCopy = ext;
-            var name = ext.Name.Length > 0 ? ext.Name : Path.GetFileName(ext.Folder);
-            FrameworkElement content;
-            if (Extensions.IconPathOf(ext.Folder) is { } iconPath)
-            {
-                try
-                {
-                    var bmp = new System.Windows.Media.Imaging.BitmapImage();
-                    bmp.BeginInit();
-                    bmp.UriSource = new Uri(iconPath, UriKind.Absolute);
-                    bmp.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
-                    bmp.EndInit();
-                    bmp.Freeze();
-                    var img = new Image { Source = bmp, Width = 18, Height = 18 };
-                    RenderOptions.SetBitmapScalingMode(img, BitmapScalingMode.HighQuality);
-                    content = img;
-                }
-                catch
-                {
-                    content = new TextBlock { Text = name.Length > 0 ? char.ToUpperInvariant(name[0]).ToString() : "?", FontSize = 11.5, FontWeight = FontWeights.SemiBold };
-                }
-            }
-            else
-            {
-                content = new TextBlock { Text = name.Length > 0 ? char.ToUpperInvariant(name[0]).ToString() : "?", FontSize = 11.5, FontWeight = FontWeights.SemiBold };
-            }
-
-            var btn = new Button
-            {
-                Style = (Style)FindResource("IconButton"),
-                Width = 30, Height = 30, Padding = new Thickness(0), Margin = new Thickness(1, 0, 1, 0),
-                ToolTip = name, Content = content,
-            };
-            System.Windows.Automation.AutomationProperties.SetName(btn, name);
-            btn.Click += (_, _) => { if (!PopupWindow.JustClosed(btn)) _ = OpenExtensionPopupAsync(btn, eCopy); };
-            PinnedExtensionsBar.Children.Add(btn);
-        }
-    }
-
-    private async Task OpenExtensionPopupAsync(Button anchor, InstalledExtension ext)
-    {
-        var page = Extensions.PageOf(ext.Folder);
-        if (page is null)
-        {
-            await ShowExtensionsPanelAsync();
-            return;
-        }
+        if (Extensions.PageOf(ext.Folder) is not { } page) return;
         var id = string.IsNullOrWhiteSpace(ext.WebViewId) || ext.WebViewId.Length != 32
             ? Extensions.ComputeExtensionId(ext.Folder)
             : ext.WebViewId;
-        var url = $"chrome-extension://{id}/{page.TrimStart('/')}";
-        var view = new VetraWebView { Width = 380, Height = 520 };
-        var popup = new PopupWindow(this, anchor, view, 380);
+        var view = new VetraWebView { Width = 380, Height = 480 };
+        var popup = new PopupWindow(this, ExtensionsBtn, view, 382, hostsBrowser: true);
+        var closed = popup.ShowAsync(); // önce pencere: motor ancak görünen bir pencerenin içinde başlar
         try
         {
-            await view.EnsureCoreAsync(_env);
-            view.CoreWebView2?.Navigate(url);
-            await popup.ShowAsync();
+            await Task.WhenAny(closed, view.EnsureCoreAsync(_env));
+            if (closed.IsCompleted || view.CoreWebView2 is not { } core) return;
+            core.NewWindowRequested += (_, e) =>
+            {
+                e.Handled = true;
+                if (!IsWebAddress(e.Uri)) return;
+                popup.CloseOnce();
+                _ = AddTabAsync(e.Uri);
+            };
+            core.DownloadStarting += (_, e) =>
+            {
+                popup.KeepOpen = true; // uyarı ya da "nereye kaydedilsin" penceresi açılınca uzantı penceresi kapanmasın
+                try { OnDownloadStarting(core, e, quiet: true); }
+                finally { popup.KeepOpen = false; }
+            };
+            // Sayfa odaktayken Esc WPF'e ulaşmaz.
+            core.PreviewShortcut = (key, _, _, _) =>
+            {
+                if (key != System.Windows.Input.Key.Escape) return false;
+                Dispatcher.BeginInvoke(() => popup.CloseOnce());
+                return true;
+            };
+            core.Navigate($"chrome-extension://{id}/{page.TrimStart('/')}");
+            await Task.WhenAny(closed, FitToPageAsync(core, view, popup));
+            await closed;
         }
-        finally
+        catch { popup.CloseOnce(); }
+        finally { try { view.Dispose(); } catch { } }
+    }
+
+    /// <summary>Pencereyi uzantı sayfasının kendi boyutuna getirir (Chrome'daki sınırlarla); sayfa sonradan dolabildiği için birkaç kez bakılır.</summary>
+    private static async Task FitToPageAsync(VetraWebCore core, VetraWebView view, PopupWindow popup)
+    {
+        foreach (var wait in new[] { 250, 350, 700, 1500 })
         {
-            try { view.Dispose(); } catch { }
+            await Task.Delay(wait);
+            var size = await core.ExecuteScriptAsync("""
+                (function () {
+                  var b = document.body; if (!b || !b.childElementCount) return '';
+                  var r = b.getBoundingClientRect(), s = getComputedStyle(b);
+                  return Math.ceil(Math.max(b.scrollWidth, r.width + parseFloat(s.marginLeft) + parseFloat(s.marginRight))) + 'x' + Math.ceil(r.bottom + scrollY + parseFloat(s.marginBottom));
+                })()
+                """);
+            var parts = size.Trim('"').Split('x');
+            if (parts.Length != 2 || !int.TryParse(parts[0], out var w) || !int.TryParse(parts[1], out var h)) continue;
+            view.Width = Math.Clamp(w, 200, 800);
+            view.Height = Math.Clamp(h, 80, 600);
+            popup.Width = view.Width + 2;
         }
     }
 
@@ -170,9 +161,8 @@ public partial class MainWindow
             foreach (var ext in _prefs.Extensions.ToList())
             {
                 var live = present.FirstOrDefault(p => p.Id == ext.WebViewId);
-                var row = new Border { Background = Res("BgField"), BorderBrush = Res("Border"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(10), Padding = new Thickness(12, 9, 12, 9), Margin = new Thickness(0, 0, 0, 6) };
+                var row = new Border { Background = Res("BgField"), BorderBrush = Res("Border"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(10), Padding = new Thickness(4, 4, 12, 4), Margin = new Thickness(0, 0, 0, 6) };
                 var grid = new Grid();
-                grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
                 grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
                 grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
                 var name = ext.Name.Length > 0 ? ext.Name : Path.GetFileName(ext.Folder);
@@ -194,19 +184,33 @@ public partial class MainWindow
                     catch { }
                 }
                 var tile = new Border { Width = 34, Height = 34, CornerRadius = new CornerRadius(9), Background = Res("BgPressed"), Margin = new Thickness(0, 0, 12, 0), VerticalAlignment = VerticalAlignment.Center, Child = tileChild };
-                grid.Children.Add(tile);
                 var info = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-                Grid.SetColumn(info, 1);
                 info.Children.Add(new TextBlock { Text = name, FontSize = 13.5, FontWeight = FontWeights.SemiBold, Foreground = Res("Fg"), TextTrimming = TextTrimming.CharacterEllipsis });
-                info.Children.Add(new TextBlock { Text = live is null ? Loc.T("Yüklenemedi ya da bu pencerede kullanılamıyor.") : (ext.Enabled ? Loc.T("Açık") : Loc.T("Kapalı")), FontSize = 12, Foreground = Res("FgMuted") });
-                grid.Children.Add(info);
+                var state = new TextBlock { FontSize = 12, Foreground = Res("FgMuted") };
+                info.Children.Add(state);
+
+                // Simge ve ad: tıklayınca uzantının kendi penceresi açılır (varsa ve uzantı açıksa).
+                var face = new DockPanel();
+                DockPanel.SetDock(tile, Dock.Left);
+                face.Children.Add(tile); face.Children.Add(info);
+                var hasPage = live is not null && Extensions.PageOf(ext.Folder) is not null;
+                var open = new Button { Style = (Style)FindResource("RowButton"), Content = face, Padding = new Thickness(8, 5, 8, 5) };
+                System.Windows.Automation.AutomationProperties.SetName(open, Loc.Fmt("{0} uzantısını aç", name));
+                open.Click += (_, _) => { popup?.CloseOnce(); _ = OpenExtensionPopupAsync(ext); };
+                grid.Children.Add(open);
+                void ShowState()
+                {
+                    state.Text = Loc.T(live is null ? "Yüklenemedi ya da bu pencerede kullanılamıyor." : ext.Enabled ? "Açık" : "Kapalı");
+                    open.IsEnabled = hasPage && ext.Enabled;
+                }
+                ShowState();
                 var toggle = new CheckBox { Style = (Style)FindResource("ToggleSwitch"), IsChecked = ext.Enabled, IsEnabled = live is not null, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 0, 0) };
                 System.Windows.Automation.AutomationProperties.SetName(toggle, name);
-                Grid.SetColumn(toggle, 2);
+                Grid.SetColumn(toggle, 1);
                 async void Set(bool on)
                 {
                     ext.Enabled = on; _prefs.Save();
-                    RebuildExtensionsToolbar();
+                    ShowState();
                     var applied = false;
                     try { applied = live is not null && await live.EnableAsync(on); } catch { }
                     if (restartBanner is not null && !applied) restartBanner.Visibility = Visibility.Visible;

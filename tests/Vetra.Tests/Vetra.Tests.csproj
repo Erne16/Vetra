@@ -14,6 +14,8 @@
     <!-- Test edilen saf mantık dosyaları doğrudan bağlanır (arayüz gerektirmeyenler). -->
     <Compile Include="..\..\src\Vetra\FilterEngine.cs" Link="Src\FilterEngine.cs" />
     <Compile Include="..\..\src\Vetra\CosmeticFilter.cs" Link="Src\CosmeticFilter.cs" />
+    <Compile Include="..\..\src\Vetra\ScriptletRules.cs" Link="Src\ScriptletRules.cs" />
+    <Compile Include="..\..\src\Vetra\RequestStubs.cs" Link="Src\RequestStubs.cs" />
     <Compile Include="..\..\src\Vetra\UrlCleaner.cs" Link="Src\UrlCleaner.cs" />
     <Compile Include="..\..\src\Vetra\Omnibox.cs" Link="Src\Omnibox.cs" />
     <Compile Include="..\..\src\Vetra\SearchEngines.cs" Link="Src\SearchEngines.cs" />
@@ -51,10 +53,12 @@
     <Compile Include="..\..\src\Vetra\PhishingShield.cs" Link="Src\PhishingShield.cs" />
     <Compile Include="..\..\src\Vetra\NotesStore.cs" Link="Src\NotesStore.cs" />
     <Compile Include="..\..\src\Vetra\HelperApartment.cs" Link="Src\HelperApartment.cs" />
+    <Compile Include="..\..\src\Vetra\ShellIcons.cs" Link="Src\ShellIcons.cs" />
   </ItemGroup>
 
   <ItemGroup>
     <EmbeddedResource Include="..\..\src\Vetra\Assets\wallpapers\*.jpg" LogicalName="Wallpapers.%(Filename).jpg" />
+    <EmbeddedResource Include="..\..\src\Vetra\Assets\Scriptlets.js" LogicalName="Scriptlets.js" />
   </ItemGroup>
 
   <ItemGroup>

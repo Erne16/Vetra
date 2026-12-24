@@ -8,19 +8,16 @@
 <p align="center"><b>Türkçe</b> · <a href="README.en.md">English</a></p>
 
 <p align="center">
-  <a href="https://github.com/Erne16/vetra/releases/latest"><strong>⬇️ Vetra'yı İndir (Son Sürüm — Windows 64-bit)</strong></a>
+  <a href="https://github.com/Erne16/vetra/releases/latest"><strong>Vetra'yı indir (Windows 64 bit)</strong></a>
   <br>
-  <a href="https://github.com/Erne16/vetra/releases/download/v1.4.0/Vetra-1.4.0-win-x64.zip">Kurulum / Taşınabilir Paket (.zip)</a> ·
-  <a href="CHANGELOG.md">Sürüm Notları (1.4.0)</a> ·
-  <a href="https://github.com/Erne16/vetra/releases">Tüm Sürümler</a>
+  <a href="CHANGELOG.md">Sürüm notları</a> ·
+  <a href="https://github.com/Erne16/vetra/releases">Tüm sürümler</a>
 </p>
 
 # Vetra
 
 Gizliliğe ve kullanıcı kontrolüne öncelik veren, **açık kaynaklı, bağımsız Chromium (CEF) tabanlı Windows tarayıcısı**.
 Microsoft Edge WebView2 gerektirmez; arama seçtiğiniz motorla yapılır, arayüz, gizlilik motoru, şifre ve veri yönetimi tamamen bu projede yazılmıştır.
-
-> **Durum: 1.4.0 — Big Major Release (Bağımsız Chromium / CEF 158).** Microsoft Edge WebView2 tamamen kaldırıldı; yerleşik DNS-over-HTTPS (DoH) ve ağ katmanında gerçek 3. taraf çerez engelleme eklendi. Tüm değişiklikler için [CHANGELOG.md](CHANGELOG.md) dosyasına bakın.
 
 ## Neden?
 
@@ -38,8 +35,8 @@ Bağımsız Chromium (CEF) başlatılırken bileşen güncelleme, eşitleme, ark
 | **Yalıtılmış sekmeler** | Tek kullanımlık sekme (kapanınca silinen ayrı profil) ve konteyner sekmeleri (İş, Banka gibi kalıcı ayrı profiller). Gizlilik röntgeni: sayfanın hangi üçüncü taraflara istek attığını gösterir, tüm kaynaklı depolamayla birlikte siteyi unutturur |
 | **Şifre ve çerez kasası** | Sunucusuz yerel şifre kasası (AES-256-GCM + Windows PIN / Argon2id), **TOTP (RFC 6238)** doğrulama kodları, şifre sağlığı/sızıntı denetimi, isteğe bağlı DPAPI şifreli **çerez kasası** (`cookies.vetra`), şifreli klasör eşitleme ve stealer tuzak dosyaları |
 | **Görünüm ve ana sayfa** | 30 hazır tema, 8 pencere/sekme düzen stili, 8 çevrimdışı yüksek çözünürlüklü duvar kağıdı, kendi fotoğrafınız, site kısayolları ve özelleştirilebilir araç çubuğu |
-| **Uzantılar ve betikler** | Chrome Web Mağazası / Edge Eklentileri / klasörden uzantı yükleme (gerçek Chromium kimliği + **tek tıkla yeniden başlatma**) ve site bazlı kullanıcı betikleri (Userscripts) |
-| **Güncelleme ve dil** | "Güncellemeleri denetle" yalnızca siz basınca bağlanır; ECDSA P-256 imzası ve SHA-256 doğrulanmadan hiçbir sürüm kurulmaz (`docs/RELEASING.md`). Tam Türkçe ve İngilizce arayüz |
+| **Uzantılar ve betikler** | Chrome Web Mağazası / Edge Eklentileri / klasörden uzantı yükleme (gerçek Chromium kimliğiyle); ekleme, açma/kapatma ve kaldırma **yeniden başlatmadan** uygulanır. Ayrıca site bazlı kullanıcı betikleri (Userscripts) |
+| **Güncelleme ve dil** | Yeni sürüm arka planda indirilir, siz onaylayınca ya da Vetra kapanırken kurulur; "yalnızca bildir" ya da "kapalı" seçilebilir. ECDSA P-256 imzası ve SHA-256 doğrulanmadan hiçbir sürüm kurulmaz (`docs/RELEASING.md`). Tam Türkçe ve İngilizce arayüz |
 
 ## Gizlilik: tam olarak ne olur?
 
@@ -47,21 +44,24 @@ Bağımsız Chromium (CEF) başlatılırken bileşen güncelleme, eşitleme, ark
 
 - Gezdiğiniz siteler, seçtiğiniz DoH çözümleyicisi (varsa) ve seçtiğiniz arama motoru (aradığınızda).
 - Arama önerileri açıksa: adres çubuğuna yazdıklarınız arama motoruna (gizli pencerede hiç gönderilmez; ayarlardan kapatılabilir).
-- `easylist.to`: reklam/izleyici listeleri (ilk açılışta ve haftada bir; kapatılabilir).
+- `easylist.to`, `filters.adtidy.org`, `secure.fanboy.co.nz` ve `phishing.army`: reklam, izleyici ve oltalama listeleri (ilk açılışta ve haftada bir; kapatılabilir).
+- `api.pwnedpasswords.com`: yalnızca siz sızan şifre kontrolünü başlatınca; şifre değil, özetinin ilk 5 karakteri gider.
 - Ana sayfa kısayollarının simgeleri: yalnızca o sitenin kendisinden.
-- Google Çeviri, Chrome Web Mağazası ve GitHub güncelleme denetimi: yalnızca siz tetiklediğinizde.
+- `github.com`: güncelleme denetimi (en sık 12 saatte bir; kapatılabilir). Mutlak Sessizlik Modu'nda ve gizli pencerede kendiliğinden yapılmaz.
+- Google Çeviri ve uzantı mağazaları: yalnızca siz kullandığınızda.
 
 Verileriniz yalnızca bu bilgisayarda, `%LOCALAPPDATA%\Vetra` klasöründedir (önceki `VetraCef` / `Tarayici` verileri otomatik taşınır).
 
 ## Kurulum
 
-👉 **[Son Sürümü İndir (v1.4.0 — Big Major)](https://github.com/Erne16/vetra/releases/latest)**
+[Son sürüm sayfasından](https://github.com/Erne16/vetra/releases/latest) birini indirin:
 
-- **[Vetra-Kurulum-1.4.0.exe](https://github.com/Erne16/vetra/releases/download/v1.4.0/Vetra-Kurulum-1.4.0.exe)**: tek tık kurulum. Çift tıklayın, kurulum penceresi açılır.
-- **[Vetra-1.4.0-win-x64.zip](https://github.com/Erne16/vetra/releases/download/v1.4.0/Vetra-1.4.0-win-x64.zip)**: ZIP'i açıp doğrudan `Vetra.exe`'yi çalıştırabilir (taşınabilir) ya da `Vetra.exe --install` komutuyla `%LOCALAPPDATA%\Programs\Vetra` altına kalıcı kurabilirsiniz. Kaldırmak için: Ayarlar > Uygulamalar > Vetra.
-- Tüm sürümler ve değişiklik günlüğü: [Tüm Sürümler](https://github.com/Erne16/vetra/releases) · [CHANGELOG.md](CHANGELOG.md)
+- **`Vetra-Kurulum-….exe`**: tek tık kurulum. Çift tıklayın, açılan pencerede "Kur"a basın.
+- **`Vetra-…-win-x64.zip`**: kurmadan kullanım. ZIP'i açıp `Vetra.exe`'yi çalıştırın.
 
-Gereksinim: Windows 10/11 (64-bit). **Microsoft Edge WebView2 Runtime gerekmez.**
+Kaldırmak için: Windows Ayarları > Uygulamalar > Vetra.
+
+Gereksinim: Windows 10/11 (64 bit). .NET ya da WebView2 kurmanız gerekmez.
 
 ## Kaynaktan derleme
 
@@ -77,10 +77,13 @@ powershell -ExecutionPolicy Bypass -File scripts/publish.ps1 -SelfContained
 
 Testler: `dotnet run --project tests/Vetra.Tests`
 
+**MP4 (H.264/AAC):** Yayımlanan Vetra'da MP4'ü Windows çözer; pakette H.264/AAC çözücüsü yoktur. Hazır CEF paketi bunu yapamaz, bu yüzden kaynaktan derlenen Vetra'da MP4 videolar açılmaz. Aynı motoru kendiniz derlemek için [Colab defterini](tools/ColabCef/Vetra-CEF-Derleme.ipynb) kullanabilir, çıkan paketi `scripts/use-engine.ps1` ile yerleştirebilirsiniz.
+
 ## Bilinen sınırlar
 
-- Yalnızca Windows (64-bit) desteklenir.
-- Chrome uzantıları açılışta `--load-extension` ile yüklendiği için yeni uzantı ekleme/kapatma/kaldırma işlemleri sunulan **"Şimdi yeniden başlat"** düğmesinden sonra geçerli olur. Reklam/izleyici engellemesi ağ katmanında doğrudan Vetra tarafından yapılır.
+- Yalnızca Windows (64 bit) desteklenir.
+- Kopya korumalı (Widevine DRM) yayınlar oynatılamaz: Netflix, Disney+, Spotify vb.
+- MP4 (H.264) video ekran kartıyla çözülür; "Donanım ivmesini kapat" açıkken oynamaz.
 - Bu bilgisayarda Windows Hello (güvenlik çipi) yoksa, Windows PIN'iyle açılan kasa Windows hesabınıza bağlı korumayla saklanır; aynı hesapta çalışan bir zararlı yazılıma karşı ana parola eklemek daha güçlüdür.
 - Gizli pencere yerel iz bırakmaz, ama VPN değildir.
 

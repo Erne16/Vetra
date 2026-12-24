@@ -1,13 +1,13 @@
 ﻿<#
 .SYNOPSIS
-  Yayın klasöründeki hazır CEF dosyalarını, kendi derlediğimiz H.264/AAC destekli motorla değiştirir.
+  Yayın klasöründeki hazır CEF dosyalarını, kendi derlediğimiz motorla değiştirir (H.264/AAC'yi Windows çözer).
 
 .DESCRIPTION
   Motor tools/ColabCef/Vetra-CEF-Derleme.ipynb ile derlenir. Dosyanın adı, SHA-256 özeti ve GitHub etiketi
   scripts/engine.json içinde sabittir. Özet ya da CEF sürümü tutmazsa hiçbir dosyaya dokunulmaz.
 
 .EXAMPLE
-  powershell -ExecutionPolicy Bypass -File scripts\use-engine.ps1 -Target publish -Zip C:\yol\cef158-kodekli.zip
+  powershell -ExecutionPolicy Bypass -File scripts\use-engine.ps1 -Target publish -Zip C:\yol\cef158-windows.zip
 #>
 param([Parameter(Mandatory)][string]$Target, [Parameter(Mandatory)][string]$Zip, [string]$Manifest)
 $ErrorActionPreference = "Stop"
@@ -30,5 +30,5 @@ try {
     if ($new -ne $old) { throw "CEF sürümü uyuşmuyor. CefSharp: $old  Motor: $new" }
     Remove-Item (Join-Path $tmp "args.gn") -Force -ErrorAction SilentlyContinue
     Copy-Item (Join-Path $tmp "*") $Target -Recurse -Force
-    "Kodekli motor yerleştirildi: $new"
+    "Vetra motoru yerleştirildi: $new"
 } finally { Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue }

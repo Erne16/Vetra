@@ -161,7 +161,7 @@
                     <ListBox x:Name="TabList" Grid.Column="1" ItemTemplate="{StaticResource TabHeader}"
                              ItemContainerStyle="{StaticResource TabItemStyle}" SelectionChanged="TabList_SelectionChanged"
                              MouseEnter="TabList_MouseEnter"
-                             WindowChrome.IsHitTestVisibleInChrome="True" PreviewMouseDown="TabList_PreviewMouseDown" PreviewMouseRightButtonUp="TabList_RightClick"
+                             WindowChrome.IsHitTestVisibleInChrome="True" PreviewMouseDown="TabList_PreviewMouseDown" PreviewMouseRightButtonDown="TabList_RightDown" PreviewMouseRightButtonUp="TabList_RightClick"
                              PreviewMouseLeftButtonDown="TabList_DragStart" PreviewMouseMove="TabList_DragMove" PreviewMouseLeftButtonUp="TabList_DragEnd" LostMouseCapture="TabList_DragCancel"
                              ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                              ScrollViewer.VerticalScrollBarVisibility="Disabled" MaxWidth="{Binding ActualWidth, ElementName=TabArea}">
@@ -323,7 +323,6 @@
                             ToolTip="Ses çalan sekmeler" Visibility="Collapsed">
                         <Path Style="{StaticResource Icon}" Data="{StaticResource IconVolume}"/>
                     </Button>
-                    <StackPanel x:Name="PinnedExtensionsBar" Orientation="Horizontal" VerticalAlignment="Center"/>
                     <Button x:Name="ExtensionsBtn" Click="Extensions_Click" AutomationProperties.Name="Uzantılar" Style="{StaticResource IconButton}"
                             ToolTip="Uzantılar">
                         <Path Style="{StaticResource Icon}" Data="{StaticResource IconPuzzle}"/>
@@ -486,7 +485,7 @@
                              Background="Transparent" BorderThickness="0" SelectionChanged="VTabList_SelectionChanged"
                              MouseEnter="TabList_MouseEnter"
                              PreviewMouseLeftButtonDown="TabList_DragStart" PreviewMouseMove="TabList_DragMove" PreviewMouseLeftButtonUp="TabList_DragEnd" LostMouseCapture="TabList_DragCancel"
-                             PreviewMouseDown="TabList_PreviewMouseDown" PreviewMouseRightButtonUp="TabList_RightClick"
+                             PreviewMouseDown="TabList_PreviewMouseDown" PreviewMouseRightButtonDown="TabList_RightDown" PreviewMouseRightButtonUp="TabList_RightClick"
                              ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Sekmeler"/>
                 </DockPanel>
             </Border>

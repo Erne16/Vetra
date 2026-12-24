@@ -393,6 +393,7 @@ public partial class MainWindow
             {
                 core.Settings.AreDevToolsEnabled = false;
                 core.Settings.IsStatusBarEnabled = false;
+                core.DownloadStarting += (_, ev) => OnDownloadStarting(core, ev);
                 core.NewWindowRequested += async (_, ev) =>
                 {
                     if (IsWebAddress(ev.Uri))

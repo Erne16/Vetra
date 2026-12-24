@@ -255,7 +255,6 @@ public partial class MainWindow : Window
             catch { /* uyutulamazsa açık kalır */ }
         }
     }
-    private System.Windows.Threading.DispatcherTimer? _cookieSaveTimer;
     private string? _lastShieldText;
 
     // Kozmetik betiği: aynı CSS nesnesi için (siteye özel kuralı olmayan sitelerde hep aynı nesne döner) yeniden üretilmez.
@@ -274,7 +273,9 @@ public partial class MainWindow : Window
             DebugTrace.Mark("Window_Loaded");
             // Tüm veriler (çerez, önbellek) yalnızca bu yerel klasörde tutulur.
             InstallTabStripHook();
-            Activated += (_, _) => DownloadsPanel.ResumeHandler = ResumeSavedDownload;
+            void HandleDownloads() { DownloadsPanel.ResumeHandler = ResumeSavedDownload; DownloadsPanel.RetryHandler = RetryDownload; }
+            Activated += (_, _) => HandleDownloads();
+            if (IsActive || DownloadsPanel.RetryHandler is null) HandleDownloads(); // pencerenin ilk Activated olayı Loaded'dan önce gelir
             if (!_isPrivate) { DownloadsPanel.LoadRecords(); await PrepareCookieVaultAsync(); }
             DebugTrace.Mark("çerez kasası hazır");
             _env = new VetraEnvironment();
@@ -288,6 +289,9 @@ public partial class MainWindow : Window
             // Şifreli çerezler ilk sayfa açılmadan hemen önce geri konur (bkz. RestoreCookiesBeforeFirstPageAsync).
             // Kasa kilitli açıldıysa çerezler şimdi geri yüklenemez; kasa sonradan açılınca geri yüklenir (kilit açılınca olay gelir).
             if (!_isPrivate && AppState.CookieVaultActive) HookCookieLifecycle();
+            // Çökmeye karşı: çerezler yarım dakikada bir ve bir oturum çerezi değişince şifreli olarak yeniden kaydedilir.
+            if (!_isPrivate && AppState.CookieVaultActive) CookieKeeper.Start();
+            if (!_isPrivate) _ = CookieKeeper.RestoreAsync(); // ilk sekmenin motoru hazırlanırken sürer; ilk sayfa bunu bekler
 
             // "Kaldığım yerden devam et": yalnızca uygulamanın ilk normal penceresinde önceki sekmeler geri açılır.
             var restored = false;
@@ -342,7 +346,6 @@ public partial class MainWindow : Window
             if (!_isPrivate && !_appMode) { if (!MaybeShowWelcome()) OfferDefaultBrowser(); }
             DebugTrace.Mark("Window_Loaded sonu");
             ScheduleAutoUpdateCheck();
-        RebuildExtensionsToolbar();
 
             // Yüklü uzantılar (uygulama açılışında bir kez) profile eklenir.
             if (!_isPrivate && !_extensionsSynced && _tabs.Select(t => t.View.CoreWebView2).FirstOrDefault(c => c is not null) is { } firstCore)
@@ -351,13 +354,6 @@ public partial class MainWindow : Window
                 _ = Extensions.SyncAsync(firstCore.Profile, _prefs);
             }
 
-            // Çökmeye karşı: çerezler yarım dakikada bir kontrol edilir, değiştiyse şifreli olarak yeniden kaydedilir.
-            if (!_isPrivate && AppState.CookieVaultActive && _cookieSaveTimer is null)
-            {
-                _cookieSaveTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(30) };
-                _cookieSaveTimer.Tick += async (_, _) => { try { await SaveCookiesAsync(final: false); } catch { } };
-                _cookieSaveTimer.Start();
-            }
         }
         catch (Exception ex)
         {
@@ -424,23 +420,38 @@ public partial class MainWindow : Window
     {
         if (!_exitCleanupDone) SavePlacement();
         CloakForClose();
-        // Son normal pencere kapanırken, istenmişse çerez/önbellek/geçmişi sil.
         if (_exitCleanupDone || _isPrivate) return;
-        var lastNormal = !_appMode && Application.Current.Windows.OfType<MainWindow>().Count(w => !w._isPrivate && !w._appMode) <= 1;
+        // Son normal pencere kapanırken, istenmişse çerez/önbellek/geçmişi sil.
+        var lastNormal = IsLastNormalWindow;
         if (lastNormal) SaveSession();
-        var wantsCleanup = _prefs.ClearCookiesOnExit || _prefs.ClearCacheOnExit || _prefs.ClearHistoryOnExit;
-        var saveCookies = lastNormal && AppState.CookieVaultActive;
-        if (!lastNormal || (!wantsCleanup && !saveCookies)) return;
+        var wantsCleanup = lastNormal && (_prefs.ClearCookiesOnExit || _prefs.ClearCacheOnExit || _prefs.ClearHistoryOnExit);
+        // Uygulama pencereleri de aynı çerezleri kullanır: son kayıt ve profilin boşaltılması, gizli olmayan son pencereyle yapılır.
+        var finishCookies = AppState.CookieVaultActive && Application.Current.Windows.OfType<MainWindow>().All(w => w == this || w._isPrivate);
+        if (!wantsCleanup && !finishCookies) return;
 
         e.Cancel = true; // çerezler şifrelenip temizlik bitene kadar pencere açık kalır
         _exitCleanupDone = true;
-        if (saveCookies) { try { await SaveCookiesAsync(); } catch { /* kaydedilemese de kapanışı engelleme */ } }
         if (wantsCleanup)
         {
             try { await ClearDataAsync(_prefs.ClearCookiesOnExit, _prefs.ClearCacheOnExit, _prefs.ClearHistoryOnExit); }
             catch { /* temizlik başarısız olsa da kapanışı engelleme */ }
         }
+        // Temizlik sürerken yeni bir normal pencere açıldıysa son kaydı o pencere kapanırken yapar.
+        if (finishCookies && Application.Current.Windows.OfType<MainWindow>().All(w => w == this || w._isPrivate))
+        {
+            ReleaseViews(); // sayfalar kapanır: kayıttan sonra yeni çerez gelmesin
+            try { await CookieKeeper.FinishAsync(); } catch { /* kaydedilemese de kapanışı engelleme */ }
+        }
         _ = Dispatcher.BeginInvoke(Close);
+    }
+
+    private bool IsLastNormalWindow
+        => !_appMode && !_isPrivate && Application.Current.Windows.OfType<MainWindow>().Count(w => !w._isPrivate && !w._appMode) <= 1;
+
+    private void ReleaseViews()
+    {
+        DisposeSidePanels();
+        foreach (var tab in _tabs) tab.View.Dispose();
     }
 
     // Uygulama açıldığında oturum bir kez geri yüklenir (Ctrl+N ile açılan ek pencereler geri yüklemez).
@@ -494,13 +505,11 @@ public partial class MainWindow : Window
         if (_isPrivate) Vetra.Cef.VetraWebView.ReleasePrivateSession(_sessionKey);
         _shieldTimer.Stop();
         _sleepTimer?.Stop();
-        _cookieSaveTimer?.Stop();
         if (_cookieHooked) AppState.Vault.Unlocked -= OnVaultUnlockedForCookies;
         _pendingTimer?.Stop();
         _pending = null;
         _history.Flush();
-        DisposeSidePanels();
-        foreach (var tab in _tabs) tab.View.Dispose();
+        ReleaseViews();
         if (_privateFolder is not null) _ = DeleteFolderWithRetryAsync(_privateFolder);
         if (!_isPrivate && Application.Current.Windows.OfType<MainWindow>().All(w => w == this || w._isPrivate))
             AppState.EndCookieSession(); // geçici (düz metin) profil silinir

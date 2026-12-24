@@ -14,6 +14,7 @@ public static class AppState
     public static readonly Prefs Settings = Prefs.Load();
     public static readonly FilterEngine Filters = new();
     public static readonly CosmeticFilter Cosmetic = new();
+    public static readonly ScriptletRules Scriptlets = new();
     public static readonly PhishingShield Phishing = new();
     public static readonly BookmarkStore Bookmarks = new();
     public static readonly HistoryStore History = new();
@@ -142,10 +143,9 @@ public static class AppState
 
     public static void EndCookieSession()
     {
-        CookieVaultActive = false;
+        CookieKeeper.End();
         var folder = CookieSessionFolder;
         CookieSessionFolder = null;
-        if (CookieKey is not null) { System.Security.Cryptography.CryptographicOperations.ZeroMemory(CookieKey); CookieKey = null; }
         try { _cookieLock?.Dispose(); } catch { }
         _cookieLock = null;
         if (folder is null) return;
@@ -187,6 +187,9 @@ public static class AppState
     public static readonly Dictionary<string, int> BlockedByHost = new(StringComparer.OrdinalIgnoreCase);
 
     private static bool _filtersStarted;
+
+    /// <summary>Kayıtlı filtre kurallarının yüklenmesi; ilk sayfa korumasız açılmasın diye beklenir.</summary>
+    public static Task FiltersLoaded { get; private set; } = Task.CompletedTask;
     private static DispatcherTimer? _lockTimer;
     private static bool _vaultHooked;
 
@@ -195,9 +198,18 @@ public static class AppState
     {
         if (_filtersStarted) return;
         _filtersStarted = true;
-        _ = Task.Run(async () =>
+        Scriptlets.Changed += () => Application.Current?.Dispatcher.BeginInvoke(() =>
+        {
+            foreach (var window in Application.Current.Windows.OfType<MainWindow>()) window.RefreshPageProtection();
+        });
+        FiltersLoaded = Task.Run(() =>
         {
             ListUpdater.LoadInto(Filters, Cosmetic);
+            DebugTrace.Mark("filtre kuralları yüklendi");
+        });
+        _ = Task.Run(async () =>
+        {
+            try { await FiltersLoaded; } catch { /* yerel listeler okunamadı: aşağıda yeniden indirilebilir */ }
             // İlk açılışta ve haftada bir: EasyList / EasyPrivacy easylist.to'dan arka planda indirilir (ayarlardan kapatılabilir).
             if (Settings.AutoUpdateLists && !AppNet.SilentMode && ListUpdater.NeedsUpdate())
             {

@@ -289,7 +289,7 @@ public partial class MainWindow
             page.OpenShortcuts = ShowShortcutsDialog;
             page.OpenUserscripts = ShowUserscriptsDialog;
             page.EmbeddedListFactory = key => key == "gecmis"
-                ? new ListPage("Geçmiş", () => _history.Items, url => _ = AddTabAsync(url), _history.Remove, _history.Clear, "Tüm geçmiş silinsin mi? Bu işlem geri alınamaz.", showDateGroups: true)
+                ? new ListPage("Geçmiş", () => _history.Items, url => _ = AddTabAsync(url), _history.Remove, ClearHistory, "Tüm geçmiş silinsin mi? Bu işlem geri alınamaz.", showDateGroups: true)
                 : new ListPage("Yer imleri", () => _bookmarks.Items, url => _ = AddTabAsync(url), b => { _bookmarks.Remove(b); UpdateStar(); }, () => { _bookmarks.Clear(); UpdateStar(); }, "Tüm yer imleri silinsin mi? Bu işlem geri alınamaz.");
             return page;
         });
@@ -327,17 +327,40 @@ public partial class MainWindow
     }
 
 
-    /// <summary>Çalıştırılabilir ya da şifresiz (http) indirmelerde, başlamadan önce kullanıcıya sorar.</summary>
-    private void OnDownloadStarting(VetraWebCore core, VetraDownloadStartingEventArgs e)
+    /// <summary>
+    /// Çalıştırılabilir ya da şifresiz (http) indirmelerde, başlamadan önce kullanıcıya sorar.
+    /// <paramref name="quiet"/>: indirmeler paneli açılmaz (uzantı penceresi kapanır, indirme yarıda kalırdı).
+    /// </summary>
+    private async void OnDownloadStarting(VetraWebCore core, VetraDownloadStartingEventArgs e, bool quiet = false)
     {
-        CheckRiskyDownload(e);
-        if (e.Cancel) return;
-        e.Handled = true;
-        ApplyDownloadFolder(e);
-        if (_prefs.AskDownloadLocation) AskDownloadLocation(e);
-        if (e.Cancel) return;
-        var deferral = e.GetDeferral();
-        _ = StartDownloadAsync(core, e, deferral, persist: !_isPrivate && Current?.NoTrace != true);
+        var replaces = Retrying.FirstOrDefault(r => r.Url == e.DownloadOperation.OriginalUri || r.Url == e.DownloadOperation.Uri);
+        if (replaces is not null) { Retrying.Remove(replaces); Replacing.Add(replaces); }
+        string? claimed = null;
+        try
+        {
+            CheckRiskyDownload(e);
+            if (e.Cancel) return;
+            e.Handled = true;
+            ApplyDownloadFolder(e);
+            ClaimedPaths.Add(claimed = e.ResultFilePath);
+            if (_prefs.AskDownloadLocation)
+            {
+                AskDownloadLocation(e);
+                if (e.Cancel) return;
+                ClaimedPaths.Remove(claimed);
+                e.ResultFilePath = FreePath(e.ResultFilePath, replaceExisting: true); // iki kaydetme penceresinde aynı ad seçilmiş olabilir
+                ClaimedPaths.Add(claimed = e.ResultFilePath);
+            }
+            var deferral = e.GetDeferral();
+            // Gizli pencereden kalan bir kaydı yeniden indirmek onu diske yazılır hale getirmez.
+            await StartDownloadAsync(core, e, deferral, !_isPrivate && Current?.NoTrace != true && replaces?.Persist != false, replaces, quiet);
+        }
+        catch (Exception ex) { DebugTrace.Write("indirme: " + ex.Message); }
+        finally
+        {
+            if (claimed is not null) ClaimedPaths.Remove(claimed);
+            if (replaces is not null) Replacing.Remove(replaces);
+        }
     }
 
     private VetraWebCore? PickCore(VetraWebCore? preferred)
@@ -363,20 +386,24 @@ public partial class MainWindow
         return headers;
     };
 
-    private async Task StartDownloadAsync(VetraWebCore core, VetraDownloadStartingEventArgs e, VetraDeferral deferral, bool persist)
+    /// <summary>Adı seçilmiş ama listeye henüz eklenmemiş indirmeler: aynı anda başlayan aynı adlı iki indirme tek dosyaya yazmasın.</summary>
+    private static readonly HashSet<string> ClaimedPaths = new(StringComparer.OrdinalIgnoreCase);
+
+    private async Task StartDownloadAsync(VetraWebCore core, VetraDownloadStartingEventArgs e, VetraDeferral deferral, bool persist, DownloadItem? replaces, bool quiet)
     {
         DownloadItem? item = null;
         string? error = null;
+        var path = e.ResultFilePath;
         try
         {
-            var path = e.ResultFilePath;
             var url = e.DownloadOperation.Uri;
             if (_prefs.FastDownloads && IsWebAddress(url))
             {
                 try
                 {
                     string? page = null;
-                    try { page = IsWebAddress(core.Source) ? core.Source : null; } catch { }
+                    // Yeniden indirmede core, o an açık olan ilgisiz bir sekmedir: adresi indirme sunucusuna gitmez.
+                    try { page = replaces is null && IsWebAddress(core.Source) ? core.Source : null; } catch { }
                     var segmented = await SegmentedDownload.TryCreateAsync(url, path, DownloadHeaders(core, page), _prefs.DownloadConnections,
                         Prefs.NormalizeProxy(_prefs.ProxyServer), e.DownloadOperation.MimeType, _prefs.DownloadSpeedLimitKBps);
                     if (segmented is not null)
@@ -387,18 +414,20 @@ public partial class MainWindow
                 }
                 catch (IOException ex) { e.Cancel = true; error = ex.Message; }
             }
-            if (item is null && !e.Cancel) item = new DownloadItem(new WebViewLive(e.DownloadOperation), e.DownloadOperation.ResultFilePath, url, persist);
+            if (item is null && !e.Cancel) item = new DownloadItem(new WebViewLive(e.DownloadOperation), path, url, persist);
         }
-        finally { deferral.Complete(); }
+        finally { deferral.Complete(); } // buradan listeye eklenene kadar araya başka iş girmez
 
         if (error is not null) { ShowToast("Diskte yeterli boş yer yok."); return; }
         if (item is null) return;
+        if (replaces is not null) DownloadsPanel.Remove(replaces, deleteFile: false);
         DownloadsPanel.Items.Add(item);
         item.PropertyChanged += (_, _) => Dispatcher.BeginInvoke(UpdateDownloadsButton);
         if (item.Live is SegmentedDownload seg) { DownloadsPanel.Persist(); seg.Start(); }
         UpdateDownloadsButton();
         DownloadsDot.Visibility = Visibility.Visible;
-        _ = ShowDownloadsAsync();
+        if (quiet) ShowToast(Loc.Fmt("İndiriliyor: {0}", item.Name));
+        else _ = ShowDownloadsAsync();
     }
 
     /// <summary>Önceki oturumdan kalan yarım indirmeyi kaldığı yerden sürdürür.</summary>
@@ -410,23 +439,53 @@ public partial class MainWindow
         segmented.Resume();
     }
 
-    /// <summary>Ayarlardan seçilen indirme klasörü varsa dosya oraya (aynı ad varsa "ad (1).uzantı" olarak) kaydedilir.</summary>
+    /// <summary>Yeniden indirilmesi istenip henüz başlamayanlar ve yenisi hazırlananlar: ikinci tıklama aynı dosyayı bir daha indirmesin.</summary>
+    private static readonly List<DownloadItem> Retrying = new(), Replacing = new();
+
+    /// <summary>
+    /// İptal edilen, yarıda kalan ya da dosyası silinen indirmeyi aynı adresten baştan başlatır. Eski kayıt, yenisi gerçekten başlayınca
+    /// kalkar; site yanıt vermezse motor hiçbir şey bildirmez, bu yüzden bir süre sonra haber verilir.
+    /// </summary>
+    private async void RetryDownload(DownloadItem item)
+    {
+        if (PickCore(null) is not { } core) { ShowToast("Yeniden indirmek için açık bir sekme gerekli."); return; }
+        if (Retrying.Contains(item) || Replacing.Contains(item)) return;
+        Retrying.Add(item);
+        core.StartDownload(item.Url);
+        await Task.Delay(TimeSpan.FromSeconds(12));
+        if (!Retrying.Remove(item)) return;
+        ShowToast("İndirme başlamadı: site yanıt vermiyor ya da bağlantının süresi dolmuş.");
+    }
+
+    /// <summary>
+    /// Dosya, ayarlardan seçilen klasöre (yoksa Windows'un İndirilenler klasörüne) kaydedilir. Aynı adda bir dosya varsa ya da o adla
+    /// süren bir indirme varsa "ad (1).uzantı" olur: motor, verilen yoldaki eski dosyanın üstüne sormadan yazar.
+    /// </summary>
     private void ApplyDownloadFolder(VetraDownloadStartingEventArgs e)
     {
-        var folder = _prefs.DownloadFolder;
-        if (string.IsNullOrWhiteSpace(folder)) return;
-        try
+        var name = Path.GetFileName(e.ResultFilePath);
+        if (string.IsNullOrEmpty(name)) return;
+        var folder = Path.GetDirectoryName(e.ResultFilePath) ?? "";
+        if (!string.IsNullOrWhiteSpace(_prefs.DownloadFolder))
         {
-            Directory.CreateDirectory(folder);
-            var name = Path.GetFileName(e.ResultFilePath);
-            if (string.IsNullOrEmpty(name)) return;
-            var target = Path.Combine(folder, name);
-            var stem = Path.GetFileNameWithoutExtension(name);
-            var ext = Path.GetExtension(name);
-            for (var i = 1; File.Exists(target) && i < 1000; i++) target = Path.Combine(folder, $"{stem} ({i}){ext}");
-            e.ResultFilePath = target;
+            try { folder = Directory.CreateDirectory(_prefs.DownloadFolder).FullName; }
+            catch { /* klasör kullanılamıyorsa Windows'un varsayılan klasörü kalır */ }
         }
-        catch { /* klasör kullanılamıyorsa Windows'un varsayılan klasörü kalır */ }
+        e.ResultFilePath = FreePath(Path.Combine(folder, name), replaceExisting: false);
+    }
+
+    /// <summary>Başka bir indirmenin yazdığı (ve kullanıcı üzerine yazmayı onaylamadıysa, zaten var olan) dosyanın yerine boş bir ad bulur.</summary>
+    private static string FreePath(string path, bool replaceExisting)
+    {
+        bool InUse(string p) => ClaimedPaths.Contains(p) || DownloadsPanel.Items.Any(i => i.IsActive && string.Equals(i.Path, p, StringComparison.OrdinalIgnoreCase));
+        if (!InUse(path) && (replaceExisting || !File.Exists(path))) return path;
+        var folder = Path.GetDirectoryName(path) ?? "";
+        for (var i = 1; i < 1000; i++)
+        {
+            var next = Path.Combine(folder, $"{Path.GetFileNameWithoutExtension(path)} ({i}){Path.GetExtension(path)}");
+            if (!InUse(next) && !File.Exists(next)) return next;
+        }
+        return path;
     }
 
     /// <summary>"Nereye kaydedilsin" açıksa kaydetme penceresini gösterir; vazgeçilirse indirme iptal olur.</summary>
@@ -480,18 +539,37 @@ public partial class MainWindow
             AppState.TotalBlocked, AppState.TopBlocked(8));
         var popup = new PopupWindow(this, ShieldBtn, panel, 540);
         panel.OpenCookiesRequested += () => { popup.CloseOnce(); _ = ShowSiteCookiesAsync(); };
+        var shown = Current; // panel başka sekmeye tıklanarak kapanabilir: yenilenecek sayfa, panelin açıldığı sayfadır
+        panel.SiteSwitched += () => _ = ApplyShieldAsync(reload: true, shown); // panel açıkken hemen geçerli olur
         await popup.ShowAsync();
         panel.Commit();
+        await ApplyShieldAsync(reload: panel.NeedsReload, shown);
+    }
 
-        foreach (var tab in _tabs)
-            if (tab.View.CoreWebView2 is { } core)
-            {
-                ApplyTrackingPrevention(core);
-                await ApplyFingerprintProtectionAsync(tab, core);
-                if (IsWebAddress(core.Source)) core.Settings.IsScriptEnabled = !_prefs.IsJsDisabledFor(HostOf(core.Source));
-            }
-        UpdateShield();
-        if (panel.SiteSettingChanged || panel.GlobalChanged) CurrentCore?.Reload();
+    /// <summary>
+    /// Kalkan ayarlarını bütün pencerelerdeki açık sekmelere uygular; istenirse <paramref name="page"/> sekmesini önbelleği atlayarak yeniler.
+    /// Önce o sekme biter: donmuş başka bir sekme değişikliği geciktirmez.
+    /// </summary>
+    private async Task ApplyShieldAsync(bool reload, BrowserTab? page)
+    {
+        async Task Apply(BrowserTab tab)
+        {
+            if (tab.View.CoreWebView2 is not { } core) return;
+            ApplyTrackingPrevention(core);
+            if (IsWebAddress(core.Source)) core.Settings.IsScriptEnabled = !_prefs.IsJsDisabledFor(HostOf(core.Source));
+            await ApplyPageProtectionAsync(tab, core);
+        }
+
+        if (page is not null)
+        {
+            await Task.WhenAny(Apply(page), Task.Delay(3000));
+            if (reload && page.View.CoreWebView2 is { } core) try { core.Reload(ignoreCache: true); } catch { /* sekme bu arada kapandı */ }
+        }
+        foreach (var window in Application.Current.Windows.OfType<MainWindow>().ToList())
+        {
+            foreach (var tab in window._tabs.Where(t => t != page).ToList()) _ = Apply(tab);
+            window.UpdateShield();
+        }
     }
 
     // ---------------------------------------------------------------- Yer imleri ve geçmiş
@@ -589,9 +667,15 @@ public partial class MainWindow
             Loc.T("Tüm yer imleri silinsin mi? Bu işlem geri alınamaz."));
     }
 
+    private void ClearHistory()
+    {
+        _history.Clear();
+        try { File.Delete(CookieKeeper.LogFile); } catch { } // Vetra'nın hangi saatlerde kullanıldığını gösteren küçük kayıt
+    }
+
     private void ShowHistory()
     {
-        OpenListTab("gecmis", "Geçmiş", () => _history.Items, _history.Remove, _history.Clear,
+        OpenListTab("gecmis", "Geçmiş", () => _history.Items, _history.Remove, ClearHistory,
             Loc.T("Tüm geçmiş silinsin mi? Bu işlem geri alınamaz."));
     }
 

@@ -9,7 +9,6 @@ public partial class PrivacyPanel : UserControl
     private readonly Prefs _prefs;
     private readonly string? _host;
     private readonly FilterEngine _engine;
-    private readonly bool _siteWasDisabled;
     private readonly bool _siteJsWasDisabled;
 
     public PrivacyPanel(Prefs prefs, string? host, FilterEngine engine, int tabBlocked, int sessionBlocked,
@@ -37,10 +36,12 @@ public partial class PrivacyPanel : UserControl
         else
         {
             HostLine.Text = host;
-            SiteRow.Title = Loc.Fmt("Bu sitede korumayı kapat ({0})", host);
-            _siteWasDisabled = prefs.IsDisabledFor(host);
+            SiteRow.Title = Loc.Fmt("Bu sitede korumayı kapat ({0})", Prefs.SiteScope(host));
             _siteJsWasDisabled = prefs.IsJsDisabledFor(host);
-            SiteBox.IsChecked = _siteWasDisabled;
+            SiteBox.IsChecked = prefs.IsDisabledFor(host);
+            ShowSiteNote();
+            SiteBox.Checked += SiteBox_Changed;
+            SiteBox.Unchecked += SiteBox_Changed;
             SiteJsBox.IsChecked = _siteJsWasDisabled;
             SitePopupBox.IsChecked = prefs.IsPopupAllowedFor(host);
         }
@@ -53,13 +54,25 @@ public partial class PrivacyPanel : UserControl
             : string.Join("\n", topBlocked.Select(kv => $"{kv.Key}  ·  {kv.Value}"));
     }
 
-    /// <summary>Site istisnası değiştiyse sayfanın yeniden yüklenmesi gerekir.</summary>
-    public bool SiteSettingChanged { get; private set; }
-    /// <summary>Reklam engelleme ya da sıkı izleme koruması değişti: sayfanın yenilenmesi gerekir.</summary>
-    public bool GlobalChanged { get; private set; }
+    /// <summary>Reklam engelleme, sıkı izleme koruması ya da sitenin JavaScript ayarı değişti: sayfanın yenilenmesi gerekir.</summary>
+    public bool NeedsReload { get; private set; }
+    /// <summary>"Bu sitede korumayı kapat" anahtarı değişti ve kaydedildi.</summary>
+    public event Action? SiteSwitched;
     public event Action? OpenCookiesRequested;
 
     private void Cookies_Click(object sender, RoutedEventArgs e) => OpenCookiesRequested?.Invoke();
+
+    private void SiteBox_Changed(object sender, RoutedEventArgs e)
+    {
+        _prefs.SetDisabledFor(_host!, SiteBox.IsChecked == true);
+        _prefs.Save();
+        ShowSiteNote();
+        SiteSwitched?.Invoke();
+    }
+
+    private void ShowSiteNote() => SiteRow.Description = SiteBox.IsChecked == true
+        ? Loc.T("Kalkan bu sitede tamamen kapalı. Site yine de uyarı gösteriyorsa bunu kendi verilerinde saklıyor olabilir: aşağıdaki Çerezler ve depolama düğmesinden silin.")
+        : Loc.T("Bir site bozuk görünüyorsa korumayı yalnızca o site için kapatabilirsiniz.");
 
     private async void Update_Click(object sender, RoutedEventArgs e)
     {
@@ -83,7 +96,7 @@ public partial class PrivacyPanel : UserControl
     public void Commit()
     {
         var fp = FpBox.IsChecked == true;
-        GlobalChanged = _prefs.BlockAds != (AdsBox.IsChecked == true)
+        NeedsReload = _prefs.BlockAds != (AdsBox.IsChecked == true)
             || _prefs.StrictTrackingPrevention != (StrictBox.IsChecked == true)
             || _prefs.BlockFingerprinting != fp;
         _prefs.BlockAds = AdsBox.IsChecked == true;
@@ -94,12 +107,10 @@ public partial class PrivacyPanel : UserControl
 
         if (_host is not null)
         {
-            var disabled = SiteBox.IsChecked == true;
             var jsDisabled = SiteJsBox.IsChecked == true;
-            _prefs.SetDisabledFor(_host, disabled);
             _prefs.SetJsDisabledFor(_host, jsDisabled);
             _prefs.SetPopupAllowedFor(_host, SitePopupBox.IsChecked == true);
-            SiteSettingChanged = disabled != _siteWasDisabled || jsDisabled != _siteJsWasDisabled;
+            NeedsReload |= jsDisabled != _siteJsWasDisabled;
         }
         _prefs.Save();
     }

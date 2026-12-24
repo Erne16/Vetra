@@ -71,6 +71,7 @@ public static class ListUpdater
         try { if (File.Exists(CustomFile)) lines.AddRange(File.ReadLines(CustomFile).Take(MaxCustomLines)); } catch { }
         engine.Load(lines);
         cosmetic.Load(lines);
+        AppState.Scriptlets.Load(lines);
 
         var phishingPath = Path.Combine(ListsFolder, "phishing-hosts.txt");
         if (AppState.Settings.PhishingProtection && File.Exists(phishingPath))

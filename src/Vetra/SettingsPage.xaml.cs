@@ -311,7 +311,9 @@ public partial class SettingsPage : UserControl
             Loc.T("• Gezdiğiniz siteler.\n") +
             Loc.T("• Seçtiğiniz arama motoru, bir şey aradığınızda (sorgunuzu o motor görür).\n") +
             Loc.T("• GitHub (Erne16/vetra): Otomatik güncellemeler açıksa en az 12 saatte bir yeni sürüm sorulur. Mutlak Sessizlik Modu'nda ve gizli pencerede sorulmaz; Ayarlar'dan kapatılabilir.\n") +
-            Loc.T("• easylist.to: reklam/izleyici listeleri için ilk açılışta ve haftada bir (Gizlilik ayarlarından kapatılabilir), bir de \"Listeleri güncelle\"ye bastığınızda.\n\n") +
+            Loc.T("• easylist.to, filters.adtidy.org, secure.fanboy.co.nz ve phishing.army: reklam, izleyici ve oltalama listeleri için ilk açılışta ve haftada bir (Gizlilik ayarlarından kapatılabilir), bir de \"Listeleri güncelle\"ye bastığınızda.\n") +
+            Loc.T("• api.pwnedpasswords.com: yalnızca siz sızan şifre kontrolünü başlatınca. Şifreniz değil, özetinin ilk 5 karakteri gider.\n") +
+            Loc.T("• Arama önerileri açıksa seçtiğiniz arama motoru (yazdıklarınızı görür); ana sayfa kısayollarının simgeleri için o sitenin kendisi; Google Çeviri ve uzantı mağazaları, yalnızca siz kullanınca.\n\n") +
             Loc.T("Web motoru bağımsız Chromium'dur (CEF); arka plan ağ bağlantıları ve güncelleme/telemetri servisleri kapalıdır.\n\n") +
             Loc.T("DNS-over-HTTPS (DoH) Ağ ve bağlantı ayarlarından doğrudan yapılandırılabilir.");
 
@@ -354,7 +356,7 @@ public partial class SettingsPage : UserControl
     private void BindPermission(ComboBox combo, string key)
         => BindCombo(combo, PermissionLabels,
             () => _prefs.GetPermission(key) switch { "block" => 1, "allow" => 2, _ => 0 },
-            i => _prefs.SetPermission(key, i switch { 1 => "block", 2 => "allow", _ => "ask" }));
+            i => { _prefs.SetPermission(key, i switch { 1 => "block", 2 => "allow", _ => "ask" }); MainWindow.SyncOpenPages(); });
 
     private void RefreshFromPrefs()
     {
@@ -543,7 +545,7 @@ public partial class SettingsPage : UserControl
     private void RemoveException_Click(object sender, RoutedEventArgs e)
     {
         if (ExceptionList.SelectedItem is not string host) return;
-        _prefs.SetDisabledFor(host, false);
+        _prefs.DisabledHosts = _prefs.DisabledHosts.Where(h => h != host).ToList();
         _prefs.Save();
         RefreshExceptions();
     }
@@ -631,7 +633,7 @@ public partial class SettingsPage : UserControl
         if (page == 2) RefreshSitePerms();
     }
 
-    private static readonly Dictionary<string, string> KindNames = new() { ["camera"] = "Kamera", ["microphone"] = "Mikrofon", ["geolocation"] = "Konum", ["notifications"] = "Bildirimler" };
+    private static readonly Dictionary<string, string> KindNames = new() { ["camera"] = "Kamera", ["microphone"] = "Mikrofon", ["geolocation"] = "Konum", ["notifications"] = "Bildirimler", ["downloads"] = "Birden fazla indirme", ["clipboard"] = "Panoyu okuma", ["localnetwork"] = "Ev ağı", ["loopback"] = "Bu bilgisayardaki programlar" };
 
     private void RefreshSitePerms()
     {
@@ -639,7 +641,7 @@ public partial class SettingsPage : UserControl
         foreach (var (key, value) in _prefs.SitePermissions.Where(p => p.Key.Contains('|')).OrderBy(p => p.Key))
         {
             var i = key.LastIndexOf('|');
-            var kind = KindNames.TryGetValue(key[(i + 1)..], out var n) ? n : key[(i + 1)..];
+            var kind = KindNames.TryGetValue(key[(i + 1)..], out var n) ? Loc.T(n) : key[(i + 1)..];
             SitePermList.Items.Add(new ListBoxItem { Tag = key, Content = $"{key[..i]}  —  {kind}: {(value == "allow" ? Loc.T("izin ver") : Loc.T("engelle"))}" });
         }
         foreach (var host in _prefs.JsDisabledHosts.OrderBy(h => h, StringComparer.OrdinalIgnoreCase))
@@ -658,6 +660,7 @@ public partial class SettingsPage : UserControl
         else if (key.StartsWith("popup|", StringComparison.Ordinal)) _prefs.SetPopupAllowedFor(key[6..], false);
         else _prefs.SetPermission(key, "ask");
         try { _prefs.Save(); } catch { }
+        MainWindow.SyncOpenPages();
         RefreshSitePerms();
         Changed?.Invoke();
     }

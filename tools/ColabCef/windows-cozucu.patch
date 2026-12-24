@@ -1,0 +1,221 @@
+diff --git a/media/ffmpeg/ffmpeg_common.cc b/media/ffmpeg/ffmpeg_common.cc
+index e4c4430..83e183f 100644
+--- a/media/ffmpeg/ffmpeg_common.cc
++++ b/media/ffmpeg/ffmpeg_common.cc
+@@ -410,6 +410,16 @@ bool AVCodecContextToAudioDecoderConfig(const AVCodecContext* codec_context,
+       break;
+ #endif
+ 
++#if BUILDFLAG(USE_PROPRIETARY_CODECS)
++    case AudioCodec::kAAC:
++      // Vetra: FFmpeg is built without its AAC decoder, so it leaves the sample
++      // format empty and the config would be rejected as invalid.
++      if (sample_format == kUnknownSampleFormat) {
++        sample_format = kSampleFormatF32;
++      }
++      break;
++#endif
++
+     default:
+       break;
+   }
+diff --git a/media/filters/win/media_foundation_audio_decoder.cc b/media/filters/win/media_foundation_audio_decoder.cc
+index ed9529f..7da08ff 100644
+--- a/media/filters/win/media_foundation_audio_decoder.cc
++++ b/media/filters/win/media_foundation_audio_decoder.cc
+@@ -11,6 +11,7 @@
+ 
+ #include "base/auto_reset.h"
+ #include "base/compiler_specific.h"
++#include "base/containers/heap_array.h"
+ #include "base/containers/span.h"
+ #include "base/functional/bind.h"
+ #include "base/logging.h"
+@@ -21,11 +22,14 @@
+ #include "media/base/audio_discard_helper.h"
+ #include "media/base/audio_sample_types.h"
+ #include "media/base/limits.h"
++#include "media/base/media_util.h"
+ #include "media/base/status.h"
+ #include "media/base/timestamp_constants.h"
+ #include "media/base/win/hresults.h"
+ #include "media/base/win/mf_helpers.h"
+ #include "media/base/win/mf_initializer.h"
++#include "media/formats/mp4/aac.h"
++#include "media/media_buildflags.h"
+ 
+ namespace media {
+ 
+@@ -57,12 +61,9 @@ bool CodecSupportsFormat(const AudioDecoderConfig& config,
+     return true;
+   }
+ 
+-  // Sometimes HE-AAC configurations may be off by a factor of two, so allow
+-  // such cases -- they'll reconfigure upon first decoded frame.
+-  if (config.codec() == AudioCodec::kAAC &&
+-      2 * config.channels() == format.nChannels &&
+-      2 * config.samples_per_second() ==
+-          static_cast<int>(format.nSamplesPerSec)) {
++  // Vetra: HE-AAC (SBR/PS) may double the sample rate, the channel count or
++  // both. The output is described by the MFT's own format, so accept it as is.
++  if (config.codec() == AudioCodec::kAAC) {
+     return true;
+   }
+ 
+@@ -100,7 +101,8 @@ std::optional<MFT_REGISTER_TYPE_INFO> GetTypeInfo(
+ #endif
+ #if BUILDFLAG(USE_PROPRIETARY_CODECS)
+     case AudioCodec::kAAC:
+-      if (config.profile() == AudioCodecProfile::kXHE_AAC &&
++      // Vetra: no AAC decoder is bundled; Windows decodes every AAC profile.
++      if (config.profile() != AudioCodecProfile::kXHE_AAC ||
+           base::win::GetVersion() >= base::win::Version::WIN11_22H2) {
+         return MFT_REGISTER_TYPE_INFO{MFMediaType_Audio, MFAudioFormat_AAC};
+       }
+@@ -115,7 +117,9 @@ std::optional<MFT_REGISTER_TYPE_INFO> GetTypeInfo(
+   }
+ }
+ 
+-bool PopulateInputSample(IMFSample* sample, const DecoderBuffer& input) {
++bool PopulateInputSample(IMFSample* sample,
++                         const DecoderBuffer& input,
++                         base::span<const uint8_t> data) {
+   Microsoft::WRL::ComPtr<IMFMediaBuffer> buffer;
+   HRESULT hr = sample->GetBufferByIndex(0, &buffer);
+   RETURN_ON_HR_FAILURE(hr, "Failed to get buffer from sample", false);
+@@ -131,11 +135,11 @@ bool PopulateInputSample(IMFSample* sample, const DecoderBuffer& input) {
+   auto destination = UNSAFE_BUFFERS(base::span(destination_ptr, max_length));
+ 
+   RETURN_ON_FAILURE(!current_length, "Input length is zero", false);
+-  RETURN_ON_FAILURE(input.size() <= max_length, "Input length is too long",
++  RETURN_ON_FAILURE(data.size() <= max_length, "Input length is too long",
+                     false);
+-  destination.copy_prefix_from(input);
++  destination.copy_prefix_from(data);
+ 
+-  hr = buffer->SetCurrentLength(input.size());
++  hr = buffer->SetCurrentLength(data.size());
+   RETURN_ON_HR_FAILURE(hr, "Failed to set buffer length", false);
+ 
+   hr = buffer->Unlock();
+@@ -197,6 +201,19 @@ void MediaFoundationAudioDecoder::Initialize(const AudioDecoderConfig& config,
+   config_ = config;
+   output_cb_ = output_cb;
+ 
++  aac_config_.reset();
++#if BUILDFLAG(USE_PROPRIETARY_CODECS)
++  if (config.codec() == AudioCodec::kAAC &&
++      config.profile() != AudioCodecProfile::kXHE_AAC &&
++      !config.extra_data().empty()) {
++    NullMediaLog media_log;
++    auto aac_config = std::make_unique<mp4::AAC>();
++    if (aac_config->Parse(config.extra_data(), &media_log)) {
++      aac_config_ = std::move(aac_config);
++    }
++  }
++#endif
++
+   decoder_.Reset();
+   HRESULT hr = CreateDecoder();
+   if (FAILED(hr)) {
+@@ -263,13 +280,36 @@ void MediaFoundationAudioDecoder::Decode(scoped_refptr<DecoderBuffer> buffer,
+     has_reset_ = false;
+   }
+ 
+-  auto sample = CreateEmptySampleWithBuffer(buffer->size(), 0);
++  base::span<const uint8_t> data = *buffer;
++#if BUILDFLAG(USE_PROPRIETARY_CODECS)
++  // Vetra: media source streams arrive with an ADTS header, but packets of plain
++  // files and WebCodecs are raw AAC, which the MFT would silently drop. A raw AAC
++  // frame can't start with the ADTS syncword: its first three bits would be
++  // ID_END.
++  base::HeapArray<uint8_t> adts_data;
++  if (config_.codec() == AudioCodec::kAAC &&
++      config_.profile() != AudioCodecProfile::kXHE_AAC &&
++      (data.size() < 2u || data[0] != 0xFF || (data[1] & 0xF6) != 0xF0)) {
++    size_t adts_header_size = 0;
++    if (aac_config_) {
++      adts_data = aac_config_->CreateAdtsFromEsds(data, &adts_header_size);
++    }
++    if (adts_data.empty()) {
++      DLOG(ERROR) << "Can't build an ADTS header for a raw AAC packet";
++      std::move(decode_cb_bound).Run(DecoderStatus::Codes::kFailed);
++      return;
++    }
++    data = adts_data.as_span();
++  }
++#endif
++
++  auto sample = CreateEmptySampleWithBuffer(data.size(), 0);
+   if (!sample) {
+     std::move(decode_cb_bound).Run(DecoderStatus::Codes::kFailed);
+     return;
+   }
+ 
+-  if (!PopulateInputSample(sample.Get(), *buffer)) {
++  if (!PopulateInputSample(sample.Get(), *buffer, data)) {
+     std::move(decode_cb_bound).Run(DecoderStatus::Codes::kFailed);
+     return;
+   }
+@@ -381,6 +421,17 @@ HRESULT MediaFoundationAudioDecoder::CreateDecoder() {
+   if (config_.codec() == AudioCodec::kAAC) {
+ #if BUILDFLAG(USE_PROPRIETARY_CODECS)
+     RETURN_IF_FAILED(GetAacAudioType(config_, &input_type));
++    if (config_.profile() != AudioCodecProfile::kXHE_AAC) {
++      // Vetra: Decode() feeds ADTS packets for everything but xHE-AAC, while
++      // GetAacAudioType() describes raw AAC. MF_MT_USER_DATA holds the part of
++      // HEAACWAVEINFO after WAVEFORMATEX: payload type 1 (ADTS), profile level
++      // 0xFE (unspecified), no AudioSpecificConfig.
++      static constexpr UINT8 kAdtsUserData[12] = {1, 0, 0xFE, 0, 0, 0,
++                                                  0, 0, 0,    0, 0, 0};
++      RETURN_IF_FAILED(input_type->SetUINT32(MF_MT_AAC_PAYLOAD_TYPE, 1));
++      RETURN_IF_FAILED(input_type->SetBlob(MF_MT_USER_DATA, kAdtsUserData,
++                                           sizeof(kAdtsUserData)));
++    }
+ #else
+     return E_NOTIMPL;
+ #endif
+diff --git a/media/filters/win/media_foundation_audio_decoder.h b/media/filters/win/media_foundation_audio_decoder.h
+index 5cff3a4..4f7e4be 100644
+--- a/media/filters/win/media_foundation_audio_decoder.h
++++ b/media/filters/win/media_foundation_audio_decoder.h
+@@ -23,6 +23,10 @@
+ namespace media {
+ class AudioBufferMemoryPool;
+ 
++namespace mp4 {
++class AAC;
++}  // namespace mp4
++
+ // MFAudioDecoder is based on Window's MediaFoundation API. The MediaFoundation
+ // API is required to decode codecs that aren't supported by Chromium.
+ class MEDIA_EXPORT MediaFoundationAudioDecoder : public AudioDecoder {
+@@ -86,6 +90,10 @@ class MEDIA_EXPORT MediaFoundationAudioDecoder : public AudioDecoder {
+ 
+   Microsoft::WRL::ComPtr<IMFTransform> decoder_;
+ 
++  // Vetra: builds the ADTS header for raw AAC packets. Null if the config has
++  // no AudioSpecificConfig, in which case packets must already be ADTS.
++  std::unique_ptr<mp4::AAC> aac_config_;
++
+   // Actual channel count and layout from decoder, may be different than config.
+   uint32_t channel_count_ = 0u;
+   ChannelLayout channel_layout_ = CHANNEL_LAYOUT_UNSUPPORTED;
+diff --git a/media/renderers/audio_renderer_impl.cc b/media/renderers/audio_renderer_impl.cc
+index 4b28c05..5a5758c 100644
+--- a/media/renderers/audio_renderer_impl.cc
++++ b/media/renderers/audio_renderer_impl.cc
+@@ -683,6 +683,13 @@ void AudioRendererImpl::OnDeviceInfoReceived(
+     expecting_config_changes_ = true;
+   }
+ #endif  // BUILDFLAG(ENABLE_PLATFORM_AC3_EAC3_AUDIO) && BUILDFLAG(IS_WIN)
++#if BUILDFLAG(USE_PROPRIETARY_CODECS) && BUILDFLAG(IS_WIN)
++  // Vetra: Windows decodes AAC, so the demuxer can't tell in advance that an
++  // HE-AAC stream doubles its sample rate or channel count.
++  if (current_decoder_config_.codec() == AudioCodec::kAAC) {
++    expecting_config_changes_ = true;
++  }
++#endif
+ 
+   bool use_stream_params =
+       !expecting_config_changes_ || !hw_params.IsValid() ||

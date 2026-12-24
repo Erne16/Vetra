@@ -38,6 +38,16 @@ public enum VetraPermissionKind
     Microphone,
     Geolocation,
     Notifications,
+    /// <summary>Sayfa tek tıklamanın ardından birden fazla dosya indirmek istiyor.</summary>
+    MultipleDownloads,
+    /// <summary>Ekran paylaşımı: her seferinde sorulur, karar kaydedilmez.</summary>
+    ScreenCapture,
+    /// <summary>Ev ağındaki cihazlar (modem, yazıcı).</summary>
+    LocalNetwork,
+    /// <summary>Bu bilgisayarda çalışan programlar (localhost; e-imza uygulamaları gibi).</summary>
+    LoopbackNetwork,
+    /// <summary>Panodaki metni ya da resmi okumak.</summary>
+    Clipboard,
     Other,
 }
 
@@ -51,7 +61,7 @@ public enum VetraContextMenuItemKind { Command, Separator }
 public enum VetraContextMenuTargetKind { Page, Link, Image, Selection }
 public enum VetraDownloadState { InProgress, Interrupted, Completed }
 public enum VetraDownloadInterruptReason { None, UserPaused, UserCanceled, Generic }
-public enum VetraCookieSameSiteKind { None, Lax, Strict }
+public enum VetraCookieSameSiteKind { None, Lax, Strict, Unspecified }
 
 public enum VetraProcessFailedKind
 {
@@ -153,6 +163,9 @@ public sealed class VetraWebResourceResponse
 {
     public int StatusCode { get; init; } = 403;
     public string ReasonPhrase { get; init; } = "Blocked";
+
+    /// <summary>Doluysa istek hata vermez: ağa hiç çıkmadan bu içerik verilir.</summary>
+    public RequestStub? Stub { get; init; }
 }
 
 public sealed class VetraWebResourceRequestedEventArgs : EventArgs
@@ -275,6 +288,8 @@ public sealed class VetraDownloadOperation
     private IDownloadItemCallback? _callback;
 
     public string Uri { get; init; } = "";
+    /// <summary>Yönlendirmelerden önce istenen adres.</summary>
+    public string OriginalUri { get; init; } = "";
     public string MimeType { get; init; } = "";
     public string ResultFilePath { get; internal set; } = "";
     public long BytesReceived { get; private set; }
@@ -338,8 +353,8 @@ public sealed class VetraDownloadOperation
 
 public sealed class VetraDownloadStartingEventArgs : EventArgs
 {
-    private VetraDeferral? _deferral;
     private readonly Action _onComplete;
+    private int _pending = 1; // 1: olay işleyicileri sürüyor
 
     public VetraDownloadStartingEventArgs(VetraDownloadOperation op, Action onComplete)
     {
@@ -353,8 +368,21 @@ public sealed class VetraDownloadStartingEventArgs : EventArgs
     public bool Cancel { get; set; }
     public bool Handled { get; set; }
 
-    internal bool HasDeferral => _deferral is not null;
-    public VetraDeferral GetDeferral() => _deferral ??= new VetraDeferral(_onComplete);
+    /// <summary>
+    /// Risk uyarısı, "nereye kaydedilsin" ve hızlı indirme denemesi ayrı ayrı bekletme alır; indirme ancak hepsi bitince başlar.
+    /// (Eskiden tek bekletme paylaşılıyordu: konum seçilir seçilmez motor da, hızlı indirme de aynı dosyaya yazıyordu.)
+    /// </summary>
+    public VetraDeferral GetDeferral()
+    {
+        Interlocked.Increment(ref _pending);
+        return new VetraDeferral(Release);
+    }
+
+    /// <summary>Olay işleyicileri döndü ya da bir bekletme bitti.</summary>
+    internal void Release()
+    {
+        if (Interlocked.Decrement(ref _pending) == 0) _onComplete();
+    }
 }
 
 public sealed class VetraFindOptions
@@ -433,6 +461,10 @@ public sealed class VetraCookie
     public bool IsHttpOnly { get; set; }
     public bool IsSecure { get; set; }
     public VetraCookieSameSiteKind SameSite { get; set; } = VetraCookieSameSiteKind.Lax;
+    /// <summary>-1 düşük, 0 orta, 1 yüksek.</summary>
+    public int Priority { get; set; }
+    /// <summary>Çerezin değerinin en son değiştiği an.</summary>
+    public DateTime Created { get; init; } = DateTime.MinValue;
 }
 
 public sealed class VetraCookieManager
@@ -441,17 +473,34 @@ public sealed class VetraCookieManager
 
     internal VetraCookieManager(Func<IRequestContext?> ctxProvider) => _ctxProvider = ctxProvider;
 
+    /// <summary>Ana profilin çerezleri; açık bir sekme gerektirmez (kapanışta sekmeler kapanmış olabilir).</summary>
+    public static VetraCookieManager MainProfile { get; } = new(() => CefSharp.Cef.IsInitialized == true ? CefSharp.Cef.GetGlobalRequestContext() : null);
+
     private ICookieManager? Manager() => _ctxProvider()?.GetCookieManager(null);
 
     public async Task<List<VetraCookie>> GetCookiesAsync(string? uri)
+        => await ReadAsync(uri).ConfigureAwait(false) ?? new List<VetraCookie>();
+
+    /// <summary>Tüm çerezler; motor yanıt vermezse null döner ("çerez yok" ile karıştırılmasın: boş liste kasanın üzerine yazılırdı).</summary>
+    public async Task<List<VetraCookie>?> TryGetAllAsync(TimeSpan limit)
+    {
+        try
+        {
+            var read = ReadAsync(null);
+            return await Task.WhenAny(read, Task.Delay(limit)).ConfigureAwait(false) == read ? await read.ConfigureAwait(false) : null;
+        }
+        catch { return null; }
+    }
+
+    private async Task<List<VetraCookie>?> ReadAsync(string? uri)
     {
         var mgr = Manager();
-        if (mgr is null) return new List<VetraCookie>();
+        if (mgr is null) return null;
         var visitor = new TaskCookieVisitor();
         var ok = string.IsNullOrWhiteSpace(uri)
             ? mgr.VisitAllCookies(visitor)
             : mgr.VisitUrlCookies(uri, includeHttpOnly: true, visitor);
-        if (!ok) return new List<VetraCookie>();
+        if (!ok) return null;
         var list = await visitor.Task.ConfigureAwait(false);
         return list.Select(c => new VetraCookie
         {
@@ -466,8 +515,11 @@ public sealed class VetraCookieManager
             {
                 CookieSameSite.NoRestriction => VetraCookieSameSiteKind.None,
                 CookieSameSite.StrictMode => VetraCookieSameSiteKind.Strict,
-                _ => VetraCookieSameSiteKind.Lax,
+                CookieSameSite.LaxMode => VetraCookieSameSiteKind.Lax,
+                _ => VetraCookieSameSiteKind.Unspecified,
             },
+            Priority = (int)c.Priority,
+            Created = c.Creation,
         }).ToList();
     }
 
@@ -480,7 +532,9 @@ public sealed class VetraCookieManager
         if (mgr is null) return;
         var host = cookie.Domain.TrimStart('.');
         if (string.IsNullOrWhiteSpace(host)) return;
-        var url = (cookie.IsSecure ? "https://" : "http://") + host + (cookie.Path.StartsWith('/') ? cookie.Path : "/" + cookie.Path);
+        // Chromium çerezin https'ten mi http'den mi geldiğini de saklar. "Secure" işareti olmayan çerezler de (ör. Google'ın SID'i) hemen
+        // her zaman https'ten gelir; http yazılırsa https sayfalarına gönderilmemeleri söz konusu olur. Yalnızca yerel adreslerde http kullanılır.
+        var url = (cookie.IsSecure || !IsLocalHost(host) ? "https://" : "http://") + host + (cookie.Path.StartsWith('/') ? cookie.Path : "/" + cookie.Path);
         var cefCookie = new Cookie
         {
             Name = cookie.Name,
@@ -496,8 +550,10 @@ public sealed class VetraCookieManager
             {
                 VetraCookieSameSiteKind.None => CookieSameSite.NoRestriction,
                 VetraCookieSameSiteKind.Strict => CookieSameSite.StrictMode,
+                VetraCookieSameSiteKind.Unspecified => CookieSameSite.Unspecified,
                 _ => CookieSameSite.LaxMode,
             },
+            Priority = (CefSharp.Enums.CookiePriority)Math.Clamp(cookie.Priority, -1, 1),
         };
         mgr.SetCookie(url, cefCookie);
     }
@@ -512,10 +568,48 @@ public sealed class VetraCookieManager
         mgr.DeleteCookies(url, cookie.Name);
     }
 
+    /// <summary>
+    /// Yalnızca bu çerezi siler: aynı kimlikle, süresi geçmiş olarak yazılır. (Adres + ad ile silme, üst alanın aynı adlı çerezlerini de siler.)
+    /// </summary>
+    public void Expire(VetraCookie cookie)
+    {
+        cookie.Expires = new DateTime(1980, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        AddOrUpdateCookie(cookie);
+    }
+
     public void ClearAllCookies()
     {
         try { Manager()?.DeleteCookies("", ""); } catch { }
     }
+
+    /// <summary>Bekleyen değişikliklerin profil dosyasına yazılmasını bekler (en çok <paramref name="limit"/>).</summary>
+    public async Task FlushAsync(TimeSpan limit)
+    {
+        try
+        {
+            if (Manager() is not { } mgr) return;
+            var flushed = new TaskCompletionCallback();
+            if (mgr.FlushStore(flushed)) await Task.WhenAny(flushed.Task, Task.Delay(limit)).ConfigureAwait(false);
+        }
+        catch { }
+    }
+
+    /// <summary>Tüm çerezleri siler ve silmenin diske yazılmasını bekler (en çok <paramref name="limit"/>).</summary>
+    public async Task ClearAllAsync(TimeSpan limit)
+    {
+        try
+        {
+            if (Manager() is not { } mgr) return;
+            await Task.WhenAny(mgr.DeleteCookiesAsync("", ""), Task.Delay(limit)).ConfigureAwait(false);
+            await FlushAsync(limit).ConfigureAwait(false);
+        }
+        catch { }
+    }
+
+    /// <summary>Bu bilgisayar, yerel ağ ya da IP adresi: https kullanmayabilir.</summary>
+    private static bool IsLocalHost(string host)
+        => !host.Contains('.') || host.EndsWith(".localhost", StringComparison.OrdinalIgnoreCase) || host.EndsWith(".local", StringComparison.OrdinalIgnoreCase) ||
+           System.Net.IPAddress.TryParse(host.Trim('[', ']'), out _);
 }
 
 public sealed class VetraBrowserExtension
@@ -592,6 +686,30 @@ public sealed class VetraProfile
             }
             catch { }
         }
+    }
+
+    /// <summary>
+    /// Kalkanın kapalı olduğu sitelerin sayfalarında üçüncü taraf çerezlerine izin verilir. Chromium'un kendi engeli bütün siteler için
+    /// ortaktır; istisna, Chrome'un "üçüncü taraf çerezlerini kullanabilen siteler" listesiyle verilir.
+    /// </summary>
+    public void SetThirdPartyCookieExceptions(IEnumerable<string> sites)
+    {
+        var rules = new Dictionary<string, object>();
+        foreach (var site in sites)
+            rules[(System.Net.IPAddress.TryParse(site.Trim('[', ']'), out _) ? "*," : "*,[*.]") + site] = new Dictionary<string, object> { ["setting"] = 1 };
+        try
+        {
+            _ = CefSharp.Cef.UIThreadTaskFactory.StartNew(() =>
+            {
+                try
+                {
+                    if (_core.GetRequestContext()?.SetPreference("profile.content_settings.exceptions.cookies", rules, out var error) == false)
+                        DebugTrace.Write("üçüncü taraf çerez istisnası uygulanamadı: " + error);
+                }
+                catch { }
+            });
+        }
+        catch { }
     }
 
     internal static bool ShouldBlockThirdPartyCookie(VetraTrackingPreventionLevel level, string? pageHost, string? requestHost, Prefs? prefs)
@@ -672,7 +790,7 @@ public sealed class VetraProfile
         }
         if (kinds.HasFlag(VetraBrowsingDataKinds.DiskCache) || kinds.HasFlag(VetraBrowsingDataKinds.CacheStorage))
         {
-            _core.ClearHttpCache();
+            await _core.ClearHttpCacheAsync();
             try { await _core.CallDevToolsProtocolMethodAsync("Network.clearBrowserCache", "{}"); } catch { }
         }
         if (storageOrigins is not null)

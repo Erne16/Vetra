@@ -212,7 +212,7 @@ public static class Updater
 
     public static string Sha256Hex(string path)
     {
-        using var s = File.OpenRead(path);
+        using var s = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete); // hesaplanırken dosya silinebilsin
         return Convert.ToHexString(SHA256.HashData(s)).ToLowerInvariant();
     }
 

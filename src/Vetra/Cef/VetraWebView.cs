@@ -112,8 +112,10 @@ public sealed class VetraWebView : Grid, IDisposable
         };
 
         _browser = control;
-        _core = new VetraWebCore(this, _browser, containerCache);
-        _browser.RequestHandler = new VetraCefRequestHandler(_core, args => _core.RaiseWebResourceRequested(args));
+        // Motorun iş parçacıklarından gelen çağrılar alanı (_core) değil bu yereli kullanır: sayfa hâlâ yüklenirken sekme ya da pencere
+        // kapatılınca alan boşalır ve son istek bütün tarayıcıyı çökertirdi.
+        var core = _core = new VetraWebCore(this, _browser, containerCache) { IsMainProfile = reqCtx is null };
+        _browser.RequestHandler = new VetraCefRequestHandler(core, core.RaiseWebResourceRequested);
         _browser.DisplayHandler = new VetraCefDisplayHandler(_core);
         _browser.LifeSpanHandler = new VetraCefLifeSpanHandler(_core);
         _browser.LoadHandler = new VetraCefLoadHandler(_core);
@@ -121,6 +123,7 @@ public sealed class VetraWebView : Grid, IDisposable
         _browser.MenuHandler = new VetraCefContextMenuHandler(_core);
         _browser.PermissionHandler = new VetraCefPermissionHandler(_core);
         _browser.FindHandler = new VetraCefFindHandler(_core.Find);
+        _browser.FocusHandler = new VetraCefFocusHandler(_core);
         _browser.KeyboardHandler = new VetraCefKeyboardHandler(_core);
         _browser.DialogHandler = new VetraCefDialogHandler(_core);
         _browser.JsDialogHandler = new VetraCefJsDialogHandler(_core);
@@ -128,9 +131,9 @@ public sealed class VetraWebView : Grid, IDisposable
         {
             var msg = e.Message?.ToString();
             if (msg is null) return;
-            if (msg == "__vetra_audio__|1") { _core.UpdateAudioFromEngine(true); return; }
-            if (msg == "__vetra_audio__|0") { _core.UpdateAudioFromEngine(false); return; }
-            _core.RaiseWebMessageReceived(msg);
+            if (msg == "__vetra_audio__|1") { core.UpdateAudioFromEngine(true); return; }
+            if (msg == "__vetra_audio__|0") { core.UpdateAudioFromEngine(false); return; }
+            core.RaiseWebMessageReceived(msg);
         };
 
         var tcs = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -189,10 +192,23 @@ public sealed class VetraWebView : Grid, IDisposable
 
     public void Reload() => _core?.Reload();
 
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern IntPtr GetFocus();
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern bool IsChild(IntPtr parent, IntPtr child);
+
+    /// <summary>Klavye şu an bu sayfada mı? WPF'in odak bilgisi yetmez: sayfanın penceresi Chromium'undur, tıklama WPF'e hiç uğramaz.</summary>
+    public bool HasNativeFocus => _browser is { } b && b.Handle != IntPtr.Zero && IsChild(b.Handle, GetFocus());
+
     public new bool Focus()
     {
-        if (_browser is not null) return _browser.Focus();
-        return base.Focus();
+        if (_browser is null) return base.Focus();
+        if (HasNativeFocus) return true; // klavye zaten sayfada: yeniden vermek sayfaya bir an odak kaybettirir, tıklanan açılır liste kapanırdı
+        var focused = _browser.Focus();
+        // WPF odağın zaten burada olduğunu sanıyorsa Focus() hiçbir şey yapmaz; klavye gerçekte sayfada değilse motora doğrudan söylenir.
+        if (_browser.IsBrowserInitialized && !HasNativeFocus) { try { _browser.GetBrowserHost()?.SetFocus(true); } catch { } }
+        return focused;
     }
 
     public void Sleep()
@@ -285,6 +301,8 @@ public sealed class VetraWebCore : IDisposable
     private volatile bool _isAudioPlaying;
 
     internal string? ContainerCachePath { get; }
+    /// <summary>Gizli, tek kullanımlık ya da konteyner değil: çerezleri ana profildedir.</summary>
+    internal bool IsMainProfile { get; init; }
     internal string? CurrentVirtualHtml => _virtualHtml;
 
     internal VetraWebCore(VetraWebView owner, ChromiumWebBrowser browser, string? containerCache)
@@ -341,6 +359,8 @@ public sealed class VetraWebCore : IDisposable
     public event EventHandler<VetraContextMenuRequestedEventArgs>? ContextMenuRequested;
     public event EventHandler<VetraNewWindowRequestedEventArgs>? NewWindowRequested;
     public event EventHandler<VetraPermissionRequestedEventArgs>? PermissionRequested;
+    /// <summary>Klavye bu sayfaya geçti (tıklandı ya da odak verildi).</summary>
+    public event EventHandler? GotFocus;
     public event EventHandler<VetraLaunchingExternalUriSchemeEventArgs>? LaunchingExternalUriScheme;
     public event EventHandler<VetraProcessFailedEventArgs>? ProcessFailed;
     public event EventHandler? IsDocumentPlayingAudioChanged;
@@ -389,9 +409,15 @@ public sealed class VetraWebCore : IDisposable
         _browser.LoadUrl($"{VirtualOrigin}doc-{id}");
     }
 
-    public void Reload()
+    /// <summary>Adresteki dosyayı (sayfa açmadan) indirmeye başlar; <see cref="DownloadStarting"/> olayı gelir.</summary>
+    public void StartDownload(string url)
     {
-        if (_browser.IsBrowserInitialized) _browser.Reload();
+        try { if (_browser.IsBrowserInitialized) _browser.GetBrowser()?.GetHost()?.StartDownload(url); } catch { }
+    }
+
+    public void Reload(bool ignoreCache = false)
+    {
+        if (_browser.IsBrowserInitialized) _browser.Reload(ignoreCache);
     }
 
     public void Stop()
@@ -415,6 +441,16 @@ public sealed class VetraWebCore : IDisposable
         var resp = await _browser.EvaluateScriptAsync(script);
         if (!resp.Success) return "null";
         return JsonSerializer.Serialize(resp.Result);
+    }
+
+    /// <summary>
+    /// Betiği ana çerçevede çalıştırır, sonucunu beklemez. <see cref="ExecuteScriptAsync"/>, sayfa daha yeni oluşurken (motor betik ortamının
+    /// hazır olduğunu bildirmeden önce) hata verir; hızlı açılan sayfalarda iş sessizce atlanırdı. Bu yol o anda da çalışır.
+    /// </summary>
+    public void RunScript(string script)
+    {
+        try { if (_browser.GetMainFrame() is { IsValid: true } frame) frame.ExecuteJavaScriptAsync(script); }
+        catch { /* sekme bu arada kapandı */ }
     }
 
     public void PostWebMessageAsJson(string json)
@@ -630,6 +666,8 @@ public sealed class VetraWebCore : IDisposable
     internal void RaiseNewWindowRequested(VetraNewWindowRequestedEventArgs args)
         => InvokeOnUi(() => NewWindowRequested?.Invoke(this, args));
 
+    internal void RaiseGotFocus() => InvokeOnUi(() => GotFocus?.Invoke(this, EventArgs.Empty));
+
     internal void RaisePermissionRequested(VetraPermissionRequestedEventArgs args)
         => PermissionRequested?.Invoke(this, args);
 
@@ -673,9 +711,54 @@ public sealed class VetraWebCore : IDisposable
 
     internal IRequestContext? GetRequestContext() => _browser.RequestContext ?? CefSharp.Cef.GetGlobalRequestContext();
 
-    internal void ClearHttpCache()
+    /// <summary>Motorun kendi izin kaydını Vetra'nın ayarına getirir (Default: kaydı siler, motor yeniden sorar).</summary>
+    internal void SetEnginePermission(string origin, VetraPermissionKind kind, VetraPermissionState site, VetraPermissionState general)
     {
-        try { GetRequestContext()?.ClearHttpCache(null); } catch { }
+        // Motor sürümü değişince numaralar kayabilir ve yanlış numara motoru çökertir: yeni motorda yeniden doğrulanana dek yazılmaz.
+        if (kind is VetraPermissionKind.LocalNetwork or VetraPermissionKind.LoopbackNetwork && !CefSharp.Cef.ChromiumVersion.StartsWith("158.", StringComparison.Ordinal)) return;
+        var type = kind switch
+        {
+            VetraPermissionKind.Geolocation => CefSharp.Enums.ContentSettingTypes.Geolocation,
+            VetraPermissionKind.Notifications => CefSharp.Enums.ContentSettingTypes.Notifications,
+            VetraPermissionKind.Clipboard => CefSharp.Enums.ContentSettingTypes.ClipboardReadWrite,
+            // CefSharp'ta adları yok; numaralar CEF 158'de denenerek doğrulandı.
+            VetraPermissionKind.LocalNetwork => (CefSharp.Enums.ContentSettingTypes)127,
+            VetraPermissionKind.LoopbackNetwork => (CefSharp.Enums.ContentSettingTypes)128,
+            _ => CefSharp.Enums.ContentSettingTypes.AutomaticDownloads,
+        };
+        static CefSharp.Enums.ContentSettingValues Value(VetraPermissionState state) => state switch
+        {
+            VetraPermissionState.Allow => CefSharp.Enums.ContentSettingValues.Allow,
+            VetraPermissionState.Deny => CefSharp.Enums.ContentSettingValues.Block,
+            _ => CefSharp.Enums.ContentSettingValues.Default,
+        };
+        try
+        {
+            if (GetRequestContext() is not { } context) return;
+            context.SetContentSetting(null, null, type, Value(general));
+            context.SetContentSetting(origin, origin, type, Value(site));
+        }
+        catch { }
+    }
+
+    /// <summary>Üç kez yanıtsız kalan bir izni Chromium o site için bir hafta sormadan reddeder; Vetra'da görünmeyen bu kayıt silinir.</summary>
+    internal void ForgetUnansweredPermissions(string origin)
+    {
+        try { GetRequestContext()?.SetWebsiteSetting(origin, origin, CefSharp.Enums.ContentSettingTypes.PermissionAutoblockerData, null); }
+        catch { }
+    }
+
+    /// <summary>Önbelleği siler ve bitmesini (en çok birkaç saniye) bekler. Alıcı boş bırakılamaz: motor, iş bitince boş alıcıyı çağırıp çöküyordu.</summary>
+    internal async Task ClearHttpCacheAsync()
+    {
+        try
+        {
+            if (GetRequestContext() is not { } context) return;
+            var cleared = new TaskCompletionCallback();
+            context.ClearHttpCache(cleared);
+            await Task.WhenAny(cleared.Task, Task.Delay(3000));
+        }
+        catch { }
     }
 
     public void Dispose()

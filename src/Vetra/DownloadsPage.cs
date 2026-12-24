@@ -21,6 +21,7 @@ public sealed class DownloadsPage : UserControl
     private readonly DispatcherTimer _watch = new() { Interval = TimeSpan.FromMilliseconds(1500) };
     private string _state = "all";
     private string _signature = "";
+    private readonly Dictionary<DownloadItem, FrameworkElement> _rows = new(); // liste yenilenince açık doğrulama kutusu kapanmasın
 
     private static Brush Res(string key) => (Brush)Application.Current.FindResource(key);
 
@@ -148,8 +149,10 @@ public sealed class DownloadsPage : UserControl
                 bucket = b;
                 _list.Children.Add(new TextBlock { Text = b, FontSize = 12.5, FontWeight = FontWeights.SemiBold, Foreground = Res("FgMuted"), Margin = new Thickness(6, 14, 6, 6) });
             }
-            _list.Children.Add(DownloadRow.Create(item, () => Window.GetWindow(this), Res("BgRaised")));
+            if (!_rows.TryGetValue(item, out var row)) _rows[item] = row = DownloadRow.Create(item, () => Window.GetWindow(this), Res("BgRaised"));
+            _list.Children.Add(row);
         }
+        foreach (var gone in _rows.Keys.Except(all).ToList()) _rows.Remove(gone);
         _empty.Visibility = shown.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         _count.Text = shown.Count == all.Count ? Loc.Fmt("{0} kayıt", all.Count) : Loc.Fmt("{0} / {1} kayıt", shown.Count, all.Count);
     }

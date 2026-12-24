@@ -21,29 +21,31 @@ public sealed class PopupWindow : Window
     /// <summary>Windows Hello PIN / dosya seçici / onay penceresi açıkken panel kapanmasın.</summary>
     public bool KeepOpen { get; set; }
 
-    public PopupWindow(Window owner, FrameworkElement anchor, UIElement content, double width)
+    /// <param name="hostsBrowser">İçinde web sayfası varsa true: saydam pencerede Windows, motorun kendi penceresini hiç çizmez.</param>
+    public PopupWindow(Window owner, FrameworkElement anchor, UIElement content, double width, bool hostsBrowser = false)
     {
         _anchor = anchor;
         Owner = owner;
         Width = width;
         SizeToContent = SizeToContent.Height;
         WindowStyle = WindowStyle.None;
-        AllowsTransparency = true;
-        Background = Brushes.Transparent;
+        AllowsTransparency = !hostsBrowser;
+        Background = hostsBrowser ? (Brush)Application.Current.FindResource("BgRaised") : Brushes.Transparent;
         ResizeMode = ResizeMode.NoResize;
         ShowInTaskbar = false;
         WindowStartupLocation = WindowStartupLocation.Manual;
         UseLayoutRounding = true;
         FontFamily = new FontFamily("Segoe UI Variable Text, Segoe UI");
         FontSize = 13;
-        Opacity = 0;
+        if (hostsBrowser) SourceInitialized += (_, _) => WindowStyling.Apply(this); // köşeleri Windows yuvarlar
+        else Opacity = 0;
 
         var card = new Border
         {
             Background = (Brush)Application.Current.FindResource("BgRaised"),
             BorderBrush = (Brush)Application.Current.FindResource("Border"),
             BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(14),
+            CornerRadius = new CornerRadius(hostsBrowser ? 0 : 14),
             Margin = new Thickness(0),
             Padding = new Thickness(0),
             Child = content,
@@ -51,11 +53,12 @@ public sealed class PopupWindow : Window
         System.Windows.Documents.TextElement.SetForeground(card, (Brush)Application.Current.FindResource("Fg"));
         Content = card;
 
-        Loaded += (_, _) => { Place(); Opacity = 1; AnimateIn(card); };
+        Loaded += (_, _) => { Place(); Opacity = 1; if (!hostsBrowser) AnimateIn(card); };
         SizeChanged += (_, _) => { if (IsLoaded && !_closing && !_dismissing) Place(); };
         Deactivated += (_, _) =>
         {
-            if (KeepOpen || _closing || _dismissing) return;
+            // Bu panelin açtığı bir pencere öne geçtiyse panel kapanmaz: kapanırsa o pencere de kapanır ve ana pencere kilitli kalırdı.
+            if (KeepOpen || _closing || _dismissing || OwnedWindows.Count > 0) return;
             DismissFromDeactivate();
         };
         PreviewKeyDown += (_, e) => { if (e.Key == System.Windows.Input.Key.Escape) { CloseOnce(); e.Handled = true; } };
@@ -66,7 +69,7 @@ public sealed class PopupWindow : Window
         _dismissing = true;
         _lastAnchor = _anchor;
         _lastClosedUtc = DateTime.UtcNow;
-        Opacity = 0;
+        if (AllowsTransparency) Opacity = 0;
         IsHitTestVisible = false;
         if (ReferenceEquals(_active, this)) _active = null;
         Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Normal, () => CloseOnce());

@@ -1,5 +1,18 @@
 # Sürüm Geçmişi / Changelog
 
+## [1.4.0]
+
+1.3.0 ayrıca yayımlanmadı; aşağıdaki 1.3.0 yenilikleri de bu sürümle gelir.
+
+### Eklenenler
+- **MP4 (H.264/AAC) video ve ses:** Yalnızca bu biçimi kullanan sitelerdeki videolar artık oynar. Motor (CEF 158) bunun için kaynak kodundan derlendi; derleme defteri `tools/ColabCef` klasöründedir.
+
+### Düzeltilenler
+- **Donanım hızlandırma kapalı kalıyordu:** 1.2.0'dan beri Chromium'un ekran kartı işlemi açılışta çöküyor, sayfalar ve videolar yalnızca işlemciyle çiziliyordu; WebGL hiç çalışmıyordu. Video çözme, WebGL ve sayfa çizimi yeniden ekran kartını kullanır.
+
+### Bilinen sınırlar
+- Widevine DRM (Netflix, Spotify vb.) yoktur.
+
 ## [1.3.0]
 
 ### Eklenenler
@@ -18,7 +31,7 @@
 - **Parola anahtarları (passkey):** 1.1.0 notundaki "Windows Hello yoktur" bilgisi yanlıştı. Windows Hello'nun bilgisayarda kurulu olması gerekir (Windows Ayarlar > Hesaplar > Oturum açma seçenekleri).
 
 ### Bilinen sınırlar
-- MP4 (H.264/AAC) video-ses ve Widevine DRM (Netflix, Spotify vb.) bu motor sürümünde yoktur.
+- MP4 (H.264/AAC) video-ses (1.4.0'da eklendi) ve Widevine DRM (Netflix, Spotify vb.) bu sürümde yoktur.
 
 ## [1.2.0]
 

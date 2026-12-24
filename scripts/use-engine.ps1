@@ -9,8 +9,10 @@
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File scripts\use-engine.ps1 -Target publish -Zip C:\yol\cef158-kodekli.zip
 #>
-param([Parameter(Mandatory)][string]$Target, [Parameter(Mandatory)][string]$Zip, [string]$Manifest = (Join-Path $PSScriptRoot "engine.json"))
+param([Parameter(Mandatory)][string]$Target, [Parameter(Mandatory)][string]$Zip, [string]$Manifest)
 $ErrorActionPreference = "Stop"
+# Windows PowerShell 5.1, param varsayılanında $PSScriptRoot'u boş verir; bu yüzden burada hesaplanır.
+if (-not $Manifest) { $Manifest = Join-Path $PSScriptRoot "engine.json" }
 $m = Get-Content $Manifest -Raw -Encoding UTF8 | ConvertFrom-Json
 $Target = (Resolve-Path $Target).Path
 $hash = (Get-FileHash $Zip -Algorithm SHA256).Hash.ToLowerInvariant()

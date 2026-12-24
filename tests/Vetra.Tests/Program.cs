@@ -2521,6 +2521,27 @@ Test("SHA-256 karşılaştırma ve küçük yama paketi (Vetra-Patch) seçimi", 
     Eq(Updater.SelectPackage(mismatch!, canApplyPatch: true).Name, "Vetra-1.3.0-win-x64.zip");
 });
 
+Test("Yardımcı işlem STA'dan MTA'ya geçer", () =>
+{
+    var before = ApartmentState.Unknown; var after = ApartmentState.Unknown;
+    var t = new Thread(() => { before = Thread.CurrentThread.GetApartmentState(); HelperApartment.Enter(); after = Thread.CurrentThread.GetApartmentState(); });
+    t.SetApartmentState(ApartmentState.STA); t.Start(); t.Join();
+    Eq(before, ApartmentState.STA);
+    Eq(after, ApartmentState.MTA);
+});
+Test("Vetra.exe Windows 10/11 uyumluluğunu bildirir (yoksa GPU işlemi çöker) ve motor kaydı geçerlidir", () =>
+{
+    var root = new DirectoryInfo(AppContext.BaseDirectory);
+    while (root is not null && !File.Exists(Path.Combine(root.FullName, "src", "Vetra", "Vetra.csproj"))) root = root.Parent;
+    True(root is not null);
+    True(File.ReadAllText(Path.Combine(root!.FullName, "src", "Vetra", "Vetra.csproj")).Contains("<ApplicationManifest>app.manifest</ApplicationManifest>"));
+    True(File.ReadAllText(Path.Combine(root.FullName, "src", "Vetra", "app.manifest")).Contains("<supportedOS Id=\"{8e0f7a12-bfb3-4fe8-b9a5-48fd50a15a9a}\"/>"));
+    using var engine = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(root.FullName, "scripts", "engine.json")));
+    True(System.Text.RegularExpressions.Regex.IsMatch(engine.RootElement.GetProperty("sha256").GetString()!, "^[0-9a-f]{64}$"));
+    // Motorun etiketi "v" ile başlamamalı: sürüm iş akışını tetikler.
+    False(engine.RootElement.GetProperty("tag").GetString()!.StartsWith('v'));
+});
+
 // ------------------------------------------------------------------ Sonuç
 try { Directory.Delete(dataDir, recursive: true); } catch { }
 Console.WriteLine();

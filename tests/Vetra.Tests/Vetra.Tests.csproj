@@ -50,6 +50,7 @@
     <Compile Include="..\..\src\Vetra\Shortcuts.cs" Link="Src\Shortcuts.cs" />
     <Compile Include="..\..\src\Vetra\PhishingShield.cs" Link="Src\PhishingShield.cs" />
     <Compile Include="..\..\src\Vetra\NotesStore.cs" Link="Src\NotesStore.cs" />
+    <Compile Include="..\..\src\Vetra\HelperApartment.cs" Link="Src\HelperApartment.cs" />
   </ItemGroup>
 
   <ItemGroup>

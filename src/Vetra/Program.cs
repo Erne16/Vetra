@@ -17,6 +17,7 @@ public static class Program
 
         if (args.Any(a => a.StartsWith("--type=", StringComparison.OrdinalIgnoreCase)))
         {
+            HelperApartment.Enter();
             // CefSharp.BrowserSubprocess.Core derleme zamanında başvurulmaz (yalnızca çalışma zamanı dosyasıdır); yansıma ile çağrılır.
             var type = System.Reflection.Assembly.LoadFrom(System.IO.Path.Combine(AppContext.BaseDirectory, "CefSharp.BrowserSubprocess.Core.dll")).GetType("CefSharp.BrowserSubprocess.BrowserSubprocessExecutable");
             var main = type?.GetMethod("MainSelfHost", new[] { typeof(string[]) });

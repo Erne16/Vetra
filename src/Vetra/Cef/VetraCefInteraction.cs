@@ -162,7 +162,7 @@ internal static class VetraCertTrust
     {
         lock (Gate)
         {
-            if (Allowed.Contains(host)) { callback.Continue(true); return; }
+            if (code != CefErrorCode.CertRevoked && Allowed.Contains(host)) { callback.Continue(true); return; }
             if (Pending.TryGetValue(host, out var list)) { list.Add(callback); return; }
             Pending[host] = new List<IRequestCallback> { callback };
         }
@@ -171,8 +171,15 @@ internal static class VetraCertTrust
             var yes = false;
             try
             {
-                var text = Loc.Fmt("{0} sitesinin güvenlik sertifikası geçersiz ({1}).\n\nBağlantı güvenli olmayabilir; parolalarınız ve kişisel bilgileriniz ele geçirilebilir. Yine de devam edilsin mi?", host, code.ToString());
-                yes = Msg.Show(core.OwnerWindow, text, Loc.T("Güvenlik uyarısı"), MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes;
+                if (code == CefErrorCode.CertRevoked)
+                    // Sertifika çalındığı ya da yanlış verildiği için iptal edilmiştir: devam etme seçeneği yok.
+                    Msg.Show(core.OwnerWindow, Loc.Fmt("{0} sitesinin güvenlik sertifikası iptal edilmiş. Karşınızdaki, sitenin kendisi olmayabilir; Vetra bu bağlantıyı açmadı.", host),
+                        Loc.T("Güvenlik uyarısı"), MessageBoxButton.OK, MessageBoxImage.Warning);
+                else
+                {
+                    var text = Loc.Fmt("{0} sitesinin güvenlik sertifikası geçersiz ({1}).\n\nBağlantı güvenli olmayabilir; parolalarınız ve kişisel bilgileriniz ele geçirilebilir. Yine de devam edilsin mi?", host, code.ToString());
+                    yes = Msg.Show(core.OwnerWindow, text, Loc.T("Güvenlik uyarısı"), MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes;
+                }
             }
             catch { }
             List<IRequestCallback> waiting;

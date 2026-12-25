@@ -45,6 +45,22 @@ public static class ThirdParties
         => strict && !siteDisabled && IsThirdParty(pageHost, requestHost) && !SameLoginProvider(pageHost, requestHost);
 
     /// <summary>
+    /// Bir isteğin çerezi kesilsin mi? Sayfa değişirken "sekmedeki sayfa" iki yönde de yanıltır: yeni sayfanın ilk isteklerinde motor hâlâ eski
+    /// adresi bildirir (<paramref name="start"/>), eski sayfadan kalan isteğin yanıtı gelince de yenisini (<paramref name="current"/>).
+    /// İsteği başlatan sayfa bu iki durumu ayırır: siteye yabancıysa eski adrese bakılmaz.
+    /// </summary>
+    /// <param name="foreignTo">İstek bu sayfaya göre üçüncü taraf mı (kalkanı kapalı siteler ve giriş sağlayıcıları dahil)?</param>
+    /// <param name="initiator">İsteği başlatan belgenin sitesi; bilinmiyorsa null.</param>
+    /// <param name="fromMainFrame">İstek sayfanın kendisinden mi geldi (gömülü bir çerçeveden değil)?</param>
+    public static bool BlocksCookie(Func<string?, bool> foreignTo, string? current, string? start, string? initiator, bool fromMainFrame)
+    {
+        if (!foreignTo(current)) return false;
+        if (initiator is null) return start is null || foreignTo(start);
+        if (foreignTo(initiator)) return true;
+        return !fromMainFrame && (start is null || foreignTo(start)); // yabancı sayfaya gömülü çerçevenin kendi sitesine isteği yine kesilir
+    }
+
+    /// <summary>
     /// Google ve Microsoft hesapları giriş sırasında kendi alan adları arasında çerez taşır (accounts.google.com ↔ youtube.com ↔ google.com.tr,
     /// login.live.com ↔ microsoftonline.com). Bu sitelerin kendi aralarındaki istekler "üçüncü taraf" sayılıp çerezi kesilirse giriş
     /// "çerez ayarlarınızda sorun var" diyerek takılır. Başka sitelerin Google/Microsoft'a attığı istekler yine engellenir.

@@ -73,7 +73,7 @@ Düzenle	Edit
 Dışa aktar	Export
 Dışa aktar ▾	Export ▾
 EasyList Cookie List: "çerezleri kabul edin" pencerelerini gizler. Bazı sitelerde sayfa düzenini bozabilir.	EasyList Cookie List: hides "accept cookies" popups. May break the layout on some sites.
-EasyList ve EasyPrivacy ilk açılışta ve haftada bir easylist.to adresinden arka planda indirilir. Kapatırsanız yalnızca aşağıdaki düğmeyle indirilir.	EasyList and EasyPrivacy are downloaded in the background from easylist.to at first start and weekly. If you turn this off they are downloaded only with the button below.
+EasyList ve EasyPrivacy ilk açılışta ve haftada bir easylist.to adresinden arka planda indirilir. İptal edilmiş güvenlik sertifikalarının listesi de günde bir Google'dan alınır ve bir sonraki açılışta geçerli olur. Kapatırsanız yalnızca aşağıdaki düğmeyle indirilirler.	EasyList and EasyPrivacy are downloaded in the background from easylist.to at first start and weekly. The list of revoked security certificates is also fetched from Google once a day and takes effect at the next start. If you turn this off they are downloaded only with the button below.
 Ekle	Add
 Eklediğim site kısayolları	Site shortcuts I added
 Ekran görüntüsü	Screenshot
@@ -879,7 +879,7 @@ Eşitleme için şifre kasasının kilidini açın.	Unlock the password vault to
 Başka bilgisayarda da açılabilmesi için kasaya ana parola ekleyin.	Add a master password to the vault so it can be opened on another PC.
 Klasördeki eşitleme kasası farklı bir anahtarla oluşturulmuş. Aynı kasayı iki cihazda kullanmak için şifreli yedekten içe aktarın.	The sync vault in that folder uses a different key. Import from an encrypted backup to share the same vault across devices.
 Eşitleme tamamlandı: +{0} şifre, {1} güncellendi, +{2} yer imi.	Sync complete: +{0} password(s), {1} updated, +{2} bookmark(s).
-Çerezler kapanışta Windows hesabınıza bağlı anahtarla AES-256-GCM şifreli saklanır ve tarayıcı profilinden silinir; açılışta parola sormadan otomatik geri yüklenir, oturumlarınız açık kalır.	On exit, cookies are saved encrypted with AES-256-GCM using a key bound to your Windows account and cleared from the browser profile; restored automatically at startup without a password so your accounts stay signed in.
+Çerezler kapanışta Windows hesabınıza bağlı anahtarla AES-256-GCM şifreli saklanır ve tarayıcı profilinden silinir; açılışta parola sormadan otomatik geri yüklenir, oturumlarınız açık kalır. Google oturumu bu bilgisayarın güvenlik çipine bağlıysa onun çerezleri profilde kalır; silinirse hesap kapanır.	On exit, cookies are saved encrypted with AES-256-GCM using a key bound to your Windows account and cleared from the browser profile; restored automatically at startup without a password so your accounts stay signed in. If your Google session is bound to this PC's security chip, its cookies stay in the profile; deleting them would sign you out.
 Ad	Name
 Dil	Language
 Arayüz dili. Yeniden başlatınca geçerli olur.	Interface language. Applies after restart.
@@ -1570,3 +1570,7 @@ Dosya silinemedi: başka bir program kullanıyor olabilir.	The file could not be
 Okuma listesine eklendi.	Added to the reading list.
 Bir daha sorma	Don't ask again
 Ara ya da adres yaz	Search or type an address
+İptal edilen sertifikalar listesi: {0}	Revoked certificates list: {0}
+{0} sitesinin güvenlik sertifikası iptal edilmiş. Karşınızdaki, sitenin kendisi olmayabilir; Vetra bu bağlantıyı açmadı.	The security certificate of {0} has been revoked. You may not be talking to the real site; Vetra did not open this connection.
+• clients2.google.com ve yönlendirdiği Google indirme sunucuları: yalnızca iptal edilmiş güvenlik sertifikalarının listesi için günde bir (aynı ayardan kapatılabilir).\n	• clients2.google.com and the Google download servers it redirects to: only for the list of revoked security certificates, once a day (can be turned off with the same setting).\n
+• accounts.google.com: yalnızca Google hesabınız açıkken, motor oturum anahtarını yenilemek için (Vetra açık kaldıkça, Google sekmesi olmasa da).\n	• accounts.google.com: only while you are signed in to Google, when the engine renews the session key (as long as Vetra is open, even without a Google tab).\n

@@ -39,7 +39,9 @@ public static class AppNet
     /// </summary>
     public static HttpClient CreateClient(string purpose, bool userInitiated, TimeSpan timeout, string? userAgent = null)
     {
-        var client = new HttpClient(new GateHandler(purpose, userInitiated, new HttpClientHandler { AllowAutoRedirect = true }), disposeHandler: true)
+        var route = new SocketsHttpHandler { AllowAutoRedirect = true, PooledConnectionLifetime = TimeSpan.FromMinutes(10) };
+        SecureRoute.Apply(route);
+        var client = new HttpClient(new GateHandler(purpose, userInitiated, route), disposeHandler: true)
         {
             Timeout = timeout,
         };

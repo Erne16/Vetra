@@ -447,7 +447,7 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// Sayfa oluşurken (aynı siteden çerçevelerde de) çalışan koruma betiğini sekmeye ekler: GPC işareti, parmak izi koruması, dikkat
+    /// Sayfa oluşurken (gömülü başka siteler dahil bütün çerçevelerde) çalışan koruma betiğini sekmeye ekler: GPC işareti, parmak izi koruması, dikkat
     /// kalkanı ve listelerin siteye özel kuralları. Ayarlar, listeler ya da kalkanın kapalı olduğu siteler değişince yenilenir.
     /// </summary>
     private async Task ApplyPageProtectionAsync(BrowserTab tab, VetraWebCore core)
@@ -459,7 +459,7 @@ public partial class MainWindow
             if (script == tab.ProtectionScript) return;
             var old = tab.ProtectionScriptId;
             tab.ProtectionScript = script;
-            tab.ProtectionScriptId = script is null ? null : await core.AddScriptToExecuteOnDocumentCreatedAsync(script);
+            tab.ProtectionScriptId = script is null ? null : await core.AddScriptToExecuteOnDocumentCreatedAsync(script, foreignFrames: true);
             if (old is not null) core.RemoveScriptToExecuteOnDocumentCreated(old);
         }
         catch { }
@@ -490,6 +490,9 @@ public partial class MainWindow
             (function(){
               // Kalkanın kapalı olduğu sitede hiçbir şey yapılmaz. Çerçevelerde karar, adres çubuğundaki siteye göre verilir.
               var off = {{off}}, host = location.hostname, up = location.ancestorOrigins;
+              // Robot doğrulaması (captcha) kutuları bozulmasın.
+              if (/(^|\.)(challenges\.cloudflare\.com|hcaptcha\.com|recaptcha\.net|turnstile\.com)$/i.test(host)) return;
+              if (/(^|\.)google\.com$/i.test(host) && location.pathname.indexOf('/recaptcha') === 0) return;
               try { if (up && up.length) host = new URL(up[up.length - 1]).hostname || host; } catch(e){}
               host = (host || '').toLowerCase();
               for (var k = 0; k < off.length; k++) if (host === off[k] || host.endsWith('.' + off[k])) return;
@@ -504,10 +507,6 @@ public partial class MainWindow
     private static string FingerprintScript(int seed) => $$"""
         (function(){
           if (window.__vetraFp) return; window.__vetraFp = true;
-          var host = (location.hostname || '').toLowerCase();
-          // Robot doğrulaması (captcha) kutuları bozulmasın.
-          if (/(^|\.)(challenges\.cloudflare\.com|hcaptcha\.com|recaptcha\.net|turnstile\.com)$/.test(host)) return;
-          if (/(^|\.)google\.com$/.test(host) && location.pathname.indexOf('/recaptcha') === 0) return;
           var seed = {{seed}} | 0;
           // Aynı oturumda aynı piksel hep aynı sapmayı alır (iki çağrıyı karşılaştırarak gürültü anlaşılamasın), siteler arası fark yok.
           function delta(i){ var x = (Math.imul(i + 1, 2654435761) ^ seed) >>> 0; return (x % 3) - 1; }

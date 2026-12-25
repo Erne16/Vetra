@@ -26,6 +26,10 @@ internal static class CookieKeeper
     private static string? _lastHash, _notice;
     private static int _lastCount, _emptyReads;
 
+    /// <summary>Google oturumunun izi: ne zaman, neden kapandı (yalnızca ana profil).</summary>
+    public static readonly SessionTrace Trace = new();
+    private static IReadOnlySet<string> _bound = new HashSet<string>();
+
     public static string LogFile => Path.Combine(AppData.Folder, "cookies.log");
 
     private static long Now() => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
@@ -91,7 +95,9 @@ internal static class CookieKeeper
             live = await manager.TryGetAllAsync(EngineLimit * 4).ConfigureAwait(false);
             if (live is null) { Note("açılış: motor çerezleri okuyamadı, birazdan yeniden denenecek"); return false; }
         }
+        if (live is not null) live = await manager.DropPartitionedTwinsAsync(live, EngineLimit).ConfigureAwait(false);
         var merge = CookieVault.Merge(plan, ToStored(live ?? new()), _processStart, late);
+        Trace.Restoring(plan.Closed ? plan.ToRestore : merge.ToSet);
         foreach (var c in merge.ToDelete) TryDo(() => manager.Expire(ToEngine(c)));
         foreach (var c in merge.ToSet) TryDo(() => manager.AddOrUpdateCookie(ToEngine(c))); // tek bir bozuk çerez diğerlerini engellemesin
         if (merge.ToSet.Count + merge.ToDelete.Count > 0) await manager.TryGetAllAsync(EngineLimit).ConfigureAwait(false); // yazılanlar bitsin
@@ -164,11 +170,17 @@ internal static class CookieKeeper
     {
         var savedAt = Now();
         if (await VetraCookieManager.MainProfile.TryGetAllAsync(EngineLimit).ConfigureAwait(false) is not { } cookies) return false;
+        cookies = await VetraCookieManager.MainProfile.DropPartitionedTwinsAsync(cookies, EngineLimit).ConfigureAwait(false);
         var stored = CookieVault.DropExpired(ToStored(cookies), DateTimeOffset.UtcNow);
+        var bound = await VetraCookieManager.MainProfile.BoundSitesAsync(EngineLimit).ConfigureAwait(false) ?? _bound;
+        if (!bound.SetEquals(_bound)) Note(bound.Count > 0 ? "oturum bu bilgisayara bağlı, anahtarını motor yeniler: " + string.Join(", ", bound) : "oturumun bu bilgisayara bağı kalktı");
+        _bound = bound;
+        foreach (var c in stored) c.Kept = bound.Contains(ThirdParties.Registrable(c.Domain.TrimStart('.')));
         // Motor isteği yarıda keserse de boş liste döner: kullanıcı silmeden sıfıra inen sayıya hemen inanılmaz.
         if (stored.Count == 0 && _lastCount > 2 && ++_emptyReads < 4) return false;
         _emptyReads = 0;
         _lastCount = stored.Count;
+        TryDo(() => { if (Trace.Update(stored, DateTimeOffset.UtcNow) is { } trace) Note(trace); }); // iz, çerez kaydını asla engellemesin
         var hash = Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(stored))) + closed;
         if (hash == _lastHash) return true;
         CookieVault.Save(AppState.CookieFile, key, stored, savedAt, closed);
@@ -195,7 +207,9 @@ internal static class CookieKeeper
     // ------------------------------------------------------------------ Kapanış
 
     /// <summary>
-    /// Son kayıt: çerezler şifreli dosyaya yazılır, sonra düz profilden silinir (localStorage, IndexedDB ve uzantılar kalır).
+    /// Son kayıt: çerezler şifreli dosyaya yazılır, sonra düz profilden silinir (localStorage, IndexedDB ve uzantılar kalır). Bu bilgisayara bağlı
+    /// Google oturumunun çerezleri profilde kalır: silinirse motor bağı bozar ve hesap birkaç saat içinde kapanır. Çalınan kopyaları, güvenlik
+    /// çipindeki anahtar olmadan yenilenemez.
     /// Hangi yoldan çağrılırsa çağrılsın (pencere, yeniden başlatma, Windows'un kapanması) bir kez yapılır. Kayıt başarısızsa profil silinmez;
     /// sonraki açılış ikisini birleştirir.
     /// </summary>
@@ -244,8 +258,8 @@ internal static class CookieKeeper
                 return;
             }
             await WriteLockedAsync(key, closed: true).ConfigureAwait(false); // tam kapanırken gelen yanıtlar da kayda girsin
-            await VetraCookieManager.MainProfile.ClearAllAsync(EngineLimit).ConfigureAwait(false);
-            Note($"kapanış: {_lastCount} çerez kaydedildi");
+            await VetraCookieManager.MainProfile.ClearExceptAsync(_bound, EngineLimit).ConfigureAwait(false);
+            Note($"kapanış: {_lastCount} çerez kaydedildi" + (_bound.Count > 0 ? ", bağlı oturumunkiler profilde bırakıldı" : ""));
         }
         catch (Exception ex) { Note("kapanış kaydı yazılamadı, çerezler profilde bırakıldı: " + ex.GetType().Name); }
         finally { Release(key); }
@@ -274,6 +288,8 @@ internal static class CookieKeeper
             _restore = _finish = null;
             _lastHash = null;
             _lastCount = _emptyReads = 0;
+            Trace.Reset();
+            _bound = new HashSet<string>();
         }
     }
 
@@ -307,7 +323,8 @@ internal static class CookieKeeper
     private static void TryDo(Action action) { try { action(); } catch { } }
 
     /// <summary>
-    /// "Neden hesabımdan çıkmışım?" sorusu için küçük yerel kayıt: yalnızca zaman ve sayılar, site adı ya da çerez yok. Hiçbir yere gönderilmez;
+    /// "Neden hesabımdan çıkmışım?" sorusu için küçük yerel kayıt: zaman ve sayılar, bir de Google oturum çerezlerinin adı ve silinme
+    /// nedeni (bkz. <see cref="SessionTrace"/>). Çerez değeri ve başka site adı yazılmaz. Hiçbir yere gönderilmez;
     /// geçmiş silinince silinir, "çıkarken geçmişi sil" açıksa hiç tutulmaz.
     /// </summary>
     private static void Note(string line)

@@ -492,6 +492,38 @@ public sealed class VetraCookieManager
         catch { return null; }
     }
 
+    /// <summary>
+    /// Aynı ad, alan ve yolda iki çerez varsa biri "bölümlenmiştir" (Partitioned: yalnızca belli bir sitenin içindeyken geçerli). CEF bunu
+    /// bildirmez ve geri yazarken ikisi tek çereze iner; giriş çerezinin yerine öbürü geçmesin diye sitenin asıl çerezi bırakılır. Adrese
+    /// göre okumada CEF bölümlenmişleri vermez, asıl çerez oradan anlaşılır; anlaşılamazsa en yenisi kalır.
+    /// </summary>
+    public async Task<List<VetraCookie>> DropPartitionedTwinsAsync(List<VetraCookie> cookies, TimeSpan limit)
+    {
+        var result = new List<VetraCookie>(cookies.Count);
+        var end = Environment.TickCount64 + (long)limit.TotalMilliseconds;
+        foreach (var group in cookies.GroupBy(c => (c.Domain.ToLowerInvariant(), c.Path, c.Name)))
+        {
+            var twins = group.ToList();
+            var keep = twins.MaxBy(c => c.Created)!;
+            var left = end - Environment.TickCount64;
+            if (twins.Count > 1 && left > 0)
+            {
+                try
+                {
+                    var read = ReadAsync((keep.IsSecure ? "https://" : "http://") + keep.Domain.TrimStart('.') + keep.Path);
+                    if (await Task.WhenAny(read, Task.Delay((int)left)).ConfigureAwait(false) == read && await read.ConfigureAwait(false) is { } own)
+                    {
+                        var match = own.Where(c => c.Name == keep.Name && c.Path == keep.Path && c.Domain.Equals(keep.Domain, StringComparison.OrdinalIgnoreCase)).ToList();
+                        if (match.Count == 1) keep = match[0];
+                    }
+                }
+                catch { /* en yenisi kalır */ }
+            }
+            result.Add(keep);
+        }
+        return result;
+    }
+
     private async Task<List<VetraCookie>?> ReadAsync(string? uri)
     {
         var mgr = Manager();
@@ -604,6 +636,38 @@ public sealed class VetraCookieManager
             await FlushAsync(limit).ConfigureAwait(false);
         }
         catch { }
+    }
+
+    /// <summary>
+    /// Motorun oturumunu bu bilgisayarın güvenlik çipine bağladığı siteler (yalnızca google.com ve youtube.com olabilir). Bu oturumların anahtarını
+    /// motor kendisi yeniler; çerezleri silinirse çerezsiz istek atar, reddedilir ve bağı kalıcı olarak bırakır.
+    /// </summary>
+    /// <returns>null: motor yanıt vermedi ("bağ yok" ile karıştırılmasın: çerezler silinir, bağ bozulurdu).</returns>
+    public async Task<IReadOnlySet<string>?> BoundSitesAsync(TimeSpan limit)
+    {
+        var sites = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        try
+        {
+            var read = CefSharp.Cef.UIThreadTaskFactory.StartNew(() => _ctxProvider()?.GetPreference("bound_session_credentials_bound_session_params") as IDictionary<string, object>);
+            if (await Task.WhenAny(read, Task.Delay(limit)).ConfigureAwait(false) != read) return null;
+            if (await read.ConfigureAwait(false) is not { } bound) return sites;
+            foreach (var (site, sessions) in bound)
+                if (sessions is IDictionary<string, object> { Count: > 0 } && Uri.TryCreate(site, UriKind.Absolute, out var uri)) sites.Add(ThirdParties.Registrable(uri.Host));
+            return sites;
+        }
+        catch { return null; }
+    }
+
+    /// <summary>Verilen siteler dışındaki bütün çerezleri siler ve silmenin diske yazılmasını bekler. Liste boşsa hepsini siler.</summary>
+    public async Task ClearExceptAsync(IReadOnlySet<string> sites, TimeSpan limit)
+    {
+        if (sites.Count == 0 || await TryGetAllAsync(limit).ConfigureAwait(false) is not { } cookies) { await ClearAllAsync(limit).ConfigureAwait(false); return; }
+        foreach (var c in cookies.Where(c => !Belongs(c))) try { DeleteCookie(c); } catch { }
+        // Okuma, bekleyen silmelerden sonra yanıtlanır; adresle silinemeyen kalırsa süresi geçmiş olarak yazılır.
+        foreach (var c in (await TryGetAllAsync(limit).ConfigureAwait(false) ?? new()).Where(c => !Belongs(c))) try { Expire(c); } catch { }
+        await FlushAsync(limit).ConfigureAwait(false);
+
+        bool Belongs(VetraCookie c) => sites.Contains(ThirdParties.Registrable(c.Domain.TrimStart('.')));
     }
 
     /// <summary>Bu bilgisayar, yerel ağ ya da IP adresi: https kullanmayabilir.</summary>

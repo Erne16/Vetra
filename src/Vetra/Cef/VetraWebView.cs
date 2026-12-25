@@ -289,6 +289,7 @@ public sealed class VetraWebCore : IDisposable
     private readonly ChromiumWebBrowser _browser;
     private DevToolsClient? _devTools;
     private readonly Dictionary<string, string> _docScripts = new();
+    private readonly FrameScripts _frameScripts = new();
     private volatile string? _virtualHtml;
     private static int _virtualSeq;
     private volatile string _source = "";
@@ -389,6 +390,7 @@ public sealed class VetraWebCore : IDisposable
             _devTools = _browser.GetDevToolsClient();
             await _devTools.Page.EnableAsync();
             await _devTools.Page.AddScriptToEvaluateOnNewDocumentAsync(WebMessageShimScript);
+            if (_browser.GetBrowserHost() is { } host) await CefSharp.Cef.UIThreadTaskFactory.StartNew(() => _frameScripts.Attach(host));
         }
         catch { }
     }
@@ -459,13 +461,15 @@ public sealed class VetraWebCore : IDisposable
         _browser.ExecuteScriptAsync($"window.__vetraDispatchMessage && window.__vetraDispatchMessage({json});");
     }
 
-    public async Task<string> AddScriptToExecuteOnDocumentCreatedAsync(string script)
+    /// <param name="foreignFrames">Sayfaya gömülü başka sitelerde de çalışsın mı? Sekmenin gizli anahtarını taşıyan betiklere verilmez.</param>
+    public async Task<string> AddScriptToExecuteOnDocumentCreatedAsync(string script, bool foreignFrames = false)
     {
         if (_devTools is null) return Guid.NewGuid().ToString("N");
         try
         {
             var res = await _devTools.Page.AddScriptToEvaluateOnNewDocumentAsync(script);
             _docScripts[res.Identifier] = script;
+            if (foreignFrames) _frameScripts.Add(res.Identifier, script);
             return res.Identifier;
         }
         catch
@@ -476,6 +480,7 @@ public sealed class VetraWebCore : IDisposable
 
     public void RemoveScriptToExecuteOnDocumentCreated(string id)
     {
+        _frameScripts.Remove(id);
         if (_devTools is null || !_docScripts.Remove(id)) return;
         _ = _devTools.Page.RemoveScriptToEvaluateOnNewDocumentAsync(id);
     }
@@ -546,7 +551,7 @@ public sealed class VetraWebCore : IDisposable
     {
         var uri = _faviconUri;
         if (string.IsNullOrWhiteSpace(uri) || !Uri.TryCreate(uri, UriKind.Absolute, out var u)) return null;
-        if (u.Scheme != Uri.UriSchemeHttp && u.Scheme != Uri.UriSchemeHttps) return null;
+        if (u.Scheme != Uri.UriSchemeHttp && u.Scheme != Uri.UriSchemeHttps || uri.StartsWith(VirtualOrigin, StringComparison.OrdinalIgnoreCase)) return null;
         try
         {
             // Sekme simgesi, kullanıcının açtığı sayfanın kendi bildirdiği simgedir (eskiden motor bunu kendisi indirirdi); Sessizlik Modu bunu engellemesin.
@@ -763,6 +768,7 @@ public sealed class VetraWebCore : IDisposable
 
     public void Dispose()
     {
+        _frameScripts.Dispose();
         try { _devTools?.Dispose(); } catch { }
         _devTools = null;
     }

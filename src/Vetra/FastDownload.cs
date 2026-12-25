@@ -89,7 +89,8 @@ public sealed class SegmentedDownload : ILiveDownload
             PooledConnectionLifetime = TimeSpan.FromMinutes(5),
             ConnectTimeout = TimeSpan.FromSeconds(20),
         };
-        if (proxy is not null) handler.Proxy = new WebProxy(proxy);
+        SecureRoute.Apply(handler);
+        if (proxy is not null) handler.Proxy = new WebProxy(SecureRoute.ForDotNet(proxy));
         _client = new HttpClient(handler, disposeHandler: true) { Timeout = Timeout.InfiniteTimeSpan };
     }
 

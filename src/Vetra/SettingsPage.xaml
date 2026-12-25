@@ -377,7 +377,7 @@
                         <Border Style="{StaticResource Card}">
                             <StackPanel>
                                 <local:SettingRow Title="Çerezleri şifreli sakla (yeniden başlatınca geçerli)"
-                                                  Description="Çerezler kapanışta Windows hesabınıza bağlı anahtarla AES-256-GCM şifreli saklanır ve tarayıcı profilinden silinir; açılışta parola sormadan otomatik geri yüklenir, oturumlarınız açık kalır.">
+                                                  Description="Çerezler kapanışta Windows hesabınıza bağlı anahtarla AES-256-GCM şifreli saklanır ve tarayıcı profilinden silinir; açılışta parola sormadan otomatik geri yüklenir, oturumlarınız açık kalır. Google oturumu bu bilgisayarın güvenlik çipine bağlıysa onun çerezleri profilde kalır; silinirse hesap kapanır.">
                                     <CheckBox x:Name="EncryptCookiesBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Çerezleri şifreli sakla"/>
                                 </local:SettingRow>
                                 <Border Style="{StaticResource CardSeparator}"/>
@@ -435,7 +435,7 @@
                             </Expander.Header>
                             <StackPanel>
                                 <local:SettingRow Title="Listeleri kendiliğinden güncelle"
-                                                  Description="EasyList ve EasyPrivacy ilk açılışta ve haftada bir easylist.to adresinden arka planda indirilir. Kapatırsanız yalnızca aşağıdaki düğmeyle indirilir.">
+                                                  Description="EasyList ve EasyPrivacy ilk açılışta ve haftada bir easylist.to adresinden arka planda indirilir. İptal edilmiş güvenlik sertifikalarının listesi de günde bir Google'dan alınır ve bir sonraki açılışta geçerli olur. Kapatırsanız yalnızca aşağıdaki düğmeyle indirilirler.">
                                     <CheckBox x:Name="AutoListsBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Listeleri kendiliğinden güncelle"/>
                                 </local:SettingRow>
                                 <Border Style="{StaticResource CardSeparator}"/>

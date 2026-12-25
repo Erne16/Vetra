@@ -27,6 +27,10 @@ public sealed class StoredCookie
     /// <summary>Değerin en son ne zaman değiştiği (Unix milisaniyesi). Eski dosyalarda yoktur (null).</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public long? Created { get; set; }
+
+    /// <summary>Cihaza bağlı oturumun çerezi: kapanışta profilden silinmez, motor yeniler. Profilde duruyorsa oradaki değer geçerlidir.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Kept { get; set; }
 }
 
 /// <summary>Çerez dosyasını okuma sonucu: "yok" ile "bozuk" ile "anahtar yanlış" farklı şeylerdir ve farklı davranılır.</summary>
@@ -273,8 +277,14 @@ public static class CookieVault
         // Çerezlerin yarısından fazlası profilde yoksa profil boşaltılmış (eski sürümün düzgün kapanışı) ya da veritabanı bozulup yeniden
         // kurulmuş demektir: bu durumda da kasa geçerlidir.
         if (plan.Closed || missing.Count * 2 > vault.Count)
-            return new(vault.Values.ToList(),
-                       live.Where(c => !vault.ContainsKey(Identity(c)) && (plan.Closed || !(c.Created > savedAt))).ToList(), 0);
+        {
+            // Cihaza bağlı oturumun çerezleri kapanışta profilde kalır ve motor onları açılır açılmaz yeniler: üzerlerine eskisi yazılmaz.
+            var keptSites = vault.Values.Where(c => c.Kept).Select(c => ThirdParties.Registrable(c.Domain.TrimStart('.'))).ToHashSet(StringComparer.Ordinal);
+            var inProfile = vault.Where(kv => kv.Value.Kept && present.Contains(kv.Key)).Select(kv => kv.Key).ToHashSet(StringComparer.Ordinal);
+            return new(vault.Where(kv => !inProfile.Contains(kv.Key)).Select(kv => kv.Value).ToList(),
+                       live.Where(c => !vault.ContainsKey(Identity(c)) && (plan.Closed || !(c.Created > savedAt)) &&
+                                       !keptSites.Contains(ThirdParties.Registrable(c.Domain.TrimStart('.')))).ToList(), inProfile.Count);
+        }
 
         var toSet = new List<StoredCookie>();
         var toDelete = new List<StoredCookie>();
@@ -284,6 +294,7 @@ public static class CookieVault
             if (vault.TryGetValue(Identity(c), out var saved))
             {
                 if (c.Value == saved.Value) continue;
+                if (saved.Kept) { kept++; continue; } // motor açılır açılmaz yenilemiş olabilir
                 if (c.Created < sessionStart && c.Created > (saved.Created ?? savedAt)) kept++;
                 else toSet.Add(saved);
             }

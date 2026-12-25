@@ -88,7 +88,7 @@ internal sealed class VetraCefRequestHandler : RequestHandler
         IWebBrowser chromiumWebBrowser, IBrowser browser, IFrame frame, IRequest request,
         bool isNavigation, bool isDownload, string requestInitiator, ref bool disableDefaultHandling)
     {
-        return new VetraCefResourceRequestHandler(_core, _onResource, requestInitiator);
+        return new VetraCefResourceRequestHandler(_core, _onResource, requestInitiator, VetraCefCookieAccessFilter.PageHost(_core, browser), frame?.IsMain == true);
     }
 
     protected override void OnRenderProcessTerminated(IWebBrowser chromiumWebBrowser, IBrowser browser, CefTerminationStatus status, int errorCode, string errorMessage)
@@ -107,13 +107,18 @@ internal sealed class VetraCefResourceRequestHandler : ResourceRequestHandler
     private readonly VetraWebCore _core;
     private readonly Action<VetraWebResourceRequestedEventArgs> _onResource;
     private readonly string? _initiator;
+    private readonly string? _pageHost, _initiatorHost;
+    private readonly bool _fromMainFrame;
     private RequestStub? _stub; // bu istek (her istek için ayrı bir nesne kurulur) ağdan alınmayıp hazır yanıtla karşılanacak
 
-    public VetraCefResourceRequestHandler(VetraWebCore core, Action<VetraWebResourceRequestedEventArgs> onResource, string? initiator)
+    public VetraCefResourceRequestHandler(VetraWebCore core, Action<VetraWebResourceRequestedEventArgs> onResource, string? initiator, string? pageHost, bool fromMainFrame)
     {
         _core = core;
         _onResource = onResource;
         _initiator = initiator;
+        _pageHost = pageHost;
+        _initiatorHost = Uri.TryCreate(initiator, UriKind.Absolute, out var origin) && origin.Scheme is "http" or "https" ? origin.Host : null;
+        _fromMainFrame = fromMainFrame;
     }
 
     protected override IResourceHandler? GetResourceHandler(IWebBrowser chromiumWebBrowser, IBrowser browser, IFrame frame, IRequest request)
@@ -143,7 +148,7 @@ internal sealed class VetraCefResourceRequestHandler : ResourceRequestHandler
             (url.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
              url.StartsWith("https://", StringComparison.OrdinalIgnoreCase)))
         {
-            return new VetraCefCookieAccessFilter(_core);
+            return new VetraCefCookieAccessFilter(_core, _pageHost, _initiatorHost, _fromMainFrame);
         }
         return base.GetCookieAccessFilter(chromiumWebBrowser, browser, frame, request);
     }
@@ -205,28 +210,45 @@ internal sealed class VetraCefResourceRequestHandler : ResourceRequestHandler
     };
 }
 
+/// <summary>
+/// Üçüncü taraf çerezlerini keser (karar: <see cref="ThirdParties.BlocksCookie"/>). Yalnızca yanıt anındaki sayfaya bakılırken, sayfa
+/// değişirken yenilenen oturum anahtarı atılıyordu: sunucu yenisini bekler, tarayıcıda eskisi kalırdı.
+/// </summary>
 internal sealed class VetraCefCookieAccessFilter : CookieAccessFilter
 {
     private readonly VetraWebCore _core;
+    private readonly string? _startHost, _initiatorHost;
+    private readonly bool _fromMainFrame;
 
-    public VetraCefCookieAccessFilter(VetraWebCore core) => _core = core;
+    /// <param name="startHost">İstek başlarken sekmede duran sayfa.</param>
+    /// <param name="initiatorHost">İsteği başlatan belgenin sitesi.</param>
+    public VetraCefCookieAccessFilter(VetraWebCore core, string? startHost, string? initiatorHost, bool fromMainFrame)
+    {
+        _core = core;
+        _startHost = startHost;
+        _initiatorHost = initiatorHost;
+        _fromMainFrame = fromMainFrame;
+    }
 
     protected override bool CanSendCookie(IWebBrowser chromiumWebBrowser, IBrowser browser, IFrame frame, IRequest request, CefSharp.Cookie cookie)
         => !IsBlocked(browser, request);
 
     protected override bool CanSaveCookie(IWebBrowser chromiumWebBrowser, IBrowser browser, IFrame frame, IRequest request, IResponse response, CefSharp.Cookie cookie)
     {
-        if (IsBlocked(browser, request)) return false;
+        var watched = _core.IsMainProfile && SessionTrace.Watches(cookie.Domain, cookie.Name);
+        if (IsBlocked(browser, request))
+        {
+            if (watched) CookieKeeper.Trace.RefusedByShield(cookie.Name, DateTimeOffset.UtcNow);
+            return false;
+        }
+        if (watched && cookie.Expires is { } expires && expires.ToUniversalTime() <= DateTime.UtcNow) CookieKeeper.Trace.RemovedBySite(cookie.Domain, cookie.Name, request.Url, DateTimeOffset.UtcNow);
         if (cookie.HttpOnly && _core.IsMainProfile) CookieKeeper.Touch(cookie.Domain, cookie.Name);
         return true;
     }
 
-    private bool IsBlocked(IBrowser? browser, IRequest request)
+    /// <summary>Motorun şu an sekmede duran sayfa olarak bildirdiği site.</summary>
+    public static string? PageHost(VetraWebCore core, IBrowser? browser)
     {
-        if (request.ResourceType == ResourceType.MainFrame) return false;
-        if (!Uri.TryCreate(request.Url, UriKind.Absolute, out var reqUri)) return false;
-
-        string? pageHost = null;
         string? mainUrl = null;
         try { mainUrl = browser?.MainFrame?.Url; } catch { }
         if (!string.IsNullOrEmpty(mainUrl) &&
@@ -234,22 +256,26 @@ internal sealed class VetraCefCookieAccessFilter : CookieAccessFilter
             Uri.TryCreate(mainUrl, UriKind.Absolute, out var mainUri) &&
             (mainUri.Scheme == "http" || mainUri.Scheme == "https"))
         {
-            pageHost = mainUri.Host;
+            return mainUri.Host;
         }
-        else if (Uri.TryCreate(_core.Source, UriKind.Absolute, out var srcUri) &&
-                 !_core.Source.StartsWith(VetraWebCore.VirtualOrigin, StringComparison.OrdinalIgnoreCase) &&
-                 (srcUri.Scheme == "http" || srcUri.Scheme == "https"))
+        if (Uri.TryCreate(core.Source, UriKind.Absolute, out var srcUri) &&
+            !core.Source.StartsWith(VetraWebCore.VirtualOrigin, StringComparison.OrdinalIgnoreCase) &&
+            (srcUri.Scheme == "http" || srcUri.Scheme == "https"))
         {
-            pageHost = srcUri.Host;
+            return srcUri.Host;
         }
+        return null;
+    }
 
-        if (string.IsNullOrEmpty(pageHost)) return false;
+    private bool IsBlocked(IBrowser? browser, IRequest request)
+    {
+        if (request.ResourceType == ResourceType.MainFrame) return false;
+        if (!Uri.TryCreate(request.Url, UriKind.Absolute, out var reqUri)) return false;
 
-        return VetraProfile.ShouldBlockThirdPartyCookie(
-            _core.Profile.PreferredTrackingPreventionLevel,
-            pageHost,
-            reqUri.Host,
-            AppState.Settings);
+        return ThirdParties.BlocksCookie(ForeignTo, PageHost(_core, browser), _startHost, _initiatorHost, _fromMainFrame);
+
+        bool ForeignTo(string? pageHost) => VetraProfile.ShouldBlockThirdPartyCookie(
+            _core.Profile.PreferredTrackingPreventionLevel, pageHost, reqUri.Host, AppState.Settings);
     }
 }
 

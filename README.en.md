@@ -42,9 +42,12 @@ When launching independent Chromium (CEF), background networking, component upda
 
 **Vetra's own code never sends personal data anywhere.** No telemetry, no accounts, no crash reports. Connections are made to:
 
+- Vetra's own requests also go through your chosen DoH resolver and proxy.
 - The sites you visit, your chosen DoH resolver (if enabled), and your search engine when you search.
 - If search suggestions are on: what you type in the address bar goes to the search engine (never in private windows; can be turned off).
 - `easylist.to`, `filters.adtidy.org`, `secure.fanboy.co.nz`, and `phishing.army`: ad, tracker, and phishing lists (on first run and weekly; can be turned off).
+- `clients2.google.com` and the Google download servers it redirects to: only the list of revoked security certificates (once a day; same setting turns it off). Its signature is checked before use.
+- `accounts.google.com`: only while you are signed in to Google; the engine renews the session key (even without a Google tab). Needed to stay signed in.
 - `api.pwnedpasswords.com`: only when you start a breached-password check; it receives the first 5 characters of the password's hash, never the password.
 - Shortcut icons on the new tab page: fetched only from that site itself.
 - `github.com`: update checks (at most every 12 hours; can be turned off). Never automatic in Absolute Silence Mode or private windows.

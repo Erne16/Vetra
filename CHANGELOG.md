@@ -1,5 +1,23 @@
 # Sürüm Geçmişi / Changelog
 
+## [Yayımlanmadı]
+
+## [1.4.1]
+
+1.3.0 ve 1.4.0 ayrıca yayımlanmadı; onların yenilikleri de bu sürümle gelir: MP4 (H.264/AAC) video ve ses, otomatik güncelleme, başka tarayıcıdan aktarma, uzantıların yeniden başlatmadan yönetimi, yeniden çalışan donanım hızlandırma ve çok sayıda düzeltme. Ayrıntılar `CHANGELOG.md` dosyasındadır.
+
+### Eklenenler
+- **Oturum izi:** Çerezler şifreli saklanıyorsa, Google hesabı kapanınca saati ve nedeni (Google mı sildi, süresi mi doldu) bilgisayardaki `cookies.log` dosyasına yazılır. Çerezlerin değeri yazılmaz, hiçbir yere gönderilmez.
+- **İptal edilen sertifikalar:** Çalındığı ya da yanlış verildiği için iptal edilmiş sertifikaların listesi (Chrome'un kullandığı liste) günde bir alınır, imzası denetlenir ve bir sonraki açılışta uygulanır. Böyle bir siteye "yine de devam et" denemez. "Listeleri kendiliğinden güncelle" ayarıyla kapatılır.
+
+### Düzeltilenler
+- **Vetra yeniden açıldıktan sonra Google'dan çıkılması:** Chromium, Google oturumunu bu bilgisayara bağlayıp anahtarını arka planda yeniler. Vetra kapanırken çerezleri silince bu bağ kopuyor, anahtar bir daha yenilenmiyordu. Bağlı oturumun çerezleri artık profilde kalır, diğer sitelerinki eskisi gibi silinir. Güncellemeden sonra Google'a bir kez yeniden girmek gerekir.
+- **Oturum anahtarının kaybolması:** Bir site oturum anahtarını yenilerken başka bir siteye geçilirse Vetra yeni anahtarı üçüncü taraf sanıp atıyordu. Google gibi anahtarı sık yenileyen siteler bu yüzden hesaptan çıkarabilir.
+- **Aynı adlı iki çerez:** Bir sitenin giriş çereziyle aynı adı taşıyan bölümlenmiş (Partitioned) bir çerez varsa, Vetra yeniden açılınca giriş çerezinin yerine o geçiyordu.
+- **Gömülü yabancı sitelerde koruma:** Parmak izi koruması, GPC ve listelerin site kuralları, sayfaya gömülü başka sitelerin çerçevelerinde (reklamlar ve izleyiciler çoğunlukla buradadır) çalışmıyordu.
+- **Şifreli DNS ve vekil sunucu Vetra'nın kendi isteklerine de uygulanır:** Liste ve güncelleme denetimi gibi istekler bu ayarları atlayıp Windows'un DNS'ini kullanıyordu.
+- **Motorun açılıştaki Google istekleri:** Chromium her açılışta Google'a saati ve aramadaki yapay zekâ kipinin uygunluğunu soruyordu; ikisi de kapatıldı.
+
 ## [1.4.0]
 
 1.3.0 ayrıca yayımlanmadı; aşağıdaki 1.3.0 yenilikleri de bu sürümle gelir.

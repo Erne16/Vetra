@@ -32,6 +32,8 @@
     <Compile Include="..\..\src\Vetra\Extensions.Package.cs" Link="Src\Extensions.Package.cs" />
     <Compile Include="..\..\src\Vetra\SafePaths.cs" Link="Src\SafePaths.cs" />
     <Compile Include="..\..\src\Vetra\AppNet.cs" Link="Src\AppNet.cs" />
+    <Compile Include="..\..\src\Vetra\SecureRoute.cs" Link="Src\SecureRoute.cs" />
+    <Compile Include="..\..\src\Vetra\RevocationList.cs" Link="Src\RevocationList.cs" />
     <Compile Include="..\..\src\Vetra\BookmarkHtml.cs" Link="Src\BookmarkHtml.cs" />
     <Compile Include="..\..\src\Vetra\BrowserImporter.cs" Link="Src\BrowserImporter.cs" />
     <Compile Include="..\..\src\Vetra\SqliteReader.cs" Link="Src\SqliteReader.cs" />
@@ -40,6 +42,7 @@
     <Compile Include="..\..\src\Vetra\Updater.cs" Link="Src\Updater.cs" />
     <Compile Include="..\..\src\Vetra\Commands.cs" Link="Src\Commands.cs" />
     <Compile Include="..\..\src\Vetra\ThirdParties.cs" Link="Src\ThirdParties.cs" />
+    <Compile Include="..\..\src\Vetra\SessionTrace.cs" Link="Src\SessionTrace.cs" />
     <Compile Include="..\..\src\Vetra\FolderSync.cs" Link="Src\FolderSync.cs" />
     <Compile Include="..\..\src\Vetra\Dpapi.cs" Link="Src\Dpapi.cs" />
     <Compile Include="..\..\src\Vetra\ThemeManager.cs" Link="Src\ThemeManager.cs" />

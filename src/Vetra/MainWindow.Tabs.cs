@@ -246,7 +246,7 @@ public partial class MainWindow
         await core.AddScriptToExecuteOnDocumentCreatedAsync(KeyScript.Replace("__T__", tab.Token));
         await core.AddScriptToExecuteOnDocumentCreatedAsync(VaultScript.Replace("__T__", tab.Token));
         if (_prefs.PipButton) await core.AddScriptToExecuteOnDocumentCreatedAsync(PipScript);
-        await core.AddScriptToExecuteOnDocumentCreatedAsync(AacScript());
+        await core.AddScriptToExecuteOnDocumentCreatedAsync(AacScript(), foreignFrames: true);
         // En sona eklenir: listelerdeki "şu dinleyiciyi sustur" kuralları Vetra'nın kendi betiklerini (parola, hareketler) susturmasın.
         await ApplyPageProtectionAsync(tab, core);
         core.WebMessageReceived += (_, e) =>

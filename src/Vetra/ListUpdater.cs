@@ -119,6 +119,12 @@ public static class ListUpdater
             }
         }
 
+        if (userInitiated)
+        {
+            try { await RevocationList.UpdateAsync(Vetra.Cef.CefRuntimeHost.CacheRoot, userInitiated: true); }
+            catch (Exception ex) { errors.Add(Loc.Fmt("İptal edilen sertifikalar listesi: {0}", ex.Message)); }
+        }
+
         await Task.Run(() => LoadInto(engine, cosmetic));
         var status = Loc.Fmt("{0}/{1} liste güncellendi. Etkin kural sayısı: {2:N0} (ağ) + {3:N0} (kozmetik).", ok, Sources.Length, engine.RuleCount, cosmetic.RuleCount);
         return errors.Count == 0 ? status : status + "\n" + string.Join("\n", errors);

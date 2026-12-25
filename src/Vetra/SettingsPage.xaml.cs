@@ -312,6 +312,8 @@ public partial class SettingsPage : UserControl
             Loc.T("• Seçtiğiniz arama motoru, bir şey aradığınızda (sorgunuzu o motor görür).\n") +
             Loc.T("• GitHub (Erne16/vetra): Otomatik güncellemeler açıksa en az 12 saatte bir yeni sürüm sorulur. Mutlak Sessizlik Modu'nda ve gizli pencerede sorulmaz; Ayarlar'dan kapatılabilir.\n") +
             Loc.T("• easylist.to, filters.adtidy.org, secure.fanboy.co.nz ve phishing.army: reklam, izleyici ve oltalama listeleri için ilk açılışta ve haftada bir (Gizlilik ayarlarından kapatılabilir), bir de \"Listeleri güncelle\"ye bastığınızda.\n") +
+            Loc.T("• clients2.google.com ve yönlendirdiği Google indirme sunucuları: yalnızca iptal edilmiş güvenlik sertifikalarının listesi için günde bir (aynı ayardan kapatılabilir).\n") +
+            Loc.T("• accounts.google.com: yalnızca Google hesabınız açıkken, motor oturum anahtarını yenilemek için (Vetra açık kaldıkça, Google sekmesi olmasa da).\n") +
             Loc.T("• api.pwnedpasswords.com: yalnızca siz sızan şifre kontrolünü başlatınca. Şifreniz değil, özetinin ilk 5 karakteri gider.\n") +
             Loc.T("• Arama önerileri açıksa seçtiğiniz arama motoru (yazdıklarınızı görür); ana sayfa kısayollarının simgeleri için o sitenin kendisi; Google Çeviri ve uzantı mağazaları, yalnızca siz kullanınca.\n\n") +
             Loc.T("Web motoru bağımsız Chromium'dur (CEF); arka plan ağ bağlantıları ve güncelleme/telemetri servisleri kapalıdır.\n\n") +

@@ -268,6 +268,7 @@ public partial class MainWindow
     {
         var reg = ThirdParties.Registrable(host);
         var removed = 0;
+        if (core.IsMainProfile) CookieKeeper.Trace.UserDeleting(DateTimeOffset.UtcNow);
         try
         {
             foreach (var c in await core.CookieManager.GetCookiesAsync(null))

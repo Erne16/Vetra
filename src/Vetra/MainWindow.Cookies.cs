@@ -153,6 +153,7 @@ public partial class MainWindow
                 ContentHost.Children.Add(temporary);
                 await Task.WhenAny(temporary.EnsureCoreAsync(_env), Task.Delay(4000));
             }
+            if (cookies && !_isPrivate) CookieKeeper.Trace.UserDeleting(DateTimeOffset.UtcNow);
             if ((temporary?.CoreWebView2 ?? MainProfileCore()) is { } core) await core.Profile.ClearBrowsingDataAsync(kinds);
             if (temporary is not null)
             {

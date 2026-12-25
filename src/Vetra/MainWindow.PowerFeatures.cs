@@ -312,6 +312,7 @@ public partial class MainWindow
                     var del = new Button { Content = Loc.T("Sil"), Padding = new Thickness(10, 4, 10, 4), Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
                     del.Click += (_, _) =>
                     {
+                        if (core.IsMainProfile) CookieKeeper.Trace.UserDeleting(DateTimeOffset.UtcNow);
                         try { core.CookieManager.DeleteCookie(cookie); } catch { }
                         _ = CookieKeeper.AfterUserClearAsync(); // silinen çerez kasadan geri gelmesin
                         allCookies.Remove(cookie);
@@ -368,6 +369,7 @@ public partial class MainWindow
         {
             if (mode == "cookies")
             {
+                if (core.IsMainProfile) CookieKeeper.Trace.UserDeleting(DateTimeOffset.UtcNow);
                 foreach (var c in allCookies.ToList()) try { core.CookieManager.DeleteCookie(c); } catch { }
                 await CookieKeeper.AfterUserClearAsync();
                 allCookies.Clear();

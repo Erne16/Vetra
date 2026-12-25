@@ -215,6 +215,10 @@ public static class AppState
             {
                 try { await ListUpdater.UpdateAsync(Filters, Cosmetic, userInitiated: false); } catch { /* çevrimdışı: bir sonraki açılışta yeniden denenir */ }
             }
+            if (Settings.AutoUpdateLists && !AppNet.SilentMode && RevocationList.NeedsUpdate(Vetra.Cef.CefRuntimeHost.CacheRoot))
+            {
+                try { await RevocationList.UpdateAsync(Vetra.Cef.CefRuntimeHost.CacheRoot, userInitiated: false); } catch { /* bir sonraki açılışta yeniden denenir */ }
+            }
         });
     }
 

@@ -13,7 +13,7 @@
   powershell -ExecutionPolicy Bypass -File scripts\publish.ps1 -SelfContained
 #>
 param(
-    [string]$Version = "1.4.0",
+    [string]$Version = "1.4.1",
     [switch]$SelfContained,
     [string]$EngineZip # kendi derlediğimiz, H.264/AAC'yi Windows'a çözdüren motor (bkz. scripts/engine.json); verilmezse hazır CEF kullanılır
 )

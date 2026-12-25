@@ -42,9 +42,12 @@ Bağımsız Chromium (CEF) başlatılırken bileşen güncelleme, eşitleme, ark
 
 **Vetra'nın kendi kodu hiçbir yere kişisel veri göndermez.** Telemetri, hesap ya da çökme raporu gönderimi yoktur. Bağlantı kurulan yerler:
 
+- Vetra'nın kendi istekleri de seçtiğiniz DoH çözümleyicisinden ve vekil sunucudan geçer.
 - Gezdiğiniz siteler, seçtiğiniz DoH çözümleyicisi (varsa) ve seçtiğiniz arama motoru (aradığınızda).
 - Arama önerileri açıksa: adres çubuğuna yazdıklarınız arama motoruna (gizli pencerede hiç gönderilmez; ayarlardan kapatılabilir).
 - `easylist.to`, `filters.adtidy.org`, `secure.fanboy.co.nz` ve `phishing.army`: reklam, izleyici ve oltalama listeleri (ilk açılışta ve haftada bir; kapatılabilir).
+- `clients2.google.com` ve yönlendirdiği Google indirme sunucuları: yalnızca iptal edilmiş güvenlik sertifikalarının listesi (günde bir; aynı ayardan kapatılabilir). İmzası denetlenmeden kullanılmaz.
+- `accounts.google.com`: yalnızca Google hesabınız açıkken; motor oturum anahtarını yeniler (Google sekmesi olmasa da). Hesabın kapanmaması için gereklidir.
 - `api.pwnedpasswords.com`: yalnızca siz sızan şifre kontrolünü başlatınca; şifre değil, özetinin ilk 5 karakteri gider.
 - Ana sayfa kısayollarının simgeleri: yalnızca o sitenin kendisinden.
 - `github.com`: güncelleme denetimi (en sık 12 saatte bir; kapatılabilir). Mutlak Sessizlik Modu'nda ve gizli pencerede kendiliğinden yapılmaz.

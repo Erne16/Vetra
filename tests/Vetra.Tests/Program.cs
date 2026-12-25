@@ -1305,6 +1305,20 @@ Test("çerez kasası: yarım kapanıştan sonra her çerezin en yeni değeri kal
     var early = CookieVault.Merge(Plan(), new[] { C("SID", "misafir", start + 5), C("TS", "eski", 20), C("NID", "n", 10), C("CC", "kasada yeni", 45), C("silinen", "x", 10) }, start);
     Eq(List(early.ToSet), "SID=s"); Eq(early.ToDelete.Count, 0);
 });
+Test("çerez kasası: cihaza bağlı oturumun kapanışta profilde kalan çerezlerine eskisi yazılmaz", () =>
+{
+    static StoredCookie C(string name, string value, bool kept = false, string domain = ".google.com") => new() { Name = name, Value = value, Domain = domain, Kept = kept, Created = 10 };
+    var vault = new List<StoredCookie> { C("SID", "s", true), C("__Secure-1PSIDTS", "eski", true), C("HSID", "h", true), C("a", "1", false, ".a.com") };
+    var live = new[] { C("SID", "s"), C("__Secure-1PSIDTS", "açılışta yenilendi"), C("SIDCC", "yeni geldi", false, "accounts.google.com"), C("z", "kalıntı", false, ".z.com") };
+    var m = CookieVault.Merge(new(true, vault, null, 50, Closed: true), live, 1000);
+    Eq(string.Join(",", m.ToSet.Select(c => c.Name)), "HSID,a"); // profilde olmayan yine de geri konur
+    Eq(m.ToDelete.Single().Name, "z"); Eq(m.KeptNewer, 2);
+    // Çökmeden sonra da: motorun bu açılışta (başlangıç 1000) yenilediği anahtarın üzerine kasadaki eski değer yazılmaz.
+    var renewed = C("__Secure-1PSIDTS", "açılışta yenilendi"); renewed.Created = 1005;
+    var crash = CookieVault.Merge(new(true, vault, null, 50), new[] { C("SID", "s"), renewed, C("HSID", "h"), C("a", "1", false, ".a.com") }, 1000);
+    Eq(crash.ToSet.Count, 0); Eq(crash.ToDelete.Count, 0); Eq(crash.KeptNewer, 1);
+    False(System.Text.Json.JsonSerializer.Serialize(C("a", "1")).Contains("Kept")); // eski sürümler dosyayı okuyabilsin
+});
 Test("çerez kasası: düzgün kapanış, boş profil ve eski sürüm dosyasında kasa geçerlidir", () =>
 {
     static StoredCookie C(string name, string value, long? created = null, string domain = ".a.com") => new() { Name = name, Value = value, Domain = domain, Created = created };
@@ -1568,6 +1582,58 @@ Test("üçüncü taraf: kayıtlı alan adı, üçüncü taraf kararı, şirket g
     Eq(ThirdParties.CompanyOf("www.google-analytics.com"), "Google"); True(ThirdParties.CompanyOf("bilinmeyen.example") is null);
     var g = ThirdParties.Group(new Dictionary<string, (int, int)> { ["doubleclick.net"] = (3, 3), ["google-analytics.com"] = (2, 0), ["tekil.example"] = (9, 1) });
     Eq(g[0].Name, "tekil.example"); Eq(g[1].Name, "Google"); Eq(g[1].Requests, 5); Eq(g[1].Blocked, 3); Eq(g[1].Domains.Count, 2);
+});
+
+Test("oturum izi: Google hesabının neden kapandığını yazar, değer ve sorgu yazmaz", () =>
+{
+    var t0 = DateTimeOffset.FromUnixTimeSeconds(1_800_000_000);
+    StoredCookie C(string name, string value, double life, string domain = ".google.com") => new() { Name = name, Value = value, Domain = domain, Expires = t0.ToUnixTimeSeconds() + life };
+    var open = new[] { C("SID", "GIZLI1", 1e7), C("__Secure-1PSIDTS", "GIZLI2", 600), C("NID", "x", 1e7), C("SID", "y", 1e7, ".example.com") };
+    var trace = new SessionTrace();
+    var first = trace.Update(open, t0)!;
+    True(first.Contains("açık, 2 çerez") && first.Contains("yenilenen anahtar 10 dk"), first);
+    True(trace.Update(open, t0.AddSeconds(30)) is null);
+    True(trace.Update(new[] { open[0], C("__Secure-1PSIDTS", "GIZLI3", 660) }, t0.AddSeconds(60)) is null); // olağan yenileme yazılmaz
+    trace.RefusedByShield("__Secure-1PSIDTS", t0.AddSeconds(650));
+    var expired = trace.Update(new[] { open[0] }, t0.AddSeconds(700))!;
+    True(expired.Contains("çerez kayboldu; __Secure-1PSIDTS: süresi doldu, yenilenmedi") && expired.Contains("kalkanın son almadığı __Secure-1PSIDTS"), expired);
+    trace.RemovedBySite(".google.com", "SID", "https://accounts.google.com/Logout?continue=GIZLI4", t0.AddSeconds(701));
+    var closed = trace.Update(Array.Empty<StoredCookie>(), t0.AddSeconds(705))!;
+    True(closed.Contains("KAPANDI; SID: Google sildi (") && closed.Contains("accounts.google.com/Logout)"), closed);
+    True(trace.Update(open, t0.AddSeconds(710))!.Contains("giriş yapıldı"));
+    True(trace.Update(new[] { open[1] }, t0.AddSeconds(715))!.Contains("SID: süresi dolmadan silindi, silen bilinmiyor")); // eski "Google sildi" kaydı yeniden kullanılmaz
+    False((first + expired + closed).Contains("GIZLI"));
+    trace.Update(open, t0);
+    trace.RemovedBySite(".google.com", "SID", "https://docs.google.com/document/d/BELGE/edit", t0);
+    var elsewhere = trace.Update(new[] { open[1], C("SID", "z", 1e7, "accounts.google.com") }, t0.AddSeconds(1))!; // öteki alandaki aynı ad kaybı gizlemez
+    True(elsewhere.Contains("KAPANDI; SID: Google sildi (") && elsewhere.Contains("docs.google.com)"), elsewhere);
+    trace.Update(open, t0);
+    trace.UserDeleting(t0);
+    True(trace.Update(Array.Empty<StoredCookie>(), t0.AddSeconds(5))!.Contains("kullanıcı çerez silerken kayboldu"));
+    trace.Reset();
+    True(trace.Update(Array.Empty<StoredCookie>(), t0) is null);
+    trace.Reset();
+    trace.Restoring(open);
+    True(trace.Update(new[] { open[0] }, t0)!.Contains("__Secure-1PSIDTS: açılışta geri konamadı"));
+    trace.Reset();
+    trace.Restoring(open);
+    True(trace.Update(open, t0)!.StartsWith("Google oturumu: açık")); // her açılışta durum yazılır
+    False(SessionTrace.Watches(".google.com.tr", "SID") || SessionTrace.Watches("evilgoogle.com", "SID") || SessionTrace.Watches(".google.com", "NID") || SessionTrace.Watches(null, null));
+});
+Test("üçüncü taraf çerezi: sayfa değişirken yenilenen oturum anahtarı kalır, yeni sayfaya sızmaz", () =>
+{
+    const string G = "www.google.com", H = "haber.example";
+    bool Block(string? current, string? start, string? initiator, bool main = true)
+        => ThirdParties.BlocksCookie(p => ThirdParties.ShouldBlockThirdPartyCookie(true, p, "accounts.google.com", false), current, start, initiator, main);
+    False(Block(G, G, G)); False(Block(G, G, G, main: false));
+    False(Block(H, G, G)); False(Block(H, G, G, main: false)); // istek Google'dayken başladı, yanıtı haber sitesindeyken geldi
+    False(Block(H, H, G));                                     // sayfadan ayrılırken giden istek
+    False(Block(G, H, G)); False(Block(G, H, null));           // yeni sayfanın ilk istekleri: motor başlangıçta eski adresi bildirdi
+    True(Block(H, G, H)); True(Block(H, G, H, main: false));   // haber sitesinin ilk istekleri eski adrese güvenip çerez taşımaz
+    True(Block(H, H, H)); True(Block(H, H, null));
+    True(Block(H, H, G, main: false));                         // haber sitesine gömülü Google çerçevesi
+    False(Block(G, G, "banka.example", main: false));          // gömülü banka sayfası siteye geri dönüyor
+    False(Block(null, null, H));                               // sayfa bilinmiyor: eskisi gibi engellenmez
 });
 
 Test("komut paleti: bulanık eşleştirme (Türkçe harfler, sözcük başı, sıralı harfler, sıralama)", () =>
@@ -2685,6 +2751,59 @@ Test("SHA-256 karşılaştırma ve küçük yama paketi (Vetra-Patch) seçimi", 
     Eq(Updater.SelectPackage(mismatch!, canApplyPatch: true).Name, "Vetra-1.3.0-win-x64.zip");
 });
 
+Test("Şifreli DNS: soru doğru kurulur, yanıttan yalnızca istenen adresler okunur, bozuk yanıt reddedilir", () =>
+{
+    Eq(Convert.ToHexString(SecureRoute.BuildQuery("a.example", 1)), "0000010000010000000000000161076578616D706C650000010001");
+    // Takma ad (CNAME, 300 sn) + iki adres (60 ve 120 sn); adlar sıkıştırılmış.
+    var head = "000081800001000300000000" + "0161076578616D706C6500" + "00010001";
+    var answer = Convert.FromHexString(head + "C00C00050001" + "0000012C" + "0002C00E" + "C00C00010001" + "0000003C" + "0004" + "01020304" + "C00C00010001" + "00000078" + "0004" + "05060708");
+    var (addresses, ttl) = SecureRoute.ParseAnswer(answer, 1);
+    Eq(string.Join(",", addresses.Select(a => a.ToString())), "1.2.3.4,5.6.7.8"); Eq(ttl, 60);
+    Eq(SecureRoute.ParseAnswer(answer, 28).Addresses.Length, 0);
+    foreach (var cut in new[] { 0, 5, 20, answer.Length - 1 })
+    {
+        var refused = false; try { SecureRoute.ParseAnswer(answer[..cut], 1); } catch (InvalidDataException) { refused = true; }
+        True(refused, "eksik yanıt kabul edildi: " + cut);
+    }
+    Eq(SecureRoute.ForDotNet("socks4://1.2.3.4:1080"), "socks4a://1.2.3.4:1080"); Eq(SecureRoute.ForDotNet("socks5://1.2.3.4:1080"), "socks5://1.2.3.4:1080");
+    True(SecureRoute.NeedsLookup("github.com"));
+    foreach (var local in new[] { "localhost", "yazici", "192.168.1.1", "[::1]", "nas.local", "modem.lan" }) False(SecureRoute.NeedsLookup(local), local);
+});
+Test("İptal listesi: yalnızca beklenen anahtarın imzaladığı bozulmamış paket kurulur, eskisine dönülmez", () =>
+{
+    using var rsa = System.Security.Cryptography.RSA.Create(2048);
+    var spki = rsa.ExportSubjectPublicKeyInfo();
+    var signer = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(spki));
+    static byte[] Field(int n, byte[] v)
+    {
+        var o = new List<byte>();
+        void Num(int x) { while (x > 127) { o.Add((byte)(x & 127 | 128)); x >>= 7; } o.Add((byte)x); }
+        Num(n << 3 | 2); Num(v.Length); o.AddRange(v); return o.ToArray();
+    }
+    byte[] Package(string version)
+    {
+        var ms = new MemoryStream();
+        using (var zip = new System.IO.Compression.ZipArchive(ms, System.IO.Compression.ZipArchiveMode.Create, leaveOpen: true))
+            foreach (var (n, t) in new[] { ("manifest.json", $"{{\"version\":\"{version}\"}}"), ("crl-set", "liste " + version) })
+                using (var w = new StreamWriter(zip.CreateEntry(n).Open())) w.Write(t);
+        var body = ms.ToArray(); var signedHeader = Field(1, new byte[16]);
+        var data = Encoding.ASCII.GetBytes("CRX3 SignedData\0").Concat(BitConverter.GetBytes(signedHeader.Length)).Concat(signedHeader).Concat(body).ToArray();
+        var sig = rsa.SignData(data, System.Security.Cryptography.HashAlgorithmName.SHA256, System.Security.Cryptography.RSASignaturePadding.Pkcs1);
+        var header = Field(2, Field(1, spki).Concat(Field(2, sig)).ToArray()).Concat(Field(10000, signedHeader)).ToArray();
+        return Encoding.ASCII.GetBytes("Cr24").Concat(BitConverter.GetBytes(3)).Concat(BitConverter.GetBytes(header.Length)).Concat(header).Concat(body).ToArray();
+    }
+    var root = Path.Combine(dataDir, "crl"); var good = Package("11017");
+    bool Refused(byte[] p, string key) { try { RevocationList.Install(p, root, key); return false; } catch (InvalidDataException) { return true; } }
+    True(RevocationList.Installed(root) is null); True(RevocationList.NeedsUpdate(root));
+    True(Refused(good, RevocationList.SignerSha256), "yabancı anahtar kabul edildi");
+    var bad = (byte[])good.Clone(); bad[^30] ^= 1; True(Refused(bad, signer), "bozulmuş paket kabul edildi");
+    True(Refused(good[..40], signer)); True(RevocationList.Installed(root) is null);
+    RevocationList.Install(good, root, signer);
+    Eq(File.ReadAllText(Path.Combine(root, "CertificateRevocation", "11017", "crl-set")), "liste 11017");
+    RevocationList.Install(Package("11016"), root, signer); Eq(RevocationList.Installed(root)!.Major, 11017);
+    RevocationList.Install(Package("11020"), root, signer); Eq(RevocationList.Installed(root)!.Major, 11020);
+    False(Directory.Exists(Path.Combine(root, "CertificateRevocation", "hazirlanan")));
+});
 Test("Yardımcı işlem STA'dan MTA'ya geçer", () =>
 {
     var before = ApartmentState.Unknown; var after = ApartmentState.Unknown;

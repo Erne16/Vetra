@@ -1720,3 +1720,53 @@ Dosya aç	Open file
 Dosya aç…	Open file…
 Dosyayı aç	Open the file
 Vetra'nın açabildikleri|*.pdf;*.html;*.htm;*.mhtml;*.txt;*.png;*.jpg;*.jpeg;*.gif;*.webp;*.svg;*.mp4;*.webm;*.mp3;*.ogg;*.wav|Tüm dosyalar|*.*	Files Vetra can open|*.pdf;*.html;*.htm;*.mhtml;*.txt;*.png;*.jpg;*.jpeg;*.gif;*.webp;*.svg;*.mp4;*.webm;*.mp3;*.ogg;*.wav|All files|*.*
+Giriş kodlu	Has sign-in code
+Yazdığınız hesap	The account you typed
+Son kullanılan	Last used
+PIN'e geç	Switch to PIN
+Daha güvenli açılışa geç: Windows PIN'i	Switch to safer unlocking: Windows PIN
+Bu bilgisayarda Windows PIN'i kurulu. Şifrelerinizin kilidi PIN'e bağlanırsa, bilgisayarınıza giren bir program siz PIN'i yazmadan kilidi açamaz.\n\n	This computer has a Windows PIN. If your passwords are tied to it, a program that gets into your computer can't unlock them unless you type the PIN.\n\n
+Dikkat: ana parolanız yok. Windows PIN'inizi sıfırlarsanız şifrelerinize giremezsiniz. Önce Seçenekler > Ana parola ekle demeniz önerilir.\n\n	Careful: you have no master password. If you reset your Windows PIN, you can't get into your passwords. Adding one first under Options > Add master password is recommended.\n\n
+PIN'iniz birkaç kez sorulur. Şimdi geçilsin mi?	You will be asked for your PIN a few times. Switch now?
+Daha güvenli açılış	Safer unlocking
+Tamam. Şifrelerinizin kilidi artık Windows PIN'inize bağlı.	Done. Your passwords are now tied to your Windows PIN.
+PIN'e geçilemedi. Hiçbir şey değişmedi, şifreleriniz eskisi gibi açılır.	Could not switch to the PIN. Nothing changed; your passwords open as before.
+Reklamları ve sizi izleyenleri engelleyen, verilerinizi bilgisayarınızda tutan bir tarayıcı.	A browser that blocks ads and trackers and keeps your data on your computer.
+Aramalarınız nerede yapılsın?	Where should your searches go?
+Başka bir tarayıcıdan mı geliyorsunuz?	Coming from another browser?
+Yer imlerimi ve geçmişimi al…	Bring my bookmarks and history…
+Şifrelerinizi Vetra hatırlasın	Let Vetra remember your passwords
+Her site için ayrı şifre kullanın, ezberlemeyin.	Use a different password on every site without memorising them.
+Siz giriş yapınca sorar	It asks when you sign in
+“Bu şifre kaydedilsin mi?” der. Kaydet derseniz saklar.	It asks whether to save the password. If you choose Save, it keeps it.
+Sonra sizin yerinize yazar	Then it types it for you
+Giriş kutusuna tıklayınca hesabınız listede çıkar, seçmeniz yeter.	Click the sign-in box, and just pick your account from the list.
+Kilitli durur	It stays locked
+Şifreleriniz yalnızca bu bilgisayardadır, internete gönderilmez.	Your passwords are only on this computer and are never sent over the internet.
+Kilidi açmanın iki yolu	Two ways to unlock
+İkisini birlikte kullanmanızı öneririz.	We recommend using both.
+Windows PIN'i: her gün	Windows PIN: every day
+Bilgisayarınızı açarken yazdığınız kısa kod. Yalnızca bu bilgisayarda işe yarar.	The short code you type to open your computer. It only works on this computer.
+Ana parola: yedek	Master password: backup
+Sizin belirlediğiniz uzun bir parola. PIN'inizi sıfırlarsanız ya da bilgisayar değiştirirseniz şifrelerinize bununla girersiniz.	A long password you choose. It gets you into your passwords if you reset your PIN or change computers.
+Ana parolanız yoksa ve PIN'inizi sıfırlarsanız şifreleriniz geri gelmez. Ana parolayı kâğıda yazıp güvenli bir yere koyun.	If you have no master password and reset your PIN, your passwords can't be recovered. Write the master password on paper and keep it somewhere safe.
+Bu bilgisayarda Windows PIN'i kurulu değil.	This computer has no Windows PIN set up.
+Windows'ta PIN kur	Set up a PIN in Windows
+Hepsi bu kadar	That's all
+Şifreleriniz zaten kurulu. Yedek parolanız yoksa Şifreler sayfasında ekleyebilirsiniz.	Your passwords are already set up. If you have no backup password, you can add one on the Passwords page.
+İsterseniz şifrelerinizi şimdi kurun, bir dakika sürer. Sonra kurmak isterseniz sağ üstteki anahtar simgesine basın.	You can set up your passwords now; it takes a minute. To do it later, press the key icon at the top right.
+Sonra kurarım	I'll do it later
+Şifrelerimi aç	Open my passwords
+Şifrelerimi kur	Set up my passwords
+{0}. adım, toplam 4	Step {0} of 4
+Bu bilgisayarda Windows PIN'i kurulu değil. Önce PIN kurarsanız şifreleriniz daha iyi korunur.	This computer has no Windows PIN set up. Setting one up first protects your passwords better.
+PIN kullanmadan, yalnızca ana parolayla kur	Set up without a PIN, with a master password only
+Yedek parola ekle	Add backup password
+Yedek parolanız yok, ekleyin	You have no backup password, add one
+Son adım: yedek parola	Last step: backup password
+Her gün Windows PIN'inizi kullanacaksınız. Bu parola, PIN'inizi sıfırlarsanız ya da bilgisayar değiştirirseniz şifrelerinize girmek içindir. Uzun bir parola seçip kâğıda yazın.	You'll use your Windows PIN every day. This password gets you into your passwords if you reset your PIN or change computers. Choose a long one and write it on paper.
+PIN ve ana parola nedir?	What are the PIN and master password?
+Tanıtım	Introduction
+İlk açılışta gösterilen kısa anlatım: şifreler, Windows PIN'i ve ana parola.	The short explanation shown at first start: passwords, Windows PIN and master password.
+Yeniden göster	Show again
+Devam	Continue

@@ -167,6 +167,14 @@ public partial class MainWindow
         SuggestPopup.IsOpen = false;
     }
 
+    /// <summary>Sayfaya tıklandı (bkz. PageClicks): öneriler kapanır, yazı imleci adres çubuğundaysa klavye sayfaya geçer.</summary>
+    internal void OnPageClicked(IntPtr window)
+    {
+        CloseSuggestions();
+        if (Keyboard.FocusedElement is System.Windows.Controls.Primitives.TextBoxBase box && GetWindow(box) == this && _tabs.FirstOrDefault(t => t.Page is null && t.View.Owns(window)) is { } tab)
+            tab.View.Focus();
+    }
+
     private void AddressBox_LostFocus(object sender, KeyboardFocusChangedEventArgs e)
     {
         UpdateAddressHighlight();

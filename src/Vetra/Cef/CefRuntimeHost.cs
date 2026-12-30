@@ -111,7 +111,9 @@ public static class CefRuntimeHost
             settings.CefCommandLineArgs.Add("load-extension", string.Join(",", extDirs));
 
         ExtensionControl.Attach(settings);
-        return CefSharp.Cef.Initialize(settings, performDependencyCheck: true, browserProcessHandler: null);
+        if (!CefSharp.Cef.Initialize(settings, performDependencyCheck: true, browserProcessHandler: null)) return false;
+        PageClicks.Install();
+        return true;
     }
 
     public static void ConfigureDoHLocalState(string mode, string? template)

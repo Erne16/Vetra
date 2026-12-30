@@ -117,8 +117,10 @@ public partial class MainWindow
             var r = el.getBoundingClientRect();
             shown = true; picking = false;
             // Yazılan ad listeyi süzmek için gönderilir; şifre alanının içeriği hiç gönderilmez.
-            var q = el.type === 'password' ? '' : el.value.slice(0, 100);
-            post(T + '|vault-focus|' + JSON.stringify({ x: r.left, y: r.top, w: r.width, h: r.height, q: q, t: el.type === 'password' && !!el.value }));
+            // Şifre alanındaysa aynı formda yazılan hesap adı gönderilir ki o hesabın şifresi en üstte önerilsin.
+            var isPw = el.type === 'password', q = isPw ? '' : el.value.slice(0, 100), who = isPw ? usernameFor(el) : null;
+            var u = isPw ? String(who && who.value || hiddenUser(el) || lastUser).slice(0, 100) : '';
+            post(T + '|vault-focus|' + JSON.stringify({ x: r.left, y: r.top, w: r.width, h: r.height, q: q, u: u, t: isPw && !!el.value }));
           }
           var picking = false;
           function hide() { if (shown) { shown = picking = false; post(T + '|vault-blur'); } }
@@ -434,6 +436,7 @@ public partial class MainWindow
 
     private void ShowFillPopup(string json, bool afterUnlock = false)
     {
+        _fillHide?.Stop(); // e-posta alanından şifre alanına geçildi: önceki alanın gecikmeli kapatması yeni listeyi kapatmasın
         if (!_prefs.OfferAutofill || Current is not { } tab || tab.View.CoreWebView2 is not { } core) return;
         var vault = AppState.Vault;
         if (!vault.Exists) return;
@@ -442,6 +445,7 @@ public partial class MainWindow
 
         double x, y, w, h;
         var typed = "";
+        var account = ""; // şifre alanındayken: yukarıda ya da önceki adımda yazılan hesap
         var typingPassword = false;
         try
         {
@@ -450,6 +454,7 @@ public partial class MainWindow
             x = r.GetProperty("x").GetDouble(); y = r.GetProperty("y").GetDouble();
             w = r.GetProperty("w").GetDouble(); h = r.GetProperty("h").GetDouble();
             if (r.TryGetProperty("q", out var q)) typed = (q.GetString() ?? "").Trim();
+            if (r.TryGetProperty("u", out var u)) account = (u.GetString() ?? "").Trim();
             typingPassword = r.TryGetProperty("t", out var t) && t.ValueKind == System.Text.Json.JsonValueKind.True;
         }
         catch { return; }
@@ -473,6 +478,9 @@ public partial class MainWindow
             // Yazdıkça süzülür. Alan tam bir hesap adıysa (seçilmiş ya da doldurulmuş) bütün hesaplar gösterilir ki başkasına geçilebilsin.
             if (typed.Length > 0 && !matches.Any(e => string.Equals(e.Username, typed, StringComparison.OrdinalIgnoreCase)))
                 matches = matches.Where(e => e.Username.StartsWith(typed, StringComparison.CurrentCultureIgnoreCase)).ToList();
+            if (account.Length == 0 && typed.Length == 0) account = TypedUserFor(origin);
+            if (account.Length == 0) account = typed;
+            matches = PasswordMatch.Order(matches, account);
             if (matches.Count == 0 || typingPassword) { HideFillPopup(); return; } // bu site için kayıt yoksa ya da şifre elle yazılıyorsa liste açılmaz
         }
         else if (typed.Length > 0 || typingPassword || afterUnlock) { HideFillPopup(); return; }
@@ -506,7 +514,7 @@ public partial class MainWindow
                 var badge = new Border
                 {
                     Background = Res("BgField"), CornerRadius = new CornerRadius(4), Padding = new Thickness(5, 1, 5, 1), Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center,
-                    Child = new TextBlock { Text = Loc.T("2FA"), Foreground = Res("FgMuted"), FontSize = 11 },
+                    Child = new TextBlock { Text = Loc.T("Giriş kodlu"), Foreground = Res("FgMuted"), FontSize = 11 },
                 };
                 Grid.SetColumn(badge, 2);
                 grid.Children.Add(badge);
@@ -547,8 +555,10 @@ public partial class MainWindow
         }
         else
         {
+            var lastUsed = matches.Where(e => e.LastUsed is not null).MaxBy(e => e.LastUsed);
             foreach (var entry in matches.Take(6))
-                Row(Glyph("IconKey", "FgMuted", 16), entry.Username.Length > 0 ? entry.Username : Loc.T("(kullanıcı adı yok)"), "••••••••", !string.IsNullOrWhiteSpace(entry.TotpSecret), () => FillAsync(entry));
+                Row(Glyph("IconKey", "FgMuted", 16), entry.Username.Length > 0 ? entry.Username : Loc.T("(kullanıcı adı yok)"),
+                    PasswordMatch.Fits(entry, account) == 2 ? Loc.T("Yazdığınız hesap") : matches.Count > 1 && entry == lastUsed ? Loc.T("Son kullanılan") : "••••••••", !string.IsNullOrWhiteSpace(entry.TotpSecret), () => FillAsync(entry));
             AppState.TouchVault();
         }
         list.Children.Add(new Border { Height = 1, Background = Res("Border"), Margin = new Thickness(-4, 4, -4, 4) });
@@ -600,10 +610,13 @@ public partial class MainWindow
         if (_fillPopup is not null) _fillPopup.IsOpen = false;
     }
 
+    private System.Windows.Threading.DispatcherTimer? _fillHide;
+
     /// <summary>Alan odağı kaybedince kısa bir süre sonra kapanır (listeye tıklanıyorsa açık kalır).</summary>
     private void HideFillPopupSoon()
     {
-        var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(220) };
+        _fillHide?.Stop();
+        var timer = _fillHide = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(220) };
         timer.Tick += (_, _) =>
         {
             timer.Stop();
@@ -616,7 +629,7 @@ public partial class MainWindow
     {
         var vault = AppState.Vault;
         if (!vault.IsUnlocked || VaultEntry.OriginOf(CurrentCore?.Source) != origin) return;
-        var matches = vault.FindForOrigin(origin);
+        var matches = PasswordMatch.Order(vault.FindForOrigin(origin), TypedUserFor(origin));
         if (matches.Count == 0) return;
         AppState.TouchVault();
 
@@ -654,7 +667,8 @@ public partial class MainWindow
         string result;
         try { result = await core.ExecuteScriptAsync(FillScript.Replace("__ARGS__", args)); }
         catch { result = "false"; }
-        if (result != "true") ShowToast("Bu sayfada doldurulacak bir giriş alanı bulunamadı.");
+        if (result != "true") { ShowToast("Bu sayfada doldurulacak bir giriş alanı bulunamadı."); return; }
+        if (!_isPrivate && AppState.Vault.IsUnlocked) AppState.Vault.MarkUsed(entry.Id);
     }
 
     // ---- Giriş yapılınca: kaydetmeyi öner
@@ -678,11 +692,21 @@ public partial class MainWindow
         }
     }
 
+    /// <summary>Kayıtlı bir hesapla elle giriş yapıldı: listede "son kullanılan" o olsun.</summary>
+    private void MarkLogin(string user, string password)
+    {
+        if (!AppState.Vault.IsUnlocked) return;
+        var origin = VaultEntry.OriginOf(CurrentCore?.Source);
+        if (user.Length == 0) user = TypedUserFor(origin);
+        if (AppState.Vault.FindForOrigin(origin).FirstOrDefault(e => e.Password == password && string.Equals(e.Username, user, StringComparison.OrdinalIgnoreCase)) is { } used) AppState.Vault.MarkUsed(used.Id);
+    }
+
     private void OnCredentialsSubmitted(string json)
     {
         // Gizli pencerede ve kullanıcı kapattıysa şifre kaydetme teklif edilmez.
         if (_isPrivate || !_prefs.OfferToSavePasswords || CurrentCore is null) return;
         if (ParseCredentials(json) is not { } credentials) return;
+        MarkLogin(credentials.User, credentials.Password);
 
         var origin = VaultEntry.OriginOf(CurrentCore.Source); // sayfanın verdiği değil, tarayıcının bildiği adres
         if (origin.Length == 0 || _dismissedOrigins.Contains(origin) || _prefs.NeverSavePasswordOrigins.Contains(origin)) return;

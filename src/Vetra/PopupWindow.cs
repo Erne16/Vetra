@@ -82,6 +82,13 @@ public sealed class PopupWindow : Window
     public static bool JustClosed(FrameworkElement anchor)
         => ReferenceEquals(_lastAnchor, anchor) && DateTime.UtcNow - _lastClosedUtc < TimeSpan.FromMilliseconds(300);
 
+    /// <summary>Panelin ait olduğu penceredeki sayfaya tıklandı: panel kapanır. Panelin kendi içindeki sayfaya (uzantı) ve onun açtığı listelere tıklamak kapatmaz.</summary>
+    public static void CloseForPageClick(IntPtr clickedWindow)
+    {
+        if (_active is not { KeepOpen: false } open || open._closing || open._dismissing || open.OwnedWindows.Count > 0) return;
+        if (open.Owner is { } owner && new System.Windows.Interop.WindowInteropHelper(owner).Handle == clickedWindow) open.DismissFromDeactivate();
+    }
+
     /// <summary>Paneli modal olmadan açar (dışarı tıklayınca kapanır); kapanınca tamamlanan görev döner.</summary>
     public Task ShowAsync()
     {

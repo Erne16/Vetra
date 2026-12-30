@@ -394,6 +394,7 @@ public partial class SettingsPage : UserControl
     public Action? OpenShortcuts { get; set; }
     public Action? OpenUserscripts { get; set; }
 
+    private void ShowTour_Click(object sender, RoutedEventArgs e) => new WelcomeTour(Window.GetWindow(this), _prefs, _openVault).Show();
     private void OpenShortcuts_Click(object sender, RoutedEventArgs e) => OpenShortcuts?.Invoke();
     private void OpenUserscripts_Click(object sender, RoutedEventArgs e) => OpenUserscripts?.Invoke();
 

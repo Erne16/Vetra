@@ -23,6 +23,7 @@ public static class WindowsLogonUnlock
 
     public static void Disable()
     {
+        try { if (File.Exists(FilePath)) File.WriteAllBytes(FilePath, RandomNumberGenerator.GetBytes((int)new FileInfo(FilePath).Length)); } catch { } // eski içerik diskte kalmasın
         try { File.Delete(FilePath); } catch { }
     }
 

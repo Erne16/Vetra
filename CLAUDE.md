@@ -35,6 +35,7 @@ Teşhis ortam değişkenleri: `VETRA_DATA` (veri klasörü), `VETRA_TRACE=1` (ye
 - `CefRuntimeHost`: açılıştaki motor bayrakları. Kapatılan her Chromium özelliğinin nedeni yanında yazılıdır; CEF yükseltmesinde hepsi yeniden denenmelidir.
 - `VetraCefHandlers`: istek, çerez, indirme ve izin işleyicileri.
 - `VetraBrowserControl`: CefSharp'ın gizlenen sayfayı 0×0'a küçülten özel dinleyicisini (`OnIsVisibleChanged`) yansımayla kaldırır; CefSharp yükseltilince sekme değiştirme yeniden denenmelidir.
+- `PageClicks`: sayfaya tıklama WPF'e ulaşmaz; Chromium'un iş parçacığına kurulan `WH_GETMESSAGE` dinleyicisi açık menü, panel ve önerileri kapatır. `WH_MOUSE` kullanılmaz: gönderilen (denemedeki) tıklamaları görmez.
 - Sayfanın açtığı pencere (`HostPopup`, `IsAdoptedPopup`) gerçek bir sekmede barındırılır. Motor onu "açılır pencere" sayar: `DoClose` false dönerse bütün Vetra kapanır, `HostPopup` içinde motorun pencerelerine dokunulursa iki iş parçacığı birbirini bekler.
 - `FrameScripts`: gömülü yabancı çerçevelere betik ekler (Chromium onları ayrı işlemde çalıştırır).
 - `namespace Vetra.Cef` içinde CefSharp'ın sınıfı tam adıyla yazılır: `CefSharp.Cef.*`.
@@ -49,7 +50,7 @@ Teşhis ortam değişkenleri: `VETRA_DATA` (veri klasörü), `VETRA_TRACE=1` (ye
 
 **Uzantı güncelleme ve eşitleme.** Yeni uzantı sürümü `extensions\.yeni` içinde bekler, `Extensions.ApplyPending` onu motor başlamadan önce yerine koyar; fazla izin isteyen sürüm onaysız hazır sayılmaz. Silinen yer imi ve şifreler `SyncDeletes` ile işaretlenir (adresin yalnızca özeti), yoksa eşitleme klasöründen geri gelir.
 
-**Güncelleme.** `Updater` (saf doğrulama), `MainWindow.Update.cs` / `.AutoUpdate.cs` (elle ve arka plan denetimi), `UpdateApplier` (uygulama). Güven zinciri: gömülü ECDSA P-256 açık anahtarı → `SHA256SUMS.txt.sig` → SHA-256.
+**Güncelleme.** `Updater` (saf doğrulama), `MainWindow.Update.cs` / `.AutoUpdate.cs` (elle ve arka plan denetimi), `UpdateApplier` (uygulama), `FolderSwap` (kurulu klasörü bir anda değiştirir: dosyalar tek tek üzerine yazılırsa o sırada açılan Vetra karışık kalır). Güven zinciri: gömülü ECDSA P-256 açık anahtarı → `SHA256SUMS.txt.sig` → SHA-256.
 
 ## Değişmez kurallar
 

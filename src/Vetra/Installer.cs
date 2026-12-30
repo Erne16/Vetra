@@ -42,19 +42,31 @@ public static class Installer
 
     public static void Install(bool desktopShortcut, string? language = null)
     {
-        if (RunningInstalled().Any()) throw new InvalidOperationException(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "tr" ? "Vetra şu an açık. Kapatıp yeniden deneyin." : "Vetra is running. Close it and try again.");
-        Directory.CreateDirectory(InstallDir);
+        ThrowIfRunning();
+        try { Environment.CurrentDirectory = Path.GetTempPath(); } catch { } // kurulu klasörden başlatıldıysa klasörü tutmasın
         var source = Environment.ProcessPath ?? throw new InvalidOperationException("Kurulum dosyasının yeri bulunamadı.");
         var sourceDir = Path.GetDirectoryName(Path.GetFullPath(source)) ?? throw new InvalidOperationException("Kaynak klasör bulunamadı.");
         var targetDir = Path.GetFullPath(InstallDir);
 
         // CEF çalışma zamanı dosyalarını (libcef.dll, icudtl.dat, locales\, alt süreçler vb.) kurulum klasörüne kopyala.
+        void Fill(string folder)
+        {
+            CopyRuntimeTree(sourceDir, folder, Path.GetFileName(source));
+            File.Copy(source, Path.Combine(folder, Path.GetFileName(InstalledExe)), overwrite: true);
+        }
         if (!string.Equals(sourceDir, targetDir, StringComparison.OrdinalIgnoreCase))
         {
-            CopyRuntimeTree(sourceDir, targetDir, Path.GetFileName(source));
+            var swapped = false;
+            try { swapped = FolderSwap.Replace(targetDir, Fill); }
+            catch (IOException) { /* iki sürüme birden yer yok */ }
+            if (!swapped)
+            {
+                // Bu sırada Vetra açıldıysa hiçbir dosyaya dokunulmaz. Klasörü başka bir program tutuyorsa dosyalar eskisi gibi üzerine yazılır.
+                ThrowIfRunning();
+                Directory.CreateDirectory(targetDir);
+                Fill(targetDir);
+            }
         }
-        if (!string.Equals(Path.GetFullPath(source), Path.GetFullPath(InstalledExe), StringComparison.OrdinalIgnoreCase))
-            File.Copy(source, InstalledExe, overwrite: true);
 
         if (language is "tr" or "en")
         {
@@ -83,6 +95,11 @@ public static class Installer
         key.SetValue("NoRepair", 1, RegistryValueKind.DWord);
         key.SetValue("EstimatedSize", (int)(totalBytes / 1024), RegistryValueKind.DWord);
         try { DefaultBrowser.PointToInstalled(); } catch { /* kayıt düzeltilemese de kurulum tamamdır */ }
+    }
+
+    private static void ThrowIfRunning()
+    {
+        if (RunningInstalled().Any()) throw new InvalidOperationException(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "tr" ? "Vetra şu an açık. Kapatıp yeniden deneyin." : "Vetra is running. Close it and try again.");
     }
 
     /// <summary>
@@ -142,7 +159,7 @@ public static class Installer
         // Çalışan dosya kendini silemez: kapandıktan birkaç saniye sonra klasörü ayrı, görünmez bir komut siler.
         if (Directory.Exists(InstallDir))
         {
-            var psi = new ProcessStartInfo("cmd.exe", $"/c ping -n 4 127.0.0.1 >nul & rmdir /s /q \"{InstallDir}\"")
+            var psi = new ProcessStartInfo("cmd.exe", $"/c ping -n 4 127.0.0.1 >nul & rmdir /s /q \"{InstallDir}\" & rmdir /s /q \"{FolderSwap.OldOf(InstallDir)}\" & rmdir /s /q \"{FolderSwap.FreshOf(InstallDir)}\"")
             { CreateNoWindow = true, UseShellExecute = false, WindowStyle = ProcessWindowStyle.Hidden };
             Process.Start(psi);
         }

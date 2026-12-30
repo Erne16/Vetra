@@ -1393,6 +1393,10 @@
                                     <TextBlock x:Name="EngineText" Foreground="{DynamicResource FgMuted}"/>
                                 </local:SettingRow>
                                 <Border Style="{StaticResource CardSeparator}"/>
+                                <local:SettingRow Title="Tanıtım" Description="İlk açılışta gösterilen kısa anlatım: şifreler, Windows PIN'i ve ana parola.">
+                                    <Button Content="Yeniden göster" Padding="18,8" Click="ShowTour_Click"/>
+                                </local:SettingRow>
+                                <Border Style="{StaticResource CardSeparator}"/>
                                 <local:SettingRow Title="Verileriniz">
                                     <Button Content="Klasörü aç" Padding="18,8" Click="OpenDataFolder_Click"/>
                                 </local:SettingRow>

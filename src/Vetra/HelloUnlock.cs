@@ -15,7 +15,9 @@ namespace Vetra;
 /// </summary>
 public static class HelloUnlock
 {
-    private const string CredentialName = "VetraVault";
+    private const string OldCredentialName = "VetraVault";
+    /// <summary>Çipteki anahtarın adı veri klasörüne özeldir. Tek ad kullanılırken ikinci profilde PIN'i açmak birincinin anahtarını silip onu kilitli bırakıyordu.</summary>
+    private static string NewCredentialName => "VetraVault-" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(Path.GetFullPath(AppData.Folder).ToLowerInvariant())))[..16];
     private const string FormatName = "vetra-hello";
     private const int FormatVersion = 1;
     private static readonly byte[] Challenge = Encoding.UTF8.GetBytes("vetra-vault-unlock-challenge-v1");
@@ -27,6 +29,8 @@ public static class HelloUnlock
         public string Nonce { get; set; } = "";
         public string Ciphertext { get; set; } = "";
         public string Tag { get; set; } = "";
+        /// <summary>Çipteki anahtarın adı; eski kayıtlarda yoktur.</summary>
+        public string? Credential { get; set; }
     }
 
     private static string FilePath => Path.Combine(AppData.Folder, "vault.hello");
@@ -42,8 +46,10 @@ public static class HelloUnlock
     /// <summary>Sızdırma kaydını siler (Hello ile açmayı kapatır, ya da ana parola değişince eski kayıt geçersiz olur).</summary>
     public static void Disable()
     {
+        var name = OldCredentialName;
+        try { name = JsonSerializer.Deserialize<FileModel>(File.ReadAllText(FilePath))?.Credential ?? OldCredentialName; } catch { name = NewCredentialName; }
         try { File.Delete(FilePath); } catch { }
-        try { _ = KeyCredentialManager.DeleteAsync(CredentialName); } catch { }
+        try { _ = KeyCredentialManager.DeleteAsync(name); } catch { }
     }
 
     /// <summary>Kasa açıkken çağrılır: Windows PIN'i sorulur, kasa anahtarı mühürlenip kaydedilir.</summary>
@@ -54,7 +60,7 @@ public static class HelloUnlock
         byte[]? wrapKey = null;
         try
         {
-            var created = await KeyCredentialManager.RequestCreateAsync(CredentialName, KeyCredentialCreationOption.ReplaceExisting);
+            var created = await KeyCredentialManager.RequestCreateAsync(NewCredentialName, KeyCredentialCreationOption.ReplaceExisting);
             if (created.Status != KeyCredentialStatus.Success) return false;
 
             wrapKey = await DeriveWrapKeyAsync(created.Credential);
@@ -67,7 +73,7 @@ public static class HelloUnlock
             using (var aes = new AesGcm(wrapKey, 16)) aes.Encrypt(nonce, vaultKey, cipher, tag, Aad());
 
             Directory.CreateDirectory(AppData.Folder);
-            var model = new FileModel { Nonce = Convert.ToBase64String(nonce), Ciphertext = Convert.ToBase64String(cipher), Tag = Convert.ToBase64String(tag) };
+            var model = new FileModel { Nonce = Convert.ToBase64String(nonce), Ciphertext = Convert.ToBase64String(cipher), Tag = Convert.ToBase64String(tag), Credential = NewCredentialName };
             var temp = FilePath + ".tmp";
             File.WriteAllText(temp, JsonSerializer.Serialize(model));
             File.Move(temp, FilePath, overwrite: true);
@@ -85,40 +91,71 @@ public static class HelloUnlock
         }
     }
 
+    /// <summary>
+    /// Yeni kayıt gerçekten açılıyor mu? PIN bir kez daha sorulur ve çıkan anahtar kasanınkiyle karşılaştırılır. Başka giriş yolu silinmeden önce denenir.
+    /// </summary>
+    public static async Task<bool> ProveAsync(PasswordVault vault)
+    {
+        byte[]? sealedKey = null, own = null;
+        try
+        {
+            sealedKey = await UnsealAsync();
+            own = vault.CopyKeyForSealing();
+            return sealedKey is not null && CryptographicOperations.FixedTimeEquals(sealedKey, own);
+        }
+        catch { return false; }
+        finally
+        {
+            if (sealedKey is not null) CryptographicOperations.ZeroMemory(sealedKey);
+            if (own is not null) CryptographicOperations.ZeroMemory(own);
+        }
+    }
+
     /// <summary>Windows PIN'i / parmak izi sorulur; doğrulanırsa kasa açılır. Başarısız ya da iptalde false (ana parola hep kullanılabilir).</summary>
     public static async Task<bool> UnlockAsync(PasswordVault vault)
     {
         if (vault.IsUnlocked) return true;
         if (!IsEnrolled || !vault.Exists) return false;
-        byte[]? wrapKey = null;
         byte[]? vaultKey = null;
         try
         {
+            vaultKey = await UnsealAsync();
+            return vaultKey is not null && vault.TryUnlockWithKey(vaultKey);
+        }
+        catch { return false; }
+        finally
+        {
+            if (vaultKey is not null) CryptographicOperations.ZeroMemory(vaultKey);
+        }
+    }
+
+    /// <summary>Mühürlü kasa anahtarını çözer; PIN / parmak izi sorulur. İptalde ya da hatada null.</summary>
+    private static async Task<byte[]?> UnsealAsync()
+    {
+        byte[]? wrapKey = null;
+        try
+        {
             var model = JsonSerializer.Deserialize<FileModel>(File.ReadAllText(FilePath));
-            if (model is null || model.Format != FormatName || model.Version != FormatVersion) return false;
+            if (model is null || model.Format != FormatName || model.Version != FormatVersion) return null;
             var nonce = Convert.FromBase64String(model.Nonce);
             var cipher = Convert.FromBase64String(model.Ciphertext);
             var tag = Convert.FromBase64String(model.Tag);
-            if (nonce.Length != 12 || tag.Length != 16 || cipher.Length != 32) return false;
+            if (nonce.Length != 12 || tag.Length != 16 || cipher.Length != 32) return null;
 
-            var opened = await KeyCredentialManager.OpenAsync(CredentialName);
-            if (opened.Status != KeyCredentialStatus.Success) return false;
+            var opened = await KeyCredentialManager.OpenAsync(model.Credential ?? OldCredentialName);
+            if (opened.Status != KeyCredentialStatus.Success) return null;
 
             wrapKey = await DeriveWrapKeyAsync(opened.Credential); // PIN / parmak izi burada sorulur
-            if (wrapKey is null) return false;
+            if (wrapKey is null) return null;
 
-            vaultKey = new byte[32];
+            var vaultKey = new byte[32];
             using (var aes = new AesGcm(wrapKey, 16)) aes.Decrypt(nonce, cipher, tag, vaultKey, Aad());
-            return vault.TryUnlockWithKey(vaultKey);
+            return vaultKey;
         }
-        catch
-        {
-            return false;
-        }
+        catch { return null; }
         finally
         {
             if (wrapKey is not null) CryptographicOperations.ZeroMemory(wrapKey);
-            if (vaultKey is not null) CryptographicOperations.ZeroMemory(vaultKey);
         }
     }
 

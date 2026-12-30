@@ -105,7 +105,7 @@ public partial class VaultPage : UserControl
         if (!_vault.Exists)
         {
             CreatePanel.Visibility = Visibility.Visible;
-            Dispatcher.BeginInvoke(() => NewPass1.Focus(), System.Windows.Threading.DispatcherPriority.Input);
+            _ = ShowPinStateAsync();
         }
         else if (!_vault.IsUnlocked)
         {
@@ -131,11 +131,24 @@ public partial class VaultPage : UserControl
         {
             ManagerPanel.Visibility = Visibility.Visible;
             Reload();
+            _ = OfferPinAsync();
             Dispatcher.BeginInvoke(() => SearchBox.Focus(), System.Windows.Threading.DispatcherPriority.Input);
         }
     }
 
     // ------------------------------------------------------------------ Kasa oluşturma
+
+    private async Task ShowPinStateAsync()
+        => NoPinPanel.Visibility = await HelloUnlock.IsAvailableAsync() ? Visibility.Collapsed : Visibility.Visible;
+
+    private void PinSettings_Click(object sender, RoutedEventArgs e)
+    {
+        WelcomeTour.OpenPinSettings();
+        // Windows Ayarları'ndan dönünce uyarı kendiliğinden kalksın.
+        if (Window.GetWindow(this) is not { } window) return;
+        void Back(object? s, EventArgs a) { window.Activated -= Back; if (!_vault.Exists) _ = ShowPinStateAsync(); }
+        window.Activated += Back;
+    }
 
     private void NewPass_Changed(object sender, RoutedEventArgs e)
         => NewStrength.Text = StrengthText(NewPass1.Password);
@@ -169,7 +182,9 @@ public partial class VaultPage : UserControl
             {
                 _vault.FinishCreate();
                 AppState.TouchVault();
+                _pinOffered = true; // az önce kuruldu
                 ShowState();
+                AskBackupPassword();
                 return;
             }
             _vault.Lock(); // vazgeçildi: erişilemeyecek bir kasa oluşmasın
@@ -206,7 +221,6 @@ public partial class VaultPage : UserControl
             NewPass1.Clear(); NewPass2.Clear(); AckBox.IsChecked = false;
             AppState.TouchVault();
             ShowState();
-            await QuickUnlock.EnrollAsync(_vault); // günlük açış yine Windows PIN'iyle (vazgeçilirse ana parola kalır)
         }
         catch (Exception ex)
         {
@@ -319,6 +333,7 @@ public partial class VaultPage : UserControl
         var attention = entries.Count(x => reused.Contains(x.Id) || PasswordTools.Strength(x.Password) < 2);
         StatsText.Text = Loc.Fmt("{0} hesap", entries.Count);
         StatsText.ToolTip = ProtectionModeLabel();
+        NoBackupBtn.Visibility = _vault.HasPassword ? Visibility.Collapsed : Visibility.Visible;
         HealthBtn.Visibility = attention > 0 ? Visibility.Visible : Visibility.Collapsed;
         HealthText.Text = Loc.Fmt("{0} şifreyi değiştirmeniz önerilir", attention);
         NoMatchText.Visibility = entries.Count > 0 && _rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -533,6 +548,7 @@ public partial class VaultPage : UserControl
         Item("Başka tarayıcıya aktar…", (_, _) => ExportCsv());
         menu.Items.Add(new Separator());
         Item("Şifrelerimi denetle", Health_Click);
+        Item("PIN ve ana parola nedir?", (_, _) => new WelcomeTour(Window.GetWindow(this), AppState.Settings, () => { }, step: WelcomeTour.PasswordStep).Show());
         Item(_vault.HasPassword ? "Ana parolayı değiştir" : "Ana parola ekle", ChangeMaster_Click);
         menu.IsOpen = true;
     }
@@ -696,9 +712,19 @@ public partial class VaultPage : UserControl
             : "Şifreleriniz hem Windows PIN'iyle hem bu parolayla açılır. Yedeklerinizi ve başka bilgisayarı açmak için de bu parola kullanılır.");
         ChangeOldPanel.Visibility = has ? Visibility.Visible : Visibility.Collapsed;
         ChangeSaveBtn.Content = Loc.T(has ? "Değiştir" : "Ekle");
+        ChangeCancelBtn.Content = Loc.T("Vazgeç");
         RemovePasswordBtn.Visibility = has ? Visibility.Visible : Visibility.Collapsed;
         ChangePanel.Visibility = Visibility.Visible;
         if (has) ChangeOld.Focus(); else ChangeNew1.Focus();
+    }
+
+    /// <summary>Kurulumun ikinci adımı: PIN tek başına kalmasın. Geçilebilir; o zaman hatırlatma listenin üstünde durur.</summary>
+    private void AskBackupPassword()
+    {
+        ChangeMaster_Click(this, new RoutedEventArgs());
+        ChangeTitle.Text = Loc.T("Son adım: yedek parola");
+        ChangeHint.Text = Loc.T("Her gün Windows PIN'inizi kullanacaksınız. Bu parola, PIN'inizi sıfırlarsanız ya da bilgisayar değiştirirseniz şifrelerinize girmek içindir. Uzun bir parola seçip kâğıda yazın.");
+        ChangeCancelBtn.Content = Loc.T("Şimdi değil");
     }
 
     private void ChangeNew_Changed(object sender, RoutedEventArgs e) => ChangeStrength.Text = StrengthText(ChangeNew1.Password);
@@ -774,6 +800,47 @@ public partial class VaultPage : UserControl
         }
         catch (Exception ex) { ShowError(ChangeError, "Kaldırılamadı: " + ex.Message); }
         finally { _busy = false; }
+    }
+
+    // ------------------------------------------------------------------ Çipe bağlı PIN'e geçiş
+
+    private static bool _pinOffered; // Vetra her açıldığında en çok bir kez sorulur; düğme listede durmaya devam eder
+
+    private async Task OfferPinAsync()
+    {
+        var can = await QuickUnlock.CanUpgradeAsync();
+        PinUpgradeBtn.Visibility = can ? Visibility.Visible : Visibility.Collapsed;
+        if (!can || _pinOffered || !_vault.IsUnlocked) return;
+        if (!IsLoaded)
+        {
+            // Sayfa henüz ekranda değil: soru, sayfa görününce sorulur.
+            void Later(object s, RoutedEventArgs a) { Loaded -= Later; _ = OfferPinAsync(); }
+            Loaded += Later;
+            return;
+        }
+        _pinOffered = true;
+        PinUpgrade_Click(this, new RoutedEventArgs());
+    }
+
+    private async void PinUpgrade_Click(object sender, RoutedEventArgs e)
+    {
+        if (_busy || !_vault.IsUnlocked) return;
+        AppState.TouchVault();
+        var text = Loc.T("Bu bilgisayarda Windows PIN'i kurulu. Şifrelerinizin kilidi PIN'e bağlanırsa, bilgisayarınıza giren bir program siz PIN'i yazmadan kilidi açamaz.\n\n") +
+                   (_vault.HasPassword ? "" : Loc.T("Dikkat: ana parolanız yok. Windows PIN'inizi sıfırlarsanız şifrelerinize giremezsiniz. Önce Seçenekler > Ana parola ekle demeniz önerilir.\n\n")) +
+                   Loc.T("PIN'iniz birkaç kez sorulur. Şimdi geçilsin mi?");
+        if (Msg.Show(Window.GetWindow(this), text, Loc.T("Daha güvenli açılış"), MessageBoxButton.YesNo, MessageBoxImage.Question, _vault.HasPassword ? MessageBoxResult.Yes : MessageBoxResult.No) != MessageBoxResult.Yes) return;
+        _busy = true;
+        PinUpgradeBtn.IsEnabled = false;
+        try
+        {
+            var ok = await QuickUnlock.UpgradeAsync(_vault);
+            Msg.Show(Window.GetWindow(this), Loc.T(ok ? "Tamam. Şifrelerinizin kilidi artık Windows PIN'inize bağlı." : "PIN'e geçilemedi. Hiçbir şey değişmedi, şifreleriniz eskisi gibi açılır."),
+                "Vetra", MessageBoxButton.OK, ok ? MessageBoxImage.Information : MessageBoxImage.Warning);
+            PinUpgradeBtn.Visibility = ok ? Visibility.Collapsed : Visibility.Visible;
+            if (_vault.IsUnlocked) Reload();
+        }
+        finally { _busy = false; PinUpgradeBtn.IsEnabled = true; }
     }
 
     private void Lock_Click(object sender, RoutedEventArgs e) => _vault.Lock();

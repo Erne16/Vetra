@@ -2,6 +2,21 @@
 
 ## [Yayımlanmadı]
 
+## [1.5.3]
+
+### Eklenenler
+- **İlk açılış tanıtımı:** Dört kısa adımda şifrelerin nasıl durduğu, Windows PIN'i ile ana parolanın farkı ve yedek parolanın neden gerektiği anlatılır. Ayarlar > Vetra hakkında'dan yeniden açılabilir.
+- **Yedek parola adımı:** Şifreler PIN'le kurulunca yedek olarak bir ana parola istenir; eklenmezse Şifreler sayfasında hatırlatılır. Windows PIN'i kurulu değilse kurulumdan önce söylenir.
+- **Çipe bağlı PIN'e geçiş:** Windows PIN'i sonradan kurulduysa Şifreler sayfası daha güvenli açılışa geçmeyi önerir. Yeni yolun açtığı denendikten sonra eski kayıt silinir.
+- **Şifre önerisi sırası:** En son kullandığınız hesap en üstte durur ve "Son kullanılan" yazar. Sayfada bir e-posta ya da kullanıcı adı yazdıysanız, şifre alanında önce o hesap önerilir; adı ve şifreyi ayrı sayfalarda soran sitelerde de.
+
+### Düzeltilenler
+- **Yarım kalan güncelleme:** Güncelleme kurulurken Vetra açılırsa eski ve yeni dosyalar karışabiliyordu. Yeni sürüm artık yanda hazırlanıp eskisiyle bir anda değiştirilir; Vetra açıksa hiçbir dosyaya dokunulmaz.
+- **İki profilde Windows PIN'i:** İkinci profilde PIN'le açmayı etkinleştirmek birinci profilinkini bozuyordu.
+- **Kaybolan şifre listesi:** E-postayı yazıp şifre alanına geçince liste açılır açılmaz kapanıyordu.
+- **Kapanmayan paneller:** Adres önerileri, menüler, kalkan ve diğer paneller sayfaya tıklayınca kapanır.
+- **Gizli arama kısayolları kaldırıldı:** "yt music" yazınca sormadan YouTube'da "music" aranıyordu; "w", "so", "gh" ve "maps" ile başlayanlarda ve arama motorunun önerilerinde de aynısı oluyordu. Yazdığınız artık olduğu gibi aranır.
+
 ## [1.5.2]
 
 ### Eklenenler

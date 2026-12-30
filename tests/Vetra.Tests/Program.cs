@@ -455,9 +455,9 @@ Test("adres mi arama mı", () =>
     Eq(Omnibox.Resolve("youtube"), "https://www.google.com/search?q=youtube");      // tek kelime: Brave/Chrome gibi arama yapılır
     Eq(Omnibox.Resolve("hdfilmcehennemi"), "https://www.google.com/search?q=hdfilmcehennemi");
     Eq(Omnibox.Resolve("youtube.com"), "https://youtube.com");
-    Eq(Omnibox.Resolve("yt kedi videosu"), "https://www.youtube.com/results?search_query=kedi%20videosu");
-    Eq(Omnibox.Resolve("gh vetra"), "https://github.com/search?q=vetra");
-    Eq(Omnibox.Resolve("yt"), "https://www.google.com/search?q=yt");                   // tek başına kısayol arama olur
+    // Gizli kısayol yoktur: "yt music" yazan YouTube'a değil arama motoruna gider.
+    foreach (var q in new[] { "yt m", "gh vetra", "w harfi", "so what", "maps ankara" }) Eq(Omnibox.Resolve(q), "https://www.google.com/search?q=" + Uri.EscapeDataString(q));
+    Eq(Omnibox.Resolve("yt"), "https://www.google.com/search?q=yt");
     Eq(Omnibox.Resolve("ytx kedi"), "https://www.google.com/search?q=ytx%20kedi");
     Eq(Omnibox.Resolve("www.google.com/search?q=x"), "https://www.google.com/search?q=x");
 });
@@ -875,6 +875,29 @@ Test("kasa: yalnızca şifre değiştirilince not ve doğrulama kodu kalır, yen
     True(v.ChangePassword(e.Id, "yeni")); False(v.ChangePassword("yok", "x")); v.Lock(); True(v.TryUnlock("ana"));
     var r = v.Entries.Single(); Eq(v.GetPassword(r.Id), "yeni"); Eq(r.Notes, "not"); Eq(r.TotpSecret, "JBSWY3DP");
 });
+Test("şifre önerisi: yazılan hesap, sonra en son kullanılan üstte; kullanım tarihi saklanır", () =>
+{
+    CleanData();
+    var path = Path.Combine(dataDir, "son.vetra");
+    var v = new PasswordVault(path, new KdfParams(8192, 1, 1));
+    v.Create("deneme-parola-1");
+    foreach (var u in new[] { "ali@x.com", "berk@x.com", "can@x.com" }) v.Add(new VaultEntry { Id = u[..1], Origin = "https://s.example", Username = u, Password = "p" + u[0] });
+    string Names(string typed = "") => string.Concat(PasswordMatch.Order(v.FindForOrigin("https://s.example"), typed).Select(e => e.Id));
+    Eq(Names(), "abc");                                  // hiç kullanılmadıysa eski sıra
+    var modified = v.Entries.First(e => e.Id == "c").Modified;
+    v.MarkUsed("c");
+    Eq(Names(), "cab");
+    Eq(v.Entries.First(e => e.Id == "c").Modified, modified);   // eşitlemede "değişti" sayılmasın
+    Eq(Names("BERK@x.com"), "bca");                      // yazılan hesap, son kullanılandan önce gelir
+    Eq(Names("al"), "acb");
+    Eq(Names("baska@y.com"), "cab");
+    v.MarkUsed("a");                                     // bir dakika geçmeden başka hesaba geçilse de sıra değişir
+    Eq(Names(), "acb");
+    var again = new PasswordVault(path, new KdfParams(8192, 1, 1));
+    True(again.TryUnlock("deneme-parola-1"));
+    True(again.Entries.First(e => e.Id == "a").LastUsed is not null, "kilitlenip açılınca unutulmasın");
+});
+
 Test("kasa: FindForOrigin yalnızca birebir aynı kaynakta eşleşir (şema, alan adı, port)", () =>
 {
     var v = FreshVault("h"); v.Create("ana");
@@ -1962,6 +1985,47 @@ Test("klasör eşitleme: silinen yer imi ve şifre geri gelmez, sonradan yeniden
         True(b2.Contains("https://sil.example/"));
     }
     finally { SyncDeletes.Enabled = false; CleanData(); }
+});
+
+Test("güncelleme: klasör bir anda değişir; içinden program çalışıyorsa eskisi bozulmadan kalır", () =>
+{
+    var root = Path.Combine(dataDir, "degis");
+    if (Directory.Exists(root)) Directory.Delete(root, true);
+    var target = Path.Combine(root, "Vetra");
+    void Fill(string f, string v) { Directory.CreateDirectory(Path.Combine(f, "locales")); File.WriteAllText(Path.Combine(f, "a.txt"), v); File.WriteAllText(Path.Combine(f, "locales", "b.txt"), v); }
+    string State() => File.ReadAllText(Path.Combine(target, "a.txt")) + File.ReadAllText(Path.Combine(target, "locales", "b.txt"));
+    True(FolderSwap.Replace(target, f => Fill(f, "1")));          // ilk kurulum
+    File.WriteAllText(Path.Combine(target, "artik.dll"), "x");
+    True(FolderSwap.Replace(target, f => Fill(f, "2")));
+    Eq(State(), "22");
+    False(File.Exists(Path.Combine(target, "artik.dll")), "eski sürümden dosya kalmamalı");
+    Eq(Directory.GetDirectories(root).Length, 1);
+
+    // Klasörün içinden bir program çalışıyor (kurulum sırasında açılan Vetra gibi)
+    var exe = Path.Combine(target, "calisan.exe");
+    File.Copy(Path.Combine(Environment.SystemDirectory, "PING.EXE"), exe);
+    using (var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe, "-n 60 127.0.0.1") { CreateNoWindow = true, UseShellExecute = false, WorkingDirectory = root })!)
+    {
+        try
+        {
+            False(FolderSwap.Replace(target, f => Fill(f, "3"), attempts: 2, waitMs: 20));
+            Eq(State(), "22");
+            True(File.Exists(exe));
+        }
+        finally { p.Kill(); p.WaitForExit(); }
+    }
+
+    // Kopyalama yarıda kalırsa eski kurulum durur
+    var threw = false;
+    try { FolderSwap.Replace(target, f => { File.WriteAllText(Path.Combine(f, "a.txt"), "yarım"); throw new IOException("disk dolu"); }); } catch (IOException) { threw = true; }
+    True(threw);
+    Eq(State(), "22");
+
+    // Ad değişirken bilgisayar kapandı: yalnızca ".eski" kaldı
+    Directory.Move(target, FolderSwap.OldOf(target));
+    FolderSwap.Recover(target);
+    Eq(State(), "22");
+    Directory.Delete(root, true);
 });
 
 Test("uzantı güncelleme: yanıt, sürüm, izin karşılaştırması ve yerine koyma", () =>

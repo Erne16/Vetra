@@ -26,6 +26,9 @@ public sealed class VaultEntry
     public DateTime Created { get; set; } = DateTime.UtcNow;
     public DateTime Modified { get; set; } = DateTime.UtcNow;
 
+    /// <summary>Bu hesapla en son ne zaman giriş yapıldı ya da dolduruldu; hiç kullanılmadıysa null. Doldurma listesinin sırası bundan gelir.</summary>
+    public DateTime? LastUsed { get; set; }
+
     /// <summary>Bir adresten kaynak (origin) üretir; http/https olmayan ya da bozuk adreslerde boş döner.</summary>
     public static string OriginOf(string? url)
     {
@@ -414,6 +417,16 @@ public sealed class PasswordVault
         RefreshMemorySecrets();
         Save();
         return true;
+    }
+
+    /// <summary>Hesap kullanıldı. "Değiştirildi" tarihi oynamaz: eşitlemede eski şifre yeni sayılmasın.</summary>
+    public void MarkUsed(string id)
+    {
+        EnsureUnlocked();
+        if (_entries.FirstOrDefault(e => e.Id == id) is not { } entry) return;
+        if (entry.LastUsed is { } last && DateTime.UtcNow - last < TimeSpan.FromMinutes(1) && _entries.All(e => e == entry || e.LastUsed is not { } o || o <= last)) return;
+        entry.LastUsed = DateTime.UtcNow;
+        Save();
     }
 
     public void Update(VaultEntry entry)

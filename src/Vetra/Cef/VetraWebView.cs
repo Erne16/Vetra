@@ -231,6 +231,9 @@ public sealed class VetraWebView : Grid, IDisposable
     /// <summary>Klavye şu an bu sayfada mı? WPF'in odak bilgisi yetmez: sayfanın penceresi Chromium'undur, tıklama WPF'e hiç uğramaz.</summary>
     public bool HasNativeFocus => _browser is { } b && b.Handle != IntPtr.Zero && IsChild(b.Handle, GetFocus());
 
+    /// <summary>Bu pencere (Chromium'un iç pencerelerinden biri) bu sayfaya mı ait?</summary>
+    public bool Owns(IntPtr window) => _browser is { } b && b.Handle != IntPtr.Zero && IsChild(b.Handle, window);
+
     public new bool Focus()
     {
         if (_browser is null) return base.Focus();

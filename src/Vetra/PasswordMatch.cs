@@ -40,6 +40,20 @@ public static class PasswordMatch
     private static Decision Nothing(string username) => new(Action.None, username, null, Array.Empty<VaultEntry>());
 
     /// <summary>
+    /// Doldurma listesinin sırası: önce sayfada yazılan hesap (tam ad, sonra başı uyan), sonra en son kullanılan. Gerisi geldiği sırada kalır.
+    /// </summary>
+    public static IReadOnlyList<VaultEntry> Order(IEnumerable<VaultEntry> entries, string typedUser = "")
+        => entries.OrderByDescending(e => Fits(e, typedUser)).ThenByDescending(e => e.LastUsed ?? DateTime.MinValue).ToList();
+
+    /// <summary>2: yazılan ad bu hesap. 1: yazılan, hesabın başı (ör. "@" öncesi). 0: ilgisi yok ya da bir şey yazılmamış.</summary>
+    public static int Fits(VaultEntry entry, string typedUser)
+    {
+        typedUser = typedUser.Trim();
+        if (typedUser.Length == 0) return 0;
+        return string.Equals(entry.Username, typedUser, StringComparison.OrdinalIgnoreCase) ? 2 : entry.Username.StartsWith(typedUser, StringComparison.OrdinalIgnoreCase) ? 1 : 0;
+    }
+
+    /// <summary>
     /// Şifre GÜNCELLEMEYİ önermek için iki adres aynı site mi? Doldurmada kullanılmaz (bkz. <see cref="CanFill"/>). İkisi de https olmalı;
     /// ortak barındırma ve tanınmayan ülke uzantılarında ("com.ar") yalnızca birebir aynı adres kabul edilir.
     /// </summary>

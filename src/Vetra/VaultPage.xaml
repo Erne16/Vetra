@@ -27,12 +27,17 @@
                     <TextBlock Text="Şifrelerinizi Vetra saklasın" FontSize="22" FontWeight="SemiBold" Margin="0,14,0,8"/>
                     <TextBlock Style="{StaticResource Hint}" FontSize="13.5"
                                Text="Şifreleriniz yalnızca bu bilgisayarda, kilitli olarak durur. Kilidi bilgisayarınızı açarken kullandığınız Windows PIN'iyle açarsınız."/>
+                    <!-- PIN yoksa Vetra daha zayıf bir yola düşer: önce PIN kurulması önerilir -->
+                    <StackPanel x:Name="NoPinPanel" Visibility="Collapsed" Margin="0,18,0,0">
+                        <TextBlock TextWrapping="Wrap" Text="Bu bilgisayarda Windows PIN'i kurulu değil. Önce PIN kurarsanız şifreleriniz daha iyi korunur."/>
+                        <Button Content="Windows'ta PIN kur" Padding="16,9" Margin="0,8,0,0" HorizontalAlignment="Left" Click="PinSettings_Click"/>
+                    </StackPanel>
                     <Button x:Name="CreateWinBtn" Content="Başla" IsDefault="True" Padding="20,10" Margin="0,22,0,0"
                             HorizontalAlignment="Left" Click="CreateWin_Click" AutomationProperties.Name="Windows PIN'iyle oluştur"/>
                     <TextBlock x:Name="CreateWinError" Style="{StaticResource Err}"/>
                     <CheckBox x:Name="UsePasswordBox" Margin="0,22,0,0" Checked="UsePassword_Changed" Unchecked="UsePassword_Changed"
                               AutomationProperties.Name="Ana parola da belirle">
-                        <TextBlock TextWrapping="Wrap" Text="Ayrıca bir ana parola belirle (isteğe bağlı). Şifrelerinizi başka bir bilgisayara taşımak için gerekir."/>
+                        <TextBlock TextWrapping="Wrap" Text="PIN kullanmadan, yalnızca ana parolayla kur"/>
                     </CheckBox>
                     <StackPanel x:Name="PasswordFields" Visibility="Collapsed">
                     <TextBlock Text="Ana parola" Margin="0,16,0,6"/>
@@ -45,7 +50,7 @@
                                    Text="Ana parolamı kaybedersem şifrelerime ulaşılamayacağını ve kurtarma yolu olmadığını anlıyorum."/>
                     </CheckBox>
                     <TextBlock x:Name="CreateError" Style="{StaticResource Err}"/>
-                    <Button x:Name="CreateBtn" Content="Başla" Padding="20,10" Margin="0,22,0,0"
+                    <Button x:Name="CreateBtn" Style="{StaticResource PrimaryButton}" Content="Başla" Padding="20,10" Margin="0,22,0,0"
                             HorizontalAlignment="Left" Click="Create_Click"/>
                     </StackPanel>
                 </StackPanel>
@@ -104,6 +109,22 @@
                                 <Path Data="{StaticResource IconWarning}" Fill="{DynamicResource Warn}" Width="16" Height="16" Stretch="Uniform" Margin="0,0,12,0"/>
                                 <Path DockPanel.Dock="Right" Data="{StaticResource IconChevronRight}" Fill="{DynamicResource FgMuted}" Width="10" Height="10" Stretch="Uniform" Margin="8,0,0,0"/>
                                 <TextBlock x:Name="HealthText" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                            </DockPanel>
+                        </Button>
+                        <!-- Yedek parola yoksa durur: PIN sıfırlanırsa şifrelere girilemez -->
+                        <Button x:Name="NoBackupBtn" Style="{StaticResource RowButton}" Padding="12,9" Margin="0,0,0,8" Click="ChangeMaster_Click" Visibility="Collapsed" AutomationProperties.Name="Yedek parola ekle">
+                            <DockPanel>
+                                <Path Data="{StaticResource IconKey}" Fill="{DynamicResource Warn}" Width="16" Height="16" Stretch="Uniform" Margin="0,0,12,0"/>
+                                <Path DockPanel.Dock="Right" Data="{StaticResource IconChevronRight}" Fill="{DynamicResource FgMuted}" Width="10" Height="10" Stretch="Uniform" Margin="8,0,0,0"/>
+                                <TextBlock Text="Yedek parolanız yok, ekleyin" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                            </DockPanel>
+                        </Button>
+                        <!-- Yalnızca şifreler hâlâ zayıf yolla açılıyorsa ve bu bilgisayarda PIN kuruluysa görünür -->
+                        <Button x:Name="PinUpgradeBtn" Style="{StaticResource RowButton}" Padding="12,9" Margin="0,0,0,8" Click="PinUpgrade_Click" Visibility="Collapsed" AutomationProperties.Name="PIN'e geç">
+                            <DockPanel>
+                                <Path Data="{StaticResource IconLock}" Fill="{DynamicResource Accent}" Width="16" Height="16" Stretch="Uniform" Margin="0,0,12,0"/>
+                                <Path DockPanel.Dock="Right" Data="{StaticResource IconChevronRight}" Fill="{DynamicResource FgMuted}" Width="10" Height="10" Stretch="Uniform" Margin="8,0,0,0"/>
+                                <TextBlock Text="Daha güvenli açılışa geç: Windows PIN'i" VerticalAlignment="Center" TextWrapping="Wrap"/>
                             </DockPanel>
                         </Button>
                     </StackPanel>
@@ -250,7 +271,7 @@
             <Border Style="{StaticResource Card}" Background="{DynamicResource BgRaised}" Width="460" Padding="28,24"
                     VerticalAlignment="Center" HorizontalAlignment="Center">
                 <StackPanel>
-                    <TextBlock x:Name="ChangeTitle" Text="Ana parolayı değiştir" FontSize="20" Margin="0,0,0,8"/>
+                    <TextBlock x:Name="ChangeTitle" Text="Ana parolayı değiştir" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,8"/>
                     <TextBlock x:Name="ChangeHint" Style="{StaticResource Hint}" Margin="0,0,0,14"/>
                     <StackPanel x:Name="ChangeOldPanel">
                         <TextBlock Text="Şimdiki ana parola" Margin="0,0,0,6"/>
@@ -266,8 +287,8 @@
                     </CheckBox>
                     <TextBlock x:Name="ChangeError" Style="{StaticResource Err}"/>
                     <StackPanel Orientation="Horizontal" Margin="0,20,0,0">
-                        <Button x:Name="ChangeSaveBtn" Content="Değiştir" Padding="20,9" Click="ChangeSave_Click"/>
-                        <Button Content="Vazgeç" Padding="20,9" Margin="10,0,0,0" Click="ChangeCancel_Click"/>
+                        <Button x:Name="ChangeSaveBtn" Style="{StaticResource PrimaryButton}" Content="Değiştir" Padding="20,9" Click="ChangeSave_Click"/>
+                        <Button x:Name="ChangeCancelBtn" Content="Vazgeç" Padding="20,9" Margin="10,0,0,0" Click="ChangeCancel_Click"/>
                     </StackPanel>
                     <Button x:Name="RemovePasswordBtn" Content="Ana parolayı kaldır" Padding="14,7" Margin="0,16,0,0"
                             HorizontalAlignment="Left" Click="RemovePassword_Click"/>

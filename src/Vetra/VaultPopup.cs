@@ -152,7 +152,7 @@ public static class VaultPopup
             Border Rule() => new() { Height = 1, Background = Res("Border"), Margin = new Thickness(0, 4, 0, 4) };
 
             var origin = VaultEntry.OriginOf(currentUrl);
-            var matches = origin.Length > 0 ? vault.FindForOrigin(origin) : new List<VaultEntry>();
+            var matches = PasswordMatch.Order(origin.Length > 0 ? vault.FindForOrigin(origin) : new List<VaultEntry>());
             if (matches.Count == 0)
                 root.Children.Add(Text(origin.Length > 0 ? "Bu site için kayıtlı hesap yok." : "Bu sayfada kullanılacak hesap yok.", 13, "FgMuted", margin: new Thickness(16, 6, 16, 12)));
             foreach (var entry in matches)

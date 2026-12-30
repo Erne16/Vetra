@@ -32,6 +32,22 @@ public static class QuickUnlock
     public static async Task<bool> UnlockAsync(PasswordVault vault)
         => HelloUnlock.IsEnrolled ? await HelloUnlock.UnlockAsync(vault) : await WindowsLogonUnlock.UnlockAsync(vault);
 
+    /// <summary>Şifreler hâlâ zayıf yolla (Windows hesabı) açılıyor, ama bu bilgisayarda artık çipe bağlı PIN var mı?</summary>
+    public static async Task<bool> CanUpgradeAsync()
+        => WindowsLogonUnlock.IsEnrolled && (HelloUnlock.IsEnrolled || await HelloUnlock.IsAvailableAsync());
+
+    /// <summary>
+    /// Zayıf yoldan çipe bağlı PIN'e geçer. Eski kayıt ancak yeni yolun gerçekten açtığı görüldükten sonra silinir; bir şey olmazsa her şey eskisi gibi kalır.
+    /// </summary>
+    public static async Task<bool> UpgradeAsync(PasswordVault vault)
+    {
+        if (!vault.IsUnlocked || !WindowsLogonUnlock.IsEnrolled) return false;
+        if (!await HelloUnlock.EnrollAsync(vault)) return false;
+        if (!await HelloUnlock.ProveAsync(vault)) { HelloUnlock.Disable(); return false; }
+        WindowsLogonUnlock.Disable();
+        return true;
+    }
+
     /// <summary>Hello varsa güçlü yol; yoksa kullanıcıya sınırı açıkça söyleyip onay alınır.</summary>
     public static async Task<bool> EnrollAsync(PasswordVault vault)
     {

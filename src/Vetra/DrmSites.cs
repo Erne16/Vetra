@@ -10,7 +10,7 @@ public static class DrmSites
     private static readonly HashSet<string> ApprovedOnly = new(StringComparer.OrdinalIgnoreCase)
     { "netflix.com", "disneyplus.com", "primevideo.com", "hbomax.com", "max.com", "tv.apple.com" };
 
-    /// <summary>Widevine kuruluysa çalışabilecek siteler: yalnızca "Korumalı içerik (DRM)" kapalıyken uyarılır.</summary>
+    /// <summary>Widevine kuruluysa çalışabilecek siteler: yalnızca "Korumalı video ve müzik" kapalıyken uyarılır.</summary>
     private static readonly HashSet<string> NeedsModule = new(StringComparer.OrdinalIgnoreCase)
     { "open.spotify.com", "music.apple.com", "listen.tidal.com", "deezer.com", "music.amazon.com", "mubi.com", "exxen.com", "todtv.com.tr", "ssportplus.com" };
 

@@ -20,9 +20,49 @@ public static partial class Extensions
     /// </summary>
     public static async Task<string> DownloadFromStoreAsync(string id, bool preferEdge = false)
     {
-        using var http = AppNet.CreateClient("Uzantı indirme (mağaza)", userInitiated: true, TimeSpan.FromSeconds(90),
-            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36 Edg/130.0");
-        var chrome = "https://clients2.google.com/service/update2/crx?response=redirect&acceptformat=crx2,crx3&prodversion=130.0&x=id%3D" + id + "%26installsource%3Dondemand%26uc";
+        using var http = StoreClient("Uzantı indirme (mağaza)", userInitiated: true);
+        return await DownloadAsync(http, id, preferEdge, Path.Combine(Root, id));
+    }
+
+    private static HttpClient StoreClient(string purpose, bool userInitiated) => AppNet.CreateClient(purpose, userInitiated, TimeSpan.FromSeconds(90),
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36 Edg/130.0");
+
+    /// <summary>
+    /// Mağazadan yüklenen uzantılara yeni sürüm çıkmış mı bakar, çıkmışsa imzasını denetleyip hazırlar. Daha fazla izin isteyen sürüm
+    /// kendiliğinden hazırlanmaz: adı ve klasörü döner, kullanıcı onaylarsa <see cref="MarkReady"/> çağrılır.
+    /// </summary>
+    public static async Task<List<(string Name, string Folder)>> CheckUpdatesAsync(Prefs prefs)
+    {
+        var ask = new List<(string, string)>();
+        using var http = StoreClient("Uzantı güncelleme denetimi (mağaza)", userInitiated: false);
+        foreach (var ext in prefs.Extensions.ToList())
+        {
+            try
+            {
+                var id = Path.GetFileName(ext.Folder);
+                if (id.Length != 32 || ParseStoreId(id) != id || !SafePaths.IsStrictlyUnder(ext.Folder, Root)) continue; // klasörden yüklenenin mağazası yok
+                if (VersionOf(ext.Folder) is not { } current) continue;
+                foreach (var edge in new[] { false, true })
+                {
+                    var xml = await http.GetStringAsync((edge ? "https://edge.microsoft.com/extensionwebstorebase/v1/crx" : "https://clients2.google.com/service/update2/crx")
+                        + "?response=updatecheck&acceptformat=crx3&prodversion=" + CefSharp.Cef.ChromiumVersion + "&x=id%3D" + id + "%26v%3D" + current + "%26uc");
+                    if (!IsNewerVersion(ParseUpdateCheck(xml), current)) continue;
+                    var staged = Path.Combine(StagingRoot(Root), id);
+                    if (!IsNewerVersion(VersionOf(staged), current)) await DownloadAsync(http, id, edge, staged);
+                    if (!IsNewerVersion(VersionOf(staged), current)) break;
+                    if (AsksForMore(ext.Folder, staged)) ask.Add((ext.Name, staged)); else MarkReady(staged);
+                    break;
+                }
+            }
+            catch (NetBlockedException) { return ask; }
+            catch (Exception ex) { DebugTrace.Write("uzantı güncellenemedi: " + ex.Message); }
+        }
+        return ask;
+    }
+
+    private static async Task<string> DownloadAsync(HttpClient http, string id, bool preferEdge, string folder)
+    {
+        var chrome = "https://clients2.google.com/service/update2/crx?response=redirect&acceptformat=crx3&prodversion=" + CefSharp.Cef.ChromiumVersion + "&x=id%3D" + id + "%26installsource%3Dondemand%26uc";
         var edge = "https://edge.microsoft.com/extensionwebstorebase/v1/crx?response=redirect&x=id%3D" + id + "%26installsource%3Dondemand%26uc";
         Exception? last = null;
         foreach (var url in preferEdge ? new[] { edge, chrome } : new[] { chrome, edge })
@@ -34,7 +74,7 @@ public static partial class Extensions
                 var bytes = await response.Content.ReadAsByteArrayAsync();
                 if (bytes.Length > 64 * 1024 * 1024) throw new InvalidDataException("Paket çok büyük.");
                 if (bytes.Length < 16 || bytes[0] != 'C' || bytes[1] != 'r') { last = new InvalidDataException("Mağaza bu kimlikle bir paket vermedi."); continue; }
-                var folder = Path.Combine(Root, id);
+                RevocationList.VerifyExtension(bytes, id); // imzası uzantının kimliğine ait değilse açılmaz
                 ExtractCrx(bytes, folder);
                 return folder;
             }

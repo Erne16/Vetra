@@ -27,6 +27,36 @@ public partial class MainWindow
         t.Start();
     }
 
+    private static bool _extensionUpdatesScheduled;
+
+    /// <summary>Pencere açıldıktan 40 sn sonra, süreç başına bir kez uzantıların yeni sürümüne bakılır (en çok günde bir).</summary>
+    private void ScheduleExtensionUpdates()
+    {
+        if (_isPrivate || _appMode || _extensionUpdatesScheduled) return;
+        _extensionUpdatesScheduled = true;
+        var t = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(40) };
+        t.Tick += async (_, _) =>
+        {
+            t.Stop();
+            try
+            {
+                if (_prefs.Extensions.Count == 0 || !Extensions.ShouldCheckUpdates(_prefs.AutoUpdateExtensions, AppNet.SilentMode, _isPrivate, _prefs.LastExtensionCheckUtc, DateTime.UtcNow)) return;
+                _prefs.LastExtensionCheckUtc = DateTime.UtcNow;
+                _prefs.Save();
+                var ask = await Extensions.CheckUpdatesAsync(_prefs);
+                if (ask.Count == 0 || !IsLoaded) return;
+                var (name, folder) = ask[0]; // kalanlar bir sonraki denetimde sorulur
+                ShowInfoBar(Loc.Fmt("“{0}” uzantısının yeni sürümü daha fazla izin istiyor.", name), "İzinleri göster", () =>
+                {
+                    HideInfoBar();
+                    if (Extensions.ConfirmPermissions(this, folder)) { Extensions.MarkReady(folder); ShowToast("Uzantı, Vetra'yı bir sonraki açışınızda güncellenecek."); }
+                }, "Şimdi değil", HideInfoBar, "IconPuzzle");
+            }
+            catch (Exception ex) { DebugTrace.Write("uzantı denetimi: " + ex.Message); }
+        };
+        t.Start();
+    }
+
     private static bool CanApplySilently => Updater.IsInstalledCopy(Environment.ProcessPath, Installer.InstalledExe);
 
     private async Task MaybeAutoCheckUpdatesAsync()

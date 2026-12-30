@@ -345,8 +345,7 @@ public partial class MainWindow
         };
 
         ApplyTrackingPrevention(core);
-        core.WebResourceRequested += (_, e) => OnResourceRequested(tab, e);
-        core.NavigationStarting += (_, e) => OnNavigationStarting(tab, core, e);
+        HookRequests(tab, core);
         // Sayfadaki video/oyun tam ekrana geçince pencere de tam ekran olur (sekme şeridi ve araç çubuğu gizlenir).
         core.ContainsFullScreenElementChanged += (_, _) =>
         {
@@ -507,30 +506,12 @@ public partial class MainWindow
         };
 
         // target=_blank ve window.open: istenmeyen açılır pencereleri engelle, diğerlerini yeni sekmede aç.
+        core.HostPopup = e => HostPopup(tab, core, e);
+        core.ClosedByPage += (_, _) => CloseTab(tab);
         core.NewWindowRequested += (_, e) =>
         {
             e.Handled = true;
-            if (_prefs.BlockPopups && IsWebAddress(core.Source) && IsWebAddress(e.Uri))
-            {
-                var srcHost = HostOf(core.Source);
-                if (srcHost is not null && !_prefs.IsDisabledFor(srcHost) && !_prefs.IsPopupAllowedFor(srcHost) && !_temporaryPopups.Contains(srcHost) &&
-                    // Kendiliğinden açılanlar ve sayfanın herhangi bir yerine tıklayınca açılan, listelerdeki reklam adresleri.
-                    (!e.IsUserInitiated || _prefs.BlockAds && _filters.ShouldBlock(e.Uri, srcHost, ResType.Popup)))
-                {
-                    tab.BlockedCount++;
-                    AppState.RecordBlocked(srcHost);
-                    if (tab == Current)
-                    {
-                        UpdateShield();
-                        Dispatcher.BeginInvoke(() => ShowInfoBar(
-                            Loc.Fmt("{0} sitesinde bir açılır pencere engellendi.", srcHost),
-                            "Aç", () => _ = AddTabAsync(e.Uri, tab.IsDisposable, tab.ContainerName, tab.DisposableProfile),
-                            "Her zaman izin ver", () => { if (LeavesNoTrace(tab)) _temporaryPopups.Add(srcHost); else { _prefs.SetPopupAllowedFor(srcHost, true); _prefs.Save(); } _ = AddTabAsync(e.Uri, tab.IsDisposable, tab.ContainerName, tab.DisposableProfile); },
-                            "IconShield"));
-                    }
-                    return;
-                }
-            }
+            if (BlocksPopup(tab, core, e)) return;
             // Orta tık / Ctrl+tık: arka planda açılır (aktif sekme değişmez) ve hemen yüklenir; sekmeye geçince sayfa hazırdır.
             if (e.IsBackground && !tab.IsDisposable && tab.ContainerName is null && IsWebAddress(e.Uri))
             {
@@ -540,6 +521,15 @@ public partial class MainWindow
             // Tek kullanımlık / konteyner sekmesinden açılan pencere aynı profili paylaşır (ör. giriş açılır pencereleri çalışsın, veri sızmasın).
             _ = AddTabAsync(e.Uri, tab.IsDisposable, tab.ContainerName, tab.DisposableProfile);
         };
+    }
+
+    /// <summary>İstek ve gezinme koruması bir motora bir kez bağlanır (açılır pencerede sekme hazırlanmadan önce bağlanmıştır).</summary>
+    private void HookRequests(BrowserTab tab, VetraWebCore core)
+    {
+        if (ReferenceEquals(tab.HookedCore, core)) return;
+        tab.HookedCore = core;
+        core.WebResourceRequested += (_, e) => OnResourceRequested(tab, e);
+        core.NavigationStarting += (_, e) => OnNavigationStarting(tab, core, e);
     }
 
     private void CloseTab(BrowserTab tab)
@@ -1329,7 +1319,7 @@ public partial class MainWindow
         if (e.OriginalSource is DependencyObject source &&
             ItemsControl.ContainerFromElement((ItemsControl)sender, source) is ListBoxItem { DataContext: BrowserTab tab })
         {
-            CloseTab(tab);
+            _ = RequestCloseAsync(tab);
             e.Handled = true;
         }
     }
@@ -1337,7 +1327,7 @@ public partial class MainWindow
     private void CloseTab_Click(object sender, RoutedEventArgs e)
     {
         e.Handled = true;
-        if (sender is FrameworkElement { DataContext: BrowserTab tab }) CloseTab(tab);
+        if (sender is FrameworkElement { DataContext: BrowserTab tab }) _ = RequestCloseAsync(tab);
     }
 
     // ---------------------------------------------------------------- Kapatılan sekmeler, yenileme, ana sayfa
@@ -1535,9 +1525,9 @@ public partial class MainWindow
             () => { _bookmarks.Toggle(tabUrl!, string.IsNullOrWhiteSpace(tab.Title) ? tabUrl! : tab.Title); UpdateStar(); if (_prefs.ShowBookmarksBar) RebuildBookmarksBar(); },
             IsWebAddress(tabUrl) && !tab.NoTrace);
         menu.Items.Add(new Separator { Margin = new Thickness(0, 4, 0, 4) });
-        Item("IconClose", "Sekmeyi kapat", () => CloseTab(tab));
-        Item("IconClose", "Diğer sekmeleri kapat", () => { foreach (var t in _tabs.Where(t => t != tab && !t.IsPinned).ToList()) CloseTab(t); }, _tabs.Count > 1);
-        Item("IconClose", "Sağdaki sekmeleri kapat", () => { foreach (var t in _tabs.Skip(index + 1).Where(t => !t.IsPinned).ToList()) CloseTab(t); }, index < _tabs.Count - 1);
+        Item("IconClose", "Sekmeyi kapat", () => _ = RequestCloseAsync(tab));
+        Item("IconClose", "Diğer sekmeleri kapat", () => _ = RequestCloseAsync(_tabs.Where(t => t != tab && !t.IsPinned).ToArray()), _tabs.Count > 1);
+        Item("IconClose", "Sağdaki sekmeleri kapat", () => _ = RequestCloseAsync(_tabs.Skip(index + 1).Where(t => !t.IsPinned).ToArray()), index < _tabs.Count - 1);
         if (_closedTabs.Count > 0)
         {
             menu.Items.Add(new Separator { Margin = new Thickness(0, 4, 0, 4) });
@@ -1631,8 +1621,7 @@ public partial class MainWindow
 
     private void CloseTabGroup(string groupName)
     {
-        foreach (var t in _tabs.Where(t => !t.IsPinned && string.Equals(t.GroupName, groupName, StringComparison.CurrentCultureIgnoreCase)).ToList())
-            CloseTab(t);
+        _ = RequestCloseAsync(_tabs.Where(t => !t.IsPinned && string.Equals(t.GroupName, groupName, StringComparison.CurrentCultureIgnoreCase)).ToArray());
     }
 
     private void ToggleGroupCollapse(string groupName)

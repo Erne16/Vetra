@@ -1910,6 +1910,114 @@ Test("klasör eşitleme: şifreler ve yer imleri şifreli birleşir, düz metin 
     Eq(v1.Entries.Count, 2);
 });
 
+Test("klasör eşitleme: silinen yer imi ve şifre geri gelmez, sonradan yeniden eklenen kalır", () =>
+{
+    CleanData();
+    var dir = Path.Combine(dataDir, "sync-sil");
+    if (Directory.Exists(dir)) Directory.Delete(dir, true);
+    SyncDeletes.Enabled = true;
+    try
+    {
+        // İki bilgisayar aynı veri klasörünü kullanamaz: her birinin silme kaydı elle saklanıp geri konur.
+        var v1 = new PasswordVault(Path.Combine(dataDir, "s1.vetra"), new KdfParams(8192, 1, 1));
+        v1.Create("sync-parola-1");
+        v1.Add(new VaultEntry { Id = "aaa", Origin = "https://a.example", Username = "u", Password = "P-A" });
+        v1.Add(new VaultEntry { Id = "bbb", Origin = "https://b.example", Username = "u", Password = "P-B" });
+        var b1 = new BookmarkStore();
+        b1.Toggle("https://kalsin.example/", "K");
+        b1.Toggle("https://sil.example/", "S");
+        FolderSync.SyncNow(v1, b1, dir);
+        CleanData();
+        v1.ExportEncrypted(Path.Combine(dataDir, "s2.vetra"));
+        var v2 = new PasswordVault(Path.Combine(dataDir, "s2.vetra"), new KdfParams(8192, 1, 1));
+        True(v2.TryUnlock("sync-parola-1"));
+        var b2 = new BookmarkStore();
+        FolderSync.SyncNow(v2, b2, dir);
+        Eq(b2.Items.Count, 2);
+
+        // Birinci bilgisayar siler ve eşitler: klasörden geri gelmemeli
+        SyncDeletes.Save(new());
+        System.Threading.Thread.Sleep(20);
+        b1.Remove(b1.Find("https://sil.example/")!);
+        v1.Remove("bbb");
+        False(File.ReadAllText(Path.Combine(AppData.Folder, "sync-deleted.json")).Contains("sil.example"), "silinen adres düz yazıyla kalmamalı");
+        FolderSync.SyncNow(v1, b1, dir);
+        False(b1.Contains("https://sil.example/"));
+        Eq(v1.Entries.Count, 1);
+        False(File.ReadAllText(Path.Combine(dir, FolderSync.DeletedFileName)).Contains("bbb"));
+
+        // İkinci bilgisayar silmeyi öğrenir
+        SyncDeletes.Save(new());
+        FolderSync.SyncNow(v2, b2, dir);
+        False(b2.Contains("https://sil.example/"));
+        True(b2.Contains("https://kalsin.example/"));
+        Eq(v2.Entries.Single().Id, "aaa");
+
+        // Yeniden eklenirse iki yanda da kalır
+        System.Threading.Thread.Sleep(20);
+        b2.Toggle("https://sil.example/", "S2");
+        FolderSync.SyncNow(v2, b2, dir);
+        FolderSync.SyncNow(v1, b1, dir);
+        True(b1.Contains("https://sil.example/"));
+        True(b2.Contains("https://sil.example/"));
+    }
+    finally { SyncDeletes.Enabled = false; CleanData(); }
+});
+
+Test("uzantı güncelleme: yanıt, sürüm, izin karşılaştırması ve yerine koyma", () =>
+{
+    Eq(Extensions.ParseUpdateCheck("<gupdate><app appid=\"x\" status=\"ok\"><updatecheck codebase=\"https://a/b.crx\" status=\"ok\" version=\"1.10.2\"/></app></gupdate>"), "1.10.2");
+    True(Extensions.ParseUpdateCheck("<gupdate><app><updatecheck status=\"noupdate\"/></app></gupdate>") is null);
+    True(Extensions.ParseUpdateCheck("<gupdate><app status=\"error-unknownApplication\"/></gupdate>") is null);
+    True(Extensions.IsNewerVersion("1.10", "1.9.9"));
+    False(Extensions.IsNewerVersion("1.0", "1.0.0.0"));
+    False(Extensions.IsNewerVersion("2.0-beta", "1.0"));
+
+    var root = Path.Combine(dataDir, "uz");
+    if (Directory.Exists(root)) Directory.Delete(root, true);
+    string Make(string path, string version, string extra = "")
+    {
+        Directory.CreateDirectory(path);
+        File.WriteAllText(Path.Combine(path, "manifest.json"), $"{{\"name\":\"d\",\"version\":\"{version}\",\"permissions\":[\"storage\"]{extra}}}");
+        return path;
+    }
+    var a = new string('a', 32); var b = new string('b', 32); var c = new string('c', 32);
+    var ia = Make(Path.Combine(root, a), "1.0"); var ib = Make(Path.Combine(root, b), "1.0");
+    var na = Make(Path.Combine(root, ".yeni", a), "1.1");
+    var nb = Make(Path.Combine(root, ".yeni", b), "1.1", ",\"host_permissions\":[\"<all_urls>\"]");
+    var nc = Make(Path.Combine(root, ".yeni", c), "9.0");
+    False(Extensions.AsksForMore(ia, na));
+    True(Extensions.AsksForMore(ib, nb), "yeni site erişimi sorulmalı");
+    True(Extensions.AsksForMore(ia, Make(Path.Combine(root, "x"), "1.1", ",\"content_scripts\":[{\"matches\":[\"https://*/*\"]}]")), "yeni sayfalarda çalışan betik sorulmalı");
+    Extensions.MarkReady(na); Extensions.MarkReady(nc);
+    Eq(Extensions.ApplyPending(root, new[] { ia.Replace('\\', '/'), ib }), 1);
+    Eq(Extensions.VersionOf(ia), "1.1");
+    Eq(Extensions.VersionOf(ib), "1.0");
+    False(Directory.Exists(Path.Combine(root, c)), "kaldırılmış uzantı geri gelmemeli");
+    Eq(Directory.GetDirectories(Path.Combine(root, ".yeni")).Length, 0);
+
+    var now = new DateTime(2026, 12, 30, 12, 0, 0, DateTimeKind.Utc);
+    True(Extensions.ShouldCheckUpdates(true, false, false, now.AddHours(-25), now));
+    False(Extensions.ShouldCheckUpdates(true, true, false, now.AddHours(-25), now));
+    False(Extensions.ShouldCheckUpdates(true, false, true, now.AddHours(-25), now));
+    False(Extensions.ShouldCheckUpdates(false, false, false, now.AddHours(-25), now));
+    False(Extensions.ShouldCheckUpdates(true, false, false, now.AddHours(-2), now));
+});
+
+Test("adres çubuğu: dosya yolu açılır, ağ yolu açılmaz ve hiçbiri arama motoruna gitmez", () =>
+{
+    Eq(Omnibox.ResolveTyped(@"C:\Belgeler\not 1.pdf"), "file:///C:/Belgeler/not%201.pdf");
+    Eq(Omnibox.ResolveTyped("\"C:\\a#b.html\""), "file:///C:/a%23b.html");
+    Eq(Omnibox.ResolveTyped("file:///C:/a.txt"), "file:///C:/a.txt");
+    True(Omnibox.LocalFile(@"\\sunucu\pay\a.txt") is null);
+    True(Omnibox.LocalFile("file://sunucu/pay/a.txt") is null);
+    True(Omnibox.LocalFile("file:////sunucu/pay/a.txt") is null, "dört eğik çizgi de ağ yoludur");
+    True(Omnibox.LocalFile("c: sürücüsü") is null);
+    Eq(Omnibox.ResolveTyped("github.com"), "https://github.com");
+    True(Omnibox.IsAddressLike(@"C:\Belgeler\gizli.pdf"));
+    True(Omnibox.IsAddressLike(@"\\sunucu\pay"));
+});
+
 Test("başlangıç sayfası: İngilizce ve Türkçe başlık ile dil etiketi doğru üretilir", () =>
 {
     var p = new Prefs();
@@ -2868,6 +2976,13 @@ Test("İptal listesi: yalnızca beklenen anahtarın imzaladığı bozulmamış p
     RevocationList.Install(Package("11020"), root, signer); Eq(RevocationList.Installed(root)!.Major, 11020);
     False(Directory.Exists(Path.Combine(root, "CertificateRevocation", "hazirlanan")));
 
+    // Mağaza uzantısı: kimlik, imzalayan anahtarın özetinden gelir.
+    var extId = string.Concat(signer[..32].Select(ch => (char)('a' + Convert.ToInt32(ch.ToString(), 16))));
+    var ext = Pack(("manifest.json", "{}")); True(RevocationList.VerifyExtension(ext, extId) > 12);
+    bool ExtRefused(byte[] p, string id) { try { RevocationList.VerifyExtension(p, id); return false; } catch (InvalidDataException) { return true; } }
+    True(ExtRefused(ext, "ddkjiahejlhfcafbddmgiahcphecmpfh"), "başka uzantının paketi kabul edildi"); True(ExtRefused(ext, "../kotu")); True(ExtRefused(ext, ""));
+    var badExt = (byte[])ext.Clone(); badExt[^30] ^= 1; True(ExtRefused(badExt, extId), "bozulmuş uzantı kabul edildi");
+
     // Widevine paketi aynı denetimden geçer.
     const string dll = "_platform_specific/win_x64/widevinecdm.dll";
     byte[] Cdm(string v) => Pack(("manifest.json", $"{{\"version\":\"{v}\"}}"), (dll, "kitaplik " + v));
@@ -2992,6 +3107,22 @@ Test("Güncelleme indirme: ilerler, özet doğru, takılınca ve yarıda kesilin
     listener.Stop();
     True(Updater.IsTempLeftover("Vetra-update-6d8803d2d7824a7e83fb860f04dd094e")); True(Updater.IsTempLeftover("Vetra-kurulum-6d8803d2d7824a7e83fb860f04dd094e"));
     foreach (var other in new[] { "Vetra-update-", "Vetra-update-benim-klasorum", "Vetra-kurulum-6d8803d2d7824a7e83fb860f04dd094e-yedek", "Vetra" }) False(Updater.IsTempLeftover(other), other);
+});
+Test("Okunamayan veri dosyasının üzerine yazılmadan önce kopyası saklanır", () =>
+{
+    var file = "kilitli-deneme.json"; var path = Path.Combine(dataDir, file);
+    File.WriteAllText(path, "[\"onemli\"]");
+    // Kısa süreli kilit: beklenir ve gerçek içerik okunur.
+    var brief = File.Open(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+    _ = Task.Run(async () => { await Task.Delay(300); brief.Dispose(); });
+    Eq(AppData.Load<List<string>>(file).Single(), "onemli");
+    // Uzun kilit: boş döner, ama kayıt asıl içeriği yok etmez.
+    using (File.Open(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) Eq(AppData.Load<List<string>>(file).Count, 0);
+    AppData.Save(file, new List<string> { "yeni" });
+    Eq(File.ReadAllText(path + ".kurtarma"), "[\"onemli\"]"); Eq(AppData.Load<List<string>>(file).Single(), "yeni");
+    AppData.Save(file, new List<string> { "yeni2" }); False(File.Exists(path + ".kurtarma2")); // yalnızca okunamamış dosya için
+    File.WriteAllText(path, "{bozuk"); Eq(AppData.Load<List<string>>(file).Count, 0); AppData.Save(file, new List<string>()); Eq(File.ReadAllText(path + ".kurtarma2"), "{bozuk");
+    True(Directory.Exists(KnownFolders.Downloads));
 });
 Test("Yardımcı işlem STA'dan MTA'ya geçer", () =>
 {

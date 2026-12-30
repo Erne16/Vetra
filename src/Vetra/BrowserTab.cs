@@ -12,6 +12,9 @@ public sealed class BrowserTab : INotifyPropertyChanged
 
     public VetraWebView View { get; }
 
+    /// <summary>İstek korumasının bağlandığı motor; uykudan uyanan sekmenin motoru yenidir.</summary>
+    internal VetraWebCore? HookedCore { get; set; }
+
     /// <summary>Ayarlar, geçmiş gibi uygulamanın kendi sayfaları: doluysa sekme web sayfası yerine bunu gösterir (View hiç başlatılmaz).</summary>
     public System.Windows.FrameworkElement? Page { get; init; }
 

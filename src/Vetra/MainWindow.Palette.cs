@@ -40,15 +40,15 @@ public partial class MainWindow
         Cmd("Güncellemeleri denetle", "", () => _ = CheckForUpdatesAsync());
         if (Current is { Page: null }) Cmd(Current.SplitPartner is not null ? "Bölünmüş ekranı kapat" : "Bölünmüş ekran (yan yana sekme)", "", () => _ = ToggleSplitAsync());
         Cmd("İndirmeler", "Ctrl+J", () => HandleShortcut("downloads"));
-        Cmd("Şifre kasasını aç", "", () => _ = ShowVaultAsync());
-        if (AppState.Vault.IsUnlocked) Cmd("Şifre kasasını kilitle", "", () => { AppState.Vault.Lock(); ShowToast("Kasa kilitlendi."); });
+        Cmd("Şifreleri aç", "", () => _ = ShowVaultAsync());
+        if (AppState.Vault.IsUnlocked) Cmd("Şifreleri kilitle", "", () => { AppState.Vault.Lock(); ShowToast("Şifreler kilitlendi."); });
         Cmd("Çerez ve site verilerini temizle…", "Ctrl+Shift+Del", () => HandleShortcut("cleardata"));
         Cmd("Tam ekran", "F11", () => HandleShortcut("fullscreen"));
         Cmd("Yakınlaştır", "Ctrl +", () => HandleShortcut("zoomin"));
         Cmd("Uzaklaştır", "Ctrl −", () => HandleShortcut("zoomout"));
         Cmd("Yakınlaştırmayı sıfırla", "Ctrl 0", () => HandleShortcut("zoomreset"));
         Cmd("Ağ günlüğü", "", () => OpenSettingsPage(11));
-        Cmd("Kullanıcı betikleri…", "", ShowUserscriptsDialog);
+        Cmd("Kendi kodlarınız…", "", ShowUserscriptsDialog);
         Cmd("Klavye kısayolları…", "", ShowShortcutsDialog);
         if (web)
         {

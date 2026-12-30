@@ -53,7 +53,7 @@ public partial class MainWindow
         panel.Children.Add(new TextBlock { Text = host, FontSize = 17, FontWeight = FontWeights.SemiBold, Foreground = Res("Fg") });
         panel.Children.Add(new TextBlock
         {
-            Text = Loc.T(https ? "Bağlantı şifreli (HTTPS)" : "Bağlantı şifreli değil (HTTP): bu sayfaya girdiğiniz bilgiler okunabilir"),
+            Text = Loc.T(https ? "Bağlantı güvenli" : "Bağlantı güvenli değil: bu sayfaya yazdıklarınız okunabilir"),
             TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 12), Foreground = https ? Res("FgMuted") : Res("Warn"),
         });
         void Row(string label, string? value)

@@ -16,7 +16,7 @@ public partial class EntryWindow : Window
     {
         InitializeComponent();
         _entry = entry;
-        HeadText.Text = isNew ? "Şifre ekle" : "Şifreyi düzenle";
+        HeadText.Text = Loc.T(isNew ? "Yeni şifre ekle" : "Şifreyi düzenle");
         Title = HeadText.Text;
         UrlBox.Text = entry.Origin;
         TitleBox.Text = entry.Title;
@@ -24,6 +24,7 @@ public partial class EntryWindow : Window
         SetPassword(entry.Password);
         NotesBox.Text = entry.Notes;
         TotpBox.Text = entry.TotpSecret;
+        if (entry.TotpSecret.Length > 0) CodeToggle_Click(this, new RoutedEventArgs());
         Loaded += (_, _) => (isNew ? UrlBox : PassHidden as UIElement).Focus();
     }
 
@@ -66,7 +67,7 @@ public partial class EntryWindow : Window
     private void UpdateStrength()
     {
         var p = CurrentPassword;
-        StrengthText.Text = p.Length == 0 ? "" : "Güç: " + StrengthLabels[PasswordTools.Strength(p)];
+        StrengthText.Text = p.Length == 0 ? "" : Loc.T("Güç: ") + Loc.T(StrengthLabels[PasswordTools.Strength(p)]);
     }
 
     private void Show_Click(object sender, RoutedEventArgs e)
@@ -74,7 +75,14 @@ public partial class EntryWindow : Window
         var show = PassShown.Visibility != Visibility.Visible;
         PassShown.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
         PassHidden.Visibility = show ? Visibility.Collapsed : Visibility.Visible;
-        ShowBtn.Content = show ? "Gizle" : "Göster";
+        ShowBtn.Content = Loc.T(show ? "Gizle" : "Göster");
+    }
+
+    private void CodeToggle_Click(object sender, RoutedEventArgs e)
+    {
+        CodeToggle.Visibility = Visibility.Collapsed;
+        CodePanel.Visibility = Visibility.Visible;
+        if (IsLoaded) TotpBox.Focus();
     }
 
     private void Generate_Click(object sender, RoutedEventArgs e)
@@ -104,7 +112,7 @@ public partial class EntryWindow : Window
         var totp = TotpBox.Text.Trim();
         if (totp.Length > 0 && Totp.Parse(totp) is null)
         {
-            Fail("Doğrulama kodu sırrı geçersiz. Base32 anahtarı (harfler ve 2-7 rakamları) ya da otpauth://totp/... bağlantısı olmalı.");
+            Fail("Giriş kodu anahtarı geçersiz. Sitede karekodun yanında yazan anahtarı olduğu gibi yapıştırın.");
             return;
         }
 
@@ -121,7 +129,7 @@ public partial class EntryWindow : Window
 
     private void Fail(string message)
     {
-        ErrorText.Text = message;
+        ErrorText.Text = Loc.T(message);
         ErrorText.Visibility = Visibility.Visible;
     }
 

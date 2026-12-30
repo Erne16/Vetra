@@ -249,7 +249,7 @@ public sealed class SegmentedDownload : ILiveDownload
         _state = LiveState.InProgress;
         _cts = new CancellationTokenSource();
         var ct = _cts.Token;
-        AppNet.LogManual("Hızlı indirme (çok bağlantılı)", _originalUrl);
+        AppNet.LogManual("Hızlı indirme", _originalUrl);
         _run = Task.Run(() => RunAsync(ct));
         Changed?.Invoke();
     }

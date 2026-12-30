@@ -16,6 +16,7 @@
     <SolidColorBrush x:Key="FgMuted" Color="#A0A6B1"/>
     <SolidColorBrush x:Key="FgDim" Color="#6B7280"/>
     <SolidColorBrush x:Key="Accent" Color="#7C9CFF"/>
+    <SolidColorBrush x:Key="AccentText" Color="#7C9CFF"/>
     <SolidColorBrush x:Key="AccentHover" Color="#94AEFF"/>
     <SolidColorBrush x:Key="AccentFg" Color="#0B1020"/>
     <SolidColorBrush x:Key="Warn" Color="#F5C26B"/>
@@ -32,9 +33,9 @@
     <sys:Double x:Key="TabAccentHeight">2</sys:Double>
     <Thickness x:Key="TabAccentMargin">12,6,12,0</Thickness>
     <CornerRadius x:Key="VTabCornerRadius">8</CornerRadius>
-    <CornerRadius x:Key="ControlCornerRadius">4</CornerRadius>
-    <CornerRadius x:Key="CardCornerRadius">8</CornerRadius>
-    <CornerRadius x:Key="IconBtnCornerRadius">4</CornerRadius>
+    <CornerRadius x:Key="ControlCornerRadius">8</CornerRadius>
+    <CornerRadius x:Key="CardCornerRadius">12</CornerRadius>
+    <CornerRadius x:Key="IconBtnCornerRadius">8</CornerRadius>
     <FontFamily x:Key="UiFontFamily">Segoe UI Variable Text, Segoe UI</FontFamily>
 
     <!-- ===================== Simgeler (24x24 vektör) ===================== -->
@@ -471,8 +472,40 @@
         </Style.Triggers>
     </Style>
 
+    <!-- Yazıdan ibaret eylem düğmesi: bir bilginin yanında "Kopyala", "Göster" gibi ne yaptığı okunarak anlaşılır -->
+    <Style x:Key="TextButton" TargetType="Button">
+        <Setter Property="Foreground" Value="{DynamicResource AccentText}"/>
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="Padding" Value="10,6"/>
+        <Setter Property="FontSize" Value="13.5"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="FocusVisualStyle" Value="{StaticResource ItemFocusRing}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border Background="{TemplateBinding Background}" CornerRadius="{DynamicResource ControlCornerRadius}" Padding="{TemplateBinding Padding}">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{DynamicResource BgHover}"/>
+            </Trigger>
+            <Trigger Property="IsPressed" Value="True">
+                <Setter Property="Background" Value="{DynamicResource BgPressed}"/>
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+                <Setter Property="Opacity" Value="0.45"/>
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
     <!-- Liste satırını kaplayan, içeriği sola yaslı düğme (simge + ad); üstüne gelince hafifçe vurgulanır -->
     <Style x:Key="RowButton" TargetType="Button">
+        <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
         <Setter Property="Background" Value="Transparent"/>
         <Setter Property="Cursor" Value="Hand"/>
         <Setter Property="Template">

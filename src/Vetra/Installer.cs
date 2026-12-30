@@ -218,7 +218,7 @@ public sealed class InstallerWindow : Window
             {
                 TextWrapping = TextWrapping.Wrap,
                 Text = install ? T("Masaüstüne kısayol koy", "Create a desktop shortcut")
-                               : T("Verilerimi de sil (geçmiş, yer imleri, ayarlar ve şifre kasası). Geri alınamaz.",
+                               : T("Verilerimi de sil (geçmiş, yer imleri, ayarlar ve kayıtlı şifreler). Geri alınamaz.",
                                    "Also delete my data (history, bookmarks, settings and password vault). This cannot be undone."),
             };
             root.Children.Add(option1);

@@ -116,12 +116,12 @@ public partial class MainWindow
         var globe = (System.Windows.Media.Geometry)FindResource("IconGlobe");
         var list = new List<Suggestion>();
 
-        var target = Omnibox.Resolve(text);
+        var target = Omnibox.ResolveTyped(text);
         if (target is not null)
         {
             var isSearch = target.StartsWith(SearchEngines.TemplateFor(_prefs).Split("{0}")[0], StringComparison.OrdinalIgnoreCase);
             list.Add(isSearch ? new Suggestion(text, SearchEngines.NameFor(_prefs) + " ile ara", search, target)
-                              : new Suggestion(text, "Siteye git", globe, target));
+                              : new Suggestion(text, target.StartsWith("file:", StringComparison.Ordinal) ? "Dosyayı aç" : "Siteye git", globe, target));
         }
 
         bool Match(PageEntry p) => p.Url.Contains(text, StringComparison.OrdinalIgnoreCase) || p.Title.Contains(text, StringComparison.CurrentCultureIgnoreCase);
@@ -233,7 +233,7 @@ public partial class MainWindow
         Add("Yapıştır ve git", () =>
         {
             if (!Clipboard.ContainsText()) return;
-            var target = Omnibox.Resolve(Clipboard.GetText());
+            var target = Omnibox.ResolveTyped(Clipboard.GetText());
             if (target is null) return;
             CloseSuggestions();
             if (CurrentCore is { } core) { core.Navigate(target); Current?.View.Focus(); }

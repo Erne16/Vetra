@@ -24,6 +24,21 @@ public static class Omnibox
 
     private static readonly Regex TldPattern = new(@"^[a-z]{2,24}$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
+    /// <summary>
+    /// Kullanıcının kendi yazdığı ya da yapıştırdığı metin: "C:\Belgeler\not.pdf" gibi bir yol dosyayı açar, gerisi <see cref="Resolve"/> gibidir.
+    /// Sayfadan gelen metin için kullanılmaz. Ağ yolları (\\bilgisayar\…) açılmaz: Windows oraya kendiliğinden oturum bilgisi gönderir.
+    /// </summary>
+    public static string? ResolveTyped(string? input) => LocalFile(input) ?? Resolve(input);
+
+    public static string? LocalFile(string? input)
+    {
+        var s = (input ?? "").Trim().Trim('"').Trim();
+        var isUri = s.StartsWith("file:///", StringComparison.OrdinalIgnoreCase);
+        if (!isUri && !(s.Length >= 3 && char.IsAsciiLetter(s[0]) && s[1] == ':' && s[2] is '\\' or '/')) return null;
+        if (!Uri.TryCreate(isUri ? s : "file:///" + Uri.EscapeDataString(s.Replace('\\', '/')).Replace("%2F", "/").Replace("%3A", ":"), UriKind.Absolute, out var uri)) return null;
+        return uri.IsFile && !uri.IsUnc && uri.Host.Length == 0 ? uri.AbsoluteUri : null;
+    }
+
     public static string? Resolve(string? input)
     {
         if (string.IsNullOrWhiteSpace(input)) return null;
@@ -66,7 +81,7 @@ public static class Omnibox
     {
         if (string.IsNullOrWhiteSpace(input)) return false;
         input = input.Trim();
-        if (input.Contains("://", StringComparison.Ordinal)) return true;
+        if (input.Contains("://", StringComparison.Ordinal) || LocalFile(input) is not null || input.TrimStart('"').StartsWith(@"\\")) return true;
         // "yol/dosya" biçimi ve host:port da adrestir.
         var firstPart = input.Split('/', '?', '#')[0];
         return LooksLikeHost(firstPart) || (input.Contains('/') && !input.Any(char.IsWhiteSpace) && LooksLikeHost(firstPart));

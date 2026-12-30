@@ -238,6 +238,10 @@ public sealed class Prefs
     /// <summary>Son otomatik güncelleme denetimi (UTC). En az 12 saatte bir denetlenir.</summary>
     public DateTime LastUpdateCheckUtc { get; set; }
 
+    /// <summary>Mağazadan yüklenen uzantılar günde bir kendiliğinden güncellensin mi?</summary>
+    public bool AutoUpdateExtensions { get; set; } = true;
+    public DateTime LastExtensionCheckUtc { get; set; }
+
     /// <summary>Kullanıcının "bu sürümü atla" dediği sürüm; yalnızca bu sürüm için sorulmaz.</summary>
     public string? SkippedUpdateVersion { get; set; }
 

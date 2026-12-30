@@ -2,6 +2,28 @@
 
 ## [Yayımlanmadı]
 
+## [1.5.2]
+
+### Eklenenler
+- **Yeni Şifreler ekranı:** Solda hesaplarınız, sağda seçtiğiniz hesap. Her bilginin adı üstünde, "Kopyala", "Göster", "Siteyi aç" gibi işlemler yazıyla yanında. Zayıf ya da tekrar kullanılan şifrede ne yapmanız gerektiği yazar.
+- **Sade dil:** Ayarlar, şifreler ve indirmelerdeki kısaltmalar ve teknik sözler (TPM, DoH, WebRTC, SHA-256, "kasa"…) düz Türkçeye çevrildi. İndirmelerdeki yazısız simgelerin yerini yazılı düğmeler aldı; düğme ve kartlar daha yuvarlak.
+- **Uzantılar kendiliğinden güncellenir:** Günde bir kez bakılır, imzası denetlenir ve Vetra'nın bir sonraki açılışında kullanılır. Daha fazla izin isteyen sürüm size sorulmadan kurulmaz. Sessizlik modunda bakılmaz; Ayarlar > Uzantılar'dan kapatılabilir.
+- **Bilgisayardan dosya açma:** Ctrl+O, Araçlar menüsündeki "Dosya aç" ya da adres çubuğuna yazılan dosya yolu.
+
+### Düzeltilenler
+- **Konum:** Siteler konumu alamıyordu. Artık Windows'un konum hizmeti kullanılır; çevredeki kablosuz ağlar Google'a gönderilmez.
+- **Silinen yer imi ve şifrelerin geri gelmesi:** Klasör eşitlemede silinen kayıt bir sonraki eşitlemede geri geliyordu; artık öbür bilgisayardan da silinir.
+- **Yazılan dosya yolu** öneri için arama motoruna gönderilmez.
+- **Sekmeye dönünce sayfanın baştan diziliyor olması:** Gizlenen sekme sıfır boyuta küçültülüyor, dönünce yeniden açılıyordu. Sayfa artık boyutunu ve kaydırma yerini korur, hemen görünür. Arka plandaki sekmeler Chrome'daki gibi daha az çalışır; ses sürer.
+- **Gizli pencerede hızlı önizleme (Alt+tık) ve kenar panelleri:** Normal profille açılıyor, sitelere normal penceredeki çerezler gidiyordu. Artık gizli oturumla açılır. Reklam, izleyici ve oltalama koruması bu pencerelerde de çalışır.
+- **Sitelerin açtığı pencereler:** Ödeme, banka, fatura ve giriş sayfalarının açtığı pencere artık açan sayfaya bağlı gerçek bir sekmedir; "açılır pencere engellendi" uyarıları ve boş kalan pencereler düzelir. Yeni sekmeye gönderilen formun verisi kaybolmaz.
+- **Gönderilen formun kaybolması:** Adresinde izleme parametresi olan bir form gönderilince yazılanlar siliniyordu.
+- **Kaybolan yazılar ve kapanmayan sekmeler:** Kaydedilmemiş yazısı olan sekme ya da pencere kapatılırken sorulur. Böyle sekmeler kapandıktan sonra arka planda çalışmayı sürdürüyordu.
+- **Ayarların, yer imlerinin ya da geçmişin silinmesi:** Açılışta dosya bir an okunamazsa boş sayılıp üzerine yazılıyordu. Artık beklenir; yine okunamazsa dosyanın kopyası (`.kurtarma`) saklanır.
+- **Uzantılar:** Mağazadan inen paketin imzası denetlenir. Yeni Chromium isteyen uzantılar da yüklenebilir.
+- **İndirme klasörü:** Windows'ta başka sürücüye taşınmış İndirilenler klasörü tanınır.
+- **İngilizce arayüz:** "Güvenli bağlantı kurulamadı" sayfası çevrildi.
+
 ## [1.5.1]
 
 ### Eklenenler

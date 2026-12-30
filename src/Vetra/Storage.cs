@@ -71,16 +71,41 @@ public static class AppData
 
     public static T Load<T>(string file) where T : new()
     {
-        try
+        var path = Path.Combine(Folder, file);
+        for (var attempt = 0; ; attempt++)
         {
-            var path = Path.Combine(Folder, file);
-            if (!File.Exists(path)) return new T();
-            return JsonSerializer.Deserialize<T>(File.ReadAllText(path)) ?? new T();
+            try
+            {
+                if (!File.Exists(path)) return new T();
+                return JsonSerializer.Deserialize<T>(File.ReadAllText(path)) ?? new T();
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException && attempt < 30)
+            {
+                Thread.Sleep(100); // virüs taraması ya da yedekleme dosyayı bir an tutuyor olabilir
+            }
+            catch
+            {
+                // Uygulama boş ayarla da açılsın; ama bu dosyanın üzerine yazılmadan önce kopyası saklanır (bkz. Save). Yoksa bir an okunamayan
+                // ayarlar, yer imleri ya da geçmiş, ilk kayıtta kalıcı olarak siliniyordu.
+                Unread[path] = true;
+                return new T();
+            }
         }
-        catch
+    }
+
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, bool> Unread = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Okunamamış dosyanın kopyası: "yer-imleri.json.kurtarma". Önceki kopya varsa korunur, yenisine sıra numarası verilir.</summary>
+    private static void KeepUnread(string path)
+    {
+        if (!Unread.ContainsKey(path)) return;
+        if (File.Exists(path))
         {
-            return new T(); // bozuk dosya uygulamayı çökertmesin
+            var copy = path + ".kurtarma";
+            for (var i = 2; File.Exists(copy) && i < 100; i++) copy = path + ".kurtarma" + i;
+            File.Copy(path, copy, overwrite: true); // kopyalanamazsa hata verir ve asıl dosyaya dokunulmaz
         }
+        Unread.TryRemove(path, out _);
     }
 
     public static void Save<T>(string file, T value)
@@ -89,6 +114,7 @@ public static class AppData
         {
             Directory.CreateDirectory(Folder);
             var path = Path.Combine(Folder, file);
+            KeepUnread(path);
             var tmp = path + ".tmp";
             using (var stream = new FileStream(tmp, FileMode.Create, FileAccess.Write, FileShare.None))
             {
@@ -207,8 +233,7 @@ public sealed class BookmarkStore
         var existing = _items.FirstOrDefault(b => b.Url == url);
         if (existing is not null)
         {
-            _items.Remove(existing);
-            Save();
+            Remove(existing);
             return false;
         }
         _items.Insert(0, new PageEntry { Url = url, Title = string.IsNullOrWhiteSpace(title) ? url : title, Time = DateTime.Now });
@@ -220,12 +245,23 @@ public sealed class BookmarkStore
     {
         _items.Remove(entry);
         Save();
+        SyncDeletes.Record(new[] { SyncDeletes.Bookmark(entry.Url) });
     }
 
     public void Clear()
     {
+        var gone = _items.Select(i => SyncDeletes.Bookmark(i.Url)).ToList();
         _items.Clear();
         Save();
+        SyncDeletes.Record(gone);
+    }
+
+    /// <summary>Başka bilgisayarda silinmiş yer imlerini kaldırır (eşitleme).</summary>
+    public int RemoveDeleted(Dictionary<string, DateTime> deleted)
+    {
+        var n = _items.RemoveAll(i => SyncDeletes.IsDeleted(deleted, SyncDeletes.Bookmark(i.Url), i.Time));
+        if (n > 0) Save();
+        return n;
     }
 
     /// <summary>Yer imini bir klasöre taşır; <paramref name="folder"/> boş/null ise köke (yer imleri çubuğuna) alır.</summary>
@@ -246,7 +282,7 @@ public sealed class BookmarkStore
         foreach (var item in items)
         {
             if (_items.Count >= BookmarkHtml.MaxItems || !known.Add(item.Url)) { skipped++; continue; }
-            _items.Add(new PageEntry { Url = item.Url, Title = item.Title, Folder = item.Folder, Time = DateTime.Now });
+            _items.Add(new PageEntry { Url = item.Url, Title = item.Title, Folder = item.Folder, Time = item.Added ?? DateTime.Now });
             added++;
         }
         if (added > 0) Save();

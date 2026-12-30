@@ -1,10 +1,8 @@
 # Vetra English strings: Turkish source text <TAB> English. \n = newline. Keep {0}-style placeholders.
 Ad (isteğe bağlı)	Name (optional)
-AdGuard Türkçe filtresi: Türkiye'deki sitelerin reklamları. Listeyi indirmek için bir kez "Güncelle"ye basın.	AdGuard Turkish filter: ads on Turkish sites. Press "Update" once to download the list.
 Adres çubuğuna yazdıklarınız öneri için arama motoruna gönderilir (Google, DuckDuckGo, Bing). Gizli pencerede hiç gönderilmez.	What you type in the address bar is sent to the search engine for suggestions (Google, DuckDuckGo, Bing). Never sent in a private window.
 Adres çubuğunda kullanılan arama motoru	Search engine used in the address bar
 Adres çubuğundaki yer imi ekleme düğmesi.	The add-bookmark button in the address bar.
-Adreslerden izleme parametrelerini temizle	Strip tracking parameters from addresses
 Adreslerden izleme parametrelerini temizle (utm_, fbclid, gclid …)	Strip tracking parameters from addresses (utm_, fbclid, gclid …)
 Alt yazı	Footer
 Alt yazı (gizlilik notu ve engellenen sayısı)	Footer (privacy note and blocked count)
@@ -50,9 +48,7 @@ Başlangıçta	On startup
 Beş dakikadır arka planda duran (ses çalmayan) sekmeler dondurulur ve belleği geri verir; sekmeye dönünce kaldığı yerden devam eder.	Tabs that have been in the background for five minutes (and are not playing audio) are frozen to free memory; they resume where they were when you return.
 Bildirim izni	Notification permission
 Bildirimler	Notifications
-Bilinen izleyicilerin çerez ve site depolamasını engeller.	Blocks cookies and site storage of known trackers.
 Bir site bozuk görünüyorsa korumayı yalnızca o site için kapatabilirsiniz.	If a site looks broken you can turn protection off for that site only.
-Bir sitede giriş yapınca şifreyi kasaya kaydetmek isteyip istemediğinizi sorar. Gizli pencerede hiç sorulmaz.	Asks whether you want to save the password to the vault when you sign in to a site. Never asked in a private window.
 Boş reklam kutularını gizle	Hide empty ad boxes
 Bu oturumda Vetra'nın kendi kodundan dışarı bir bağlantı kurulmadı.	Vetra's own code made no outside connection in this session.
 Bu oturumda indirilenler	Downloaded in this session
@@ -60,7 +56,6 @@ Bu sayfayı çevir	Translate this page
 Bulmayı kapat	Close find
 Böyle bir site yok.	No such site.
 Büyüt	Maximize
-CSV içe aktar	Import CSV
 Chrome Web Mağazası bağlantısı	Chrome Web Store link
 Chrome Web Mağazası ya da Edge Eklentileri'nde uzantının sayfasını açın, adres çubuğundaki bağlantıyı kopyalayıp buraya yapıştırın ve “Ekle”ye basın. Paket yalnızca o an mağazadan indirilir.	Open the extension's page in the Chrome Web Store or Edge Add-ons, copy the link from the address bar, paste it here and press "Add". The package is downloaded from the store only at that moment.
 Değiştir	Change
@@ -72,8 +67,6 @@ Düz arka plan rengi	Solid background color
 Düzenle	Edit
 Dışa aktar	Export
 Dışa aktar ▾	Export ▾
-EasyList Cookie List: "çerezleri kabul edin" pencerelerini gizler. Bazı sitelerde sayfa düzenini bozabilir.	EasyList Cookie List: hides "accept cookies" popups. May break the layout on some sites.
-EasyList ve EasyPrivacy ilk açılışta ve haftada bir easylist.to adresinden arka planda indirilir. İptal edilmiş güvenlik sertifikalarının listesi de günde bir Google'dan alınır ve bir sonraki açılışta geçerli olur. Kapatırsanız yalnızca aşağıdaki düğmeyle indirilirler.	EasyList and EasyPrivacy are downloaded in the background from easylist.to at first start and weekly. The list of revoked security certificates is also fetched from Google once a day and takes effect at the next start. If you turn this off they are downloaded only with the button below.
 Ekle	Add
 Eklediğim site kısayolları	Site shortcuts I added
 Ekran görüntüsü	Screenshot
@@ -107,10 +100,7 @@ Görünüm	Appearance
 Görünüm ve ana sayfa	Appearance and home page
 Göster	Show
 Güncelle	Update
-Güvensiz (http) adresleri HTTPS'ye yükselt	Upgrade insecure (http) addresses to HTTPS
 Güçlü şifre üret	Generate a strong password
-HTTPS açılmazsa sessizce HTTP'ye düşmez, sizi uyarır.	If HTTPS fails it does not silently fall back to HTTP; it warns you.
-HTTPS'ye yükselt	Upgrade to HTTPS
 Henüz istisna yok. Bir sitede menüden "Bu sitenin izinleri"ni seçerek ekleyebilirsiniz.	No exceptions yet. On a site, choose "Permissions for this site" from the menu to add one.
 Henüz kayıtlı şifre yok.\nBir sitede giriş yapınca kaydetmeyi teklif ederim, ya da Ekle / İçe aktar'ı kullanın.	No saved passwords yet.\nI will offer to save when you sign in to a site, or use Add / Import.
 Henüz kısayol eklemediniz.	You have not added any shortcuts yet.
@@ -125,9 +115,7 @@ Kamera izni	Camera permission
 Kapalıyken yalnızca bir şey indirilince görünür.	When off, it appears only when something is downloaded.
 Kapat	Close
 Kapat (Esc)	Close (Esc)
-Kasa, boşta bu kadar süre kalınca, Windows kilitlenince ya da bilgisayar uykuya geçince kendiliğinden kilitlenir.	The vault locks automatically after this much idle time, when Windows locks, or when the computer sleeps.
 Kasanın kilidini aç	Unlock the vault
-Kasayı ana parola yerine Windows PIN'inizle ya da parmak izinizle açın. Kasa dosyası yine ana parolayla şifreli kalır; PIN yalnızca bu bilgisayarda, güvenlik çipine bağlı bir kısayoldur.	Open the vault with your Windows PIN or fingerprint instead of a master password. The vault file stays encrypted; the PIN is just a shortcut tied to this computer's security chip.
 Kasayı kilitle	Lock the vault
 Kaydet	Save
 Kaydetme ve doldurma	Saving and autofill
@@ -152,7 +140,6 @@ Koruma düğmesi (kalkan)	Protection button (shield)
 Koruması kapalı siteler	Sites with protection off
 Koruması kapatılmış site yok.	No sites with protection turned off.
 Kullanıcı adı	Username
-Kullanıcı başlatmadıkça hiçbir bağlantı kurma	Make no connection unless the user starts it
 Kullanılmayan sekmeleri uyut	Sleep unused tabs
 Kuralları uygula	Apply rules
 Küçült	Minimize
@@ -218,7 +205,6 @@ Sor: site her seferinde izin ister. Engelle: istek sormadan reddedilir. İzin ve
 Sürüm	Version
 Sıfırla	Reset
 Sıfırla…	Reset…
-Sıkı izleme koruması	Strict tracking protection
 Sıkı izleme koruması (bilinen izleyicilerin çerez ve depolaması engellenir)	Strict tracking protection (cookies and storage of known trackers are blocked)
 TOTP sırrı	TOTP secret
 Tarama verilerini temizle	Clear browsing data
@@ -236,7 +222,6 @@ Varsayılan tarayıcı	Default browser
 Varsayılan tarayıcı için sor	Ask about default browser
 Varsayılan yap	Make default
 Vazgeç	Cancel
-Vekil sunucu (proxy)	Proxy server
 Vekil sunucu adresi	Proxy server address
 Verileriniz	Your data
 Vetra	Vetra
@@ -246,19 +231,16 @@ Vetra logosu	Vetra logo
 Vetra menüsü	Vetra menu
 Vetra varsayılan tarayıcı değilse açılışta bir kez sorar.	If Vetra is not the default browser, asks once at startup.
 Vetra'dan çıkarken sil	Delete when exiting Vetra
-Vetra'nın bu oturumdaki bağlantıları	Vetra's connections in this session
 Videolarda resim içinde resim düğmesi	Picture-in-picture button on videos
 Videonun üzerine gelince “Küçült” düğmesi çıkar; video küçük bir pencerede diğer pencerelerin üstünde oynar. Kısayol: Alt+P. Yeni açılan sayfalarda geçerli olur.	A "Shrink" button appears over the video; the video plays in a small window above other windows. Shortcut: Alt+P. Applies to newly opened pages.
 Vurgu rengi	Accent color
 Web motoru	Web engine
 Windows PIN ile aç	Unlock with Windows PIN
 Windows PIN ile açmayı aç veya kapat	Turn unlocking with Windows PIN on or off
-Windows PIN'i ile aç	Unlock with Windows PIN
 Windows PIN'iyle oluştur	Create with Windows PIN
 Yakınlaştırma düzeyi	Zoom level
 Yakınlaştırma düzeyi (sıfırlamak için tıklayın)	Zoom level (click to reset)
 Yalnızca bu bilgisayardaki geçmişten; gizli pencerede gösterilmez.	Only from the history on this computer; not shown in a private window.
-Yalnızca bu uygulamanın kendi kodunun yaptığı istekler. Adresin sorgu kısmı (?…) kaydedilmez; günlük yalnızca bellekte durur, diske yazılmaz ve Vetra kapanınca silinir.	Only requests made by this application's own code. The query part of the address (?…) is not recorded; the log stays in memory only, is never written to disk and is deleted when Vetra closes.
 Yazarken arama önerileri göster	Show search suggestions while typing
 Yeni ana parola	New master password
 Yeni ana parola (tekrar)	New master password (repeat)
@@ -278,14 +260,12 @@ Yer imleri (Ctrl+Shift+O)	Bookmarks (Ctrl+Shift+O)
 Yer imleri düğmesi	Bookmarks button
 Yüklü uzantılar	Installed extensions
 http(s) ile başlamalı ve aranacak yeri {0} ile göstermeli. Örnek: https://ornek.com/ara?q={0}	Must start with http(s) and mark the search term with {0}. Example: https://example.com/search?q={0}
-utm_*, fbclid, gclid gibi parametreleri ve Google yönlendirmelerini siler.	Removes parameters such as utm_*, fbclid, gclid and Google redirects.
 Çalıştırılabilir dosyalar (.exe, .msi, .ps1 …) ve şifresiz (http) kaynaklardan inenler için indirmeden önce sorar.	Asks before downloading executable files (.exe, .msi, .ps1 …) and files from unencrypted (http) sources.
 Çerez bildirimi listesi	Cookie notice list
 Çerez kasası	Cookie vault
 Çerezler diskte yalnızca kasa anahtarıyla şifreli bir dosyada durur; dosya çalınsa bile içindeki oturumlar okunamaz. Tarayıcı açıkken profil yalnızca bellekte tutulur. SINIR: yalnızca ÇEREZLER saklanır. localStorage, IndexedDB, önbellek ve site izinleri her açılışta sıfırlanır; bunlara dayanan oturumlarda tekrar giriş gerekebilir. Açılışta kasanın kilidi istenir; açmazsanız çerezler o oturumda geri yüklenmez (kasayı sonradan açarsanız yüklenir, mevcut dosya silinmez). Açtığınızda mevcut çerezler kasaya taşınır ve eski şifresiz profil silinir. Bilgisayar aniden kapanırsa son yarım dakikanın çerez değişiklikleri kaybolabilir.	Cookies are kept on disk only in a file encrypted with the vault key; even if the file is stolen, the sessions inside cannot be read. While the browser is open, the profile is kept in memory only. LIMIT: only COOKIES are stored. localStorage, IndexedDB, cache and site permissions are reset at every start; sessions that depend on them may need a new sign-in. The vault is unlocked at startup; if you do not unlock it, cookies are not restored in that session (if you unlock it later they are restored, and the existing file is not deleted). When you turn this on, existing cookies are moved into the vault and the old unencrypted profile is deleted. If the computer shuts down suddenly, cookie changes from the last half minute may be lost.
 Çerezler ve site verileri	Cookies and site data
 Çerezleri şifreli sakla	Store cookies encrypted
-Çerezleri şifreli sakla (yeniden başlatınca geçerli)	Store cookies encrypted (applies after restart)
 Çeviri	Translation
 Çeviri düğmesi	Translate button
 Çeviri önerilmeyecek diller	Languages not to offer translation for
@@ -315,16 +295,13 @@ utm_*, fbclid, gclid gibi parametreleri ve Google yönlendirmelerini siler.	Remo
 İçe aktar	Import
 Şifre	Password
 Şifre (görünür)	Password (visible)
-Şifre dosyası (vault.vetra) AES-256-GCM ile şifrelenir. Anahtar, ana parolanızdan Argon2id (128 MiB bellek) ile türetilir ve hiçbir yere kaydedilmez; sunucu ya da hesap yoktur. Dosya çalınsa bile ana parola olmadan açılamaz.\n\nSınır: bilgisayarınızda sizin yetkinizle çalışan bir zararlı, kasa AÇIKKEN hafızadan şifreleri okuyabilir ya da ana parolanızı yazarken yakalayabilir. Bu yüzden kasayı işiniz bitince kilitleyin, otomatik kilidi kısa tutun ve zararlı yazılımlardan korunun (kırık program, hile ya da şüpheli dosya çalıştırmayın).	The password file (vault.vetra) is encrypted with AES-256-GCM. The key is derived from your master password with Argon2id (128 MiB memory) and is stored nowhere; there is no server or account. Even if the file is stolen it cannot be opened without the master password.\n\nLimit: malware running with your privileges on your computer could read passwords from memory while the vault is OPEN, or capture your master password as you type it. So lock the vault when you are done, keep auto-lock short and protect yourself from malware (do not run cracked programs, cheats or suspicious files).
 Şifre düğmesi	Password button
 Şifre düğmesi (anahtar)	Password button (key)
 Şifre ekle	Add password
 Şifre kasanı oluştur	Create your password vault
-Şifre kasası	Password vault
 Şifre kasasına hızlı erişim.	Quick access to the password vault.
 Şifre kaydetmeyi teklif et	Offer to save passwords
 Şifre yöneticisi	Password manager
-Şifre yöneticisini aç	Open the password manager
 Şifreler	Passwords
 Şifrelerde ara	Search passwords
 Şifreleriniz nasıl korunur	How your passwords are protected
@@ -351,15 +328,12 @@ Ana parola kaldırıldı. Kasa artık yalnızca Windows PIN'inizle açılır.	Ma
 Ana parola yanlış.	Wrong master password.
 Ana parolanızla açın.	Unlock with your master password.
 Ana parolanızı yeniden girin	Enter your master password again
-Ana parolası olmayan kasanın yedeği için bir yedek parolası gerekir.	A backup password is required for a backup of a vault without a master password.
 Ana sayfa arka planı için fotoğraf seçin	Choose a photo for the home page background
 Arama sonuçları	Search results
 Arama önerisi	Search suggestion
 Ayarları sıfırla	Reset settings
 Aynı parolayı yeniden yazın.	Retype the same password.
 Açık	Light
-Bağlantı şifreli (HTTPS)	Connection is encrypted (HTTPS)
-Bağlantı şifreli değil (HTTP): bu sayfaya girdiğiniz bilgiler okunabilir	Connection is not encrypted (HTTP): information you enter on this page can be read
 Bağlantıda uzantı kimliği bulunamadı. Chrome Web Mağazası ya da Edge Eklentileri'nde uzantının sayfasını açıp adres çubuğundaki bağlantının tamamını yapıştırın.	No extension ID found in the link. Open the extension's page in the Chrome Web Store or Edge Add-ons and paste the whole link from the address bar.
 Başka bir sitede de aynı şifre kullanılıyor	The same password is used on another site
 Başka hesap ▾	Other account ▾
@@ -400,12 +374,10 @@ CSV kaydedildi. İşiniz bitince bu dosyayı silmeyi unutmayın.	CSV saved. Reme
 Chrome / Edge / Brave'den yer imlerini al…	Import bookmarks from Chrome / Edge / Brave…
 Chrome, Edge ya da Brave yer imi dosyası bulunamadı.	No Chrome, Edge or Brave bookmarks file found.
 DNS-over-HTTPS bu sürümde yok: WebView2 bunu uygulamadan ayarlamaya izin vermiyor.	DNS-over-HTTPS is not in this version: WebView2 does not allow setting it from the app.
-Daha güçlü koruma için kasaya sonradan ana parola ekleyebilirsiniz. Devam edilsin mi?	You can add a master password to the vault later for stronger protection. Continue?
 Devam etmek için kutuyu işaretleyin.	Tick the box to continue.
 Değişiklik, sayfa bir sonraki izin istediğinde geçerli olur.	The change applies the next time the page asks for permission.
 Değiştirilemedi: 	Could not change: 
 Dikey sekmeler	Vertical tabs
-Dikkat: bağlantı şifreli değil (HTTP)	Warning: connection is not encrypted (HTTP)
 Diğer sekmeleri kapat	Close other tabs
 Diğer yer işaretleri	Other bookmarks
 Dosya açılıyor	Opening file
@@ -454,7 +426,6 @@ Güncellemeleri denetle	Check for updates
 Güç: 	Strength: 
 Güçlü	Strong
 Hafif geçiş	Light transition
-Henüz bir kasa oluşturulmadı. Şifre yöneticisini açıp ana parolanızı belirleyin.	No vault has been created yet. Open the password manager and set your master password.
 Henüz bir kasa yok. Şifreleriniz yalnızca bu bilgisayarda, ana parolanızla şifrelenerek saklanır.	There is no vault yet. Your passwords are stored encrypted with your master password, on this computer only.
 Henüz uzantı yüklenmedi.	No extensions installed yet.
 Henüz yayımlanmış bir sürüm yok.	No release has been published yet.
@@ -464,11 +435,8 @@ Kaldırılamadı: 	Could not remove:
 Kaldığım yerden devam et	Continue where I left off
 Kapatılan sekmeyi yeniden aç	Reopen closed tab
 Kasa Windows PIN'iyle açılmaya devam eder. Ana parolayı kaldırırsanız kasa yalnızca Windows PIN'iyle açılır.	The vault keeps opening with Windows PIN. If you remove the master password the vault opens only with Windows PIN.
-Kasa kilitlendi.	Vault locked.
-Kasa oluştur	Create vault
 Kasa oluşturulamadı: 	Could not create the vault: 
 Kasanızın ana parolası yok. Yedeği açmak için kullanılacak bir parola belirleyin (en az 8 karakter). Bu parolayı unutursanız yedek açılamaz.	Your vault has no master password. Set a password to open the backup (at least 8 characters). If you forget it the backup cannot be opened.
-Kasanızın ana parolası yok: Windows PIN'iyle açmayı kapatırsanız kasaya giremezsiniz. Önce şifre yöneticisinden bir ana parola ekleyin.	Your vault has no master password: if you turn off Windows PIN unlocking you cannot open the vault. Add a master password in the password manager first.
 Kasayı oluştur	Create the vault
 Kaydedilemedi: 	Could not save: 
 Kayıt bulunamadı.	Entry not found.
@@ -525,7 +493,6 @@ Sekmeyi çoğalt	Duplicate tab
 Ses çalan sekmeler	Tabs playing audio
 Ses çalan sekmeler…	Tabs playing audio…
 Sesi aç	Unmute
-Seçilen klasörde manifest.json yok.	There is no manifest.json in the selected folder.
 Seçilen veriler bu bilgisayardan silinecek. Bu işlem geri alınamaz.\n\nDevam edilsin mi?	The selected data will be deleted from this computer. This cannot be undone.\n\nContinue?
 Silinecek bir şey seçmediniz.	You did not select anything to delete.
 Site simgesi (ana sayfa kutucuğu)	Site icon (home page tile)
@@ -550,7 +517,6 @@ Uzantı indirilemedi.	Could not download the extension.
 Uzantı indiriliyor ve yükleniyor…	Downloading and installing the extension…
 Uzantı indirme (mağaza)	Extension download (store)
 Uzantı izinleri	Extension permissions
-Uzantı klasörünü seçin (içinde manifest.json olan)	Choose the extension folder (the one containing manifest.json)
 Uzantı kurulumu iptal edildi.	Extension installation cancelled.
 Uzantı yüklemek için normal bir pencerede en az bir sayfa (ör. yeni sekme) açık olmalı.	To install an extension, at least one page (e.g. a new tab) must be open in a normal window.
 Uzantıları yönet	Manage extensions
@@ -560,8 +526,6 @@ Vetra güncel.	Vetra is up to date.
 Vetra tek örnek	Vetra single instance
 Vetra varsayılan tarayıcınız değil. Bağlantılar Vetra'da açılsın mı?	Vetra is not your default browser. Open links in Vetra?
 Vetra varsayılan tarayıcınız değil. Windows bu seçimi yalnızca kendi ayarlarından yapmaya izin verir; düğme o sayfayı açar.	Vetra is not your default browser. Windows only lets you make this choice in its own settings; the button opens that page.
-Vetra şifre kasası: Windows PIN'iyle açmayı etkinleştirmek için kimliğinizi doğrulayın.	Vetra password vault: verify your identity to enable unlocking with Windows PIN.
-Vetra şifre kasasının kilidini açmak için kimliğinizi doğrulayın.	Verify your identity to unlock the Vetra password vault.
 Vetra şifreli yedek (*.vetra)|*.vetra	Vetra encrypted backup (*.vetra)|*.vetra
 Vetra şu an varsayılan tarayıcınız.	Vetra is currently your default browser.
 Vetra'ya ekle	Add to Vetra
@@ -611,8 +575,6 @@ Yer imleri çubuğu	Bookmarks bar
 Yer imleri çubuğunu gizle	Hide bookmarks bar
 Yer imleri çubuğunu göster	Show bookmarks bar
 Yer imlerini dışa aktar	Export bookmarks
-Yer imlerini dışa aktar (HTML)…	Export bookmarks (HTML)…
-Yer imlerini içe aktar (HTML)…	Import bookmarks (HTML)…
 Yer İmleri Çubuğu	Bookmarks Bar
 Yer İşaretleri Araç Çubuğu	Bookmarks Toolbar
 Yeşil	Green
@@ -640,7 +602,6 @@ tarayıcıda açıldı	opened in the browser
 ya da ana parola:	or master password:
 Çerez dosyası bozuktu ve yedek de okunamadı; çerezler sıfırdan başlıyor. Bozuk dosya kenara alındı.	The cookie file was corrupt and the backup could not be read either; cookies start from scratch. The corrupt file was set aside.
 Çerez dosyası bozuktu; önceki yedekten geri yüklendi. Bozuk dosya kenara alındı.	The cookie file was corrupt; it was restored from the previous backup. The corrupt file was set aside.
-Çerez dosyası bu kasa anahtarıyla açılamadı. Üzerine yazılmayacak; çerezler bu oturumda kaydedilmeyecek.	The cookie file could not be opened with this vault key. It will not be overwritten; cookies will not be saved in this session.
 Çerez dosyası okunamadığı için eski profil taşınmadı ve silinmedi.	The old profile was neither moved nor deleted because the cookie file could not be read.
 Çerez dosyası şu an okunamadı. Üzerine yazılmayacak; çerezler bu oturumda kaydedilmeyecek.	The cookie file could not be read right now. It will not be overwritten; cookies will not be saved in this session.
 Çerez kasası için önce bir şifre kasası (ana parola) oluşturun.	To use the cookie vault, first create a password vault (master password).
@@ -648,7 +609,6 @@ ya da ana parola:	or master password:
 Çeviri ayarları: Ayarlar > Çeviri	Translation settings: Settings > Translation
 Çok zayıf	Very weak
 Önce Windows PIN'iyle açmayı etkinleştirin (Ayarlar > Şifreler); yoksa kasaya giremezsiniz.	Enable unlocking with Windows PIN first (Settings > Passwords); otherwise you cannot open the vault.
-Önce kasanın kilidini açın (ana parolayla), sonra Windows PIN'iyle açmayı etkinleştirin.	Unlock the vault first (with the master password), then enable unlocking with Windows PIN.
 Önceki boyut	Previous size
 Özel adres	Custom address
 çok fazla deneme	too many attempts
@@ -671,10 +631,6 @@ ya da ana parola:	or master password:
 Şifre boş olamaz.	The password cannot be empty.
 Şifre dosyasını seçin (Chrome, Edge, Brave veya Firefox'tan dışa aktarılan CSV)	Choose the password file (a CSV exported from Chrome, Edge, Brave or Firefox)
 Şifre kasası kilitli	Password vault is locked
-Şifre kasasını aç	Open the password vault
-Şifre kasasını kilitle	Lock the password vault
-Şifre kasasının kilidini açın	Unlock the password vault
-Şifre kasaya kaydedildi.	Password saved to the vault.
 Şifreleri yönet	Manage passwords
 Şifreli yedek (.vetra)  —  önerilen	Encrypted backup (.vetra)  —  recommended
 Şifreli yedek kaydedildi. İçinde düz metin yoktur; açmak için az önce belirlediğiniz yedek parolası gerekir.	Encrypted backup saved. It contains no plain text; opening it requires the backup password you just set.
@@ -685,14 +641,12 @@ ya da ana parola:	or master password:
 Şifreyi sil	Delete password
 Şimdi değil	Not now
 Şimdiki ana parola yanlış.	The current master password is wrong.
-• Ancak bu bilgisayarda sizin hesabınızla çalışan bir zararlı yazılım, PIN sormadan kasayı açabilir.\n\n	• However, malware running under your account on this computer could open the vault without asking for the PIN.\n\n
 • Ek izin bildirilmemiş.	• No additional permissions declared.
 • Gezdiğiniz siteler.\n	• The sites you visit.\n
-• Kasa dosyanız çalınırsa başka bilgisayarda yine açılamaz.\n	• If your vault file is stolen it still cannot be opened on another computer.\n
 • Seçtiğiniz arama motoru, bir şey aradığınızda (sorgunuzu o motor görür).\n	• The search engine you chose, when you search for something (that engine sees your query).\n
 • easylist.to, filters.adtidy.org, secure.fanboy.co.nz ve phishing.army: reklam, izleyici ve oltalama listeleri için ilk açılışta ve haftada bir (Gizlilik ayarlarından kapatılabilir), bir de "Listeleri güncelle"ye bastığınızda.\n	• easylist.to, filters.adtidy.org, secure.fanboy.co.nz and phishing.army: for ad, tracker and phishing lists at first start and weekly (can be turned off in Privacy settings), and when you press "Update lists".\n
 • api.pwnedpasswords.com: yalnızca siz sızan şifre kontrolünü başlatınca. Şifreniz değil, özetinin ilk 5 karakteri gider.\n	• api.pwnedpasswords.com: only when you start the leaked-password check. Not your password, just the first 5 characters of its hash is sent.\n
-• Arama önerileri açıksa seçtiğiniz arama motoru (yazdıklarınızı görür); ana sayfa kısayollarının simgeleri için o sitenin kendisi; Google Çeviri ve uzantı mağazaları, yalnızca siz kullanınca.\n\n	• If search suggestions are on, your chosen search engine (it sees what you type); for start-page shortcut icons, the site itself; Google Translate and the extension stores, only when you use them.\n\n
+• Arama önerileri açıksa seçtiğiniz arama motoru (yazdıklarınızı görür); ana sayfa kısayollarının simgeleri için o sitenin kendisi; Google Çeviri, yalnızca siz kullanınca.\n• Uzantı mağazaları (Google, Microsoft): uzantı eklerken ve mağazadan yüklediğiniz uzantı varsa günde bir kez; hangi uzantıların yüklü olduğunu görürler. Ayarlar > Uzantılar'dan kapatılabilir.\n• Konuma izin verdiğiniz sitede Windows'un konum hizmeti (Microsoft) kullanılır.\n\n	• If search suggestions are on, your chosen search engine (it sees what you type); for start-page shortcut icons, the site itself; Google Translate, only when you use it.\n• The extension stores (Google, Microsoft): when you add an extension, and once a day if you have extensions from a store; they see which ones are installed. Can be turned off in Settings > Extensions.\n• On sites you allow to see your location, the Windows location service (Microsoft) is used.\n\n
 “{0}” çalıştırılabilir bir dosya. Çalıştırırsanız bilgisayarınızda istediğini yapabilir.\n\n	“{0}” is an executable file. If you run it, it can do anything it wants on your computer.\n\n
 “{0}” uzantısı aşağıdaki izinleri istiyor:\n\n{1}\n\n	The extension “{0}” is asking for these permissions:\n\n{1}\n\n
 {0} kayıt	{0} entries
@@ -721,15 +675,11 @@ Bu sayfa {0}.	This page is in {0}.
 Yeni sürüm: {0} (şu an {1}.{2}.{3}). İmza doğrulandı.{4}\n\nİndirilip kurulsun mu? Vetra kapanır, kurulum penceresi açılır.	New version: {0} (currently {1}.{2}.{3}). Signature verified.{4}\n\nDownload and install it? Vetra will close and the installer will open.
 Bu site için kayıtlı hesabınız var: {0}{1}	You have a saved account for this site: {0}{1}
 Bu site için {0} kayıtlı hesabınız var: {1} ve diğerleri{2}	You have {0} saved accounts for this site: {1} and others{2}
-{0} şifresini kaydetmek için önce bir şifre kasası oluşturun.	Create a password vault first to save the password for {0}.
-{0} için şifre ({1}) kaydedilsin mi? Kasa kilitli.	Save the password for {0} ({1})? The vault is locked.
-{0} için şifre ({1}) kasaya kaydedilsin mi?	Save the password for {0} ({1}) to the vault?
 {0} için kayıtlı şifre ({1}) güncellensin mi?	Update the saved password for {0} ({1})?
 Bu sitede korumayı kapat ({0})	Turn off protection on this site ({0})
 Bu sekmede engellenen: {0}   •   Bu oturumda engellenen: {1}\n	Blocked in this tab: {0}   •   Blocked in this session: {1}\n
 Etkin kural sayısı: {0:N0} (ağ) + {1:N0} (kozmetik)	Active rules: {0:N0} (network) + {1:N0} (cosmetic)
 “{0}” yüklendi. Sayfalarda tam çalışması için Vetra'yı kapatıp yeniden açın.	“{0}” was loaded. Close and reopen Vetra for it to work fully on pages.
-Kasa açık, {0} şifre kayıtlı.	Vault is open, {0} passwords saved.
 Çok fazla yanlış deneme. {0} saniye bekleyin.	Too many wrong attempts. Wait {0} seconds.
 {0} şifre	{0} passwords
   •  {0} tanesi başka sitelerle aynı	•  {0} are the same as on other sites
@@ -775,7 +725,6 @@ Norveççe	Norwegian
 {0} {1}  ({2} sn)	{0} {1}  ({2} s)
 Microsoft Edge WebView2 Runtime bulunamadı. Bu tarayıcı onu web motoru olarak kullanır.\n\n	Microsoft Edge WebView2 Runtime was not found. This browser uses it as its web engine.\n\n
 Windows 11'de normalde kuruludur. Kurulu değilse Microsoft'un sitesinden "WebView2 Runtime" 	It is normally installed on Windows 11. If it is not, download and install the "WebView2 Runtime" 
-Kasa Windows'un giriş penceresiyle (PIN ya da şifre) açılacak. Bu bilgisayarda Windows Hello (güvenlik çipi) olmadığı için bilmeniz gereken bir sınır var: 	The vault will be opened with the Windows sign-in window (PIN or password). Because this computer has no Windows Hello (security chip), there is a limit you should know about: 
 Web motoru olarak Microsoft Edge WebView2 kullanılır. Güvenlik güncellemelerini Microsoft getirir; 	The web engine is Microsoft Edge WebView2. Security updates come from Microsoft; 
 Kilidi aç ve kaydet	Unlock and save
 iptal edildi	cancelled
@@ -804,8 +753,7 @@ Parmak izi	Fingerprint
 Sertifika ayrıntısı okunamadı.	Certificate details could not be read.
 Kimlere istek attı	Who it contacted
 Vetra'ya hoş geldiniz	Welcome to Vetra
-Şifre kasası kur (Windows PIN ile)	Set up the password vault (with Windows PIN)
-Başla	Start
+Başla	Get started
 Bağlantıyı tek kullanımlık sekmede aç	Open link in a disposable tab
 Sekme kapanınca bu sitenin verilerini sil	Delete this site's data when its tab closes
 
@@ -857,7 +805,6 @@ Yapıştır	Paste
 Yapıştır ve git	Paste and go
 Tümünü seç	Select all
 Adresi kopyala	Copy address
-Yerel form doldurma (Adres ve iletişim)	Local autofill (Address & contact)
 Bilgileriniz yalnızca bu bilgisayarda durur; sayfa araçlarından ya da sağ tık menüsünden "Formu bilgilerimle doldur" deyince yazılır.	Your info stays only on this PC and is filled only when you choose "Fill form with my info" from Page tools or the right-click menu.
 Ad soyad	Full name
 E-posta	Email
@@ -867,7 +814,6 @@ Adres	Address
 Posta kodu	Postal code
 Ülke	Country
 Şifreli klasör eşitleme (Sync)	Encrypted folder sync
-Sunucusuz eşitleme: OneDrive, Google Drive ya da Syncthing klasörünüzü seçin. Klasöre yalnızca şifreli kasa ve şifreli yer imleri yazılır; başka bilgisayarda aynı kasayla birleştirilir.	Serverless sync: pick your OneDrive, Google Drive or Syncthing folder. Only the encrypted vault and encrypted bookmarks are written; merged with the same vault on another PC.
 Klasör seç…	Choose folder…
 Şimdi eşitle	Sync now
 Eşitleme klasörü	Sync folder
@@ -875,16 +821,11 @@ Eşitleme klasörünü seçin	Choose sync folder
 Kaydedildi.	Saved.
 Temizlendi.	Cleared.
 Önce eşitleme klasörünü seçin.	Choose a sync folder first.
-Eşitleme için şifre kasasının kilidini açın.	Unlock the password vault to sync.
-Başka bilgisayarda da açılabilmesi için kasaya ana parola ekleyin.	Add a master password to the vault so it can be opened on another PC.
-Klasördeki eşitleme kasası farklı bir anahtarla oluşturulmuş. Aynı kasayı iki cihazda kullanmak için şifreli yedekten içe aktarın.	The sync vault in that folder uses a different key. Import from an encrypted backup to share the same vault across devices.
 Eşitleme tamamlandı: +{0} şifre, {1} güncellendi, +{2} yer imi.	Sync complete: +{0} password(s), {1} updated, +{2} bookmark(s).
-Çerezler kapanışta Windows hesabınıza bağlı anahtarla AES-256-GCM şifreli saklanır ve tarayıcı profilinden silinir; açılışta parola sormadan otomatik geri yüklenir, oturumlarınız açık kalır. Google oturumu bu bilgisayarın güvenlik çipine bağlıysa onun çerezleri profilde kalır; silinirse hesap kapanır.	On exit, cookies are saved encrypted with AES-256-GCM using a key bound to your Windows account and cleared from the browser profile; restored automatically at startup without a password so your accounts stay signed in. If your Google session is bound to this PC's security chip, its cookies stay in the profile; deleting them would sign you out.
 Ad	Name
 Dil	Language
 Arayüz dili. Yeniden başlatınca geçerli olur.	Interface language. Applies after restart.
 Otomatik (Windows dili)	Automatic (Windows language)
-Şifreli klasör eşitleme	Encrypted folder sync
 Siteyi unut	Forget site
 Adres kopyalandı.	Address copied.
 Siteye git	Go to site
@@ -900,7 +841,6 @@ Bu hafta	This week
 Daha önce	Earlier
 Aramayı temizle	Clear search
 Kasa	Vault
-Tuzak dosyalar	Decoy files
 Bilgi çalan zararlıların taradığı Chrome, Edge, Brave, Vivaldi ve Opera yollarına, o tarayıcı bilgisayarınızda kurulu değilse, içinde gerçek veri olmayan sahte dosyalar konur. Biri bu dosyaları değiştirir, siler ya da yeniden adlandırırsa uyarılırsınız. Sınır: yalnızca Vetra açıkken çalışır; dosyanın salt okunması ya da kopyalanması görülmez ve hangi programın yaptığı bilinmez. Kapatınca dosyalar silinir.	If Chrome, Edge, Brave, Vivaldi or Opera is not installed on your computer, fake files with no real data are placed in the paths that information-stealing malware scans. You are warned if someone modifies, deletes or renames them. Limits: it only works while Vetra is open; merely reading or copying a file is not detected, and which program did it is unknown. The files are deleted when you turn this off.
 Tuzak dosya {0}: {1}. Bunu bir program yaptı; hangisi olduğunu Windows söylemiyor. Virüs taraması yapmanız önerilir.	Decoy file {0}: {1}. A program did this; Windows does not say which one. A virus scan is recommended.
 Windows Güvenlik'i aç	Open Windows Security
@@ -1013,11 +953,7 @@ Sunucu beklenmeyen bir parça gönderdi.	The server sent an unexpected part.
 Dosya taşınamadı.	Could not move the file.
 Diskte yeterli boş yer yok.	Not enough free disk space.
 Yarım kalan indirme dosyası bulunamadı.	The partial download file was not found.
-Hızlı indirme (çok bağlantılı)	Fast downloads (multi-connection)
-Büyük dosyalar birkaç bağlantıyla aynı anda indirilir; siteler tek bağlantıyı yavaşlatıyorsa hız artar. Yarım kalan indirme sonra devam eder. Sunucu desteklemiyorsa normal indirilir.	Large files are downloaded over several connections at once; this is faster when sites throttle a single connection. Interrupted downloads can continue later. If the server does not support it, the normal download is used.
 Hızlı indirme	Fast downloads
-Bağlantı sayısı	Number of connections
-Daha çok bağlantı daha hızlı olabilir; bazı siteler çok bağlantıyı engeller.	More connections can be faster; some sites block many connections.
 Eksik simgeleri indir ({0})	Download missing icons ({0})
 Geçmişten sil	Remove from history
 Her siteden yalnızca kendi simgesi istenir (Ayarlar > Ağ günlüğü'nde görünür).	Only each site's own icon is requested (shown in Settings > Network log).
@@ -1046,8 +982,6 @@ Reklam engellemeyi kapat	Turn off ad blocking
 Reklam engellemeyi aç	Turn on ad blocking
 Reklam engellemeyi aç / kapat	Toggle ad blocking
 Bu sayfa çevrilemez.	This page cannot be translated.
-Verilerimi satmayın sinyali (GPC)	Do-not-sell signal (GPC)
-Sitelere Sec-GPC başlığı gönderir; yasal olarak bağlayıcı olduğu yerlerde siteler verinizi satamaz.	Sends the Sec-GPC header to sites; where it is legally binding, sites cannot sell your data.
 Verilerimi satmayın sinyali	Do-not-sell signal
 Koyu moda zorla	Force dark mode
 Koyu moda zorla (bu site)	Force dark mode (this site)
@@ -1066,9 +1000,6 @@ Açık sekmeye geç	Switch to tab
 Klasör	Folder
 Yer imi	Bookmark
 Oynat	Play
-−10 sn	-10s
-+10 sn	+10s
-PiP	PiP
 Gizlemek istediğiniz öğeye tıklayın (iptal: Esc).	Click the element you want to hide (Esc to cancel).
 Bu öğe için güvenli kural oluşturulamadı.	Could not create a safe rule for this element.
 Öğe gizlendi (kural kaydedildi).	Element hidden (rule saved).
@@ -1079,10 +1010,6 @@ Bu öğe için güvenli kural oluşturulamadı.	Could not create a safe rule for
 {0} çerez	{0} cookies
 Bu sitede çerez yok.	No cookies for this site.
 Oturum	Session
-Kullanıcı betikleri	Userscripts
-Kullanıcı betikleri…	Userscripts…
-+ Yeni betik	+ New script
-Eşleşen sitelerde sayfa yüklendiğinde otomatik çalışan yerel JavaScript betikleri.	Local JavaScript scripts that run automatically when matching sites load.
 Henüz kullanıcı betiği yok.	No userscripts yet.
 Betik adı	Script name
 Site deseni (ör. *.youtube.com ya da *)	Site pattern (e.g. *.youtube.com or *)
@@ -1100,13 +1027,7 @@ Etkin sekmeyle yan yana böl	Split side by side with active tab
 Bu sitenin çerezleri	Cookies for this site
 Bu sitenin çerezleri…	Cookies for this site…
 İndirme hız sınırı	Download speed limit
-Büyük dosyalarda bağlantıyı boğmamak için indirme hızını sınırlar.	Limits download speed to avoid saturating your connection on large files.
 Sınırsız	Unlimited
-512 KB/sn	512 KB/s
-1 MB/sn	1 MB/s
-2 MB/sn	2 MB/s
-5 MB/sn	5 MB/s
-10 MB/sn	10 MB/s
 Geri al	Undo
 Öğe gizlendi ({0}).	Element hidden ({0}).
 Gizlenen öğe geri alındı.	Hidden element restored.
@@ -1118,14 +1039,11 @@ Ağ ve bağlantı	Network & proxy
 KİTAPLIK	LIBRARY
 Başlangıç ve dil	Startup & language
 Performans ve medya	Performance & media
-Kısayollar ve betikler	Shortcuts & scripts
 Tarayıcı kısayol tuşlarını özelleştirin.	Customize browser keyboard shortcuts.
 Düzenle…	Edit…
 Yönet…	Manage…
 Gelişmiş güvenlik	Advanced security
 Filtre listeleri ve kurallar	Filter lists & rules
-EasyList, Türkçe reklamlar, çerez bildirimleri ve kendi gizleme kurallarınız.	EasyList, Turkish ads, cookie notices, and your custom hiding rules.
-Reklam ve izleyici korumasının devre dışı bırakıldığı alan adları.	Domains where ad and tracker protection is disabled.
 Pencere düzeni	Window layout
 Sekmeleri üst şerit yerine sol kenar çubuğunda gösterir.	Shows tabs in a left sidebar instead of the top strip.
 Adres çubuğunun altında yer imleri çubuğunu sürekli görünür tutar.	Keeps the bookmarks bar always visible below the address bar.
@@ -1134,22 +1052,17 @@ Logo, arama kutusu, site kısayolları, en çok gezilenler ve alt yazı.	Logo, s
 Yeni sekme sayfasında sabitlenen hızlı erişim kutucukları.	Quick-access tiles pinned on the new tab page.
 Bağlantı ve gizlilik	Connection & privacy
 Şifre kaydetme uyarısını kapattığınız siteler.	Sites where you turned off the save password prompt.
-Şifreleme mimarisi (AES-256-GCM ve Argon2id) ve güvenlik sınırları.	Encryption architecture (AES-256-GCM and Argon2id) and security limits.
 İndirme konumu ve güvenlik	Download location & safety
 Hız ve bağlantı	Speed & connections
 Dil, başlangıç, arama motoru ve kısayollar	Language, startup, search engine, and shortcuts
-Reklam engelleme, çerez kasası, veri temizleme ve filtreler	Ad blocking, cookie vault, data clearing, and filters
 Kamera, mikrofon, konum ve bildirim varsayılanları	Camera, microphone, location, and notification defaults
 Kayıt klasörü, hız sınırları ve indirilen dosyalar	Save folder, speed limits, and downloaded files
 Sürüm bilgisi, şeffaflık ve sıfırlama	Version info, transparency, and reset
-Şifre kasası, iletişim profili ve şifreli eşitleme	Password vault, contact profile, and encrypted sync
 Tema, sekme düzeni, araç çubuğu ve yeni sekme	Theme, tab layout, toolbar, and new tab
 Chrome ve Edge uzantılarını yönetin	Manage Chrome and Edge extensions
 Otomatik sayfa çevirisi ve dil tercihleri	Automatic page translation and language preferences
 Bu bilgisayarda gezdiğiniz sayfalar	Pages you visited on this computer
 Kaydettiğiniz siteler ve klasörler	Your saved sites and folders
-Sessizlik modu, vekil sunucu ve bağlantı günlüğü	Silent mode, proxy server, and connection log
-Kasa kilitli.	Vault locked.
 Yok.	None.
 Görünüm stili	Look & layout style
 Tema ve renkler	Theme & colors
@@ -1254,14 +1167,8 @@ Kozmik gece	Cosmos night
 Minimal çizgiler	Minimal lines
 Limon	Lime
 Gümüş	Silver
-Parmak izi koruması	Fingerprint protection
-Canvas, WebGL, ses ve donanım bilgisi üzerinden tarayıcı parmak izi çıkarılmasını zorlaştırır.	Makes browser fingerprinting via Canvas, WebGL, audio, and hardware info harder.
-Oltalama ve zararlı site kalkanı	Phishing & malicious site shield
-Gezdiğiniz adresleri dışarı göndermeden yerel listedeki oltalama ve zararlı siteleri engeller.	Blocks phishing and malicious sites from a local list without sending your visited URLs anywhere.
-İstenmeyen açılır pencereleri (pop-up) engelle	Block unwanted pop-ups
 Siz tıklamadan sitelerin kendiliğinden açtığı pencereleri engeller ve üst çubukta sorar.	Blocks pop-up windows opened without your click and asks in the top bar.
 Açılır pencereleri engelle	Block pop-ups
-Canvas, WebGL, ses ve donanım üzerinden izlenmeyi zorlaştırır.	Makes tracking via Canvas, WebGL, audio, and hardware harder.
 Bu sitede JavaScript'i kapat	Disable JavaScript on this site
 Bu sitede açılır pencerelere izin ver	Allow pop-ups on this site
 Tehlikeli site engellendi	Dangerous site blocked
@@ -1283,7 +1190,7 @@ Henüz not yok. Sayfalardan hızlı alıntılar veya kendi notlarınızı burada
 Hızlı notlar	Quick notes
 Hızlı notlar (kenar çubuğu)	Quick notes (sidebar)
 Hızlı notlara ve WhatsApp, Spotify gibi web panellerine tek tıkla ulaşım sağlar.	One-click access to quick notes and web panels like WhatsApp and Spotify.
-Hızlı önizleme	Quick glance
+Hızlı önizleme	Quick preview
 İş	Work
 Kenar çubuğuna site ekle	Add site to sidebar
 Kenar çubuğundan kaldır	Remove from sidebar
@@ -1321,7 +1228,6 @@ Tüm web siteleri için başlangıç yakınlaştırma oranı. Siteye özel yakı
 %150	150%
 {0} not	{0} notes
 {0} site gizli	{0} hidden sites
-Açık temalı sitelerde koyu renk zorlaması uygulanan alan adları.	Domains where dark theme colors are forced on light websites.
 Açılan web paneli ve hızlı notlar çekmecesinin genişliği.	Width of the expandable web panel and quick notes drawer.
 Açılır pencere istisnası yok.	No pop-up exceptions.
 Açılır pencereye izin verilecek site	Site to allow pop-ups on
@@ -1331,7 +1237,6 @@ Aşağı taşı	Move down
 Çalışma alanları, konteyner profilleri ve dikey sekmeler	Workspaces, container profiles, and vertical tabs
 Dar (320 px)	Narrow (320 px)
 Daraltılmış dikey sekme çubuğu	Compact vertical tab bar
-Dış uygulama açma izinleri	External app launch permissions
 Dikey sekme çubuğu	Vertical tab bar
 Dikey sekme çubuğu genişliği	Vertical tab bar width
 Dikey sekmeler açıkken yalnızca site simgelerini gösterir.	Shows only site icons when vertical tabs are enabled.
@@ -1340,46 +1245,33 @@ Geniş (460 px)	Wide (460 px)
 Gizlenen en çok gezilen siteler	Hidden top sites
 Gizlenen site yok	No hidden sites
 Gizlenenleri geri getir	Restore hidden
-Harici uygulama açma isteği her zaman onaylanan site ve bağlantılar.	Sites and protocols allowed to launch external apps without asking.
-Her konteyner sekmeler için ayrı çerez ve depolama alanı açar; sağ tıkla yeni konteyner sekmesinden erişilir.	Each container keeps isolated cookies and storage; open from the right-click menu.
-Herhangi bir bağlantıya Alt + Sol Tık yapınca yeni sekme açmadan yüzen önizleme penceresi açar.	Alt + Left Click any link to open a floating preview window without opening a new tab.
 Hızlı notlara ve sabitlenen web panellerine pencerenin sağ kenarından tek tıkla ulaşım sağlar.	One-click access to quick notes and pinned web panels from the right edge of the window.
 Hızlı notları temizle	Clear quick notes
-Hızlı önizleme (Glance)	Quick preview (Glance)
-JavaScript çalıştırılmayan alan adları.	Domains where JavaScript execution is disabled.
-JavaScript kapalı siteler	Sites with JavaScript disabled
 JavaScript kapatılacak site	Site to disable JavaScript on
 JavaScript kapatılmış site yok.	No sites with JavaScript disabled.
 Kapanınca verisi silinen site yok.	No sites configured to clear data on close.
 Kapanınca verisi silinen siteler	Sites cleared on close
 Kayıtlı çalışma alanları	Saved workspaces
-Kayıtlı dış uygulama izni yok.	No saved external app permissions.
 Kayıtlı hızlı notlar	Saved quick notes
 Kayıtlı not yok	No saved notes
 Kenar çubuğu ve notlar	Sidebar and notes
 Kenar çubuğunda listelenen siteleri sıralayın, yeni site ekleyin veya kaldırın.	Reorder, add, or remove web panels listed on the right sidebar.
 Kenar paneli genişliği	Side panel width
-Konteyner profilleri	Container profiles
-Konteyner sekmeleri	Container tabs
 Koyu moda zorlanacak site	Site to force dark mode on
 Koyu moda zorlanan site yok.	No sites with force dark mode enabled.
 Normal (380 px)	Normal (380 px)
 Özel yakınlaştırma uygulanan siteler	Sites with custom zoom
-Pop-up engelinden muaf tutulan siteler.	Sites exempted from the pop-up blocker.
 Renk noktasını tıklayarak rengi değiştirebilir, yeni alan ekleyebilir veya özel alanları silebilirsiniz.	Click a color dot to cycle colors, add a new workspace, or delete custom ones.
 Sağ kenar çubuğu	Right sidebar
 Sağ kenar çubuğu, web panelleri ve hızlı notlar	Right sidebar, web panels, and quick notes
-Sağ kenar çubuğundaki notlar yalnızca bu bilgisayarda (notes.json) saklanır.	Notes in the right sidebar are stored locally on this PC only (notes.json).
 Sekme çubuğunda çalışma alanı düğmesini göster	Show workspace switcher in tab bar
 Sekmeler ve çalışma alanları	Tabs and workspaces
 Siteye özel yakınlaştırma kaydı yok.	No per-site zoom overrides saved.
 Son sekmesi kapanınca çerez ve yerel verileri silinen siteler.	Sites whose cookies and local storage are cleared when their last tab closes.
-Sürükleyerek değiştirdiğiniz genişliği varsayılana (230 px) döndürür.	Resets a dragged tab bar width back to default (230 px).
 Tüm hızlı notlar kalıcı olarak silinsin mi? Bu işlem geri alınamaz.	Permanently delete all quick notes? This cannot be undone.
 Tüm notları sil	Delete all notes
 Tümünü sıfırla	Reset all
 Üst sol köşede çalışma alanları arasında geçiş düğmesini gösterir (Ctrl+Alt+1..9).	Shows the workspace switcher button in the top-left corner (Ctrl+Alt+1..9).
-Varsayılan orandan farklı yakınlaştırma kaydedilen alan adları.	Domains with a zoom level different from the default.
 Varsayılan panelleri geri yükle	Restore default panels
 Varsayılanları geri yükle	Restore defaults
 Verisi silinecek site	Site to clear on close
@@ -1400,24 +1292,11 @@ Derin Uzay	Deep Space
 Samanyolu Gecesi	Milky Way Night
 Okyanus Günbatımı	Ocean Sunset
 Çöl Günbatımı	Desert Sunset
-WebRTC ile yerel IP sızıntısını önle	Prevent local IP leaks through WebRTC
-Ağ içi (yerel) IP adresinizin sitelere gösterilmesini engeller. Görüntülü görüşmeler çalışmaya devam eder. Vetra yeniden başlayınca geçerli olur.	Stops your local network IP address from being shown to sites. Video calls keep working. Takes effect after Vetra restarts.
-WebRTC IP sızıntısını önle	Prevent WebRTC IP leaks
-Sıkı Referer	Strict Referer
-Üçüncü taraf kaynaklara (resim, betik, izleyici) hangi sayfadan geldiğinizi hiç söylemez. Tarayıcı zaten başka sitelere yalnızca alan adını gönderir; bu ayar bazı resim barındırma sitelerini bozabilir.	Never tells third-party resources (images, scripts, trackers) which page you came from. The browser already sends other sites only the domain; this setting can break some image hosting sites.
 Cloudflare (önerilen)	Cloudflare (recommended)
 Quad9	Quad9
-DNS-over-HTTPS (DoH)	DNS-over-HTTPS (DoH)
-DNS sorgularını şifreleyerek ağ sağlayıcınızın gezdiğiniz alan adlarını görmesini engeller. Değişiklik yeniden başlatınca geçerli olur.	Encrypts DNS queries so your network provider cannot see which domains you visit. Takes effect after restarting.
-Geçersiz DoH adresi. Örnek: https://dns.quad9.net/dns-query	Invalid DoH address. Example: https://dns.quad9.net/dns-query
-Bağımsız Chromium (CEF) motoru başlatılamadı.	Independent Chromium (CEF) engine could not be started.
-Bağımsız Chromium Embedded Framework (CEF).	Independent Chromium Embedded Framework (CEF).
-Açıkken Vetra'nın kendi kodu yalnızca siz bir düğmeye bastığınızda dışarı bağlanır: filtre listesi güncelleme, ana sayfa simgeleri, adres çubuğu arama önerileri ve kendiliğinden çeviri durur. Gezdiğiniz sitelerin bağlantıları bu ayardan etkilenmez.	When enabled, Vetra's own code only connects when you click a button: filter list updates, start page icons, omnibox suggestions, and automatic translation stop. Connections from sites you visit are unaffected.
 Sayfa içinde çalışan uzantılar (ör. Dark Reader, çeviri ve yardımcı araçlar) çalışır. Reklam ve izleyici engellemesini Vetra'nın kendi ağ koruma motoru doğrudan yapar (kalkan simgesi). Uzantılar açılırken yüklenir ve ayarlardan yönetilebilir. Gizli pencerede uzantılar kapalıdır.	Extensions that run inside pages (e.g. Dark Reader, translators, and utilities) work. Ad and tracker blocking is handled directly by Vetra's built-in network protection engine (shield icon). Extensions are loaded at startup and can be managed in Settings. Extensions are disabled in private windows.
 Web motoru bağımsız Chromium'dur (CEF); arka plan ağ bağlantıları ve güncelleme/telemetri servisleri kapalıdır.\n\n	The web engine is independent Chromium (CEF); background network connections and telemetry/update services are disabled.\n\n
 DNS-over-HTTPS (DoH) Ağ ve bağlantı ayarlarından doğrudan yapılandırılabilir.	DNS-over-HTTPS (DoH) can be configured directly in Network & connections settings.
-DNS-over-HTTPS sağlayıcısı	DNS-over-HTTPS provider
-Özel DoH adresi	Custom DoH URL
 Şimdi yeniden başlat	Restart now
 Uzantı değişikliği yeniden başlatınca geçerli olur.	Extension changes take effect after restart.
 Uzantı değişikliği kaydedildi. Geçerli olması için Vetra'yı yeniden başlatın.	Extension change saved. Restart Vetra for it to take effect.
@@ -1451,8 +1330,6 @@ Klasör seç	Select folder
 Tüm dosyalar	All files
 Desteklenen dosyalar	Supported files
 Bu sayfa tekrar tekrar çöktü. Yenilemek için F5'e basın.	This page keeps crashing. Press F5 to reload.
-Donanım ivmesini kapat	Turn off hardware acceleration
-Sayfalarda siyah ekran ya da titreme görüyorsanız açın; çizim işlemci üzerinde yapılır, MP4 videolar oynamaz. Vetra yeniden başlayınca geçerli olur.	Turn this on if pages show a black screen or flicker; drawing is done on the CPU and MP4 videos will not play. Takes effect after Vetra restarts.
 {0} sitesi şunu diyor	{0} says
 Sayfa şunu diyor	This page says
 Bu sayfadan ayrılmak istiyor musunuz?\nYaptığınız değişiklikler kaydedilmeyebilir.	Do you want to leave this page?\nChanges you made may not be saved.
@@ -1492,7 +1369,6 @@ Saati göster	Show the clock
 Ana sayfanın ortasında büyük bir saat gösterir.	Shows a large clock in the middle of the home page.
 Birine tıklayın, ana sayfada hemen değişir.	Click one; the home page changes right away.
 24 saat biçimi	24-hour format
-Kapalıysa 12 saat (AM/PM) gösterilir.	When off, a 12-hour clock (AM/PM) is shown.
 Saniyeyi göster	Show seconds
 Tarihi göster	Show the date
 Saatin altına gün ve ay yazılır (analog saatte yoktur).	Day and month are written under the clock (not on the analog clock).
@@ -1500,7 +1376,6 @@ Cumartesi 17 Aralık	Saturday, December 17
 saat ana sayfa saati tasarım dijital analog 24 saat 12 saat saniye tarih	clock home page clock style digital analog 24 hour 12 hour seconds date
 Güncellemeler	Updates
 Otomatik güncellemeler	Automatic updates
-Otomatik: yeni sürüm arka planda indirilip doğrulanır; siz onaylayınca ya da Vetra kapanırken kurulur. Yalnızca bildir: indirmeden haber verir. Kapalı: hiç denetlenmez. Mutlak Sessizlik Modu açıkken ve gizli pencerede hiçbir şey denetlenmez. Her sürüm imza ve özet doğrulanmadan açılmaz.	Automatic: a new version is downloaded and verified in the background, then installed when you confirm or when Vetra closes. Notify only: tells you without downloading. Off: never checks. Nothing is checked while Absolute Silent Mode is on or in a private window. No version is opened before its signature and checksum are verified.
 Otomatik indir ve hazırla	Download and prepare automatically
 Yalnızca bildir	Notify only
 Yeni sürüm var: Vetra {0}.	A new version is available: Vetra {0}.
@@ -1584,14 +1459,11 @@ Kayıtlı şifre güncellendi.	Saved password updated.
 {0} şifre birden çok sitede kullanılıyor.	{0} passwords are used on more than one site.
 {0} şifre zayıf.	{0} passwords are weak.
 Bu sayfaya doldur	Fill on this page
-Korumalı içerik (DRM)	Protected content (DRM)
-Korumalı video ve müzik için Google'ın kapalı kaynaklı Widevine parçasını doğrudan Google'dan indirir (yaklaşık 23 MB). Netflix gibi bazı siteler yalnızca Google'ın onayladığı tarayıcılarda çalışır, onlar yine açılmayabilir. Kapatınca parça silinir.	Downloads Google's closed-source Widevine module straight from Google (about 23 MB) to play protected video and music. Some sites, such as Netflix, only work in browsers approved by Google and may still not play. Turning this off deletes the module.
 Yeniden başlat	Restart
 Vetra yeniden başlayınca silinir.	It is deleted when Vetra restarts.
 Google'dan indiriliyor…	Downloading from Google…
 Widevine {0} kuruldu. Vetra yeniden başlayınca çalışır.	Widevine {0} is installed. It works after Vetra restarts.
 Kurulamadı: {0}	Could not install: {0}
-{0} korumalı yayın (DRM) kullanıyor, Vetra'da açılmayabilir. Verdiğimiz rahatsızlık için özür dileriz. Lütfen başka bir tarayıcıdan ya da kendi uygulamasından açın.	{0} uses protected streams (DRM) that may not play in Vetra. We're sorry for the inconvenience. Please open it in another browser or in its own app.
 Edge'de aç	Open in Edge
 Vetra {0} indiriliyor: %{1} ({2} / {3} MB). Bitene kadar Vetra'yı açık bırakın.	Downloading Vetra {0}: {1}% ({2} / {3} MB). Keep Vetra open until it finishes.
 Vetra {0} indiriliyor… Bitene kadar Vetra'yı açık bırakın.	Downloading Vetra {0}… Keep Vetra open until it finishes.
@@ -1607,3 +1479,244 @@ Bağlantı yanıt vermiyor.	The connection is not responding.
 İndirilen dosyanın özeti imzalı listeyle uyuşmuyor.	The downloaded file does not match the signed list.
 Paketin sürümü beklenenle uyuşmuyor.	The package has a different version than expected.
 Kurulum başlatılamadı.	The installation could not be started.
+Güvenli bağlantı kurulamadı	Could not connect securely
+“{0}” sayfasında kaydedilmemiş değişiklikler olabilir. Sekme yine de kapatılsın mı?	“{0}” may have unsaved changes. Close the tab anyway?
+“{0}” sayfasında kaydedilmemiş değişiklikler olabilir. Vetra yine de kapatılsın mı?	“{0}” may have unsaved changes. Close Vetra anyway?
+{0} sekmede kaydedilmemiş değişiklikler olabilir. Vetra yine de kapatılsın mı?	{0} tabs may have unsaved changes. Close Vetra anyway?
+Vetra'yı kapat	Close Vetra
+Eşitleme yer imi dosyası okunamadı.	The synced bookmarks file could not be read.
+Bu sayfada eşleşen bir form alanı bulunamadı.	No matching form field was found on this page.
+Alt tuşuna basılı tutup bir bağlantıya tıklayınca sayfa, sekmeniz değişmeden küçük bir pencerede açılır.	Hold Alt and click a link to open the page in a small window without leaving your tab.
+Ekran kartını devre dışı bırak	Turn off the graphics card
+Yalnızca sayfalarda siyah ekran ya da titreme görüyorsanız açın. Açıkken bazı videolar oynamaz. Vetra yeniden başlayınca geçerli olur.	Turn on only if pages flicker or go black. Some videos won't play while this is on. Takes effect after a restart.
+Korumalı video ve müzik	Protected video and music
+Bazı film ve müzik siteleri için gereken Google parçasını indirir (yaklaşık 23 MB). Netflix gibi siteler yine açılmayabilir, çünkü yalnızca Google'ın onayladığı tarayıcılarda çalışırlar. Kapatınca parça silinir.	Downloads the Google component some film and music sites need (about 23 MB). Sites like Netflix may still not work, because they only run in browsers approved by Google. Turning this off deletes the component.
+{0} korumalı yayın kullanıyor, Vetra'da açılmayabilir. Verdiğimiz rahatsızlık için özür dileriz. Lütfen başka bir tarayıcıdan ya da kendi uygulamasından açın.	{0} uses protected streaming and may not play in Vetra. We're sorry for the inconvenience. Please open it in another browser or in its own app.
+Kısayollar ve ek kodlar	Shortcuts and custom code
+Kendi kodlarınız	Your own code
+Kendi kodlarınız…	Your own code…
++ Yeni kod	+ New code
+Seçtiğiniz sitelerde kendiliğinden çalışan kodlar. Kod yazmayı bilenler içindir.	Code that runs by itself on the sites you choose. For people who write code.
+Daha sıkı izleyici engelleme	Stricter tracker blocking
+Sizi siteden siteye izleyen şirketlerin bilgisayarınıza kayıt bırakmasını engeller.	Stops companies that follow you from site to site from storing data on your computer.
+Cihazınızın tanınmasını zorlaştır	Make your device harder to recognise
+Siteler çerez olmadan da sizi ekran kartı, ses ve yazı tipi bilgilerinden tanıyabilir. Vetra bu bilgileri bulanıklaştırır.	Sites can recognise you without cookies, from details about your graphics card, sound and fonts. Vetra blurs those details.
+Ev ağınızdaki adresinizi gizle	Hide your home network address
+Siteler bilgisayarınızın ev ağındaki adresini göremez. Görüntülü görüşmeler çalışmaya devam eder. Vetra yeniden başlayınca geçerli olur.	Sites can't see your computer's address on your home network. Video calls keep working. Takes effect after a restart.
+Hangi sayfadan geldiğinizi gizle	Hide which page you came from
+Bir sayfa başka sitelerden resim ya da kod yüklerken, o sitelere hangi sitede olduğunuz söylenmez. Bazı sitelerde resimler görünmeyebilir.	When a page loads images or code from other sites, they aren't told which site you are on. Images may be missing on some sites.
+Sahte ve zararlı sitelere karşı koruma	Protection from fake and harmful sites
+Banka ya da mağaza taklidi yapan bilinen siteleri açmaz. Gezdiğiniz adresler dışarı gönderilmez.	Blocks known sites that imitate banks or shops. The addresses you visit are never sent anywhere.
+İstenmeyen açılır pencereleri engelle	Block unwanted pop-up windows
+Bu siteler kendiliğinden pencere açabilir.	These sites may open windows by themselves.
+Her zaman güvenli bağlantı kullan	Always use a secure connection
+Site güvenli bağlantıyı desteklemiyorsa açmadan önce sizi uyarır.	If a site doesn't support a secure connection, you are warned before it opens.
+Her zaman güvenli bağlantı	Always secure connection
+Bağlantılardaki izleme eklerini temizle	Remove tracking tags from links
+Bağlantıların sonuna sizi izlemek için eklenen kodları siler.	Removes the codes added to links to track you.
+Sitelere "verilerimi satma" de	Tell sites "don't sell my data"
+Her siteye verilerinizin satılmasını istemediğiniz bildirilir. Bazı ülkelerde siteler buna uymak zorundadır.	Every site is told that you don't want your data sold. In some countries they must respect it.
+Açık oturumlarımı koru	Protect my signed-in sessions
+Giriş yaptığınız sitelerin bilgileri Vetra kapanınca kilitli bir dosyada saklanır; dosyayı çalan biri hesaplarınıza giremez. Siz yine giriş yapmış kalırsınız. Google hesabının bilgisi bilgisayarınızın kendi korumasında kalabilir. Vetra yeniden başlayınca geçerli olur.	When Vetra closes, the details of the sites you are signed in to are kept in a locked file; someone who steals it can't get into your accounts. You stay signed in. Google account details may stay under your computer's own protection. Takes effect after a restart.
+Hırsız yazılımlara tuzak kur	Set a trap for data-stealing software
+Hangi reklamların engelleneceğini belirleyen listeler.	The lists that decide which ads are blocked.
+Reklam listeleri haftada bir easylist.to adresinden, güvenilmeyen sitelerin listesi günde bir Google'dan indirilir. Kapatırsanız yalnızca aşağıdaki düğmeyle güncellenirler.	Ad lists are downloaded weekly from easylist.to, and the list of sites that are no longer trusted daily from Google. If you turn this off, they are only updated with the button below.
+Türkiye'deki sitelerin reklamlarını engeller. Listeyi indirmek için bir kez "Güncelle"ye basın.	Blocks ads on Turkish sites. Press "Update" once to download the list.
+"Çerezleri kabul edin" pencerelerini gizler. Bazı sitelerde sayfa düzenini bozabilir.	Hides "accept cookies" windows. May break the layout of some sites.
+Bu sitelerde reklamlar engellenmez.	Ads are not blocked on these sites.
+Kodları çalıştırılmayan siteler	Sites whose code doesn't run
+Bu sitelerin kodları (JavaScript) çalıştırılmaz; sayfaların bir kısmı çalışmayabilir.	The code (JavaScript) of these sites is not run; parts of the pages may not work.
+Bu siteler açık renkli olsa da koyu gösterilir.	These sites are shown dark even if they are light.
+Mutlak sessizlik modu	Absolute silence mode
+Açıkken Vetra siz bir düğmeye basmadıkça internete kendiliğinden bağlanmaz. Reklam listeleri, uzantılar ve Vetra güncellenmez; arama önerileri ve kendiliğinden çeviri durur. Gezdiğiniz siteler etkilenmez.	While on, Vetra never connects to the internet by itself; only when you press a button. Ad lists, extensions and Vetra are not updated, and search suggestions and automatic translation stop. The sites you visit are not affected.
+Girdiğim siteleri sağlayıcımdan gizle	Hide the sites I visit from my provider
+Site adları şifreli sorulur; internet sağlayıcınızın hangi sitelere girdiğinizi görmesi zorlaşır. Vetra yeniden başlayınca geçerli olur.	Site names are looked up in encrypted form, which makes it harder for your internet provider to see where you go. Takes effect after a restart.
+Adres geçersiz. Örnek: https://dns.quad9.net/dns-query	Invalid address. Example: https://dns.quad9.net/dns-query
+Adresleri soracak hizmet	Service that looks up addresses
+Kendi hizmet adresim	My own service address
+Vetra'nın kendi bağlantıları	Vetra's own connections
+Vetra'nın kendisinin nereye bağlandığını gösterir; gezdiğiniz siteler burada yer almaz. Liste Vetra kapanınca silinir.	Shows where Vetra itself has connected; the sites you visit are not listed. The list is erased when Vetra closes.
+Şifreleri aç	Open passwords
+Windows PIN'iyle aç	Unlock with Windows PIN
+Şifrelerinizin kilidini bilgisayarınızı açtığınız PIN ya da parmak iziyle açarsınız.	Unlock your passwords with the PIN or fingerprint you use to open your computer.
+Şifreler bu süre kullanılmayınca kendiliğinden kilitlenir. Bilgisayar kilitlenince ya da uykuya geçince de kilitlenir.	Passwords lock by themselves when not used for this long. They also lock when the computer locks or goes to sleep.
+Bir siteye giriş yapınca şifreyi kaydetmek isteyip istemediğinizi sorar. Gizli pencerede hiç sorulmaz.	Asks whether to save the password when you sign in to a site. Never asked in private windows.
+Adres ve iletişim bilgilerim	My address and contact details
+Başka bilgisayarla eşitle	Sync with another computer
+Şifreleriniz ve yer imleriniz iki bilgisayarda aynı olsun. OneDrive ya da Google Drive klasörünüzü seçin; dosyalar oraya kilitli yazılır, başkası okuyamaz.	Keep your passwords and bookmarks the same on two computers. Choose your OneDrive or Google Drive folder; the files are written there locked, so nobody else can read them.
+Eşitlemek için önce şifrelerin kilidini açın.	Unlock your passwords first to sync.
+Öbür bilgisayarda da açılabilmesi için önce bir ana parola ekleyin.	Add a master password first so it can be opened on the other computer.
+Bu klasördeki şifreler başka bir ana parolayla kaydedilmiş. İki bilgisayarda aynı şifreleri kullanmak için birinde yedek alıp öbüründe açın.	The passwords in this folder were saved with a different master password. To use the same passwords on both computers, make a backup on one and open it on the other.
+Kısa açıklama ve bilmeniz gereken sınırlar.	A short explanation and the limits you should know.
+Şifreleriniz yalnızca bu bilgisayarda, kilitli bir dosyada durur; hiçbir sunucuya gönderilmez. Dosya çalınsa bile kilidi açılmadan okunamaz.\n\nSınır: bilgisayarınıza zararlı bir program girerse, kilit açıkken şifrelerinizi okuyabilir. İşiniz bitince kilitleyin; kırık program, hile ya da şüpheli dosya çalıştırmayın.\n\nMeraklısına: dosya AES-256-GCM ile şifrelenir, anahtar ana paroladan Argon2id ile üretilir.	Your passwords are kept only on this computer, in a locked file; they are never sent to a server. Even if the file is stolen it can't be read without unlocking it.\n\nLimit: if a harmful program gets into your computer, it could read your passwords while they are unlocked. Lock them when you are done, and don't run cracked programs, cheats or suspicious files.\n\nFor the curious: the file is encrypted with AES-256-GCM, and the key is derived from the master password with Argon2id.
+Büyüklüğünü sizin değiştirdiğiniz siteler.	Sites whose size you have changed.
+Program açabilen siteler	Sites that can open programs
+Bu siteler sormadan bilgisayarınızdaki bir programı açabilir.	These sites can open a program on your computer without asking.
+Büyük dosyalar parçalara bölünüp aynı anda indirilir. Yarım kalan indirme sonra kaldığı yerden sürer.	Large files are split and downloaded at the same time. Interrupted downloads continue where they stopped.
+Aynı anda inen parça	Parts at the same time
+Fazlası daha hızlı olabilir; bazı siteler çok parçaya izin vermez.	More can be faster; some sites don't allow many parts.
+İndirme sürerken internetiniz yavaşlamasın diye hızı sınırlar.	Limits the speed so your internet doesn't slow down while downloading.
+Saniyede 512 KB	512 KB per second
+Saniyede 1 MB	1 MB per second
+Saniyede 2 MB	2 MB per second
+Saniyede 5 MB	5 MB per second
+Saniyede 10 MB	10 MB per second
+Otomatik: yeni sürüm arka planda iner, siz onaylayınca ya da Vetra kapanırken kurulur. Yalnızca bildir: indirmeden haber verir. Kapalı: hiç bakılmaz. Mutlak sessizlik modunda da bakılmaz.	Automatic: the new version downloads in the background and is installed when you agree or when Vetra closes. Notify only: tells you without downloading. Off: never checks. It also doesn't check in absolute silence mode.
+Sayfaları açan parça.	The part that displays pages.
+Web motoru başlatılamadı.	The web engine could not start.
+Ayrı hesap sekmeleri	Separate account tabs
+Ayrı hesaplar	Separate accounts
+Aynı sitede iki ayrı hesabı aynı anda açık tutmanızı sağlar. Yeni sekme düğmesine sağ tıklayınca açılır.	Lets you stay signed in to two accounts on the same site. Right-click the new tab button to open one.
+Notlar yalnızca bu bilgisayarda durur.	Notes are kept only on this computer.
+Kapalıysa öğleden önce ve sonra ayrı gösterilir.	If off, morning and afternoon are shown separately.
+Sürükleyerek değiştirdiğiniz genişliği ilk hâline döndürür.	Returns the width you changed by dragging to its original size.
+Reklam engelleme, veri temizleme ve listeler	Ad blocking, clearing data and lists
+Kayıtlı şifreler, adres bilgileri ve eşitleme	Saved passwords, address details and sync
+Sessizlik modu ve bağlantı ayarları	Silence mode and connection settings
+Henüz kurulmadı.	Not set up yet.
+{0} hesap kayıtlı. Kilit açık.	{0} accounts saved. Unlocked.
+Kilitli.	Locked.
+Bunu kapatırsanız şifrelerinize giremezsiniz, çünkü ana parolanız yok. Önce Şifreler sayfasındaki Seçenekler'den ana parola ekleyin.	If you turn this off you can't get into your passwords, because you have no master password. Add one first under Options on the Passwords page.
+Önce ana parolanızla şifrelerin kilidini açın, sonra bu ayarı yeniden deneyin.	Unlock your passwords with the master password first, then try this setting again.
+Oturum bilgilerinizin durduğu dosya açılamadı. Dosyaya dokunulmadı; bu sefer girdiğiniz hesaplar kaydedilmeyecek.	The file with your signed-in sessions couldn't be opened. It was left untouched; sign-ins from this session won't be saved.
+Verilerimi de sil (geçmiş, yer imleri, ayarlar ve kayıtlı şifreler). Geri alınamaz.	Also delete my data (history, bookmarks, settings and saved passwords). This can't be undone.
+Şifreleri kilitle	Lock passwords
+Şifreler kilitlendi.	Passwords locked.
+Önce kilidi açın	Unlock first
+{0} şifresini Vetra hatırlasın mı?	Should Vetra remember the password for {0}?
+{0} için şifre ({1}) kaydedilsin mi? Önce kilidi açmanız gerekir.	Save the password for {0} ({1})? You need to unlock first.
+{0} için şifre ({1}) kaydedilsin mi?	Save the password for {0} ({1})?
+Şifre kaydedildi.	Password saved.
+Şifrelerimi Vetra hatırlasın	Let Vetra remember my passwords
+Şifreleriniz Windows'un giriş penceresiyle açılacak. Bu bilgisayarda PIN'i koruyan güvenlik parçası olmadığı için bilmeniz gereken bir sınır var: 	Your passwords will be unlocked with the Windows sign-in window. This computer has no security chip to protect the PIN, so there is a limit you should know: 
+• Şifre dosyanız çalınırsa başka bilgisayarda açılamaz.\n	• If your password file is stolen, it can't be opened on another computer.\n
+• Ancak bu bilgisayara giren zararlı bir program, PIN sormadan şifrelerinizi okuyabilir.\n\n	• But a harmful program on this computer could read your passwords without asking for the PIN.\n\n
+Daha güçlü koruma için sonradan ana parola ekleyebilirsiniz. Devam edilsin mi?	You can add a master password later for stronger protection. Continue?
+Vetra: şifrelerinizi Windows PIN'iyle açmak için PIN'inizi girin.	Vetra: enter your PIN to unlock your passwords with it.
+Vetra: şifrelerinizin kilidini açmak için PIN'inizi girin.	Vetra: enter your PIN to unlock your passwords.
+Yedek için bir parola belirlemelisiniz.	You need to set a password for the backup.
+10 saniye geri	Back 10 seconds
+10 saniye ileri	Forward 10 seconds
+Küçük pencere	Small window
+Yer imlerini dosyaya kaydet…	Save bookmarks to a file…
+Yer imlerini dosyadan al…	Get bookmarks from a file…
+Bağlantı güvenli	Connection is secure
+Bağlantı güvenli değil: bu sayfaya yazdıklarınız okunabilir	Connection is not secure: what you type on this page can be read
+Dikkat: bağlantı güvenli değil	Careful: connection is not secure
+{0} güvenli bağlantıyla açılamadı. Site bunu desteklemiyor ya da o an erişilemiyor olabilir.	{0} could not be opened securely. The site may not support it or may be unreachable.
+Güvenli olmadan devam ederseniz, bu sayfada yazdıklarınızı aynı ağdaki başkaları okuyabilir ya da değiştirebilir.	If you continue without security, others on the same network can read or change what you type on this page.
+Yine de devam et	Continue anyway
+Sitelerin cihazınızı tanımasını zorlaştırır.	Makes it harder for sites to recognise your device.
+Ev ağındaki adresimi gizle	Hide my home network address
+Uzantı klasörünü seçin	Choose the extension folder
+Seçtiğiniz klasörde bir uzantı yok.	The folder you chose doesn't contain an extension.
+Değiştirmeniz önerilen şifreler	Passwords you should change
+Yeni şifre ekle	Add new password
+Seçenekler	Options
+Ara	Search
+Aradığınız hesap bulunamadı.	No matching account.
+Kullanıcı adını kopyala	Copy username
+Doğrulama kodu	Sign-in code
+Siteyi aç	Open site
+Kopyaladığınız şifre 20 saniye sonra panodan silinir.	A copied password is cleared from the clipboard after 20 seconds.
+Bu şifreyi sil	Delete this password
+Henüz kayıtlı şifre yok	No saved passwords yet
+Bir siteye giriş yaptığınızda Vetra şifreyi kaydetmeyi önerir. Şifreleriniz başka bir tarayıcıdaysa buraya taşıyabilirsiniz.	Vetra offers to save the password when you sign in to a site. If your passwords are in another browser, you can move them here.
+Başka tarayıcıdan taşı	Move from another browser
+Soldan bir hesap seçin	Choose an account on the left
+Şifrelerinizi Vetra saklasın	Let Vetra keep your passwords
+Şifreleriniz yalnızca bu bilgisayarda, kilitli olarak durur. Kilidi bilgisayarınızı açarken kullandığınız Windows PIN'iyle açarsınız.	Your passwords stay only on this computer, locked. You unlock them with the Windows PIN you use to open your computer.
+Ayrıca bir ana parola belirle (isteğe bağlı). Şifrelerinizi başka bir bilgisayara taşımak için gerekir.	Also set a master password (optional). You need one to move your passwords to another computer.
+Şifreler kilitli	Passwords are locked
+Ana parolamı unutursam geri alınamayacağını anlıyorum. Windows PIN'iyle açma çalışmaya devam eder.	I understand that a forgotten master password can't be recovered. Unlocking with the Windows PIN keeps working.
+Ana parolayı kaldır	Remove master password
+Son değişiklik: {0}	Last changed: {0}
+Açmak için bilgisayarınızın Windows PIN'ini kullanın.	Use your computer's Windows PIN to unlock.
+Şifreleriniz yalnızca Windows PIN'iyle açılıyor, ama bu bilgisayarda PIN kaydı bulunamadı.	Your passwords only open with the Windows PIN, but no PIN record was found on this computer.
+ (en az 12 karakter önerilir)	 (at least 12 characters recommended)
+. Tekrar deneyin ya da ana parola belirleyin.	. Try again or set a master password.
+Bu şifreyi başka bir sitede de kullanıyorsunuz	You also use this password on another site
+Bu şifre kolay tahmin edilir	This password is easy to guess
+Sitelerden biri çalınırsa diğer hesabınız da açılır. Bu sitede şifrenizi değiştirin.	If one site is breached, your other account opens too. Change your password on this site.
+Sitede şifrenizi daha uzun bir şifreyle değiştirin. Vetra yenisini sizin için üretebilir.	Change it to a longer password on the site. Vetra can suggest a new one.
+{0} hesap	{0} accounts
+{0} şifreyi değiştirmeniz önerilir	You should change {0} passwords
+Windows PIN'iniz ve ana parolanızla korunuyor.	Protected by your Windows PIN and master password.
+Ana parolanızla korunuyor.	Protected by your master password.
+Windows PIN'inizle korunuyor.	Protected by your Windows PIN.
+Windows hesabınızla korunuyor. Ana parola eklerseniz daha güvenli olur.	Protected by your Windows account. Adding a master password makes it safer.
+{0} saniye sonra değişir	changes in {0} seconds
+“{0}” için kayıtlı şifre silinsin mi? Bu işlem geri alınamaz. Sitedeki hesabınız silinmez.	Delete the saved password for “{0}”? This can't be undone. Your account on the site is not deleted.
+Başka tarayıcıdan taşı…	Move from another browser…
+Yedek al…	Make a backup…
+Başka tarayıcıya aktar…	Move to another browser…
+Şifrelerimi denetle	Check my passwords
+Chrome, Edge, Brave ya da Firefox'tan kaydettiğiniz şifre dosyasını seçin	Choose the password file you saved from Chrome, Edge, Brave or Firefox
+Şifre dosyası (*.csv)|*.csv|Tüm dosyalar (*.*)|*.*	Password file (*.csv)|*.csv|All files (*.*)|*.*
+Seçtiğiniz dosyada şifreleriniz açıkça okunuyor; bilgisayarınızda kalması güvenli değil.\n	Your passwords can be read plainly in the file you chose; it isn't safe to keep it.\n
+Şifreler taşındı	Passwords moved
+Şifreler taşınamadı: 	Could not move passwords: 
+Yedeği kaydet	Save backup
+Vetra yedeği (*.vetra)|*.vetra	Vetra backup (*.vetra)|*.vetra
+Yedeği açarken yazacağınız bir parola belirleyin (en az 8 karakter). Bu parolayı unutursanız yedek açılamaz.	Set a password you will type when opening the backup (at least 8 characters). If you forget it, the backup can't be opened.
+Yedek kaydedildi. Açmak için ana parolanız gerekir.	Backup saved. You need your master password to open it.
+Yedek kaydedildi. Açmak için az önce belirlediğiniz parola gerekir.	Backup saved. You need the password you just set to open it.
+Başka tarayıcıların okuyabilmesi için şifreleriniz korumasız bir dosyaya yazılır. Bu dosyayı açan herkes hepsini görür.\n\n	Your passwords are written to an unprotected file so other browsers can read it. Anyone who opens this file sees them all.\n\n
+Dosyayı diğer tarayıcıya aktardıktan sonra hemen silin.\n\nDevam edilsin mi?	Delete the file right after moving it to the other browser.\n\nContinue?
+Başka tarayıcıya aktar	Move to another browser
+Şifrelerinizi dosyaya yazmak için ana parolanız gerekir.	Your master password is needed to write your passwords to a file.
+Vetra: şifrelerinizi dosyaya yazmak için PIN'inizi girin.	Vetra: enter your PIN to write your passwords to a file.
+Şifre dosyasını kaydet	Save password file
+Şifre dosyası (*.csv)|*.csv	Password file (*.csv)|*.csv
+Dosya kaydedildi. İşiniz bitince bu dosyayı silmeyi unutmayın.	File saved. Don't forget to delete it when you are done.
+Dosya kaydedilemedi: 	Could not save the file: 
+Windows PIN'iyle açma da çalışmaya devam eder.	Unlocking with the Windows PIN keeps working.
+Şifreleriniz hem Windows PIN'iyle hem bu parolayla açılır. Yedeklerinizi ve başka bilgisayarı açmak için de bu parola kullanılır.	Your passwords open with both the Windows PIN and this password. It is also used for backups and on another computer.
+Ana parola değiştirildi. Eski yedekleriniz eski parolayla açılır.	Master password changed. Old backups open with the old password.
+Ana parola eklendi. Windows PIN'iyle açma da çalışmaya devam eder.	Master password added. Unlocking with the Windows PIN keeps working.
+Windows PIN'iyle açma kurulamadı. Ayarlar > Şifreler'den yeniden deneyebilirsiniz.	Unlocking with the Windows PIN could not be set up. You can try again in Settings > Passwords.
+Önce Ayarlar > Şifreler'den Windows PIN'iyle açmayı kurun; yoksa şifrelerinize giremezsiniz.	Set up unlocking with the Windows PIN in Settings > Passwords first; otherwise you can't get into your passwords.
+Ana parola kaldırıldı. Şifreleriniz artık yalnızca Windows PIN'inizle açılır.	Master password removed. Your passwords now open only with your Windows PIN.
+{0} şifreye bakıldı. Şifreleriniz bilgisayarınızdan çıkmadı.	{0} passwords checked. They never left your computer.
+Birden çok sitede kullanılan şifreler	Passwords used on more than one site
+Her sitede ayrı şifre kullanıyorsunuz.	You use a different password on every site.
+Aynı şifre: {0}	Same password: {0}
+Kolay tahmin edilen şifreler	Passwords that are easy to guess
+Kolay tahmin edilen şifreniz yok.	None of your passwords are easy to guess.
+Şifrelerim çalınmış mı, bak	Check if my passwords were stolen
+Çalınan şifreleri toplayan HaveIBeenPwned sitesine sorulur. Şifreniz gönderilmez; yalnızca ondan üretilen kodun ilk 5 karakteri gider.	Asks HaveIBeenPwned, a site that collects stolen passwords. Your password is not sent; only the first 5 characters of a code made from it.
+{0}: çalınan şifreler arasında {1} kez görüldü	{0}: seen {1} times among stolen passwords
+Çalınan şifreler	Stolen passwords
+Şifrelerinizin hiçbiri çalınanlar arasında yok.	None of your passwords are among the stolen ones.
+Listede görünecek ad (isteğe bağlı)	Name shown in the list (optional)
+Güçlü şifre öner	Suggest strong password
+Giriş kodu ekle	Add sign-in code
+Giriş kodu anahtarı	Sign-in code key
+Site girişte telefonunuzdaki uygulamadan 6 haneli kod istiyorsa, kodu Vetra üretebilir. Sitenin karekodun yanında verdiği anahtarı buraya yapıştırın.	If a site asks for a 6-digit code from an app on your phone, Vetra can make the code. Paste the key the site shows next to the QR code.
+Giriş kodu anahtarı geçersiz. Sitede karekodun yanında yazan anahtarı olduğu gibi yapıştırın.	The sign-in code key is not valid. Paste the key shown next to the QR code exactly as it is.
+Vetra sitelerin şifrelerini hatırlayıp sizin yerinize yazabilir. Şifreleriniz yalnızca bu bilgisayarda durur.	Vetra can remember your site passwords and type them for you. They stay only on this computer.
+Bu sayfaya yaz	Fill on this page
+Bütün şifreleri göster	Show all passwords
+Tamam: şifreleriniz artık Windows PIN'inizle açılır.	Done: your passwords now open with your Windows PIN.
+Windows PIN'iyle açılsın	Unlock with Windows PIN
+saniyede {0}	{0} per second
+{0} saniye	{0} seconds
+{0} dakika	{0} minutes
+{0} saat {1} dakika	{0} hours {1} minutes
+İptal et	Cancel
+Dosya sağlam mı, denetle	Check that the file is intact
+Bazı siteler dosyanın yanına bir denetim kodu yazar. Aşağıdaki kod onunla aynıysa dosya eksiksiz inmiş ve değiştirilmemiştir.	Some sites show a check code next to the file. If the code below is the same, the file is complete and unchanged.
+Dosyanın denetim kodu	The file's check code
+{0} dosya	{0} files
+{1} dosyadan {0} tanesi	{0} of {1} files
+İnemeyen	Failed
+Uzantıları kendiliğinden güncelle	Update extensions automatically
+Günde bir kez yeni sürüm olup olmadığına bakılır; yeni sürüm Vetra'yı bir sonraki açışınızda kullanılır. Daha fazla izin isterse önce size sorulur.	Checks for new versions once a day; a new version is used the next time you open Vetra. If it asks for more permissions, you are asked first.
+Sürüm {0}	Version {0}
+“{0}” uzantısının yeni sürümü daha fazla izin istiyor.	The new version of “{0}” asks for more permissions.
+İzinleri göster	Show permissions
+Uzantı, Vetra'yı bir sonraki açışınızda güncellenecek.	The extension will be updated the next time you open Vetra.
+Dosya aç	Open file
+Dosya aç…	Open file…
+Dosyayı aç	Open the file
+Vetra'nın açabildikleri|*.pdf;*.html;*.htm;*.mhtml;*.txt;*.png;*.jpg;*.jpeg;*.gif;*.webp;*.svg;*.mp4;*.webm;*.mp3;*.ogg;*.wav|Tüm dosyalar|*.*	Files Vetra can open|*.pdf;*.html;*.htm;*.mhtml;*.txt;*.png;*.jpg;*.jpeg;*.gif;*.webp;*.svg;*.mp4;*.webm;*.mp3;*.ogg;*.wav|All files|*.*

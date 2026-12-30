@@ -332,6 +332,7 @@ public partial class MainWindow
         {
             var page = new VaultPage();
             page.CloseRequested += () => { if (_tabs.FirstOrDefault(t => t.InternalKey == "sifreler") is { } t) CloseTab(t); };
+            page.OpenSite += url => _ = AddTabAsync(url);
             return page;
         });
     }
@@ -521,11 +522,11 @@ public partial class MainWindow
         }
 
         if (origin.StartsWith("http://", StringComparison.Ordinal))
-            list.Children.Add(new TextBlock { Text = Loc.T("Dikkat: bağlantı şifreli değil (HTTP)"), Foreground = Res("Danger"), FontSize = 12, Margin = new Thickness(10, 6, 10, 6), TextWrapping = TextWrapping.Wrap });
+            list.Children.Add(new TextBlock { Text = Loc.T("Dikkat: bağlantı güvenli değil"), Foreground = Res("Danger"), FontSize = 12, Margin = new Thickness(10, 6, 10, 6), TextWrapping = TextWrapping.Wrap });
 
         if (!vault.IsUnlocked)
         {
-            Row(Glyph("IconLock", "Accent", 16), Loc.T("Kayıtlı şifreleri kullan"), Loc.T("Şifre kasasının kilidini açın"), false, async () =>
+            Row(Glyph("IconLock", "Accent", 16), Loc.T("Kayıtlı şifreleri kullan"), Loc.T("Önce kilidi açın"), false, async () =>
             {
                 if (QuickUnlock.IsEnrolled)
                 {
@@ -721,13 +722,13 @@ public partial class MainWindow
 
         if (!vault.Exists)
         {
-            ShowInfoBar(Loc.Fmt("{0} şifresini kaydetmek için önce bir şifre kasası oluşturun.", host), "Kasa oluştur",
+            ShowInfoBar(Loc.Fmt("{0} şifresini Vetra hatırlasın mı?", host), "Başla",
                 async () => { await ShowVaultAsync(); SavePending(); }, "Şimdi değil", () => _pending = null);
             return;
         }
         if (!vault.IsUnlocked)
         {
-            ShowInfoBar(Loc.Fmt(Loc.T("{0} için şifre ({1}) kaydedilsin mi? Kasa kilitli."), host, who), "Kilidi aç ve kaydet",
+            ShowInfoBar(Loc.Fmt(Loc.T("{0} için şifre ({1}) kaydedilsin mi? Önce kilidi açmanız gerekir."), host, who), "Kilidi aç ve kaydet",
                 async () => { await UnlockForPendingAsync(); }, "Bu site için hiçbir zaman", NeverSaveForPending);
             return;
         }
@@ -743,7 +744,7 @@ public partial class MainWindow
         var existing = decision.Entry;
         if (existing is not null) who = existing.Username.Length > 0 ? existing.Username : Loc.T("kullanıcı adı yok");
         var insecure = pending.Origin.StartsWith("http://", StringComparison.Ordinal) ? " (dikkat: bağlantı şifreli değil)" : "";
-        ShowInfoBar((existing is null ? Loc.Fmt("{0} için şifre ({1}) kasaya kaydedilsin mi?", host, who) : Loc.Fmt("{0} için kayıtlı şifre ({1}) güncellensin mi?", host, who)) + insecure,
+        ShowInfoBar((existing is null ? Loc.Fmt("{0} için şifre ({1}) kaydedilsin mi?", host, who) : Loc.Fmt("{0} için kayıtlı şifre ({1}) güncellensin mi?", host, who)) + insecure,
             existing is null ? "Kaydet" : "Güncelle", SavePending, "Bu site için hiçbir zaman", NeverSaveForPending);
     }
 
@@ -758,7 +759,7 @@ public partial class MainWindow
         AppState.TouchVault();
         if (decision.Action == PasswordMatch.Action.Add) vault.AddOrUpdate(pending.Origin, decision.Username, pending.Password);
         else if (decision.Entry is { } entry) vault.ChangePassword(entry.Id, pending.Password);
-        ShowToast(decision.Action == PasswordMatch.Action.Update ? "Kayıtlı şifre güncellendi." : "Şifre kasaya kaydedildi.");
+        ShowToast(decision.Action == PasswordMatch.Action.Update ? "Kayıtlı şifre güncellendi." : "Şifre kaydedildi.");
     }
 
     /// <summary>Kasa açılınca, hangi hesabın değişeceği formdan kesin değilse kaydetmeden önce yeniden sorulur.</summary>

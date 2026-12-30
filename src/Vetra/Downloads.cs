@@ -176,7 +176,7 @@ public sealed class DownloadItem : INotifyPropertyChanged
 
     public long SizeBytes => IsDone ? (Live is { } l && l.BytesReceived > 0 ? l.BytesReceived : _size) : (TotalBytes > 0 ? TotalBytes : Received);
 
-    /// <summary>Satırın ikinci satırı: sürerken "12 MB / 48 MB · 2 MB/sn · 17 sn kaldı", bitince boyut, olmadıysa sebebi.</summary>
+    /// <summary>Satırın ikinci satırı: sürerken "12 MB / 48 MB · saniyede 2 MB · 17 saniye kaldı", bitince boyut, olmadıysa sebebi.</summary>
     public string Status
     {
         get
@@ -192,8 +192,7 @@ public sealed class DownloadItem : INotifyPropertyChanged
                 if (InProgress)
                 {
                     var s = ReceivedText();
-                    if (Live is SegmentedDownload { Connections: var c }) s += " · " + Loc.Fmt("{0} bağlantı", c);
-                    if (_speed > 1024) s += " · " + Loc.Fmt("{0}/sn", FormatSize((long)_speed));
+                    if (_speed > 1024) s += " · " + Loc.Fmt("saniyede {0}", FormatSize((long)_speed));
                     var total = TotalBytes;
                     if (_speed > 1024 && total > 0)
                     {
@@ -286,9 +285,9 @@ public sealed class DownloadItem : INotifyPropertyChanged
 
     public static string FormatDuration(double seconds) => seconds switch
     {
-        < 60 => Loc.Fmt("{0} sn", (int)Math.Max(1, Math.Round(seconds))),
-        < 3600 => Loc.Fmt("{0} dk", (int)Math.Ceiling(seconds / 60)),
-        _ => Loc.Fmt("{0} sa {1} dk", (int)(seconds / 3600), (int)(seconds % 3600 / 60)),
+        < 60 => Loc.Fmt("{0} saniye", (int)Math.Max(1, Math.Round(seconds))),
+        < 3600 => Loc.Fmt("{0} dakika", (int)Math.Ceiling(seconds / 60)),
+        _ => Loc.Fmt("{0} saat {1} dakika", (int)(seconds / 3600), (int)(seconds % 3600 / 60)),
     };
 
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -392,7 +391,7 @@ public static class DownloadsPanel
             else
             {
                 var dir = file is not null ? System.IO.Path.GetDirectoryName(file) : null;
-                if (dir is null || !Directory.Exists(dir)) dir = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile) + System.IO.Path.DirectorySeparatorChar + "Downloads";
+                if (dir is null || !Directory.Exists(dir)) dir = KnownFolders.Downloads;
                 Process.Start("explorer.exe", $"\"{dir}\"");
             }
         }
@@ -411,8 +410,8 @@ public static class DownloadsPanel
 
         var header = new DockPanel { LastChildFill = false, Margin = new Thickness(16, 0, 10, 8) };
         header.Children.Add(new TextBlock { Text = Loc.T("İndirmeler"), FontSize = 20, FontWeight = FontWeights.SemiBold, Foreground = Res("Fg"), VerticalAlignment = VerticalAlignment.Center });
-        var clear = DownloadRow.IconBtn("IconTrash", "Listeyi temizle", _ => ClearFinished());
-        var folder = DownloadRow.IconBtn("IconFolder", "Klasörü aç", _ => OpenFolder(Items.LastOrDefault()?.Path));
+        var clear = DownloadRow.TextBtn("Temizle", _ => ClearFinished());
+        var folder = DownloadRow.TextBtn("Klasörü aç", _ => OpenFolder(Items.LastOrDefault()?.Path));
         foreach (var b in new[] { clear, folder }) { DockPanel.SetDock(b, Dock.Right); header.Children.Add(b); }
         root.Children.Add(header);
 
@@ -473,6 +472,15 @@ public static class DownloadRow
         return b;
     }
 
+    /// <summary>Ne yaptığı yazıyla okunan eylem düğmesi.</summary>
+    internal static Button TextBtn(string label, Action<Button> click)
+    {
+        var b = new Button { Style = (Style)Application.Current.FindResource("TextButton"), Content = Loc.T(label), FontSize = 12.5, Padding = new Thickness(8, 4, 8, 4), Focusable = false };
+        System.Windows.Automation.AutomationProperties.SetName(b, Loc.T(label));
+        b.Click += (_, e) => { e.Handled = true; click(b); };
+        return b;
+    }
+
     /// <summary>"14:05"; gün başlığı olmayan listede (panel) "Dün 14:05" ya da "21 Ara".</summary>
     private static string When(DateTime time, bool showDay)
     {
@@ -486,7 +494,7 @@ public static class DownloadRow
     /// <param name="showDay">Satırların üstünde tarih başlığı yoksa true: gün de satırda yazılır.</param>
     public static FrameworkElement Create(DownloadItem item, Func<Window?> owner, bool showDay = false, Action? closePopup = null)
     {
-        var card = new Border { Background = Brushes.Transparent, CornerRadius = new CornerRadius(4), Padding = new Thickness(10, 9, 6, 9), Margin = new Thickness(4, 2, 4, 2), DataContext = item };
+        var card = new Border { Background = Brushes.Transparent, CornerRadius = (CornerRadius)Application.Current.FindResource("ControlCornerRadius"), Padding = new Thickness(10, 9, 6, 9), Margin = new Thickness(4, 2, 4, 2), DataContext = item };
         card.MouseEnter += (_, _) => card.Background = Res("BgHover");
         card.MouseLeave += (_, _) => card.Background = Brushes.Transparent;
         var stack = new StackPanel();
@@ -532,17 +540,16 @@ public static class DownloadRow
         // Bütün eylemler sağ tık menüsünde; satırda yalnızca en sık gerekenler durur, "..." aynı menüyü açar.
         var menu = new ContextMenu();
         var actions = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) };
-        Grid.SetColumn(actions, 2);
+        if (showDay) { actions.Margin = new Thickness(-8, 4, 0, 0); info.Children.Insert(2, actions); } // dar panel: eylemler adın altında
+        else { Grid.SetColumn(actions, 2); grid.Children.Add(actions); }
         void Retry() { DownloadsPanel.RetryHandler?.Invoke(item); }
-        var pause = IconBtn("IconPause", "Duraklat", _ => item.Live?.Pause());
-        var resume = IconBtn("IconPlay", "Sürdür", _ => { if (item.Live is { } l) l.Resume(); else DownloadsPanel.ResumeRecord(item); });
-        var cancel = IconBtn("IconClose", "İptal", _ => { if (item.Live is { } l) l.Cancel(); else DownloadsPanel.Remove(item, deleteFile: false); });
-        var retry = IconBtn("IconRefresh", "Yeniden indir", _ => Retry());
-        var folder = IconBtn("IconFolder", "Klasörde göster", _ => DownloadsPanel.OpenFolder(item.Path));
+        var pause = TextBtn("Duraklat", _ => item.Live?.Pause());
+        var resume = TextBtn("Sürdür", _ => { if (item.Live is { } l) l.Resume(); else DownloadsPanel.ResumeRecord(item); });
+        var cancel = TextBtn("İptal et", _ => { if (item.Live is { } l) l.Cancel(); else DownloadsPanel.Remove(item, deleteFile: false); });
+        var retry = TextBtn("Yeniden indir", _ => Retry());
+        var folder = TextBtn("Klasörde göster", _ => DownloadsPanel.OpenFolder(item.Path));
         var more = IconBtn("IconMore", "Diğer işlemler", b => { menu.PlacementTarget = b; menu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom; menu.IsOpen = true; });
-        var remove = IconBtn("IconClose", "Listeden kaldır", _ => DownloadsPanel.Remove(item, deleteFile: false));
-        foreach (var b in new[] { pause, resume, cancel, retry, folder, more, remove }) actions.Children.Add(b);
-        grid.Children.Add(actions);
+        foreach (var b in new[] { pause, resume, cancel, retry, folder, more }) actions.Children.Add(b);
         stack.Children.Add(grid);
 
         void Update()
@@ -560,7 +567,7 @@ public static class DownloadRow
             cancel.Visibility = On(active);
             retry.Visibility = On(item.CanRetry);
             folder.Visibility = On(openable);
-            remove.Visibility = more.Visibility = On(!active);
+            more.Visibility = On(!active);
             card.Cursor = openable ? System.Windows.Input.Cursors.Hand : System.Windows.Input.Cursors.Arrow;
             name.Text = item.Name; // aynı adda dosya varsa bitince "ad (1)" olabilir
             name.Foreground = Res(openable || active ? "Fg" : "FgMuted");
@@ -601,7 +608,7 @@ public static class DownloadRow
         Mi("Klasörde göster", () => DownloadsPanel.OpenFolder(item.Path));
         Mi("Yeniden indir", Retry, () => item.CanRetry);
         Mi("Bağlantıyı kopyala", () => { try { if (item.Url.Length > 0) Clipboard.SetText(item.Url); } catch { } }, () => item.Url.Length > 0);
-        Mi("Dosyayı doğrula (SHA-256)", ToggleHash, () => item.IsDone && item.FileExists);
+        Mi("Dosya sağlam mı, denetle", ToggleHash, () => item.IsDone && item.FileExists);
         menu.Items.Add(new Separator());
         Mi("Listeden kaldır", () => DownloadsPanel.Remove(item, deleteFile: false), () => !item.IsActive);
         Mi("Dosyayı sil", () =>
@@ -630,14 +637,14 @@ public static class DownloadRow
         var hide = IconBtn("IconUp", "Gizle", _ => close());
         DockPanel.SetDock(hide, Dock.Right);
         head.Children.Add(hide);
-        head.Children.Add(new TextBlock { Text = Loc.T("Dosyanın SHA-256 kodu. İndirdiğiniz sitede yazan kodla aynıysa dosya bozulmamış ve değiştirilmemiştir."), Foreground = Res("FgMuted"), FontSize = 12, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center });
+        head.Children.Add(new TextBlock { Text = Loc.T("Bazı siteler dosyanın yanına bir denetim kodu yazar. Aşağıdaki kod onunla aynıysa dosya eksiksiz inmiş ve değiştirilmemiştir."), Foreground = Res("FgMuted"), FontSize = 12, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center });
         root.Children.Add(head);
 
         var row = new DockPanel { Margin = new Thickness(0, 8, 0, 0) };
         var copy = new Button { Content = Loc.T("Kopyala"), Padding = new Thickness(12, 5, 12, 5), Margin = new Thickness(8, 0, 0, 0), IsEnabled = false, VerticalAlignment = VerticalAlignment.Top };
         DockPanel.SetDock(copy, Dock.Right);
         var actual = new TextBox { Text = Loc.T("Hesaplanıyor…"), IsReadOnly = true, FontFamily = mono, FontSize = 12, Padding = new Thickness(8, 5, 8, 5), TextWrapping = TextWrapping.Wrap };
-        System.Windows.Automation.AutomationProperties.SetName(actual, Loc.T("Hesaplanan SHA-256 özeti"));
+        System.Windows.Automation.AutomationProperties.SetName(actual, Loc.T("Dosyanın denetim kodu"));
         row.Children.Add(copy); row.Children.Add(actual);
         root.Children.Add(row);
 

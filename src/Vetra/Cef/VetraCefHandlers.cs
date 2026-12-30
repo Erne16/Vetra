@@ -54,6 +54,7 @@ internal sealed class VetraCefRequestHandler : RequestHandler
             Uri = url,
             IsUserInitiated = userGesture,
             IsRedirected = isRedirect,
+            HasBody = !string.Equals(request.Method, "GET", StringComparison.OrdinalIgnoreCase),
         };
         _core.RaiseNavigationStarting(args);
         return args.Cancel;
@@ -303,24 +304,30 @@ internal sealed class VetraCefDisplayHandler : DisplayHandler
 
     protected override void OnAddressChanged(IWebBrowser chromiumWebBrowser, AddressChangedEventArgs addressChangedArgs)
     {
-        if (addressChangedArgs.Browser?.IsPopup == true) return; // açılır giriş penceresi sekmenin adresini değiştirmesin
+        if (_core.IsOtherWindow(addressChangedArgs.Browser)) return; // açılır giriş penceresi sekmenin adresini değiştirmesin
         _core.UpdateSourceFromEngine(addressChangedArgs.Address ?? "");
     }
 
     protected override void OnStatusMessage(IWebBrowser chromiumWebBrowser, StatusMessageEventArgs statusMessageArgs)
     {
-        if (statusMessageArgs.Browser?.IsPopup == true) return;
+        if (_core.IsOtherWindow(statusMessageArgs.Browser)) return;
         _core.RaiseStatusMessage(statusMessageArgs.Value ?? "");
     }
 
     protected override void OnTitleChanged(IWebBrowser chromiumWebBrowser, TitleChangedEventArgs titleChangedArgs)
-        => _core.UpdateTitleFromEngine(titleChangedArgs.Title ?? "");
+    {
+        if (!_core.IsOtherWindow(titleChangedArgs.Browser)) _core.UpdateTitleFromEngine(titleChangedArgs.Title ?? "");
+    }
 
     protected override void OnFaviconUrlChange(IWebBrowser chromiumWebBrowser, IBrowser browser, IList<string> urls)
-        => _core.UpdateFaviconFromEngine(EnginePolicies.PickFavicon(urls, _core.Source) ?? "");
+    {
+        if (!_core.IsOtherWindow(browser)) _core.UpdateFaviconFromEngine(EnginePolicies.PickFavicon(urls, _core.Source) ?? "");
+    }
 
     protected override void OnFullscreenModeChange(IWebBrowser chromiumWebBrowser, IBrowser browser, bool fullscreen)
-        => _core.UpdateFullscreenFromEngine(fullscreen);
+    {
+        if (!_core.IsOtherWindow(browser)) _core.UpdateFullscreenFromEngine(fullscreen);
+    }
 }
 
 internal sealed class VetraCefLifeSpanHandler : LifeSpanHandler
@@ -345,8 +352,50 @@ internal sealed class VetraCefLifeSpanHandler : LifeSpanHandler
             IsBackground = targetDisposition == WindowOpenDisposition.NewBackgroundTab,
             Handled = true,
         };
+        // Sayfanın açtığı pencere gerçek bir sekmede barındırılır: window.open boş dönmez (ödeme, banka ve fatura sayfaları buna bakar), form verisi gider.
+        if (_core.HostPopup is { } hostPopup)
+        {
+            (bool Handled, IWebBrowser? Host, IntPtr Window, int Width, int Height) made = default;
+            try
+            {
+                _core.InvokeOnUiSync(() =>
+                {
+                    var (handled, host) = hostPopup(args);
+                    made = (handled, host, host?.Handle ?? IntPtr.Zero, (int)(host?.ActualWidth ?? 0), (int)(host?.ActualHeight ?? 0));
+                });
+            }
+            catch (Exception ex) { DebugTrace.Write("açılır pencere: " + ex.Message); }
+            if (made.Host is not null)
+            {
+                windowInfo.SetAsChild(made.Window, 0, 0, Math.Max(1, made.Width), Math.Max(1, made.Height));
+                newBrowser = made.Host;
+                return false;
+            }
+            if (made.Handled) return true;
+        }
         _core.RaiseNewWindowRequested(args);
-        return true; // Vetra her zaman sekmeleri kendi pencere yöneticisinde açar
+        return true; // barındırılamadı: adres yeni sekmede açılır
+    }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern bool DestroyWindow(IntPtr hwnd);
+
+    protected override bool DoClose(IWebBrowser chromiumWebBrowser, IBrowser browser)
+    {
+        if (_core.IsOtherWindow(browser)) return base.DoClose(chromiumWebBrowser, browser);
+        if (!_core.IsDisposed) _core.RaiseClosedByPage(); // sayfa kendini kapattı (window.close): sekmesi de kapanır
+        else if (!_core.IsAdoptedPopup) return base.DoClose(chromiumWebBrowser, browser);
+        // Sayfanın açtığı pencerede false dönülürse motor "kapan" iletisini en üstteki pencereye, yani bütün Vetra'ya gönderir. true dönünce
+        // pencereyi kapatmak bize kalır; sahibi olan bu iş parçacığında, bu çağrı bittikten sonra yok edilir (içindeyken yok etmek motoru çökertir).
+        if (_core.IsAdoptedPopup && browser.GetHost()?.GetWindowHandle() is { } window && window != IntPtr.Zero)
+            CefSharp.Cef.UIThreadTaskFactory.StartNew(() => DestroyWindow(window), CancellationToken.None, TaskCreationOptions.PreferFairness, CefSharp.Cef.UIThreadTaskFactory.Scheduler!);
+        return true;
+    }
+
+    protected override void OnBeforeClose(IWebBrowser chromiumWebBrowser, IBrowser browser)
+    {
+        if (!_core.IsOtherWindow(browser)) _core.MarkClosed();
+        base.OnBeforeClose(chromiumWebBrowser, browser);
     }
 }
 
@@ -357,13 +406,13 @@ internal sealed class VetraCefLoadHandler : LoadHandler
 
     protected override void OnFrameLoadStart(IWebBrowser chromiumWebBrowser, FrameLoadStartEventArgs frameLoadStartArgs)
     {
-        if (!frameLoadStartArgs.Frame.IsMain || frameLoadStartArgs.Browser?.IsPopup == true) return;
+        if (!frameLoadStartArgs.Frame.IsMain || _core.IsOtherWindow(frameLoadStartArgs.Browser)) return;
         _core.RaiseContentLoading(new VetraContentLoadingEventArgs { IsErrorPage = false });
     }
 
     protected override void OnFrameLoadEnd(IWebBrowser chromiumWebBrowser, FrameLoadEndEventArgs frameLoadEndArgs)
     {
-        if (!frameLoadEndArgs.Frame.IsMain || frameLoadEndArgs.Browser?.IsPopup == true) return;
+        if (!frameLoadEndArgs.Frame.IsMain || _core.IsOtherWindow(frameLoadEndArgs.Browser)) return;
         _core.RaiseNavigationCompleted(new VetraNavigationCompletedEventArgs
         {
             IsSuccess = true,
@@ -373,7 +422,7 @@ internal sealed class VetraCefLoadHandler : LoadHandler
 
     protected override void OnLoadError(IWebBrowser chromiumWebBrowser, LoadErrorEventArgs loadErrorArgs)
     {
-        if (!loadErrorArgs.Frame.IsMain || loadErrorArgs.Browser?.IsPopup == true) return;
+        if (!loadErrorArgs.Frame.IsMain || _core.IsOtherWindow(loadErrorArgs.Browser)) return;
         var status = loadErrorArgs.ErrorCode switch
         {
             CefErrorCode.Aborted => VetraWebErrorStatus.OperationCanceled,
@@ -391,7 +440,9 @@ internal sealed class VetraCefLoadHandler : LoadHandler
     }
 
     protected override void OnLoadingStateChange(IWebBrowser chromiumWebBrowser, LoadingStateChangedEventArgs loadingStateChangedArgs)
-        => _core.UpdateHistoryStateFromEngine(loadingStateChangedArgs.CanGoBack, loadingStateChangedArgs.CanGoForward);
+    {
+        if (!_core.IsOtherWindow(loadingStateChangedArgs.Browser)) _core.UpdateHistoryStateFromEngine(loadingStateChangedArgs.CanGoBack, loadingStateChangedArgs.CanGoForward);
+    }
 }
 
 internal sealed class VetraCefDownloadHandler : DownloadHandler
@@ -404,8 +455,7 @@ internal sealed class VetraCefDownloadHandler : DownloadHandler
     protected override bool OnBeforeDownload(IWebBrowser chromiumWebBrowser, IBrowser browser, CefSharp.DownloadItem downloadItem, IBeforeDownloadCallback callback)
     {
         var suggested = string.IsNullOrWhiteSpace(downloadItem.SuggestedFileName) ? "download" : downloadItem.SuggestedFileName;
-        var defaultPath = System.IO.Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads", suggested);
+        var defaultPath = System.IO.Path.Combine(KnownFolders.Downloads, suggested);
 
         var op = new VetraDownloadOperation
         {

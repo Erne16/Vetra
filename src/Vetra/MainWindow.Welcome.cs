@@ -47,7 +47,7 @@ public partial class MainWindow
             return b;
         }
         p.Children.Add(B("Başka tarayıcıdan yer imi ve geçmiş al…", ImportBrowserBookmarks));
-        p.Children.Add(B("Şifre kasası kur (Windows PIN ile)", () => { win.Close(); _ = ShowVaultAsync(); }));
+        p.Children.Add(B("Şifrelerimi Vetra hatırlasın", () => { win.Close(); _ = ShowVaultAsync(); }));
         var done = new Button { Content = Loc.T("Başla"), Padding = new Thickness(26, 9, 26, 9), Margin = new Thickness(0, 12, 0, 0), IsDefault = true, HorizontalAlignment = HorizontalAlignment.Left };
         done.Click += (_, _) => win.Close();
         p.Children.Add(done);

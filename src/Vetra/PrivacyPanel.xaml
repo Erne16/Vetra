@@ -59,20 +59,20 @@
                     <CheckBox x:Name="AdsBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Reklam ve izleyici engelleme"/>
                 </local:SettingRow>
                 <Border Style="{StaticResource CardSeparator}" Margin="16,0"/>
-                <local:SettingRow Title="Güvensiz (http) adresleri HTTPS'ye yükselt" Padding="16,12">
-                    <CheckBox x:Name="HttpsBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="HTTPS'ye yükselt"/>
+                <local:SettingRow Title="Her zaman güvenli bağlantı kullan" Padding="16,12">
+                    <CheckBox x:Name="HttpsBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Her zaman güvenli bağlantı"/>
                 </local:SettingRow>
                 <Border Style="{StaticResource CardSeparator}" Margin="16,0"/>
                 <local:SettingRow Title="İzleme parametrelerini temizle" Description="Adreslerden utm_, fbclid, gclid gibi parametreler silinir." Padding="16,12">
                     <CheckBox x:Name="ParamsBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="İzleme parametrelerini temizle"/>
                 </local:SettingRow>
                 <Border Style="{StaticResource CardSeparator}" Margin="16,0"/>
-                <local:SettingRow Title="Sıkı izleme koruması" Description="Bilinen izleyicilerin çerez ve depolaması engellenir." Padding="16,12">
-                    <CheckBox x:Name="StrictBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Sıkı izleme koruması"/>
+                <local:SettingRow Title="Daha sıkı izleyici engelleme" Description="Bilinen izleyicilerin çerez ve depolaması engellenir." Padding="16,12">
+                    <CheckBox x:Name="StrictBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Daha sıkı izleyici engelleme"/>
                 </local:SettingRow>
                 <Border Style="{StaticResource CardSeparator}" Margin="16,0"/>
-                <local:SettingRow Title="Parmak izi koruması" Description="Canvas, WebGL, ses ve donanım üzerinden izlenmeyi zorlaştırır." Padding="16,12">
-                    <CheckBox x:Name="FpBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Parmak izi koruması"/>
+                <local:SettingRow Title="Cihazınızın tanınmasını zorlaştır" Description="Sitelerin cihazınızı tanımasını zorlaştırır." Padding="16,12">
+                    <CheckBox x:Name="FpBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Cihazınızın tanınmasını zorlaştır"/>
                 </local:SettingRow>
             </StackPanel>
         </Border>

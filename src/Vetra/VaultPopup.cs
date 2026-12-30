@@ -43,15 +43,15 @@ public static class VaultPopup
 
             if (!vault.Exists)
             {
-                root.Children.Add(Text("Şifre kasası", 16, weight: FontWeights.SemiBold));
-                root.Children.Add(Text("Henüz bir kasa yok. Şifreleriniz yalnızca bu bilgisayarda, ana parolanızla şifrelenerek saklanır.", 12.5, "FgMuted", margin: new Thickness(0, 6, 0, 14)));
-                root.Children.Add(Btn("Kasa oluştur", () => { popup?.CloseOnce(); openManager(); }, primary: true));
+                root.Children.Add(Text("Şifreler", 20, weight: FontWeights.SemiBold));
+                root.Children.Add(Text("Vetra sitelerin şifrelerini hatırlayıp sizin yerinize yazabilir. Şifreleriniz yalnızca bu bilgisayarda durur.", 12.5, "FgMuted", margin: new Thickness(0, 6, 0, 14)));
+                root.Children.Add(Btn("Başla", () => { popup?.CloseOnce(); openManager(); }, primary: true));
                 return;
             }
 
             if (!vault.IsUnlocked)
             {
-                root.Children.Add(Text("Şifre kasası kilitli", 16, weight: FontWeights.SemiBold));
+                root.Children.Add(Text("Şifreler kilitli", 20, weight: FontWeights.SemiBold));
                 var box = new PasswordBox { Margin = new Thickness(0, 12, 0, 0) };
                 System.Windows.Automation.AutomationProperties.SetName(box, "Ana parola");
                 var error = Text("", 12.5, "Danger", margin: new Thickness(0, 8, 0, 0));
@@ -67,7 +67,7 @@ public static class VaultPopup
                     var wait = AppState.UnlockRetryRemaining();
                     if (wait > TimeSpan.Zero)
                     {
-                        error.Text = Loc.Fmt("Çok fazla deneme. {0} sn bekleyin.", Math.Ceiling(wait.TotalSeconds));
+                        error.Text = Loc.Fmt("Çok fazla yanlış deneme. {0} saniye bekleyin.", Math.Ceiling(wait.TotalSeconds));
                         error.Visibility = Visibility.Visible;
                         return;
                     }
@@ -102,7 +102,7 @@ public static class VaultPopup
 
                 if (helloAvailable && QuickUnlock.IsEnrolled)
                 {
-                    var hello = Btn("Windows PIN'i ile aç", TryHello, primary: true);
+                    var hello = Btn("Windows PIN'iyle aç", TryHello, primary: true);
                     hello.Margin = new Thickness(0, 12, 0, 0);
                     System.Windows.Automation.AutomationProperties.SetAutomationId(hello, "PopupHelloBtn");
                     root.Children.Add(hello);
@@ -119,7 +119,7 @@ public static class VaultPopup
                 else
                 {
                     // Ana parolasız kasa: yalnızca Windows ile açılır.
-                    if (!QuickUnlock.IsEnrolled) root.Children.Add(Text("Bu kasa yalnızca Windows ile açılır, ama Windows kaydı bulunamadı.", 12.5, "Danger", margin: new Thickness(0, 10, 0, 0)));
+                    if (!QuickUnlock.IsEnrolled) root.Children.Add(Text("Şifreleriniz yalnızca Windows PIN'iyle açılıyor, ama bu bilgisayarda PIN kaydı bulunamadı.", 12.5, "Danger", margin: new Thickness(0, 10, 0, 0)));
                     root.Children.Add(error);
                 }
                 popup!.Loaded += (_, _) => box.Focus();
@@ -131,7 +131,7 @@ public static class VaultPopup
             root.Margin = new Thickness(0, 12, 0, 4);
             var header = new DockPanel { LastChildFill = false, Margin = new Thickness(16, 0, 10, 4) };
             header.Children.Add(Text("Şifreler", 20, weight: FontWeights.SemiBold));
-            var lockBtn = DownloadRow.IconBtn("IconLock", "Kilitle", _ => { vault.Lock(); root.Margin = new Thickness(18); Render(); });
+            var lockBtn = DownloadRow.TextBtn("Kilitle", _ => { vault.Lock(); root.Margin = new Thickness(18); Render(); });
             DockPanel.SetDock(lockBtn, Dock.Right);
             header.Children.Add(lockBtn);
             root.Children.Add(header);
@@ -158,17 +158,24 @@ public static class VaultPopup
             foreach (var entry in matches)
             {
                 var e = entry;
-                var row = new DockPanel { Margin = new Thickness(0, 0, 10, 0) };
-                var copyPass = DownloadRow.IconBtn("IconCopy", "Şifreyi kopyala", _ => { SecretClipboard.Copy(e.Password); AppState.TouchVault(); });
-                var copyUser = DownloadRow.IconBtn("IconUser", "Kullanıcıyı kopyala", _ => { try { Clipboard.SetText(e.Username); } catch { /* pano başka uygulamada açık */ } });
-                DockPanel.SetDock(copyPass, Dock.Right); DockPanel.SetDock(copyUser, Dock.Right);
-                row.Children.Add(copyPass); row.Children.Add(copyUser);
-                row.Children.Add(Line("IconKey", e.Username.Length > 0 ? e.Username : Loc.T("(kullanıcı adı yok)"), Loc.T("Bu sayfaya doldur"), () => { popup?.CloseOnce(); fill(e); }));
+                var row = new StackPanel();
+                row.Children.Add(Line("IconKey", e.Username.Length > 0 ? e.Username : Loc.T("(kullanıcı adı yok)"), Loc.T("Bu sayfaya yaz"), () => { popup?.CloseOnce(); fill(e); }));
+                Button Copy(string label, Action copy)
+                {
+                    var b = new Button { Style = (Style)Application.Current.FindResource("TextButton"), Content = Loc.T(label), FontSize = 12.5, Padding = new Thickness(8, 4, 8, 4) };
+                    b.Click += (_, _) => { AppState.TouchVault(); try { copy(); b.Content = Loc.T("Kopyalandı"); } catch { /* pano başka uygulamada açık */ } };
+                    System.Windows.Automation.AutomationProperties.SetName(b, Loc.T(label));
+                    return b;
+                }
+                var copies = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(38, 0, 0, 6) };
+                if (e.Username.Length > 0) copies.Children.Add(Copy("Kullanıcı adını kopyala", () => Clipboard.SetText(e.Username)));
+                copies.Children.Add(Copy("Şifreyi kopyala", () => SecretClipboard.Copy(e.Password)));
+                row.Children.Add(copies);
                 root.Children.Add(row);
             }
 
             root.Children.Add(Rule());
-            root.Children.Add(Line("IconSettings", Loc.T("Şifre yöneticisini aç"), Loc.Fmt("{0} şifre", vault.Entries.Count), () => { popup?.CloseOnce(); openManager(); }));
+            root.Children.Add(Line("IconSettings", Loc.T("Bütün şifreleri göster"), Loc.Fmt("{0} hesap", vault.Entries.Count), () => { popup?.CloseOnce(); openManager(); }));
             if (helloAvailable && !QuickUnlock.IsEnrolled)
             {
                 Button enable = null!;
@@ -182,11 +189,11 @@ public static class VaultPopup
                     if (!popup.IsVisible) return;
                     popup.Activate();
                     Render();
-                    root.Children.Add(Text(ok ? "Tamam: bundan sonra kasa Windows PIN'inizle açılır."
+                    root.Children.Add(Text(ok ? "Tamam: şifreleriniz artık Windows PIN'inizle açılır."
                         : "Etkinleştirilemedi" + (QuickUnlock.LastError.Length > 0 ? " (" + QuickUnlock.LastError + ")" : "") + ".",
                         12.5, ok ? "FgMuted" : "Danger", margin: new Thickness(16, 6, 16, 10)));
                 }
-                enable = Line("IconLock", Loc.T("Windows PIN'iyle açmayı aç"), "", Enroll);
+                enable = Line("IconLock", Loc.T("Windows PIN'iyle açılsın"), "", Enroll);
                 root.Children.Add(enable);
             }
         }

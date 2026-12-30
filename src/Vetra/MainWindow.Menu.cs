@@ -133,8 +133,8 @@ public partial class MainWindow
         bmMenu.Items.Add(MakeItem("IconPlus", "Okuma listesine ekle (çevrimdışı)", "", () => _ = AddToReadingListAsync(), web));
         bmMenu.Items.Add(Sep());
         bmMenu.Items.Add(MakeItem("IconDownload", "Başka tarayıcıdan yer imi ve geçmiş al…", "", ImportBrowserBookmarks));
-        bmMenu.Items.Add(MakeItem("IconDownload", "Yer imlerini içe aktar (HTML)…", "", ImportBookmarksHtml));
-        bmMenu.Items.Add(MakeItem("IconCopy", "Yer imlerini dışa aktar (HTML)…", "", ExportBookmarksHtml));
+        bmMenu.Items.Add(MakeItem("IconDownload", "Yer imlerini dosyadan al…", "", ImportBookmarksHtml));
+        bmMenu.Items.Add(MakeItem("IconCopy", "Yer imlerini dosyaya kaydet…", "", ExportBookmarksHtml));
         menu.Items.Add(bmMenu);
 
         menu.Items.Add(MakeItem("IconKey", "Şifreler", "", OpenVaultTab));
@@ -168,10 +168,11 @@ public partial class MainWindow
         toolsMenu.Items.Add(MakeItem("IconShield", "Öğe seç ve gizle (Zapper)", "", () => _ = StartElementPickerAsync(), web));
         toolsMenu.Items.Add(MakeItem("IconRefresh", "Bu sitedeki gizlenenleri geri al", "", ResetZappedForCurrentSite, web && HasZappedRulesFor(HostOf(CurrentCore?.Source))));
         toolsMenu.Items.Add(MakeItem("IconKey", "Formu bilgilerimle doldur", "", () => _ = FillProfileAsync(), web));
-        toolsMenu.Items.Add(MakeItem("IconCode", "Kullanıcı betikleri…", "", ShowUserscriptsDialog));
+        toolsMenu.Items.Add(MakeItem("IconCode", "Kendi kodlarınız…", "", ShowUserscriptsDialog));
         toolsMenu.Items.Add(MakeItem("IconCommand", "Klavye kısayolları…", "", ShowShortcutsDialog));
         toolsMenu.Items.Add(MakeItem("IconWindow", "Bu siteyi uygulama olarak kur…", "", InstallAsApp, web && !_isPrivate));
         toolsMenu.Items.Add(Sep());
+        toolsMenu.Items.Add(MakeItem("IconFolder", "Dosya aç…", "Ctrl+O", OpenLocalFile, true));
         toolsMenu.Items.Add(MakeItem("IconPrint", "Yazdır…", "Ctrl+P", () => HandleShortcut("print"), hasCore));
         toolsMenu.Items.Add(MakeItem("IconDownload", "Sayfayı kaydet…", "Ctrl+S", () => HandleShortcut("savepage"), web));
         toolsMenu.Items.Add(MakeItem("IconPrint", "PDF olarak kaydet…", "", () => HandleShortcut("savepdf"), web));

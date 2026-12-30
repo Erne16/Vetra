@@ -406,7 +406,7 @@ public partial class MainWindow
 
         var win = new Window
         {
-            Title = Loc.T("Kullanıcı betikleri"),
+            Title = Loc.T("Kendi kodlarınız"),
             Width = 560, Height = 540, Owner = this,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
             ShowInTaskbar = false, Style = (Style)FindResource("AppWindow"),
@@ -415,10 +415,10 @@ public partial class MainWindow
         var root = new DockPanel { Margin = new Thickness(22) };
         var head = new DockPanel { Margin = new Thickness(0, 0, 0, 12) };
         DockPanel.SetDock(head, Dock.Top);
-        var addBtn = new Button { Content = Loc.T("+ Yeni betik"), Style = (Style)FindResource("PrimaryButton"), Padding = new Thickness(14, 7, 14, 7) };
+        var addBtn = new Button { Content = Loc.T("+ Yeni kod"), Style = (Style)FindResource("PrimaryButton"), Padding = new Thickness(14, 7, 14, 7) };
         DockPanel.SetDock(addBtn, Dock.Right);
         head.Children.Add(addBtn);
-        head.Children.Add(new TextBlock { Text = Loc.T("Eşleşen sitelerde sayfa yüklendiğinde otomatik çalışan yerel JavaScript betikleri."), Foreground = Res("FgMuted"), FontSize = 12.5, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0) });
+        head.Children.Add(new TextBlock { Text = Loc.T("Seçtiğiniz sitelerde kendiliğinden çalışan kodlar. Kod yazmayı bilenler içindir."), Foreground = Res("FgMuted"), FontSize = 12.5, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0) });
         root.Children.Add(head);
 
         var list = new StackPanel();

@@ -246,7 +246,7 @@ public static class CookieVault
 
             case CookieLoadStatus.WrongKey:
                 return new(false, new List<StoredCookie>(),
-                           Loc.T("Çerez dosyası bu kasa anahtarıyla açılamadı. Üzerine yazılmayacak; çerezler bu oturumda kaydedilmeyecek."));
+                           Loc.T("Oturum bilgilerinizin durduğu dosya açılamadı. Dosyaya dokunulmadı; bu sefer girdiğiniz hesaplar kaydedilmeyecek."));
 
             default:
                 return new(false, new List<StoredCookie>(),

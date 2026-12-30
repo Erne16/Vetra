@@ -79,7 +79,9 @@ public static class CefRuntimeHost
         // Yazım denetimi: Windows'un kendi sözlükleri kullanılır (sözlük indirmesi yok, internete bağlanmaz).
         // Chromium'un Google oturumunu bu bilgisayara bağlayan sistemi (BoundSessionCredentials) AÇIK kalmalıdır: oturum anahtarını sekmeler uyurken de
         // o yeniler. Kapatılınca (BoundSessionCredentialsKillSwitch) hesap, Google'a yirmi dakika uğranmayınca kapandı. Bkz. CookieKeeper.FinishAsync.
-        settings.CefCommandLineArgs.Add("enable-features", "WinUseBrowserSpellChecker");
+        // Konum Windows'un konum hizmetinden alınır. Motorun kendi yolu çevredeki kablosuz ağları Google'a gönderip sorar; o hizmet Vetra'ya kapalı
+        // olduğundan siteler konumu hiç alamıyordu.
+        settings.CefCommandLineArgs.Add("enable-features", "WinUseBrowserSpellChecker,LocationProviderManager:LocationProviderManagerMode/PlatformOnly");
         // CalculateNativeWinOcclusion: açılışta pencere DWM ile gizli başlar; Chromium bunu "örtülü pencere" sayıp çizmeyi geciktirmesin.
         // FedCm: sitelerdeki "Google ile oturum aç" kutusu. Motor kutuyu Chrome'un kendi penceresine çizmek ister; Vetra'da öyle bir pencere
         // olmadığından bütün tarayıcı çöküyordu. Kapalıyken siteler her zamanki giriş penceresini açar.
@@ -96,6 +98,8 @@ public static class CefRuntimeHost
         settings.CefCommandLineArgs.Add("disable-sync", "1");
         settings.CefCommandLineArgs.Add("disable-default-apps", "1");
         settings.CefCommandLineArgs.Add("no-pings", "1");
+
+        try { Extensions.ApplyPending(Extensions.Root, prefs.Extensions.Select(e => e.Folder).ToList()); } catch { } // bekleyen uzantı güncellemeleri
 
         // Etkin paketlenmiş/açılmış Chrome uzantılarını başlangıçta yükle.
         var extDirs = prefs.Extensions

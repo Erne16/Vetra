@@ -428,11 +428,12 @@ public sealed class PasswordVault
         Save();
     }
 
-    public bool Remove(string id)
+    /// <param name="record">false: silme zaten eşitlemeden geldi, yeniden kaydedilmez.</param>
+    public bool Remove(string id, bool record = true)
     {
         EnsureUnlocked();
         var removed = _entries.RemoveAll(e => e.Id == id) > 0;
-        if (removed) { RefreshMemorySecrets(); Save(); }
+        if (removed) { RefreshMemorySecrets(); Save(); if (record) SyncDeletes.Record(new[] { SyncDeletes.Password(id) }); }
         return removed;
     }
 
@@ -569,7 +570,7 @@ public sealed class PasswordVault
     {
         EnsureUnlocked();
         var wrap = backupPassword is not null ? MakeWrap(backupPassword, _key!, _newVaultKdf) : _wrap
-                   ?? throw new InvalidOperationException("Ana parolası olmayan kasanın yedeği için bir yedek parolası gerekir.");
+                   ?? throw new InvalidOperationException("Yedek için bir parola belirlemelisiniz.");
         File.WriteAllText(destinationPath, JsonSerializer.Serialize(BuildModel(wrap), new JsonSerializerOptions { WriteIndented = true }));
     }
 
@@ -625,7 +626,7 @@ public sealed class PasswordVault
 
     private void EnsureUnlocked()
     {
-        if (_key is null) throw new InvalidOperationException("Kasa kilitli.");
+        if (_key is null) throw new InvalidOperationException("Kilitli.");
     }
 
     private static string HostOf(string origin)

@@ -11,7 +11,8 @@ namespace Vetra;
 /// </summary>
 public static class BookmarkHtml
 {
-    public sealed record Item(string? Folder, string Title, string Url);
+    /// <param name="Added">Eklendiği an; yalnızca eşitlemede bilinir.</param>
+    public sealed record Item(string? Folder, string Title, string Url, DateTime? Added = null);
 
     public const int MaxItems = 20000;
 

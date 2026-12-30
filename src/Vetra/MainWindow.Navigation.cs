@@ -84,7 +84,7 @@ public partial class MainWindow
                 !text.Any(ch => ch is '.' or ' ' or ':' or '/'))
                 text = "www." + text + ".com";
 
-            var target = Omnibox.Resolve(text);
+            var target = Omnibox.ResolveTyped(text);
             if (target is not null)
             {
                 if (Keyboard.Modifiers.HasFlag(ModifierKeys.Alt))
@@ -157,6 +157,7 @@ public partial class MainWindow
                 case Key.PageUp: return "prevtab";
                 case Key.N: return "newwindow";
                 case Key.P: return "print";
+                case Key.O: return "openfile";
                 case Key.K: return "palette";
                 case Key.S: return "savepage";
                 case Key.U: return "viewsource";
@@ -227,13 +228,14 @@ public partial class MainWindow
         switch (command)
         {
             case "newtab": _ = AddTabAsync(null); break;
-            case "closetab": if (Current is { } t) CloseTab(t); break;
+            case "closetab": if (Current is { } t) _ = RequestCloseAsync(t); break;
             case "address": AddressBox.Focus(); break;
             case "reload": CurrentCore?.Reload(); break;
             case "hardreload": HardReload(); break;
             case "newwindow": new MainWindow(isPrivate: false).Show(); break;
             case "closewindow": Close(); break;
             case "reopentab": ReopenClosedTab(); break;
+            case "openfile": OpenLocalFile(); break;
             case "print": CurrentCore?.ShowPrintUI(VetraPrintDialogKind.Browser); break;
             case "palette": ShowPalette(); break;
             case "reader": _ = OpenReaderAsync(); break;
@@ -402,6 +404,16 @@ public partial class MainWindow
         HandleShortcut(command);
     }
 
+    private void OpenLocalFile()
+    {
+        var dialog = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = Loc.T("Dosya aç"),
+            Filter = Loc.T("Vetra'nın açabildikleri|*.pdf;*.html;*.htm;*.mhtml;*.txt;*.png;*.jpg;*.jpeg;*.gif;*.webp;*.svg;*.mp4;*.webm;*.mp3;*.ogg;*.wav|Tüm dosyalar|*.*"),
+        };
+        if (dialog.ShowDialog(this) == true && Omnibox.LocalFile(dialog.FileName) is { } url) _ = AddTabAsync(url);
+    }
+
     private void HandleGesture(string seq)
     {
         switch (seq)
@@ -416,7 +428,7 @@ public partial class MainWindow
                 _ = AddTabAsync(null);
                 break;
             case "DR":
-                if (Current is { } t) CloseTab(t);
+                if (Current is { } t) _ = RequestCloseAsync(t);
                 break;
             case "U":
                 if (CurrentCore is { } c) _ = c.ExecuteScriptAsync("window.scrollTo({top:0,behavior:'smooth'})");

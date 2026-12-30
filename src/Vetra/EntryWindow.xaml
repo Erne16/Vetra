@@ -5,12 +5,12 @@
         WindowStartupLocation="CenterOwner" Style="{StaticResource AppWindow}" ShowInTaskbar="False"
         PreviewKeyDown="Window_PreviewKeyDown">
     <StackPanel Margin="26,22,26,24">
-        <TextBlock x:Name="HeadText" Text="Şifre ekle" FontSize="20" Margin="0,0,0,16"/>
+        <TextBlock x:Name="HeadText" Text="Şifre ekle" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,16"/>
 
         <TextBlock Text="Site adresi" Margin="0,0,0,6"/>
         <TextBox x:Name="UrlBox" AutomationProperties.Name="Site adresi"/>
 
-        <TextBlock Text="Ad (isteğe bağlı)" Margin="0,14,0,6"/>
+        <TextBlock Text="Listede görünecek ad (isteğe bağlı)" Margin="0,14,0,6"/>
         <TextBox x:Name="TitleBox" AutomationProperties.Name="Ad"/>
 
         <TextBlock Text="Kullanıcı adı" Margin="0,14,0,6"/>
@@ -26,19 +26,24 @@
             <PasswordBox x:Name="PassHidden" PasswordChanged="PassHidden_Changed" AutomationProperties.Name="Şifre"/>
             <TextBox x:Name="PassShown" Visibility="Collapsed" FontFamily="Consolas" TextChanged="PassShown_Changed" AutomationProperties.Name="Şifre (görünür)"/>
             <Button x:Name="ShowBtn" Grid.Column="1" Content="Göster" Margin="8,0,0,0" Padding="14,8" Click="Show_Click"/>
-            <Button Grid.Column="2" Content="Üret" Margin="8,0,0,0" Padding="14,8" Click="Generate_Click" AutomationProperties.Name="Güçlü şifre üret"/>
+            <Button Grid.Column="2" Content="Güçlü şifre öner" Margin="8,0,0,0" Padding="14,8" Click="Generate_Click" AutomationProperties.Name="Güçlü şifre öner"/>
         </Grid>
         <TextBlock x:Name="StrengthText" Margin="2,6,0,0" FontSize="12.5" Foreground="{DynamicResource FgMuted}"/>
 
         <TextBlock Text="Not (isteğe bağlı)" Margin="0,14,0,6"/>
         <TextBox x:Name="NotesBox" Height="64" TextWrapping="Wrap" AcceptsReturn="True" VerticalContentAlignment="Top" AutomationProperties.Name="Not"/>
 
-        <TextBlock Text="Doğrulama kodu sırrı (isteğe bağlı)" Margin="0,14,0,6"/>
-        <TextBox x:Name="TotpBox" AutomationProperties.Name="TOTP sırrı" ToolTip="İki adımlı doğrulama için QR kodun yanındaki gizli anahtarı ya da otpauth:// bağlantısını yapıştırın."/>
+        <!-- Çoğu hesapta gerekmez: yalnızca isteyen açar -->
+        <Button x:Name="CodeToggle" Style="{StaticResource TextButton}" Content="Giriş kodu ekle" HorizontalAlignment="Left" Margin="-10,12,0,0" Click="CodeToggle_Click"/>
+        <StackPanel x:Name="CodePanel" Visibility="Collapsed">
+            <TextBlock Text="Giriş kodu anahtarı" Margin="0,14,0,2"/>
+            <TextBlock Text="Site girişte telefonunuzdaki uygulamadan 6 haneli kod istiyorsa, kodu Vetra üretebilir. Sitenin karekodun yanında verdiği anahtarı buraya yapıştırın." Foreground="{DynamicResource FgMuted}" FontSize="12.5" TextWrapping="Wrap" Margin="0,0,0,6"/>
+            <TextBox x:Name="TotpBox" AutomationProperties.Name="Giriş kodu anahtarı"/>
+        </StackPanel>
 
         <TextBlock x:Name="ErrorText" Foreground="{DynamicResource Danger}" FontSize="12.5" Margin="0,12,0,0" Visibility="Collapsed" TextWrapping="Wrap"/>
 
-        <StackPanel Orientation="Horizontal" Margin="0,20,0,0">
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
             <Button Content="Kaydet" Padding="24,9" IsDefault="True" Click="Save_Click"/>
             <Button Content="Vazgeç" Padding="24,9" Margin="10,0,0,0" IsCancel="True"/>
         </StackPanel>

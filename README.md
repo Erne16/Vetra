@@ -46,13 +46,15 @@ Bağımsız Chromium (CEF) başlatılırken bileşen güncelleme, eşitleme, ark
 - Gezdiğiniz siteler, seçtiğiniz DoH çözümleyicisi (varsa) ve seçtiğiniz arama motoru (aradığınızda).
 - Arama önerileri açıksa: adres çubuğuna yazdıklarınız arama motoruna (gizli pencerede hiç gönderilmez; ayarlardan kapatılabilir).
 - `easylist.to`, `filters.adtidy.org`, `secure.fanboy.co.nz` ve `phishing.army`: reklam, izleyici ve oltalama listeleri (ilk açılışta ve haftada bir; kapatılabilir).
-- `clients2.google.com` ve yönlendirdiği Google indirme sunucuları: yalnızca iptal edilmiş güvenlik sertifikalarının listesi (günde bir; aynı ayardan kapatılabilir). İmzası denetlenmeden kullanılmaz.
-- `update.googleapis.com` ve yönlendirdiği Google indirme sunucuları: yalnızca "Korumalı içerik (DRM)" ayarını açarsanız; Widevine parçası indirilir, haftada bir yenisine bakılır. İmzası denetlenmeden kurulmaz.
+- `clients2.google.com` ve yönlendirdiği Google indirme sunucuları: iptal edilmiş güvenlik sertifikalarının listesi (günde bir; aynı ayardan kapatılabilir). İmzası denetlenmeden kullanılmaz.
+- `update.googleapis.com` ve yönlendirdiği Google indirme sunucuları: yalnızca "Korumalı video ve müzik" ayarını açarsanız; Widevine parçası indirilir, haftada bir yenisine bakılır. İmzası denetlenmeden kurulmaz.
 - `accounts.google.com`: yalnızca Google hesabınız açıkken; motor oturum anahtarını yeniler (Google sekmesi olmasa da). Hesabın kapanmaması için gereklidir.
 - `api.pwnedpasswords.com`: yalnızca siz sızan şifre kontrolünü başlatınca; şifre değil, özetinin ilk 5 karakteri gider.
 - Ana sayfa kısayollarının simgeleri: yalnızca o sitenin kendisinden.
 - `github.com`: güncelleme denetimi (en sık 12 saatte bir; kapatılabilir). Mutlak Sessizlik Modu'nda ve gizli pencerede kendiliğinden yapılmaz.
-- Google Çeviri ve uzantı mağazaları: yalnızca siz kullandığınızda.
+- Google Çeviri: yalnızca siz kullandığınızda.
+- Uzantı mağazaları (`clients2.google.com`, `edge.microsoft.com`): uzantı eklerken ve mağazadan yüklenmiş uzantınız varsa günde bir kez yeni sürüm için; mağaza hangi uzantıların yüklü olduğunu görür. Ayarlar > Uzantılar'dan kapatılabilir, Mutlak Sessizlik Modu'nda yapılmaz.
+- Windows konum hizmeti (Microsoft): yalnızca bir siteye konum izni verdiğinizde.
 
 Verileriniz yalnızca bu bilgisayarda, `%LOCALAPPDATA%\Vetra` klasöründedir (önceki `VetraCef` / `Tarayici` verileri otomatik taşınır).
 

@@ -121,10 +121,12 @@ public partial class MainWindow
 
         win.Show();
 
-        await web.EnsureCoreAsync(_env);
+        var origin = Current;
+        await web.EnsureCoreAsync(_env, ProfileOptions(origin));
 
         var core = web.Core;
         if (core is null) return;
+        await GuardViewAsync(web, core, origin);
         core.Settings.AreDevToolsEnabled = false;
         core.DownloadStarting += (_, ev) => OnDownloadStarting(core, ev);
         core.DocumentTitleChanged += (_, _) =>

@@ -181,6 +181,8 @@ public sealed class VetraNavigationStartingEventArgs : EventArgs
     public bool Cancel { get; set; }
     public bool IsUserInitiated { get; init; } = true;
     public bool IsRedirected { get; init; }
+    /// <summary>Gönderilen form gibi veri taşıyan istek: iptal edilip yeniden açılırsa veri kaybolur.</summary>
+    public bool HasBody { get; init; }
 }
 
 public sealed class VetraNavigationCompletedEventArgs : EventArgs

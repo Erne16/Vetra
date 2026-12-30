@@ -29,6 +29,7 @@ public partial class ListPage : UserControl
         public List<PageEntry> Entries { get; init; } = new();
         public string Title { get; init; } = "";
         public string Subtitle { get; set; } = "";
+        public string? Url { get; init; }
         public string TimeText { get; init; } = "";
         public ImageSource? Icon { get; init; }
         public string Initial { get; init; } = "?";
@@ -143,7 +144,8 @@ public partial class ListPage : UserControl
                 Entry = e,
                 Entries = new List<PageEntry> { e },
                 Title = displayTitle,
-                Subtitle = host.Length > 0 ? $"{host} · {e.Url}" : e.Url,
+                Subtitle = host.Length > 0 ? host : e.Url,
+                Url = e.Url,
                 TimeText = timeText,
                 Icon = SiteIcons.ImageFor(e.Url),
                 Initial = seed.Length > 0 ? char.ToUpperInvariant(seed[0]).ToString() : "?",

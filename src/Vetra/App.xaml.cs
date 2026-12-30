@@ -77,6 +77,7 @@ public partial class App : Application
 
         Anim.HookToggles(); // anahtar düğmelerinin topuzu kayarak hareket eder
         Loc.Init(AppState.Settings.Language); Loc.Install(); // arayüz dili (yeniden başlatınca geçerli)
+        SyncDeletes.Enabled = !string.IsNullOrWhiteSpace(AppState.Settings.SyncFolder);
         AppNet.SilentMode = AppState.Settings.SilentMode; // Mutlak Sessizlik Modu ilk istekten önce uygulanır
         SecureRoute.Configure(AppState.Settings.EffectiveDohTemplate(), Prefs.NormalizeProxy(AppState.Settings.ProxyServer)); // Vetra'nın kendi istekleri de şifreli DNS ve vekilden geçer
         if (AppState.Settings.DecoyFiles) AppState.SetDecoys(true);
@@ -88,7 +89,7 @@ public partial class App : Application
         if (!cefOk)
         {
             Msg.Show(
-                Loc.T("Bağımsız Chromium (CEF) motoru başlatılamadı."),
+                Loc.T("Web motoru başlatılamadı."),
                 Loc.T("Vetra"), MessageBoxButton.OK, MessageBoxImage.Error);
             Shutdown(1);
             return;

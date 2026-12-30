@@ -65,7 +65,7 @@ public sealed class DownloadsPage : UserControl
         // Arama kutusu ve durum filtreleri
         var top = new StackPanel { Margin = new Thickness(0, 0, 0, 12) };
         Grid.SetRow(top, 1);
-        var box = new Border { Background = Res("BgField"), BorderBrush = Res("Border"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(4), Height = 36 };
+        var box = new Border { Background = Res("BgField"), BorderBrush = Res("Border"), BorderThickness = new Thickness(1), CornerRadius = (CornerRadius)Application.Current.FindResource("ControlCornerRadius"), Height = 36 };
         var bg = new Grid();
         bg.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         bg.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -89,7 +89,7 @@ public sealed class DownloadsPage : UserControl
             rb.Checked += (_, _) => { if (_state != tag) { _state = tag; if (IsLoaded) Rebuild(); } };
             pills.Children.Add(rb);
         }
-        Pill("Tümü", "all", true); Pill("Devam eden", "active"); Pill("Tamamlanan", "done"); Pill("Başarısız", "failed");
+        Pill("Tümü", "all", true); Pill("Devam eden", "active"); Pill("Tamamlanan", "done"); Pill("İnemeyen", "failed");
         top.Children.Add(pills);
         outer.Children.Add(top);
 
@@ -158,7 +158,7 @@ public sealed class DownloadsPage : UserControl
         }
         foreach (var gone in _rows.Keys.Except(all).ToList()) _rows.Remove(gone);
         _empty.Visibility = shown.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-        _count.Text = shown.Count == all.Count ? Loc.Fmt("{0} kayıt", all.Count) : Loc.Fmt("{0} / {1} kayıt", shown.Count, all.Count);
+        _count.Text = shown.Count == all.Count ? Loc.Fmt("{0} dosya", all.Count) : Loc.Fmt("{1} dosyadan {0} tanesi", shown.Count, all.Count);
     }
 
     private void OnPreviewKeyDown(object sender, KeyEventArgs e)

@@ -119,6 +119,7 @@ public partial class MainWindow
             var answer = await Task.WhenAny(core.ExecuteScriptAsync(SleepCheckScript), Task.Delay(3000)) is Task<string> script ? await script : "null";
             if (!int.TryParse(answer, out var scroll) || scroll < 0) return; // yanıt vermeyen sayfada ne kaybolacağı bilinmez
             if (!CanSleep(tab) || !ReferenceEquals(tab.View.CoreWebView2, core)) return; // beklerken sekmeye dönülmüş olabilir
+            await core.LeaveQuietlyAsync();
             tab.LazyUrl = core.Source;
             tab.WakeScroll = scroll;
             tab.IsSleeping = true;

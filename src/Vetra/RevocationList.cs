@@ -97,7 +97,17 @@ public static class RevocationList
     /// CRX3 paketini doğrular: imzalayan anahtar beklenen anahtar olmalı ve imza paketin tamamını kapsamalı.
     /// İçindeki zip'in başladığı yeri döndürür; doğrulanamazsa InvalidDataException.
     /// </summary>
-    public static int VerifyCrx3(byte[] crx, string signerSha256)
+    public static int VerifyCrx3(byte[] crx, string signerSha256) => VerifyCrx3(crx, key => key.Equals(signerSha256, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>Mağaza uzantısı: kimliği, imzalayan anahtarın özetinin ilk 16 baytıdır (0-f yerine a-p). Paket o anahtarla imzalanmış olmalı.</summary>
+    public static int VerifyExtension(byte[] crx, string id)
+    {
+        if (id.Length != 32 || id.Any(c => c is < 'a' or > 'p')) throw new InvalidDataException("Uzantı kimliği geçersiz.");
+        var prefix = string.Concat(id.Select(c => (c - 'a').ToString("X")));
+        return VerifyCrx3(crx, key => key.StartsWith(prefix, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private static int VerifyCrx3(byte[] crx, Func<string, bool> isSigner)
     {
         try
         {
@@ -115,7 +125,7 @@ public static class RevocationList
                 foreach (var (f, v) in Fields(value)) { if (f == 1) key = v; else if (f == 2) signature = v; }
                 proofs.Add((key, signature));
             }
-            var proof = proofs.FirstOrDefault(p => Convert.ToHexString(SHA256.HashData(p.Key)).Equals(signerSha256, StringComparison.OrdinalIgnoreCase));
+            var proof = proofs.FirstOrDefault(p => isSigner(Convert.ToHexString(SHA256.HashData(p.Key))));
             if (proof.Key is null) throw new InvalidDataException("Paketi beklenen anahtar imzalamamış.");
 
             using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);

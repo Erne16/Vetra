@@ -324,6 +324,7 @@ public partial class MainWindow : Window
             if (!_isPrivate && !_appMode) { if (!MaybeShowWelcome()) OfferDefaultBrowser(); }
             DebugTrace.Mark("Window_Loaded sonu");
             ScheduleAutoUpdateCheck();
+            ScheduleExtensionUpdates();
             RefreshUpdateBar(); // indirme sürerken açılan ikinci pencere
 
             // Yüklü uzantılar (uygulama açılışında bir kez) profile eklenir.
@@ -397,6 +398,7 @@ public partial class MainWindow : Window
 
     private async void Window_Closing(object? sender, System.ComponentModel.CancelEventArgs e)
     {
+        if (!_exitCleanupDone && DeferCloseForUnsaved()) { e.Cancel = true; return; }
         if (!_exitCleanupDone) SavePlacement();
         CloakForClose();
         if (_exitCleanupDone || _isPrivate) return;
@@ -534,11 +536,11 @@ public partial class MainWindow : Window
         string geometry, brush, tip;
         if (src is not null && src.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
         {
-            geometry = "IconLock"; brush = "FgMuted"; tip = Loc.T("Bağlantı şifreli (HTTPS)");
+            geometry = "IconLock"; brush = "FgMuted"; tip = Loc.T("Bağlantı güvenli");
         }
         else if (src is not null && src.StartsWith("http://", StringComparison.OrdinalIgnoreCase))
         {
-            geometry = "IconWarning"; brush = "Warn"; tip = Loc.T("Bağlantı şifreli değil (HTTP): bu sayfaya girdiğiniz bilgiler okunabilir");
+            geometry = "IconWarning"; brush = "Warn"; tip = Loc.T("Bağlantı güvenli değil: bu sayfaya yazdıklarınız okunabilir");
         }
         else
         {

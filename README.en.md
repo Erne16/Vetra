@@ -46,13 +46,15 @@ When launching independent Chromium (CEF), background networking, component upda
 - The sites you visit, your chosen DoH resolver (if enabled), and your search engine when you search.
 - If search suggestions are on: what you type in the address bar goes to the search engine (never in private windows; can be turned off).
 - `easylist.to`, `filters.adtidy.org`, `secure.fanboy.co.nz`, and `phishing.army`: ad, tracker, and phishing lists (on first run and weekly; can be turned off).
-- `clients2.google.com` and the Google download servers it redirects to: only the list of revoked security certificates (once a day; same setting turns it off). Its signature is checked before use.
-- `update.googleapis.com` and the Google download servers it points to: only if you turn on "Protected content (DRM)"; the Widevine module is downloaded and checked for updates weekly. Its signature is verified before it is installed.
+- `clients2.google.com` and the Google download servers it redirects to: the list of revoked security certificates (once a day; same setting turns it off). Its signature is checked before use.
+- `update.googleapis.com` and the Google download servers it points to: only if you turn on "Protected video and music"; the Widevine module is downloaded and checked for updates weekly. Its signature is verified before it is installed.
 - `accounts.google.com`: only while you are signed in to Google; the engine renews the session key (even without a Google tab). Needed to stay signed in.
 - `api.pwnedpasswords.com`: only when you start a breached-password check; it receives the first 5 characters of the password's hash, never the password.
 - Shortcut icons on the new tab page: fetched only from that site itself.
 - `github.com`: update checks (at most every 12 hours; can be turned off). Never automatic in Absolute Silence Mode or private windows.
-- Google Translate and extension stores: only when you use them.
+- Google Translate: only when you use it.
+- Extension stores (`clients2.google.com`, `edge.microsoft.com`): when you add an extension, and once a day to look for new versions if you have extensions from a store; the store sees which ones are installed. Can be turned off in Settings > Extensions, and never happens in Absolute Silence Mode.
+- Windows location service (Microsoft): only when you allow a site to see your location.
 
 Your data stays on this computer, in `%LOCALAPPDATA%\Vetra` (previous `VetraCef` / `Tarayici` folders are migrated automatically).
 

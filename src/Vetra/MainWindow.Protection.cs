@@ -144,7 +144,7 @@ public partial class MainWindow
         }
 
         var target = uri;
-        if (!_prefs.IsDisabledFor(host))
+        if (!e.HasBody && !_prefs.IsDisabledFor(host)) // form gönderiminde adres değiştirilmez: yeniden açmak yazılanları (giriş, sipariş) kaybettirirdi
         {
             if (_prefs.StripTrackingParams) target = UrlCleaner.Clean(target);
             if (_prefs.UpgradeToHttps && ShouldUpgrade(target))
@@ -269,8 +269,10 @@ public partial class MainWindow
     {
         var host = System.Net.WebUtility.HtmlEncode(HostOf(httpUrl) ?? httpUrl);
         tab.FallbackHttpUrl = httpUrl;
+        static string T(string text) => System.Net.WebUtility.HtmlEncode(Loc.T(text));
+        var title = T("Güvenli bağlantı kurulamadı");
         tab.View.CoreWebView2?.NavigateToString($$"""
-            <!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><title>Güvenli bağlantı kurulamadı</title>
+            <!DOCTYPE html><html lang="{{(Loc.IsEnglish ? "en" : "tr")}}"><head><meta charset="utf-8"><title>{{title}}</title>
             <style>
               html,body{height:100%;margin:0;background:#1e1f24;color:#e6e6e6;font-family:Segoe UI,system-ui,sans-serif}
               main{max-width:560px;margin:0 auto;padding:12vh 24px}
@@ -278,10 +280,10 @@ public partial class MainWindow
               button{margin-top:14px;padding:10px 18px;font-size:14px;border-radius:8px;border:1px solid #4c6ef5;
                 background:transparent;color:#e6e6e6;cursor:pointer} button:hover{background:#2d2f36}
             </style></head><body><main>
-              <h1>Güvenli bağlantı kurulamadı</h1>
-              <p><b>{{host}}</b> HTTPS ile açılamadı. Site güvenli bağlantıyı desteklemiyor ya da erişilemiyor olabilir.</p>
-              <p>Şifrelenmemiş HTTP ile devam ederseniz bu sayfayla ağınız arasındaki her şey (yazdıklarınız dahil) başkaları tarafından okunabilir ya da değiştirilebilir.</p>
-              <button onclick="window.chrome.webview.postMessage('{{tab.Token}}|allowhttp')">Yine de HTTP ile devam et</button>
+              <h1>{{title}}</h1>
+              <p>{{string.Format(T("{0} güvenli bağlantıyla açılamadı. Site bunu desteklemiyor ya da o an erişilemiyor olabilir."), "<b>" + host + "</b>")}}</p>
+              <p>{{T("Güvenli olmadan devam ederseniz, bu sayfada yazdıklarınızı aynı ağdaki başkaları okuyabilir ya da değiştirebilir.")}}</p>
+              <button onclick="window.chrome.webview.postMessage('{{tab.Token}}|allowhttp')">{{T("Yine de devam et")}}</button>
             </main></body></html>
             """);
     }

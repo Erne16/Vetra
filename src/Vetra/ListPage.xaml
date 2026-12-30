@@ -8,7 +8,7 @@
     </UserControl.Resources>
 
     <Grid>
-        <Grid MaxWidth="920" Margin="28,22,28,20">
+        <Grid MaxWidth="960" Margin="28,24,28,20">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
@@ -21,7 +21,7 @@
                 <Button x:Name="FetchIconsBtn" DockPanel.Dock="Right" Padding="15,7" Margin="0,0,8,0" Click="FetchIcons_Click" VerticalAlignment="Center" Visibility="Collapsed"
                         ToolTip="Her siteden yalnızca kendi simgesi istenir (Ayarlar > Ağ günlüğü'nde görünür)."/>
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <TextBlock x:Name="TitleText" FontSize="22" FontWeight="SemiBold" Foreground="{DynamicResource Fg}" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="TitleText" FontSize="28" FontWeight="SemiBold" Foreground="{DynamicResource Fg}" VerticalAlignment="Center"/>
                     <Border Background="{DynamicResource BgField}" CornerRadius="8" Padding="10,3" Margin="12,2,0,0" VerticalAlignment="Center">
                         <TextBlock x:Name="CountText" FontSize="12" Foreground="{DynamicResource FgMuted}"/>
                     </Border>
@@ -30,7 +30,7 @@
 
             <!-- Arama kutusu ve tarih filtre hapları -->
             <StackPanel Grid.Row="1" Margin="0,0,0,12">
-                <Border Background="{DynamicResource BgField}" BorderBrush="{DynamicResource Border}" BorderThickness="1" CornerRadius="7" Height="42">
+                <Border Background="{DynamicResource BgField}" BorderBrush="{DynamicResource Border}" BorderThickness="1" CornerRadius="{DynamicResource ControlCornerRadius}" Height="36">
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto"/>
@@ -116,12 +116,12 @@
                                 </TextBlock>
 
                                 <!-- Kayıt satırı -->
-                                <Border x:Name="RowCard" CornerRadius="8" Padding="12,9" BorderThickness="1"
-                                        BorderBrush="{DynamicResource Border}" Background="{DynamicResource BgRaised}"
-                                        Margin="0,0,0,4" Cursor="Hand" MouseLeftButtonUp="Row_MouseLeftButtonUp">
+                                <Border x:Name="RowCard" CornerRadius="{DynamicResource ControlCornerRadius}" Padding="12,9" ToolTip="{Binding Url}"
+                                        Margin="0,0,0,2" Cursor="Hand" MouseLeftButtonUp="Row_MouseLeftButtonUp">
                                     <Border.Style>
                                         <Style TargetType="Border">
                                             <Setter Property="Visibility" Value="Visible"/>
+                                            <Setter Property="Background" Value="Transparent"/>
                                             <Style.Triggers>
                                                 <DataTrigger Binding="{Binding IsHeader}" Value="True">
                                                     <Setter Property="Visibility" Value="Collapsed"/>
@@ -130,8 +130,7 @@
                                                     <Setter Property="Background" Value="{DynamicResource BgHover}"/>
                                                 </Trigger>
                                                 <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
-                                                    <Setter Property="Background" Value="{DynamicResource BgHover}"/>
-                                                    <Setter Property="BorderBrush" Value="{DynamicResource Accent}"/>
+                                                    <Setter Property="Background" Value="{DynamicResource BgSelected}"/>
                                                 </DataTrigger>
                                             </Style.Triggers>
                                         </Style>

@@ -18,6 +18,8 @@ public sealed class VetraWebView : Grid, IDisposable
     private VetraWebCore? _core;
     private System.Windows.Threading.DispatcherTimer? _zoomTimer;
     private bool _disposed;
+    private VetraWebCore? _closing;
+    private bool _hostsPopup; // tarayıcıyı bir sayfanın window.open çağrısı oluşturdu
 
     public VetraWebCore? Core => _core;
     public VetraWebCore? CoreWebView2 => _core;
@@ -97,12 +99,31 @@ public sealed class VetraWebView : Grid, IDisposable
             }
         }
 
+        await FinishAsync(CreateControl(reqCtx, containerCache, isMainProfile: reqCtx is null, popup: false));
+    }
+
+    /// <summary>
+    /// Sayfanın açtığı pencereyi (window.open, yeni sekmeye giden form) bu görünümde barındırmak için denetimi hazırlar. Tarayıcıyı motorun kendisi
+    /// oluşturur: açan sayfa pencereyi yönetebilir, form verisi ve oturum korunur. Pencere hazır değilse null.
+    /// </summary>
+    internal CefSharp.Wpf.HwndHost.ChromiumWebBrowser? PrepareForPopup(VetraWebCore opener, out Task ready)
+    {
+        ready = Task.CompletedTask;
+        if (_core is not null || _disposed) return null;
+        var control = CreateControl(opener.GetRequestContext(), opener.ContainerCachePath, opener.IsMainProfile, popup: true);
+        if (control.Handle == IntPtr.Zero) { Dispose(); return null; }
+        ready = FinishAsync(control);
+        return control;
+    }
+
+    private VetraBrowserControl CreateControl(IRequestContext? reqCtx, string? containerCache, bool isMainProfile, bool popup)
+    {
         Background = new System.Windows.Media.SolidColorBrush(
             System.Windows.Media.Color.FromRgb(DefaultBackgroundColor.R, DefaultBackgroundColor.G, DefaultBackgroundColor.B));
 
         var control = new VetraBrowserControl
         {
-            Address = "about:blank",
+            Address = popup ? null : "about:blank",
             RequestContext = reqCtx,
             ActivateBrowserOnCreation = false,
             BrowserSettings = new BrowserSettings
@@ -111,10 +132,12 @@ public sealed class VetraWebView : Grid, IDisposable
             },
         };
 
+        _hostsPopup = popup;
+        if (popup) control.WaitForPopup();
         _browser = control;
         // Motorun iş parçacıklarından gelen çağrılar alanı (_core) değil bu yereli kullanır: sayfa hâlâ yüklenirken sekme ya da pencere
         // kapatılınca alan boşalır ve son istek bütün tarayıcıyı çökertirdi.
-        var core = _core = new VetraWebCore(this, _browser, containerCache) { IsMainProfile = reqCtx is null };
+        var core = _core = new VetraWebCore(this, _browser, containerCache) { IsMainProfile = isMainProfile, IsAdoptedPopup = popup };
         _browser.RequestHandler = new VetraCefRequestHandler(core, core.RaiseWebResourceRequested);
         _browser.DisplayHandler = new VetraCefDisplayHandler(_core);
         _browser.LifeSpanHandler = new VetraCefLifeSpanHandler(_core);
@@ -136,22 +159,29 @@ public sealed class VetraWebView : Grid, IDisposable
             core.RaiseWebMessageReceived(msg);
         };
 
-        var tcs = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _initialized = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         void OnInit(object? s, EventArgs e)
         {
-            if (!_browser.IsBrowserInitialized) return;
-            _browser.IsBrowserInitializedChanged -= OnInit;
-            tcs.TrySetResult();
+            if (!control.IsBrowserInitialized) return;
+            control.IsBrowserInitializedChanged -= OnInit;
+            _initialized.TrySetResult();
         }
-        _browser.IsBrowserInitializedChanged += OnInit;
+        control.IsBrowserInitializedChanged += OnInit;
 
-        Children.Add(_browser);
-        if (_browser.IsBrowserInitialized)
-            tcs.TrySetResult();
+        Children.Add(control);
+        if (popup) UpdateLayout(); // penceresi ve boyutu, motor tarayıcıyı içine kurmadan önce hazır olmalı
+        if (control.IsBrowserInitialized) _initialized.TrySetResult();
+        return control;
+    }
 
-        await tcs.Task;
-        await _core.OnBrowserReadyAsync();
-        _ = UncoverWhenPaintedAsync(control, _core);
+    private TaskCompletionSource _initialized = new();
+
+    private async Task FinishAsync(VetraBrowserControl control)
+    {
+        var core = _core!;
+        await _initialized.Task;
+        await core.OnBrowserReadyAsync();
+        _ = UncoverWhenPaintedAsync(control, core);
         StartZoomWatcher();
     }
 
@@ -215,6 +245,7 @@ public sealed class VetraWebView : Grid, IDisposable
     {
         if (_disposed || _browser is null) return;
         _zoomTimer?.Stop();
+        _closing = _core;
         _core?.Dispose();
         _core = null;
         CloseBrowser();
@@ -228,6 +259,16 @@ public sealed class VetraWebView : Grid, IDisposable
     {
         if (_browser is not { } browser) return;
         _browser = null;
+        // "Ayrılmak istiyor musunuz?" diyen sayfa, sorusu yanıtlanana dek kapanmayı bekletir. Vetra soruyu sekme kapanmadan sorar (bkz.
+        // MainWindow.Leaving); burada zorlanmazsa sayfa, sekmesi gittikten sonra görünmeden çalışmayı sürdürüyordu.
+        try
+        {
+            if (browser.IsBrowserInitialized) browser.GetBrowserHost()?.CloseBrowser(true);
+            // Sayfanın açtığı pencere, işleyicileri bağlıyken bitirilir (bkz. VetraCefLifeSpanHandler.DoClose). Denetim önce bırakılırsa motor
+            // "kapan" iletisini en üstteki pencereye gönderiyor ve bütün Vetra kapanıyordu.
+            if (_hostsPopup && _closing is { } closing) closing.WaitUntilClosed(1500);
+        }
+        catch { }
         try { browser.Dispose(); } catch { }
         Children.Remove(browser);
     }
@@ -237,6 +278,7 @@ public sealed class VetraWebView : Grid, IDisposable
         if (_disposed) return;
         _disposed = true;
         _zoomTimer?.Stop();
+        _closing = _core;
         _core?.Dispose();
         _core = null;
         CloseBrowser();
@@ -249,6 +291,14 @@ public sealed class VetraWebCore : IDisposable
 {
     private const string WebMessageShimScript = """
         (function(){
+          // Sekme kapanırken "ayrılmak istiyor musunuz" sorusunu Vetra sorar. Yanıttan sonra sayfanınki susturulur: motor onu bir kez daha,
+          // kapanan sekmenin görünmeyen penceresinde sorup Vetra'yı kilitliyordu. Sayfanın betiklerinden önce eklendiği için ilk bu çalışır.
+          var leaving = false;
+          addEventListener('beforeunload', function(e){ if (leaving) e.stopImmediatePropagation(); }, true);
+          window.__vetraLeave = function(){
+            leaving = true;
+            for (var i = 0; i < frames.length; i++) { try { frames[i].__vetraLeave(); } catch(e) {} }
+          };
           var listeners = [];
           window.chrome = window.chrome || {};
           window.chrome.webview = {
@@ -310,6 +360,24 @@ public sealed class VetraWebCore : IDisposable
     internal string? ContainerCachePath { get; }
     /// <summary>Gizli, tek kullanımlık ya da konteyner değil: çerezleri ana profildedir.</summary>
     internal bool IsMainProfile { get; init; }
+    /// <summary>Tarayıcıyı bir sayfanın window.open çağrısı oluşturdu. Motor onu "açılır pencere" sayar ama Vetra'da sıradan bir sekmedir.</summary>
+    internal bool IsAdoptedPopup { get; init; }
+    /// <summary>Sekmenin kendi sayfası mı, yoksa sekmenin açtığı ayrı bir pencere mi (ör. "Google ile giriş")? İkincisinin olayları sekmeyi değiştirmez.</summary>
+    internal bool IsOtherWindow(IBrowser? browser) => browser?.IsPopup == true && !IsAdoptedPopup;
+
+    /// <summary>
+    /// Sayfa yeni pencere istedi: barındıracak görünümü döndürür. (true, null): engellendi. (false, null): eski yol, adres yeni sekmede açılır.
+    /// Motorun iş parçacığı yanıtı bekler.
+    /// </summary>
+    public Func<VetraNewWindowRequestedEventArgs, (bool Handled, ChromiumWebBrowser? Host)>? HostPopup { get; set; }
+    /// <summary>Sayfa kendini kapattı (window.close).</summary>
+    public event EventHandler? ClosedByPage;
+    internal void RaiseClosedByPage() => InvokeOnUi(() => ClosedByPage?.Invoke(this, EventArgs.Empty));
+    internal bool IsDisposed => _disposed;
+
+    private readonly ManualResetEventSlim _closed = new();
+    internal void MarkClosed() => _closed.Set();
+    internal bool WaitUntilClosed(int milliseconds) => _closed.Wait(milliseconds);
     internal string? CurrentVirtualHtml => _virtualHtml;
 
     internal VetraWebCore(VetraWebView owner, ChromiumWebBrowser browser, string? containerCache)
@@ -460,6 +528,12 @@ public sealed class VetraWebCore : IDisposable
     {
         try { if (_browser.GetMainFrame() is { IsValid: true } frame) frame.ExecuteJavaScriptAsync(script); }
         catch { /* sekme bu arada kapandı */ }
+    }
+
+    /// <summary>Kapanacak sayfa artık "ayrılmak istiyor musunuz" diye sormasın. Kapatmadan önce beklenir; donmuş sayfa en çok yarım saniye.</summary>
+    public async Task LeaveQuietlyAsync()
+    {
+        try { await Task.WhenAny(ExecuteScriptAsync("window.__vetraLeave && window.__vetraLeave()"), Task.Delay(500)); } catch { }
     }
 
     public void PostWebMessageAsJson(string json)
@@ -660,8 +734,31 @@ public sealed class VetraWebCore : IDisposable
         InvokeOnUi(() => IsDocumentPlayingAudioChanged?.Invoke(this, EventArgs.Empty));
     }
 
+    private VetraNavigationCompletedEventArgs? _missedCompletion;
+
     internal void RaiseNavigationCompleted(VetraNavigationCompletedEventArgs args)
-        => InvokeOnUi(() => NavigationCompleted?.Invoke(this, args));
+        => InvokeOnUi(() => { if (NavigationCompleted is { } listeners) listeners(this, args); else _missedCompletion = args; });
+
+    /// <summary>
+    /// Sayfanın açtığı pencere, sekme hazırlanmadan yüklenmeye başlar: kaçan olaylar yeniden bildirilir, "her yeni belgede" eklenen betikler
+    /// o an duran belgede bir kez çalıştırılır.
+    /// </summary>
+    public async Task CatchUpAsync()
+    {
+        // Sayfa o an yüklenmeye başlıyor olabilir: ExecuteScriptAsync bu sırada hata verir, DevTools vermez. Yanıt gelmezse yeni belge betikleri zaten alır.
+        var missing = false;
+        try { missing = _devTools is not null && (await _devTools.Runtime.EvaluateAsync("typeof window.__vetraDispatchMessage"))?.Result?.Value?.ToString() != "function"; } catch { }
+        if (missing)
+        {
+            RunScript(WebMessageShimScript);
+            foreach (var script in _docScripts.Values.ToList()) RunScript(script);
+        }
+        SourceChanged?.Invoke(this, EventArgs.Empty);
+        if (_title.Length > 0) DocumentTitleChanged?.Invoke(this, EventArgs.Empty);
+        if (_faviconUri.Length > 0) FaviconChanged?.Invoke(this, EventArgs.Empty);
+        HistoryChanged?.Invoke(this, EventArgs.Empty);
+        if (_missedCompletion is { } missed) { _missedCompletion = null; NavigationCompleted?.Invoke(this, missed); }
+    }
 
     internal void RaiseContentLoading(VetraContentLoadingEventArgs args)
         => InvokeOnUi(() => ContentLoading?.Invoke(this, args));

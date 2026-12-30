@@ -35,8 +35,8 @@ public partial class MainWindow
         {
             if (_sideWebViews.Remove(id, out var web))
             {
-                SideWebHost.Children.Remove(web);
                 try { web.Dispose(); } catch { }
+                SideWebHost.Children.Remove(web); // motor kapandıktan sonra: bkz. VetraWebView.CloseBrowser
             }
         }
         if (_activeSidePanelId is not null && _activeSidePanelId != "__notes__" && !validIds.Contains(_activeSidePanelId))
@@ -386,13 +386,14 @@ public partial class MainWindow
             _sideWebViews[panel.Id] = web;
             SideWebHost.Children.Add(web);
 
-            await web.EnsureCoreAsync(_env);
+            await web.EnsureCoreAsync(_env, ProfileOptions(null));
 
             var core = web.Core;
             if (core is not null)
             {
                 core.Settings.AreDevToolsEnabled = false;
                 core.Settings.IsStatusBarEnabled = false;
+                await GuardViewAsync(web, core, null);
                 core.DownloadStarting += (_, ev) => OnDownloadStarting(core, ev);
                 core.NewWindowRequested += async (_, ev) =>
                 {
@@ -454,8 +455,8 @@ public partial class MainWindow
         if (_sideWebViews.TryGetValue(id, out var web))
         {
             _sideWebViews.Remove(id);
-            SideWebHost.Children.Remove(web);
             try { web.Dispose(); } catch { }
+            SideWebHost.Children.Remove(web);
         }
         if (_activeSidePanelId == id)
             CloseSideDrawer();

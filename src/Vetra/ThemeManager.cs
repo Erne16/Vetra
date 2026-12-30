@@ -354,6 +354,10 @@ public static class ThemeManager
 
         var accentColor = p.Light ? Mix(accent, Colors.Black, 0.12) : accent; // açık zeminde kontrast için biraz koyulaştır
         SetBrush("Accent", accentColor);
+        // Yazı düğmeleri: vurgu rengi zeminde okunana kadar koyulaşır ya da açılır.
+        var accentText = accentColor;
+        for (var i = 0; i < 12 && Contrast(accentText, Parse(p.Toolbar, p.Toolbar)) < 4.8; i++) accentText = Mix(accentText, p.Light ? Colors.Black : Colors.White, 0.1);
+        SetBrush("AccentText", accentText);
         SetBrush("AccentHover", p.Light ? Mix(accent, Colors.Black, 0.25) : Mix(accent, Colors.White, 0.2));
         SetBrush("AccentFg", OnAccent(accentColor));
         SetBrush("BgSelected", Mix(field, accentColor, p.Light ? 0.22 : 0.28));
@@ -398,9 +402,9 @@ public static class ThemeManager
         }
 
         var sharp = prefs.UiStyle is "classic" or "gamer" || prefs.TabShape == "sharp";
-        SetRes("ControlCornerRadius", sharp ? new CornerRadius(2) : new CornerRadius(4));
-        SetRes("CardCornerRadius", prefs.UiStyle is "classic" or "gamer" ? new CornerRadius(4) : new CornerRadius(8));
-        SetRes("IconBtnCornerRadius", sharp ? new CornerRadius(2) : (prefs.TabShape == "pill" ? new CornerRadius(12) : new CornerRadius(4)));
+        SetRes("ControlCornerRadius", sharp ? new CornerRadius(2) : new CornerRadius(8));
+        SetRes("CardCornerRadius", prefs.UiStyle is "classic" or "gamer" ? new CornerRadius(4) : new CornerRadius(12));
+        SetRes("IconBtnCornerRadius", sharp ? new CornerRadius(2) : (prefs.TabShape == "pill" ? new CornerRadius(12) : new CornerRadius(8)));
         SetRes("UiFontFamily", new FontFamily(FontFamilyName(prefs.UiFont)));
     }
 

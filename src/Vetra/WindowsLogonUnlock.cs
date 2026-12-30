@@ -32,7 +32,7 @@ public static class WindowsLogonUnlock
         byte[]? key = null;
         try
         {
-            if (!await VerifyAsync("Vetra şifre kasası: Windows PIN'iyle açmayı etkinleştirmek için kimliğinizi doğrulayın.")) return false;
+            if (!await VerifyAsync("Vetra: şifrelerinizi Windows PIN'iyle açmak için PIN'inizi girin.")) return false;
             key = vault.CopyKeyForSealing();
             var sealedKey = Dpapi(key, protect: true);
             Directory.CreateDirectory(AppData.Folder);
@@ -72,7 +72,7 @@ public static class WindowsLogonUnlock
         byte[]? key = null;
         try
         {
-            if (!await VerifyAsync("Vetra şifre kasasının kilidini açmak için kimliğinizi doğrulayın.")) return false;
+            if (!await VerifyAsync("Vetra: şifrelerinizin kilidini açmak için PIN'inizi girin.")) return false;
             key = Dpapi(File.ReadAllBytes(FilePath), protect: false);
             return key.Length == 32 && vault.TryUnlockWithKey(key);
         }

@@ -391,7 +391,7 @@ public partial class MainWindow
                 controls.Children.Add(b);
                 return b;
             }
-            CtrlBtn("−10 sn", async () => { try { if (t.View.CoreWebView2 is { } c) await c.ExecuteScriptAsync("document.querySelectorAll('video,audio').forEach(m=>{try{m.currentTime=Math.max(0,m.currentTime-10)}catch(e){}})"); } catch { } });
+            CtrlBtn("10 saniye geri", async () => { try { if (t.View.CoreWebView2 is { } c) await c.ExecuteScriptAsync("document.querySelectorAll('video,audio').forEach(m=>{try{m.currentTime=Math.max(0,m.currentTime-10)}catch(e){}})"); } catch { } });
             var playPause = CtrlBtn(t.IsAudible ? "Duraklat" : "Oynat", () => Task.CompletedTask);
             playPause.Click += async (_, _) =>
             {
@@ -404,8 +404,8 @@ public partial class MainWindow
                 }
                 catch { }
             };
-            CtrlBtn("+10 sn", async () => { try { if (t.View.CoreWebView2 is { } c) await c.ExecuteScriptAsync("document.querySelectorAll('video,audio').forEach(m=>{try{m.currentTime=m.currentTime+10}catch(e){}})"); } catch { } });
-            CtrlBtn("PiP", async () => { try { if (t.View.CoreWebView2 is { } c) await c.ExecuteScriptAsync("window.__vetraPip&&window.__vetraPip()"); } catch { } });
+            CtrlBtn("10 saniye ileri", async () => { try { if (t.View.CoreWebView2 is { } c) await c.ExecuteScriptAsync("document.querySelectorAll('video,audio').forEach(m=>{try{m.currentTime=m.currentTime+10}catch(e){}})"); } catch { } });
+            CtrlBtn("Küçük pencere", async () => { try { if (t.View.CoreWebView2 is { } c) await c.ExecuteScriptAsync("window.__vetraPip&&window.__vetraPip()"); } catch { } });
             var mute = CtrlBtn(t.IsMuted ? "Sesi aç" : "Sustur", () => Task.CompletedTask);
             mute.Click += (_, _) =>
             {

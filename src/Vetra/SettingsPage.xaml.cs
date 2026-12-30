@@ -17,17 +17,17 @@ public partial class SettingsPage : UserControl
     private static readonly string[] PageSubtitles =
     {
         "Dil, başlangıç, arama motoru ve kısayollar",
-        "Reklam engelleme, çerez kasası, veri temizleme ve filtreler",
+        "Reklam engelleme, veri temizleme ve listeler",
         "Kamera, mikrofon, konum ve bildirim varsayılanları",
         "Kayıt klasörü, hız sınırları ve indirilen dosyalar",
         "Sürüm bilgisi, şeffaflık ve sıfırlama",
-        "Şifre kasası, iletişim profili ve şifreli eşitleme",
+        "Kayıtlı şifreler, adres bilgileri ve eşitleme",
         "Tema, sekme düzeni, araç çubuğu ve yeni sekme",
         "Chrome ve Edge uzantılarını yönetin",
         "Otomatik sayfa çevirisi ve dil tercihleri",
         "Bu bilgisayarda gezdiğiniz sayfalar",
         "Kaydettiğiniz siteler ve klasörler",
-        "Sessizlik modu, vekil sunucu ve bağlantı günlüğü",
+        "Sessizlik modu ve bağlantı ayarları",
         "Çalışma alanları, konteyner profilleri ve dikey sekmeler",
         "Sağ kenar çubuğu, web panelleri ve hızlı notlar",
     };
@@ -68,6 +68,7 @@ public partial class SettingsPage : UserControl
         BindToggle(SilentBox, () => prefs.SilentMode, v => { prefs.SilentMode = v; AppNet.SilentMode = v; });
 
         // ---- Çeviri
+        BindToggle(ExtUpdateBox, () => prefs.AutoUpdateExtensions, v => prefs.AutoUpdateExtensions = v);
         BindToggle(OfferTranslateBox, () => prefs.OfferTranslate, v => prefs.OfferTranslate = v);
         BindCombo(TranslateTargetCombo, Languages.Targets.Select(t => t.Name).ToArray(),
             () => Math.Max(0, Array.FindIndex(Languages.Targets, t => t.Code == prefs.TranslateTarget)),
@@ -316,7 +317,7 @@ public partial class SettingsPage : UserControl
             Loc.T("• clients2.google.com ve yönlendirdiği Google indirme sunucuları: yalnızca iptal edilmiş güvenlik sertifikalarının listesi için günde bir (aynı ayardan kapatılabilir).\n") +
             Loc.T("• accounts.google.com: yalnızca Google hesabınız açıkken, motor oturum anahtarını yenilemek için (Vetra açık kaldıkça, Google sekmesi olmasa da).\n") +
             Loc.T("• api.pwnedpasswords.com: yalnızca siz sızan şifre kontrolünü başlatınca. Şifreniz değil, özetinin ilk 5 karakteri gider.\n") +
-            Loc.T("• Arama önerileri açıksa seçtiğiniz arama motoru (yazdıklarınızı görür); ana sayfa kısayollarının simgeleri için o sitenin kendisi; Google Çeviri ve uzantı mağazaları, yalnızca siz kullanınca.\n\n") +
+            Loc.T("• Arama önerileri açıksa seçtiğiniz arama motoru (yazdıklarınızı görür); ana sayfa kısayollarının simgeleri için o sitenin kendisi; Google Çeviri, yalnızca siz kullanınca.\n• Uzantı mağazaları (Google, Microsoft): uzantı eklerken ve mağazadan yüklediğiniz uzantı varsa günde bir kez; hangi uzantıların yüklü olduğunu görürler. Ayarlar > Uzantılar'dan kapatılabilir.\n• Konuma izin verdiğiniz sitede Windows'un konum hizmeti (Microsoft) kullanılır.\n\n") +
             Loc.T("Web motoru bağımsız Chromium'dur (CEF); arka plan ağ bağlantıları ve güncelleme/telemetri servisleri kapalıdır.\n\n") +
             Loc.T("DNS-over-HTTPS (DoH) Ağ ve bağlantı ayarlarından doğrudan yapılandırılabilir.");
 
@@ -727,7 +728,7 @@ public partial class SettingsPage : UserControl
         else
         {
             DohCustomBox.Text = _prefs.DohCustomTemplate;
-            Msg.Show(Window.GetWindow(this), "Geçersiz DoH adresi. Örnek: https://dns.quad9.net/dns-query", "DNS-over-HTTPS", MessageBoxButton.OK, MessageBoxImage.Warning);
+            Msg.Show(Window.GetWindow(this), "Adres geçersiz. Örnek: https://dns.quad9.net/dns-query", "DNS-over-HTTPS", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
         try { _prefs.Save(); } catch { }
@@ -818,7 +819,7 @@ public partial class SettingsPage : UserControl
     private void OpenDownloads_Click(object sender, RoutedEventArgs e)
     {
         var folder = string.IsNullOrWhiteSpace(_prefs.DownloadFolder)
-            ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads")
+            ? KnownFolders.Downloads
             : _prefs.DownloadFolder;
         try { Directory.CreateDirectory(folder); Process.Start(new ProcessStartInfo("explorer.exe", $"\"{folder}\"") { UseShellExecute = true }); }
         catch { try { Process.Start("explorer.exe", "shell:Downloads"); } catch { } }
@@ -851,7 +852,7 @@ public partial class SettingsPage : UserControl
             if (!first) ExtList.Children.Add(new Border { Style = sepStyle });
             first = false;
             var live = present.FirstOrDefault(p => p.Id == ext.WebViewId);
-            var row = new SettingRow { Title = ext.Name.Length > 0 ? ext.Name : Path.GetFileName(ext.Folder), Description = live is null ? Loc.T("Yüklenemedi ya da bu pencerede kullanılamıyor.") : Loc.T("Kimlik: ") + live.Id };
+            var row = new SettingRow { Title = ext.Name.Length > 0 ? ext.Name : Path.GetFileName(ext.Folder), Description = live is null ? Loc.T("Yüklenemedi ya da bu pencerede kullanılamıyor.") : Loc.Fmt("Sürüm {0}", Extensions.VersionOf(ext.Folder) ?? "?") };
             var buttons = new StackPanel { Orientation = Orientation.Horizontal };
             var toggle = new CheckBox { Style = (Style)FindResource("ToggleSwitch"), IsChecked = ext.Enabled, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0) };
             System.Windows.Automation.AutomationProperties.SetName(toggle, row.Title);
@@ -961,10 +962,10 @@ public partial class SettingsPage : UserControl
 
     private async void AddFolder_Click(object sender, RoutedEventArgs e)
     {
-        var dialog = new Microsoft.Win32.OpenFolderDialog { Title = Loc.T("Uzantı klasörünü seçin (içinde manifest.json olan)") };
+        var dialog = new Microsoft.Win32.OpenFolderDialog { Title = Loc.T("Uzantı klasörünü seçin") };
         if (dialog.ShowDialog(Window.GetWindow(this)) != true) return;
         var source = dialog.FolderName;
-        if (!File.Exists(Path.Combine(source, "manifest.json"))) { ExtStatus.Text = Loc.T("Seçilen klasörde manifest.json yok."); return; }
+        if (!File.Exists(Path.Combine(source, "manifest.json"))) { ExtStatus.Text = Loc.T("Seçtiğiniz klasörde bir uzantı yok."); return; }
         await InstallAsync(() => Task.Run(() =>
         {
             // Kaynak klasör taşınsa da çalışsın diye Vetra'nın veri klasörüne kopyalanır.
@@ -1002,7 +1003,7 @@ public partial class SettingsPage : UserControl
     private void ShowDownloadFolder()
     {
         var path = string.IsNullOrWhiteSpace(_prefs.DownloadFolder)
-            ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads")
+            ? KnownFolders.Downloads
             : _prefs.DownloadFolder;
         DownloadFolderRow.Description = Loc.Fmt("Şu an: {0}", path);
     }
@@ -1659,10 +1660,10 @@ public partial class SettingsPage : UserControl
     private void RefreshVaultState()
     {
         var vault = AppState.Vault;
-        VaultStateRow.Description = !vault.Exists ? Loc.T("Henüz bir kasa oluşturulmadı. Şifre yöneticisini açıp ana parolanızı belirleyin.")
-            : vault.IsUnlocked ? Loc.Fmt("Kasa açık, {0} şifre kayıtlı.", vault.Entries.Count)
-            : Loc.T("Kasa kilitli.");
-        OpenVaultBtn.Content = Loc.T(!vault.Exists ? "Kasa oluştur" : "Şifre yöneticisini aç");
+        VaultStateRow.Description = !vault.Exists ? Loc.T("Henüz kurulmadı.")
+            : vault.IsUnlocked ? Loc.Fmt("{0} hesap kayıtlı. Kilit açık.", vault.Entries.Count)
+            : Loc.T("Kilitli.");
+        OpenVaultBtn.Content = Loc.T(!vault.Exists ? "Başla" : "Şifreleri aç");
         HelloToggleBtn.Content = Loc.T(QuickUnlock.IsEnrolled ? "Kapat" : "Etkinleştir");
         HelloRow.Visibility = vault.Exists ? Visibility.Visible : Visibility.Collapsed;
     }
@@ -1673,14 +1674,14 @@ public partial class SettingsPage : UserControl
         {
             if (!AppState.Vault.HasPassword)
             {
-                Msg.Show(Window.GetWindow(this), "Kasanızın ana parolası yok: Windows PIN'iyle açmayı kapatırsanız kasaya giremezsiniz. Önce şifre yöneticisinden bir ana parola ekleyin.", "Vetra", MessageBoxButton.OK, MessageBoxImage.Warning);
+                Msg.Show(Window.GetWindow(this), "Bunu kapatırsanız şifrelerinize giremezsiniz, çünkü ana parolanız yok. Önce Şifreler sayfasındaki Seçenekler'den ana parola ekleyin.", "Vetra", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
             QuickUnlock.Disable(); RefreshVaultState(); return;
         }
         if (!AppState.Vault.IsUnlocked)
         {
-            Msg.Show(Window.GetWindow(this), "Önce kasanın kilidini açın (ana parolayla), sonra Windows PIN'iyle açmayı etkinleştirin.", "Vetra", MessageBoxButton.OK, MessageBoxImage.Information);
+            Msg.Show(Window.GetWindow(this), "Önce ana parolanızla şifrelerin kilidini açın, sonra bu ayarı yeniden deneyin.", "Vetra", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
         HelloToggleBtn.IsEnabled = false;
@@ -1742,6 +1743,7 @@ public partial class SettingsPage : UserControl
         if (dialog.ShowDialog(Window.GetWindow(this)) != true) return;
         _prefs.SyncFolder = dialog.FolderName;
         _prefs.Save();
+        SyncDeletes.Enabled = true;
         SyncFolderBox.Text = _prefs.SyncFolder;
         SyncStatus.Text = "";
     }

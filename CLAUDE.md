@@ -34,6 +34,8 @@ Teşhis ortam değişkenleri: `VETRA_DATA` (veri klasörü), `VETRA_TRACE=1` (ye
 **Motor katmanı `src/Vetra/Cef/`.** `VetraWebView` / `VetraWebCore`, eski WebView2 API'sinin biçimini CEF üzerinde sürdürür; uygulamanın geri kalanı CefSharp'ı değil bunları kullanır.
 - `CefRuntimeHost`: açılıştaki motor bayrakları. Kapatılan her Chromium özelliğinin nedeni yanında yazılıdır; CEF yükseltmesinde hepsi yeniden denenmelidir.
 - `VetraCefHandlers`: istek, çerez, indirme ve izin işleyicileri.
+- `VetraBrowserControl`: CefSharp'ın gizlenen sayfayı 0×0'a küçülten özel dinleyicisini (`OnIsVisibleChanged`) yansımayla kaldırır; CefSharp yükseltilince sekme değiştirme yeniden denenmelidir.
+- Sayfanın açtığı pencere (`HostPopup`, `IsAdoptedPopup`) gerçek bir sekmede barındırılır. Motor onu "açılır pencere" sayar: `DoClose` false dönerse bütün Vetra kapanır, `HostPopup` içinde motorun pencerelerine dokunulursa iki iş parçacığı birbirini bekler.
 - `FrameScripts`: gömülü yabancı çerçevelere betik ekler (Chromium onları ayrı işlemde çalıştırır).
 - `namespace Vetra.Cef` içinde CefSharp'ın sınıfı tam adıyla yazılır: `CefSharp.Cef.*`.
 
@@ -44,6 +46,8 @@ Teşhis ortam değişkenleri: `VETRA_DATA` (veri klasörü), `VETRA_TRACE=1` (ye
 **Çerezler.** `CookieKeeper` ana profilin çerezlerini şifreli `cookies.vetra` ile eş tutar: açılışta ilk sayfadan önce geri koyar, kapanışta kaydedip düz profilden siler. Dikkat:
 - Motor kapanıştaki silmeyi görür. Chromium'un Google oturumunu cihaza bağlayan sistemi (BoundSessionCredentials) çerezleri silinince çerezsiz istek atıp bağı kalıcı koparır; bu yüzden bağlı sitelerin çerezleri kapanışta profilde bırakılır (`BoundSitesAsync`, `StoredCookie.Kept`). Sistemi kapatmayın: anahtarı sekmeler uyurken yalnızca o yeniler, kapalıyken hesap yirmi dakikada düştü. "Hesabım kapandı" denirse önce `cookies.log` içindeki `Google oturumu:` satırlarına bakılır (`SessionTrace`).
 - Üçüncü taraf çerez kararı `ThirdParties.BlocksCookie` içindedir. Sayfa değişirken motor eski ya da yeni adresi bildirebilir; yalnızca "sekmedeki sayfaya" bakmak hem oturum anahtarını kaybettirir hem çerez sızdırır. Değiştirilirse `SameSite=None; Secure` çerezlerle denenmelidir, `Lax` çerezler sızıntıyı gizler.
+
+**Uzantı güncelleme ve eşitleme.** Yeni uzantı sürümü `extensions\.yeni` içinde bekler, `Extensions.ApplyPending` onu motor başlamadan önce yerine koyar; fazla izin isteyen sürüm onaysız hazır sayılmaz. Silinen yer imi ve şifreler `SyncDeletes` ile işaretlenir (adresin yalnızca özeti), yoksa eşitleme klasöründen geri gelir.
 
 **Güncelleme.** `Updater` (saf doğrulama), `MainWindow.Update.cs` / `.AutoUpdate.cs` (elle ve arka plan denetimi), `UpdateApplier` (uygulama). Güven zinciri: gömülü ECDSA P-256 açık anahtarı → `SHA256SUMS.txt.sig` → SHA-256.
 

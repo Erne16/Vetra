@@ -43,7 +43,7 @@ internal sealed class VetraCefFocusHandler : CefSharp.Wpf.HwndHost.FocusHandler
 
     protected override void OnGotFocus(IWebBrowser chromiumWebBrowser, IBrowser browser)
     {
-        if (!browser.IsPopup) _core.RaiseGotFocus();
+        if (!_core.IsOtherWindow(browser)) _core.RaiseGotFocus();
     }
 }
 
@@ -232,6 +232,8 @@ internal sealed class VetraCefJsDialogHandler : JsDialogHandler
 
     protected override bool OnBeforeUnloadDialog(IWebBrowser chromiumWebBrowser, IBrowser browser, string messageText, bool isReload, IJsDialogCallback callback)
     {
+        // Sekme kapatılıyor: kullanıcıya zaten soruldu. Yeniden sorulursa sahipsiz bir pencere açılır ve Vetra onun yanıtını bekleyip kapanmazdı.
+        if (_core.IsDisposed) { callback.Continue(true); return true; }
         _core.InvokeOnUi(() =>
         {
             try

@@ -16,6 +16,9 @@ public sealed class Prefs
     public bool BlockWebRtcLeak { get; set; } = true;
     /// <summary>Donanım ivmesini (GPU) kapatır: bazı ekran kartı sürücülerindeki siyah ekran/titremeyi giderir. Vetra yeniden başlayınca geçerli olur.</summary>
     public bool DisableGpu { get; set; }
+
+    /// <summary>Korumalı içerik (DRM): Google'ın Widevine parçası. Kapalı kaynaklıdır ve Google'dan iner, bu yüzden varsayılan kapalıdır. Yeniden başlatınca geçerli olur.</summary>
+    public bool DrmEnabled { get; set; }
     /// <summary>Sıkı Referer: üçüncü taraf alt kaynak isteklerine (resim, betik vb.) hiç Referer gönderilmez.</summary>
     public bool StrictReferer { get; set; }
     public bool PhishingProtection { get; set; } = true;

@@ -6,14 +6,6 @@ using System.Windows;
 
 namespace Vetra;
 
-/// <summary>Hazırlanıp doğrulanmış, kurulmayı bekleyen güncelleme (yalnızca bellekte tutulur).</summary>
-internal static class UpdateState
-{
-    public static string? ReadyExe;
-    public static string? ReadyVersion;
-    public static bool ApplyStarted;
-}
-
 /// <summary>
 /// Otomatik güncelleme. Gizlilik: arka plan denetimi yalnızca "userInitiated: false" istemcisiyle yapılır; Mutlak Sessizlik Modu, gizli pencere
 /// ve "kapalı" ayarında tek bir istek bile atılmaz. Güven zinciri elle denetimle aynıdır: gömülü açık anahtar → imza → SHA-256. Doğrulanmadan
@@ -24,35 +16,6 @@ public partial class MainWindow
     private static bool _autoUpdateScheduled;
 
     private static string UpdatesRoot => Path.Combine(AppData.Folder, "Updates");
-
-    /// <summary>Doğrudan dosyaya yazar (belleğe almaz) ve tek geçişte SHA-256 özetini döndürür. Hata olursa yarım dosya silinir.</summary>
-    internal static async Task<string> DownloadToFileAsync(HttpClient http, string url, string destPath, long maxBytes, CancellationToken ct = default)
-    {
-        using var resp = await http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct);
-        resp.EnsureSuccessStatusCode();
-        if (resp.Content.Headers.ContentLength is > 0 and var len && len > maxBytes) throw new InvalidDataException("Dosya beklenenden büyük.");
-        Directory.CreateDirectory(Path.GetDirectoryName(destPath)!);
-        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-        try
-        {
-            await using var s = await resp.Content.ReadAsStreamAsync(ct);
-            await using var fs = new FileStream(destPath, FileMode.Create, FileAccess.Write, FileShare.None, 81920, useAsync: true);
-            var buf = new byte[81920]; int n; long total = 0;
-            while ((n = await s.ReadAsync(buf, ct)) > 0)
-            {
-                total += n;
-                if (total > maxBytes) throw new InvalidDataException("Dosya beklenenden büyük.");
-                await fs.WriteAsync(buf.AsMemory(0, n), ct);
-                hash.AppendData(buf, 0, n);
-            }
-        }
-        catch
-        {
-            try { File.Delete(destPath); } catch { }
-            throw;
-        }
-        return Convert.ToHexString(hash.GetHashAndReset()).ToLowerInvariant();
-    }
 
     /// <summary>Pencere açıldıktan ~18 sn sonra, süreç başına bir kez: önce hazır bekleyen güncelleme (ağsız), sonra gerekirse arka plan denetimi.</summary>
     private void ScheduleAutoUpdateCheck()
@@ -70,6 +33,8 @@ public partial class MainWindow
     {
         try
         {
+            if (_updateBusy || UpdateState.Phase != UpdatePhase.None) return; // kullanıcı elle başlatmış: hazırlığı silinmesin
+            if (CanApplySilently) _ = Task.Run(CleanTempLeftovers);
             var current = typeof(MainWindow).Assembly.GetName().Version ?? new Version(0, 0);
             var cur = new Version(current.Major, current.Minor, Math.Max(0, current.Build));
 
@@ -113,13 +78,12 @@ public partial class MainWindow
             if (!canStage)
             {
                 var ver = release.Version.ToString();
-                ShowInfoBar(Loc.Fmt("Yeni sürüm var: Vetra {0}.", ver), "Güncellemeleri denetle", () => { HideInfoBar(); _ = CheckForUpdatesAsync(); },
+                ShowInfoBar(Loc.Fmt("Yeni sürüm var: Vetra {0}.", ver), "Güncelle", () => { HideInfoBar(); _ = CheckForUpdatesAsync(); },
                     "Bu sürümü atla", () => { _prefs.SkippedUpdateVersion = ver; _prefs.Save(); HideInfoBar(); }, "IconRefresh");
                 return;
             }
 
-            var exe = await StageUpdateAsync(http, release, pkgUrl, pkgName, expected);
-            if (exe is not null) AnnounceReady(release.Version.ToString(), exe);
+            AnnounceReady(release.Version.ToString(), await StageUpdateAsync(http, release, pkgUrl, pkgName, expected, showProgress: false, CancellationToken.None));
         }
         catch { /* arka plan denetimi sessizce vazgeçer; elle denetim hâlâ çalışır */ }
         finally { _updateBusy = false; }
@@ -144,8 +108,11 @@ public partial class MainWindow
         return null;
     }
 
-    /// <summary>Paketi indirip özetini imzalı listeyle karşılaştırır, güvenli açar ve ready.json yazar. Başarısızlıkta klasörü siler, null döner.</summary>
-    private static async Task<string?> StageUpdateAsync(HttpClient http, Updater.ReleaseInfo release, string pkgUrl, string pkgName, string expectedSha)
+    /// <summary>
+    /// Paketi indirip özetini imzalı listeyle karşılaştırır, güvenli açar ve ready.json yazar; hazır Vetra.exe'nin yolunu döndürür.
+    /// Başarısız olursa klasörü siler ve hatayı bildirir. Paket ayrı iş parçacığında açılır: arayüz birkaç saniye donuyordu.
+    /// </summary>
+    private static async Task<string> StageUpdateAsync(HttpClient http, Updater.ReleaseInfo release, string pkgUrl, string pkgName, string expectedSha, bool showProgress, CancellationToken ct)
     {
         var ver = release.Version.ToString();
         var verDir = Path.Combine(UpdatesRoot, ver);
@@ -153,38 +120,51 @@ public partial class MainWindow
         if (Updater.IsReadyValid(verDir, ver, expectedSha)) return exe;
         try
         {
-            Updater.CleanStaleStaging(UpdatesRoot, null);
-            Directory.CreateDirectory(verDir);
             var zip = Path.Combine(verDir, pkgName + ".part");
-            var actual = await DownloadToFileAsync(http, pkgUrl, zip, Updater.MaxInstallerBytes);
-            if (!string.Equals(actual, expectedSha, StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException("Özet uyuşmuyor.");
-            Updater.ExtractZipSafe(zip, Path.Combine(verDir, "pkg"));
-            if (!File.Exists(exe)) throw new FileNotFoundException("Pakette Vetra.exe yok.");
-            var fileVer = FileVersionInfo.GetVersionInfo(exe).ProductVersion ?? "";
-            if (!fileVer.StartsWith(ver, StringComparison.Ordinal)) throw new InvalidDataException("Paketin sürümü beklenenle uyuşmuyor.");
-            try { File.Delete(zip); } catch { }
-            Updater.WriteReady(verDir, new Updater.ReadyInfo(ver, pkgName, expectedSha));
+            await Task.Run(() => Updater.CleanStaleStaging(UpdatesRoot, null), ct);
+            var actual = await UpdateDownload.ToFileAsync(http, pkgUrl, zip, Updater.MaxInstallerBytes, showProgress ? ReportProgress : null, ct: ct);
+            if (!string.Equals(actual, expectedSha, StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException("İndirilen dosyanın özeti imzalı listeyle uyuşmuyor.");
+            if (showProgress) UpdateState.Set(UpdatePhase.Unpacking, ver);
+            await Task.Run(() =>
+            {
+                Updater.ExtractZipSafe(zip, Path.Combine(verDir, "pkg"));
+                if (!File.Exists(exe)) throw new FileNotFoundException("İndirilen pakette Vetra.exe bulunamadı.");
+                var fileVer = FileVersionInfo.GetVersionInfo(exe).ProductVersion ?? "";
+                if (!fileVer.StartsWith(ver, StringComparison.Ordinal)) throw new InvalidDataException("Paketin sürümü beklenenle uyuşmuyor.");
+                try { File.Delete(zip); } catch { }
+                Updater.WriteReady(verDir, new Updater.ReadyInfo(ver, pkgName, expectedSha));
+            }, ct);
             return exe;
         }
         catch
         {
             try { Directory.Delete(verDir, recursive: true); } catch { }
-            return null;
+            throw;
         }
     }
 
-    private void AnnounceReady(string version, string exe)
+    private static void AnnounceReady(string version, string exe)
     {
         UpdateState.ReadyExe = exe;
         UpdateState.ReadyVersion = version;
-        Dispatcher.BeginInvoke(() => ShowInfoBar(Loc.Fmt("Vetra {0} hazır.", version), "Yeniden başlat ve güncelle", ApplyUpdateNow,
-            "Sonra", HideInfoBar, "IconRefresh"));
+        UpdateState.Set(UpdatePhase.Ready, version);
+    }
+
+    /// <summary>Yarım kalmış eski güncellemelerin ve kurulumların geçici klasördeki kalıntıları (yalnızca Vetra'nın kendi adlandırdıkları).</summary>
+    private static void CleanTempLeftovers()
+    {
+        try
+        {
+            foreach (var dir in new DirectoryInfo(Path.GetTempPath()).EnumerateDirectories("Vetra-*"))
+                if (Updater.IsTempLeftover(dir.Name) && DateTime.UtcNow - dir.LastWriteTimeUtc > TimeSpan.FromDays(1))
+                    try { dir.Delete(recursive: true); } catch { /* kullanımda */ }
+        }
+        catch { }
     }
 
     private void ApplyUpdateNow()
     {
-        HideInfoBar();
-        if (!StartApply(relaunch: true)) { ShowToast("Güncelleme başlatılamadı."); return; }
+        if (!StartApply(relaunch: true)) { UpdateState.Set(UpdatePhase.Failed, UpdateState.Version, Loc.T("Kurulum başlatılamadı.")); return; }
         Application.Current.Shutdown();
     }
 

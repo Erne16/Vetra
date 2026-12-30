@@ -87,9 +87,10 @@ public static class CefRuntimeHost
         settings.CefCommandLineArgs.Add("disable-features", "CalculateNativeWinOcclusion,FedCm,NetworkTimeServiceQuerying,AimEnabled,AimServerEligibilityEnabled");
         settings.CefCommandLineArgs.Add("disable-backgrounding-occluded-windows", "1");
         settings.CefCommandLineArgs.Add("disable-background-networking", "1");
-        // Motorun güncelleyicisi yirmiden fazla bileşen için Google'a bağlanır; kapalıdır. İptal edilen sertifikalar listesini de yalnızca o okur: liste
-        // kuruluysa güncelleyici açılır ama denetim adresi bu bilgisayarda kapalı bir kapıdır, dışarı hiçbir istek çıkmaz (bkz. RevocationList).
-        if (RevocationList.Installed(CacheRoot) is not null) settings.CefCommandLineArgs.Add("component-updater", "url-source=http://127.0.0.1:9/");
+        // Motorun güncelleyicisi yirmiden fazla bileşen için Google'a bağlanır; kapalıdır. İptal edilen sertifikalar listesini ve Widevine'ı da yalnızca
+        // o okur: biri kuruluysa güncelleyici açılır ama denetim adresi bu bilgisayarda kapalı bir kapıdır, dışarı hiçbir istek çıkmaz (bkz. RevocationList).
+        if (!prefs.DrmEnabled) WidevineModule.Remove(CacheRoot);
+        if (RevocationList.Installed(CacheRoot) is not null || WidevineModule.Installed(CacheRoot) is not null) settings.CefCommandLineArgs.Add("component-updater", "url-source=http://127.0.0.1:9/");
         else settings.CefCommandLineArgs.Add("disable-component-update", "1");
         settings.CefCommandLineArgs.Add("disable-domain-reliability", "1");
         settings.CefCommandLineArgs.Add("disable-sync", "1");

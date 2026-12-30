@@ -330,6 +330,7 @@ public partial class MainWindow
             ToolbarBar.Visibility = Visibility.Collapsed;
             LoadingBar.Visibility = Visibility.Collapsed;
             InfoBar.Visibility = Visibility.Collapsed;
+            UpdateBar.Visibility = Visibility.Collapsed;
             BookmarksBar.Visibility = Visibility.Collapsed;
             VTabPanel.Visibility = Visibility.Collapsed;
             VTabSplitter.Visibility = Visibility.Collapsed;
@@ -353,6 +354,7 @@ public partial class MainWindow
             ApplyVerticalTabs();
             ApplySideRailVisibility();
             if (_infoPrimary is not null || _infoSecondary is not null) InfoBar.Visibility = Visibility.Visible;
+            RefreshUpdateBar();
             if (chrome is not null) chrome.ResizeBorderThickness = new Thickness(6);
 
             Left = _boundsBeforeFullscreen.Left; Top = _boundsBeforeFullscreen.Top;

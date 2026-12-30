@@ -2,6 +2,21 @@
 
 ## [Yayımlanmadı]
 
+## [1.5.1]
+
+### Eklenenler
+- **Korumalı içerik (DRM):** Ayarlar > Genel'den açılırsa Google'ın Widevine parçası doğrudan Google'dan indirilir, imzası denetlenir ve korumalı video ile müzik oynar. Varsayılan kapalıdır, kapatınca silinir. Yayını yalnızca Google'ın onayladığı tarayıcılara veren siteler (ör. Netflix) yine çalışmayabilir.
+- **Korumalı yayın uyarısı:** Netflix, Disney+ ve Prime Video gibi sitelere girince yayının Vetra'da açılmayabileceği söylenir; sayfa tek tıkla Edge'de açılabilir.
+
+### Düzeltilenler
+- **Güncellemenin inip kurulmaması:** İndirme artık yüzdesiyle gösterilir ve sekme değişince kaybolmaz. Bitince ayrı bir kurulum penceresi açılmaz: "Yeniden başlat ve kur" demek ya da Vetra'yı kapatmak yeter. Takılan indirme bırakılır ve nedeni yazılır; paket açılırken Vetra donmaz.
+- **Açık temalarda kaybolan logo:** Sekmedeki, "Hakkında"daki ve kurulum penceresindeki logo artık zeminin rengine uyar. Nord gibi temalarda gri kolu da seçilir.
+- **Açık temada gizli pencere:** Sekme şeridi açık mor oldu, yazılar okunur.
+- **Okunmayan düğme yazıları ve anahtarlar:** Vurgu renginin üstündeki yazı, koyu ile beyazdan daha okunaklı olanıdır (Gruvbox, Synthwave, Gece Moru, Karbon, Gül, Kızıl ve Latte'de değişti). Açık anahtarın topuzu Grafit temasında artık görünür.
+- **Yeni sekmede kaybolan yazılar:** Arka plan olarak düz renk seçilince logo, yazılar ve arama kutusu temaya değil o renge uyar; koyu temada beyaz, açık temada siyah arka plan okunur.
+- **Klavyeyle gezinme:** Ayarlardaki anahtarlarda ve menüde klavye odağı bir çerçeveyle gösterilir.
+- **Yeni sekmedeki gizlilik cümlesi** Vetra'nın kurduğu bağlantıları (filtre listeleri, güncelleme) artık doğru anlatır.
+
 ## [1.5.0]
 
 ### Eklenenler

@@ -206,7 +206,7 @@ public sealed class InstallerWindow : Window
             DockPanel.SetDock(langBtn, Dock.Right);
             langBtn.Click += (_, _) => { tr = !tr; chosenLang = tr ? "tr" : "en"; BuildUi(); };
             header.Children.Add(langBtn);
-            header.Children.Add(new Image { Source = new System.Windows.Media.Imaging.BitmapImage(new Uri("pack://application:,,,/Assets/brand/vetra-icon-512.png")), Width = 64, Height = 64, HorizontalAlignment = HorizontalAlignment.Left });
+            header.Children.Add(new Image { Source = ThemeManager.LogoImage(((SolidColorBrush)Res("BgFrame")).Color), Width = 64, Height = 64, HorizontalAlignment = HorizontalAlignment.Left });
             root.Children.Add(header);
 
             root.Children.Add(new TextBlock { Text = install ? T("Vetra'yı kur", "Install Vetra") : T("Vetra'yı kaldır", "Uninstall Vetra"), FontSize = 24, Margin = new Thickness(0, 14, 0, 6), Foreground = Res("Fg") });
@@ -250,7 +250,8 @@ public sealed class InstallerWindow : Window
                     if (install)
                     {
                         await Task.Run(() => Installer.Install(check1, chosenLang));
-                        if (launch) { Process.Start(new ProcessStartInfo(Installer.InstalledExe) { UseShellExecute = true }); Close(); return; }
+                        // Çalışma klasörü kurulu klasör olur: Vetra geçici klasörü tutmasın, kurulum bitince silinebilsin.
+                        if (launch) { Process.Start(new ProcessStartInfo(Installer.InstalledExe) { UseShellExecute = true, WorkingDirectory = Installer.InstallDir }); Close(); return; }
                         status.Text = T("Vetra kuruldu.", "Vetra is installed.");
                     }
                     else

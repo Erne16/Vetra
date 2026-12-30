@@ -312,6 +312,20 @@ public static class ThemeManager
 
     private static string Hex(Color c) => $"#{c.R:X2}{c.G:X2}{c.B:X2}";
 
+    /// <summary>İki rengin WCAG kontrast oranı (1-21).</summary>
+    public static double Contrast(Color a, Color b)
+    {
+        static double Channel(byte v) { var c = v / 255.0; return c <= 0.04045 ? c / 12.92 : Math.Pow((c + 0.055) / 1.055, 2.4); }
+        static double Luminance(Color c) => 0.2126 * Channel(c.R) + 0.7152 * Channel(c.G) + 0.0722 * Channel(c.B);
+        double x = Luminance(a), y = Luminance(b);
+        return (Math.Max(x, y) + 0.05) / (Math.Min(x, y) + 0.05);
+    }
+
+    private static Color MoreReadable(Color background, Color dark) => Contrast(background, dark) >= Contrast(background, Colors.White) ? dark : Colors.White;
+
+    /// <summary>Vurgu renginin üstündeki yazı ve simge: koyu ile beyazdan daha okunaklı olanı.</summary>
+    public static Color OnAccent(Color accent) => MoreReadable(accent, Color.FromRgb(0x0B, 0x10, 0x20));
+
     private static double Luma(Color c) => (0.2126 * c.R + 0.7152 * c.G + 0.0722 * c.B) / 255.0;
 
     private static void SetBrush(string key, Color color)
@@ -334,12 +348,14 @@ public static class ThemeManager
         SetBrush("BgFrame", frame); SetBrush("BgToolbar", Parse(p.Toolbar, p.Toolbar)); SetBrush("BgField", field);
         SetBrush("BgRaised", Parse(p.Raised, p.Raised)); SetBrush("BgHover", Parse(p.Hover, p.Hover)); SetBrush("BgPressed", Parse(p.Pressed, p.Pressed));
         SetBrush("Border", Parse(p.Border, p.Border));
+        SetBrush("BgPrivateStrip", PrivateStrip(p));
+        SetRes("BrandLogo", LogoImage(Parse(p.Toolbar, p.Toolbar)));
         SetBrush("Fg", Parse(p.Fg, p.Fg)); SetBrush("FgMuted", Parse(p.FgMuted, p.FgMuted)); SetBrush("FgDim", Parse(p.FgDim, p.FgDim));
 
         var accentColor = p.Light ? Mix(accent, Colors.Black, 0.12) : accent; // açık zeminde kontrast için biraz koyulaştır
         SetBrush("Accent", accentColor);
         SetBrush("AccentHover", p.Light ? Mix(accent, Colors.Black, 0.25) : Mix(accent, Colors.White, 0.2));
-        SetBrush("AccentFg", Luma(accentColor) > 0.6 ? Color.FromRgb(0x0B, 0x10, 0x20) : Colors.White);
+        SetBrush("AccentFg", OnAccent(accentColor));
         SetBrush("BgSelected", Mix(field, accentColor, p.Light ? 0.22 : 0.28));
         SetBrush("InfoBg", Mix(frame, accentColor, p.Light ? 0.14 : 0.16));
         SetBrush("InfoBorder", Mix(frame, accentColor, p.Light ? 0.35 : 0.30));
@@ -395,9 +411,68 @@ public static class ThemeManager
         var accent = Parse(IsValidHex(prefs.AccentColor) ? prefs.AccentColor : "#7C9CFF", "#7C9CFF");
         if (overImage)
             return $"--fg:#fff;--fg2:#f1f3f6;--muted:#e2e5ea;--dim:#d0d4db;--field:rgba(20,22,27,.62);--fieldhover:rgba(20,22,27,.78);--tilehover:rgba(255,255,255,.14);--accent:{Hex(accent)};color-scheme:dark";
+        if (SolidStartBackground(prefs) is { } solid) return SolidStartCss(solid, accent);
         var tileHover = p.Light ? "rgba(0,0,0,.06)" : p.Raised;
         return $"--fg:{p.Fg};--fg2:{p.Fg};--muted:{p.FgMuted};--dim:{p.FgDim};--field:{p.Field};--fieldhover:{p.Hover};--tilehover:{tileHover};--accent:{Hex(accent)};color-scheme:{(p.Light ? "light" : "dark")}";
     }
+
+    /// <summary>Başlangıç sayfası için seçilen düz renk; başka bir arka plan seçiliyse ya da renk geçersizse null.</summary>
+    public static Color? SolidStartBackground(Prefs prefs)
+        => prefs.StartBackground == "solid" && IsValidHex(prefs.StartBackgroundColor) ? Parse(prefs.StartBackgroundColor, prefs.StartBackgroundColor) : null;
+
+    /// <summary>Düz renk temadan bağımsız seçilir (koyu temada beyaz, açık temada siyah olabilir): bütün tonlar o renkten türetilir.</summary>
+    private static string SolidStartCss(Color bg, Color accent)
+    {
+        var fg = MoreReadable(bg, Color.FromRgb(0x0A, 0x0A, 0x0A));
+        var light = fg != Colors.White;
+        var field = Mix(bg, fg, 0.06);
+        var hover = Mix(bg, fg, 0.11);
+        // Soluk yazılar da sayfada ve arama kutusunda okunmalı: 4,5 oranının altında kalan ton, ana yazı rengine yaklaştırılır.
+        string Soft(double fade)
+        {
+            while (fade > 0 && Math.Min(Contrast(Mix(fg, bg, fade), bg), Contrast(Mix(fg, bg, fade), field)) < 4.5) fade -= 0.05;
+            return Hex(Mix(fg, bg, Math.Max(0, fade)));
+        }
+        return $"--fg:{Hex(fg)};--fg2:{Hex(fg)};--muted:{Soft(0.35)};--dim:{Soft(0.5)};--field:{Hex(field)};--fieldhover:{Hex(hover)};--tilehover:{Hex(hover)};--accent:{Hex(accent)};color-scheme:{(light ? "light" : "dark")}";
+    }
+
+    /// <summary>Başlangıç sayfasındaki logonun iki rengi: yazıyla aynı ana renk ve kanadın grisi.</summary>
+    public static (string Main, string Wing) StartLogo(Prefs prefs, bool overImage)
+    {
+        if (overImage) return ("#FFFFFF", "#484C52");
+        var (main, wing) = LogoColors(SolidStartBackground(prefs) ?? Parse(PaletteFor(prefs.ThemeName).Frame, "#17181C"));
+        return (Hex(main), Hex(wing));
+    }
+
+    /// <summary>
+    /// Logonun, üstünde durduğu zemine göre renkleri: koyu zeminde beyaz ve koyu gri, açık zeminde siyah ve gri. Kanadın grisi zemine çok
+    /// yakınsa (Nord, orta tonlar) seçilene kadar ana renge yaklaştırılır.
+    /// </summary>
+    public static (Color Main, Color Wing) LogoColors(Color surface)
+    {
+        var main = MoreReadable(surface, Color.FromRgb(0x0A, 0x0A, 0x0A));
+        var brand = main == Colors.White ? Color.FromRgb(0x48, 0x4C, 0x52) : Color.FromRgb(0x64, 0x6A, 0x73);
+        var wing = brand;
+        for (var t = 0.05; Contrast(wing, surface) < 1.8 && t < 1; t += 0.05) wing = Mix(brand, main, t);
+        return (main, wing);
+    }
+
+    /// <summary>Logo çizimi (başlangıç sayfasındaki SVG ile aynı biçim), verilen zeminin renklerine göre.</summary>
+    public static ImageSource LogoImage(Color surface)
+    {
+        var (main, wing) = LogoColors(surface);
+        static Brush Solid(Color c) { var b = new SolidColorBrush(c); b.Freeze(); return b; }
+        var group = new DrawingGroup();
+        group.Children.Add(new GeometryDrawing(Brushes.Transparent, null, new RectangleGeometry(new Rect(80, 80, 352, 352)))); // kare tuval
+        group.Children.Add(new GeometryDrawing(Solid(main), null, Geometry.Parse("M92,104 L180,104 256,296.5 212,408 Z")));
+        group.Children.Add(new GeometryDrawing(Solid(wing), null, Geometry.Parse("M332,104 L420,104 300,408 212,408 Z")));
+        var image = new DrawingImage(group);
+        image.Freeze();
+        return image;
+    }
+
+    /// <summary>Gizli pencerenin sekme şeridi: açık temada açık mor, yoksa sekme yazıları ve logo koyu morun üstünde okunmazdı.</summary>
+    public static Color PrivateStrip(Palette p) => p.Light ? Color.FromRgb(0xDD, 0xD3, 0xEF) : Color.FromRgb(0x1F, 0x18, 0x2E);
 
     /// <summary>Yeni sekme arka plan deseni için çevrimdışı CSS arka plan değeri.</summary>
     public static string StartBackgroundCss(Prefs prefs)

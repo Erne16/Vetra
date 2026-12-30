@@ -143,9 +143,29 @@
     </Style>
 
     <!-- Anahtar (açık/kapalı) düğmesi: içeriksiz bir CheckBox olarak kullanılır -->
+    <!-- Klavye odağı: WPF bu çerçeveyi yalnızca klavyeyle gezerken çizer, fareyle tıklayınca çıkmaz -->
+    <Style x:Key="SwitchFocusRing">
+        <Setter Property="Control.Template">
+            <Setter.Value>
+                <ControlTemplate>
+                    <Rectangle Margin="-3" RadiusX="15" RadiusY="15" StrokeThickness="2" Stroke="{DynamicResource Fg}" SnapsToDevicePixels="True"/>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="ItemFocusRing">
+        <Setter Property="Control.Template">
+            <Setter.Value>
+                <ControlTemplate>
+                    <Rectangle RadiusX="8" RadiusY="8" StrokeThickness="2" Stroke="{DynamicResource Fg}" SnapsToDevicePixels="True"/>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <Style x:Key="ToggleSwitch" TargetType="CheckBox">
         <Setter Property="Cursor" Value="Hand"/>
-        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="FocusVisualStyle" Value="{StaticResource SwitchFocusRing}"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="CheckBox">
@@ -158,7 +178,7 @@
                         <Trigger Property="IsChecked" Value="True">
                             <Setter TargetName="Track" Property="Background" Value="{DynamicResource Accent}"/>
                             <Setter TargetName="Track" Property="BorderBrush" Value="{DynamicResource Accent}"/>
-                            <Setter TargetName="Knob" Property="Fill" Value="White"/>
+                            <Setter TargetName="Knob" Property="Fill" Value="{DynamicResource AccentFg}"/>
                         </Trigger>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="Track" Property="Opacity" Value="0.9"/>
@@ -176,7 +196,7 @@
     <Style x:Key="NavItem" TargetType="RadioButton">
         <Setter Property="Foreground" Value="{DynamicResource FgMuted}"/>
         <Setter Property="Cursor" Value="Hand"/>
-        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="FocusVisualStyle" Value="{StaticResource ItemFocusRing}"/>
         <Setter Property="Margin" Value="0,2"/>
         <Setter Property="Template">
             <Setter.Value>

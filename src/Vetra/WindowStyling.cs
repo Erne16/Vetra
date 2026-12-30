@@ -41,12 +41,12 @@ public static class WindowStyling
 
         var isPrivate = window.Tag is string tag && tag == PrivateTag;
         var pal = ThemeManager.PaletteFor(AppState.Settings.ThemeName);
-        var captionColor = isPrivate ? System.Windows.Media.Color.FromRgb(0x1F, 0x18, 0x2E) : ThemeManager.Parse(pal.Frame, "#17181C");
-        var fgColor = isPrivate ? System.Windows.Media.Color.FromRgb(0xE8, 0xEA, 0xED) : ThemeManager.Parse(pal.Fg, "#E8EAED");
+        var captionColor = isPrivate ? ThemeManager.PrivateStrip(pal) : ThemeManager.Parse(pal.Frame, "#17181C");
+        var fgColor = ThemeManager.Parse(pal.Fg, "#E8EAED");
         var caption = ColorRef(captionColor.R, captionColor.G, captionColor.B);
         var text = ColorRef(fgColor.R, fgColor.G, fgColor.B);
 
-        var dark = isPrivate || !pal.Light ? 1 : 0;
+        var dark = pal.Light ? 0 : 1;
         DwmSetWindowAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, ref dark, sizeof(int));
         DwmSetWindowAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE_OLD, ref dark, sizeof(int));
         DwmSetWindowAttribute(hwnd, DWMWA_CAPTION_COLOR, ref caption, sizeof(int));

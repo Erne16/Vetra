@@ -244,13 +244,22 @@
                         </Border>
                     </StackPanel>
 
-                    <StackPanel Tag="performans bellek ram uyuyan sekmeler hız video pip resim içinde resim medya yakınlaştırma zoom süre uyutma istisna glance önizleme fare hareketleri" Margin="0,0,0,26">
+                    <StackPanel Tag="drm widevine netflix spotify korumalı içerik performans bellek ram uyuyan sekmeler hız video pip resim içinde resim medya yakınlaştırma zoom süre uyutma istisna glance önizleme fare hareketleri" Margin="0,0,0,26">
                         <TextBlock Text="Performans ve medya" Style="{StaticResource SectionHead}"/>
                         <Border Style="{StaticResource Card}">
                             <StackPanel>
                                 <local:SettingRow Title="Donanım ivmesini kapat" Description="Sayfalarda siyah ekran ya da titreme görüyorsanız açın; çizim işlemci üzerinde yapılır, MP4 videolar oynamaz. Vetra yeniden başlayınca geçerli olur.">
                                     <CheckBox x:Name="DisableGpuBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Donanım ivmesini kapat"/>
                                 </local:SettingRow>
+                                <Border Style="{StaticResource CardSeparator}"/>
+                                <local:SettingRow Title="Korumalı içerik (DRM)"
+                                                  Description="Korumalı video ve müzik için Google'ın kapalı kaynaklı Widevine parçasını doğrudan Google'dan indirir (yaklaşık 23 MB). Netflix gibi bazı siteler yalnızca Google'ın onayladığı tarayıcılarda çalışır, onlar yine açılmayabilir. Kapatınca parça silinir.">
+                                    <CheckBox x:Name="DrmBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Korumalı içerik (DRM)"/>
+                                </local:SettingRow>
+                                <DockPanel x:Name="DrmBar" Margin="18,0,18,14" Visibility="Collapsed">
+                                    <Button x:Name="DrmRestartBtn" DockPanel.Dock="Right" Content="Yeniden başlat" Padding="16,7" Click="DrmRestart_Click" Visibility="Collapsed"/>
+                                    <TextBlock x:Name="DrmStatus" Style="{StaticResource Hint}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,12,0"/>
+                                </DockPanel>
                                 <Border Style="{StaticResource CardSeparator}"/>
                                 <local:SettingRow Title="Kullanılmayan sekmeleri uyut"
                                                   Description="Seçilen süre boyunca arka planda duran (ses çalmayan) sekmeler kapatılıp belleği geri verilir; dönünce sayfa yeniden yüklenir ve kaldığınız yere kaydırılır. Yazısı gönderilmemiş ya da videosu yarıda kalan sekme uyutulmaz.">
@@ -1367,7 +1376,7 @@
                                         <ColumnDefinition Width="Auto"/>
                                         <ColumnDefinition Width="*"/>
                                     </Grid.ColumnDefinitions>
-                                    <Image Source="pack://application:,,,/Assets/brand/vetra-icon-512.png" Width="48" Height="48"
+                                    <Image Source="{DynamicResource BrandLogo}" Width="48" Height="48"
                                            Margin="0,0,14,0" RenderOptions.BitmapScalingMode="HighQuality"/>
                                     <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                         <TextBlock Text="Vetra" FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource Fg}"/>

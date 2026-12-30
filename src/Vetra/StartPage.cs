@@ -142,8 +142,7 @@ public static class StartPage
             : "";
         var vars = ThemeManager.StartCss(prefs, image is not null);
         var fontStack = ThemeManager.CssFontStack(prefs.UiFont);
-        var logoFg = palette.Light && image is null ? "#0A0A0A" : "#FFFFFF";
-        var logoWing = palette.Light && image is null ? "#646A73" : "#484C52";
+        var (logoFg, logoWing) = ThemeManager.StartLogo(prefs, image is not null);
 
         var clockStyle = ClockStyles.Any(c => c.Id == prefs.StartClockStyle) ? prefs.StartClockStyle : "thin";
         var clock = prefs.StartShowClock ? $"<div class=\"clock clk-{clockStyle}\" id=\"clk\" data-style=\"{clockStyle}\" data-h24=\"{(prefs.StartClock24h ? 1 : 0)}\" data-sec=\"{(prefs.StartClockSeconds ? 1 : 0)}\" data-date=\"{(prefs.StartClockDate ? 1 : 0)}\"></div>" : "";
@@ -160,7 +159,7 @@ public static class StartPage
                 <div id="sg"></div>
               </form>
             """ : "";
-        var footer = prefs.StartShowFooter ? $"<footer>{(Loc.IsEnglish ? $"Searches are made with {name}. Vetra sends data nowhere else." : $"Aramalar {name} ile yapılır. Vetra başka hiçbir yere veri göndermez.")}{blockedLine}</footer>" : "";
+        var footer = prefs.StartShowFooter ? $"<footer>{(Loc.IsEnglish ? $"Searches, and suggestions if turned on, go through {name}. Vetra sends no personal data; it connects to the internet for things like filter lists and updates." : $"Aramalar ve açıksa öneriler {name} üzerinden yapılır. Vetra kişisel veri göndermez; filtre listeleri ve güncelleme gibi işler için internete bağlanır.")}{blockedLine}</footer>" : "";
         var custLabel = WebUtility.HtmlEncode(Loc.T("Özelleştir"));
 
         return $$"""

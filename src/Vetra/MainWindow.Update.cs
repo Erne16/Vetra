@@ -8,7 +8,7 @@ namespace Vetra;
 /// <summary>"Güncellemeleri denetle": yalnızca kullanıcı basınca bağlanır. İmza (gömülü açık anahtar) ve SHA-256 doğrulanmadan hiçbir şey çalıştırılmaz.</summary>
 public partial class MainWindow
 {
-    private bool _updateBusy;
+    private static bool _updateBusy; // bütün pencereler için: iki pencere aynı paketi birlikte indirmesin
 
     private static async Task<byte[]> DownloadLimitedAsync(HttpClient http, string url, long max)
     {
@@ -28,7 +28,8 @@ public partial class MainWindow
 
     private async Task CheckForUpdatesAsync()
     {
-        if (_updateBusy) return;
+        // Zaten iniyor ya da hazır: gizlenmiş çubuk yeniden gösterilir.
+        if (_updateBusy || UpdateState.Phase == UpdatePhase.Ready) { UpdateState.BarHidden = false; UpdateState.Show(); return; }
         _updateBusy = true;
         try
         {
@@ -53,39 +54,65 @@ public partial class MainWindow
             var expected = Updater.ExpectedHash(System.Text.Encoding.ASCII.GetString(sums), release.InstallerName);
             if (expected is null) { ShowToast("İmzalı özet listesinde kurulum dosyası yok."); return; }
 
+            // Kurulu Vetra kendini günceller; taşınabilir kopya kurulu sürümün üstüne yazmaz, kurulum penceresini açar.
+            var self = CanApplySilently && release.InstallerName.EndsWith(".zip", StringComparison.OrdinalIgnoreCase);
             var notes = release.Notes.Trim().Length > 0 ? "\n\n" + (release.Notes.Length > 600 ? release.Notes[..600] + "…" : release.Notes) : "";
-            var ask = Msg.Show(this, Loc.Fmt("Yeni sürüm: {0} (şu an {1}.{2}.{3}). İmza doğrulandı.{4}\n\nİndirilip kurulsun mu? Vetra kapanır, kurulum penceresi açılır.", release.Version, current.Major, current.Minor, Math.Max(0, current.Build), notes),
-                Loc.T("Güncelleme var"), MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
-            if (ask != MessageBoxResult.Yes) return;
+            var currentText = $"{current.Major}.{current.Minor}.{Math.Max(0, current.Build)}";
+            var question = self
+                ? Loc.Fmt("Yeni sürüm: {0} (şu an {1}). İmza doğrulandı.{2}\n\nŞimdi indirilsin mi? İnerken Vetra'yı kullanabilirsiniz; bitince yeniden başlatmanız yeter.", release.Version, currentText, notes)
+                : Loc.Fmt("Yeni sürüm: {0} (şu an {1}). İmza doğrulandı.{2}\n\nŞimdi indirilsin mi? Bitince Vetra kapanır ve kurulum penceresi açılır.", release.Version, currentText, notes);
+            if (Msg.Show(this, question, Loc.T("Güncelleme var"), MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.Yes) != MessageBoxResult.Yes) return;
 
-            ShowToast("İndiriliyor…");
-            var dir = Path.Combine(Path.GetTempPath(), "Vetra-update-" + Guid.NewGuid().ToString("N"));
-            Directory.CreateDirectory(dir);
-            var path = Path.Combine(dir, release.InstallerName);
-            var actual = await DownloadToFileAsync(http, release.InstallerUrl, path, Updater.MaxInstallerBytes); // doğrudan dosyaya (bellekte tutulmaz)
-            if (!string.Equals(actual, expected, StringComparison.OrdinalIgnoreCase))
+            HideInfoBar();
+            var version = release.Version.ToString();
+            using var cancel = new CancellationTokenSource();
+            UpdateState.Cancel = cancel;
+            UpdateState.Set(UpdatePhase.Downloading, version);
+            try
             {
-                try { Directory.Delete(dir, true); } catch { }
-                Msg.Show(this, "İndirilen dosyanın özeti imzalı listeyle uyuşmuyor. Kurulum yapılmadı.", "Güncelleme reddedildi", MessageBoxButton.OK, MessageBoxImage.Warning);
-                return;
+                if (self) AnnounceReady(version, await StageUpdateAsync(http, release, release.InstallerUrl, release.InstallerName, expected, showProgress: true, cancel.Token));
+                else await DownloadAndOpenSetupAsync(http, release, expected, cancel.Token);
             }
-            var launchExe = path;
-            if (release.InstallerName.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
-            {
-                var extractDir = Path.Combine(dir, "pkg");
-                Updater.ExtractZipSafe(path, extractDir);
-                launchExe = Path.Combine(extractDir, "Vetra.exe");
-                if (!File.Exists(launchExe))
-                {
-                    try { Directory.Delete(dir, true); } catch { }
-                    ShowToast("İndirilen pakette Vetra.exe bulunamadı.");
-                    return;
-                }
-            }
-            Process.Start(new ProcessStartInfo(launchExe, "--install") { UseShellExecute = true });
-            Application.Current.Shutdown();
+            catch (OperationCanceledException) when (cancel.IsCancellationRequested) { UpdateState.Set(UpdatePhase.None, ""); }
+            catch (Exception ex) { UpdateState.Set(UpdatePhase.Failed, version, Loc.T(ex.Message)); }
+            finally { UpdateState.Cancel = null; }
         }
         catch (Exception ex) { ShowToast("Güncelleme denetlenemedi: " + ex.Message); }
         finally { _updateBusy = false; }
+    }
+
+    /// <summary>Taşınabilir kopya: paket geçici klasöre iner, doğrulanır ve kendi kurulum penceresi açılır.</summary>
+    private static async Task DownloadAndOpenSetupAsync(HttpClient http, Updater.ReleaseInfo release, string expected, CancellationToken ct)
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "Vetra-update-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var path = Path.Combine(dir, release.InstallerName);
+            var actual = await UpdateDownload.ToFileAsync(http, release.InstallerUrl, path, Updater.MaxInstallerBytes, ReportProgress, ct: ct);
+            if (!string.Equals(actual, expected, StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException("İndirilen dosyanın özeti imzalı listeyle uyuşmuyor.");
+            var launchExe = path;
+            if (release.InstallerName.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
+            {
+                UpdateState.Set(UpdatePhase.Unpacking, release.Version.ToString());
+                var extractDir = Path.Combine(dir, "pkg");
+                await Task.Run(() => Updater.ExtractZipSafe(path, extractDir), ct);
+                launchExe = Path.Combine(extractDir, "Vetra.exe");
+                if (!File.Exists(launchExe)) throw new FileNotFoundException("İndirilen pakette Vetra.exe bulunamadı.");
+            }
+            Process.Start(new ProcessStartInfo(launchExe, "--install") { UseShellExecute = true });
+        }
+        catch
+        {
+            try { Directory.Delete(dir, true); } catch { }
+            throw;
+        }
+        Application.Current.Shutdown();
+    }
+
+    private static void ReportProgress(long done, long total)
+    {
+        UpdateState.Done = done;
+        UpdateState.Total = total;
+        UpdateState.Show();
     }
 }

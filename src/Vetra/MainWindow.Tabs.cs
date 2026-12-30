@@ -339,7 +339,7 @@ public partial class MainWindow
                 UpdateShield(); // sayfa yüklenince toplam istek sayısı da güncellensin
                 if (e.IsSuccess && IsWebAddress(core.Source)) _ = CaptureTabPreviewDelayedAsync(tab);
                 if (e.IsSuccess && _pending is not null && _pendingNavigated) ShowPendingBar();
-                else if (e.IsSuccess) _ = OfferTranslationAsync(tab, core);
+                else if (e.IsSuccess) { OfferDrmNotice(tab); _ = OfferTranslationAsync(tab, core); }
             }
             else if (tab == Current?.SplitPartner && e.IsSuccess && _pending is not null && _pendingNavigated) ShowPendingBar();
         };
@@ -760,6 +760,7 @@ public partial class MainWindow
         {
             HideInfoBar();
             _pending = null; // bekleyen şifre başka sekmeye taşınmasın
+            OfferDrmNotice(Current); // arka planda açılmış olabilir
         }
         HideFindBar();
         CloseSuggestions();
@@ -809,7 +810,10 @@ public partial class MainWindow
     {
         ThemeManager.Apply(_prefs);
         foreach (Window w in Application.Current.Windows)
+        {
             if (!w.AllowsTransparency) WindowStyling.Apply(w);
+            if (w is MainWindow main) foreach (var t in main._tabs) t.RefreshThemeIcon();
+        }
         AppNet.SilentMode = _prefs.SilentMode;
         ApplyToolbarPrefs();
         if (_prefs.ClearCookiesOnExit && AppState.CookieVaultActive) CookieKeeper.DeleteFiles();

@@ -138,7 +138,7 @@ public partial class MainWindow : Window
         {
             // Gizli pencere: sekme şeridi ve başlık çubuğu hafif mor tonda, normal pencereden hemen ayırt edilsin.
             Tag = WindowStyling.PrivateTag;
-            TabStrip.Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x1F, 0x18, 0x2E));
+            TabStrip.SetResourceReference(System.Windows.Controls.Panel.BackgroundProperty, "BgPrivateStrip");
         }
         if (_appMode)
         {
@@ -324,6 +324,7 @@ public partial class MainWindow : Window
             if (!_isPrivate && !_appMode) { if (!MaybeShowWelcome()) OfferDefaultBrowser(); }
             DebugTrace.Mark("Window_Loaded sonu");
             ScheduleAutoUpdateCheck();
+            RefreshUpdateBar(); // indirme sürerken açılan ikinci pencere
 
             // Yüklü uzantılar (uygulama açılışında bir kez) profile eklenir.
             if (!_isPrivate && !_extensionsSynced && _tabs.Select(t => t.View.CoreWebView2).FirstOrDefault(c => c is not null) is { } firstCore)

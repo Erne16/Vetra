@@ -31,29 +31,11 @@ public sealed class BrowserTab : INotifyPropertyChanged
         }
     }
 
-    private static System.Windows.Media.ImageSource? _vetraIcon;
+    /// <summary>Yeni sekme (ana sayfa) için Vetra'nın kendi simgesi; rengi temaya uyar.</summary>
+    private static System.Windows.Media.ImageSource? VetraIcon => System.Windows.Application.Current?.TryFindResource("BrandLogo") as System.Windows.Media.ImageSource;
 
-    /// <summary>Yeni sekme (ana sayfa) için Vetra'nın kendi simgesi.</summary>
-    private static System.Windows.Media.ImageSource? VetraIcon
-    {
-        get
-        {
-            if (_vetraIcon is not null) return _vetraIcon;
-            try
-            {
-                var img = new System.Windows.Media.Imaging.BitmapImage();
-                img.BeginInit();
-                img.UriSource = new Uri("pack://application:,,,/Assets/brand/vetra-icon-512.png");
-                img.DecodePixelWidth = 64;
-                img.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
-                img.EndInit();
-                img.Freeze();
-                _vetraIcon = img;
-            }
-            catch { }
-            return _vetraIcon;
-        }
-    }
+    /// <summary>Tema değişince ana sayfa sekmesinin simgesi yeniden okunur.</summary>
+    public void RefreshThemeIcon() { if (_favicon is null && IsStartPage) PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Favicon))); }
 
     /// <summary>Sekmeden en son ayrıldığınız an (uyutma sayacı için).</summary>
     public DateTime LastActiveUtc { get; set; } = DateTime.UtcNow;
@@ -67,6 +49,9 @@ public sealed class BrowserTab : INotifyPropertyChanged
 
     /// <summary>Uyutulurken sayfanın kaydırıldığı yer; uyanınca oraya dönülür.</summary>
     public int WakeScroll { get; set; }
+
+    /// <summary>Bu sekmede korumalı yayın (DRM) uyarısı gösterilen site; aynı sitede yeniden gösterilmez.</summary>
+    public string? DrmNotice { get; set; }
 
     /// <summary>Sayfanın bildirdiği dil (iki harf); hedef dilden farklıysa adres çubuğunda çeviri simgesi çıkar.</summary>
     public string? PageLanguage { get; set; }

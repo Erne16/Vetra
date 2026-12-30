@@ -2843,11 +2843,12 @@ Test("İptal listesi: yalnızca beklenen anahtarın imzaladığı bozulmamış p
         void Num(int x) { while (x > 127) { o.Add((byte)(x & 127 | 128)); x >>= 7; } o.Add((byte)x); }
         Num(n << 3 | 2); Num(v.Length); o.AddRange(v); return o.ToArray();
     }
-    byte[] Package(string version)
+    byte[] Package(string version) => Pack(("manifest.json", $"{{\"version\":\"{version}\"}}"), ("crl-set", "liste " + version));
+    byte[] Pack(params (string, string)[] files)
     {
         var ms = new MemoryStream();
         using (var zip = new System.IO.Compression.ZipArchive(ms, System.IO.Compression.ZipArchiveMode.Create, leaveOpen: true))
-            foreach (var (n, t) in new[] { ("manifest.json", $"{{\"version\":\"{version}\"}}"), ("crl-set", "liste " + version) })
+            foreach (var (n, t) in files)
                 using (var w = new StreamWriter(zip.CreateEntry(n).Open())) w.Write(t);
         var body = ms.ToArray(); var signedHeader = Field(1, new byte[16]);
         var data = Encoding.ASCII.GetBytes("CRX3 SignedData\0").Concat(BitConverter.GetBytes(signedHeader.Length)).Concat(signedHeader).Concat(body).ToArray();
@@ -2866,6 +2867,131 @@ Test("İptal listesi: yalnızca beklenen anahtarın imzaladığı bozulmamış p
     RevocationList.Install(Package("11016"), root, signer); Eq(RevocationList.Installed(root)!.Major, 11017);
     RevocationList.Install(Package("11020"), root, signer); Eq(RevocationList.Installed(root)!.Major, 11020);
     False(Directory.Exists(Path.Combine(root, "CertificateRevocation", "hazirlanan")));
+
+    // Widevine paketi aynı denetimden geçer.
+    const string dll = "_platform_specific/win_x64/widevinecdm.dll";
+    byte[] Cdm(string v) => Pack(("manifest.json", $"{{\"version\":\"{v}\"}}"), (dll, "kitaplik " + v));
+    bool CdmRefused(byte[] p, string key) { try { WidevineModule.Install(p, root, key); return false; } catch (Exception ex) when (ex is InvalidDataException or IOException) { return true; } }
+    True(WidevineModule.Installed(root) is null); True(WidevineModule.NeedsUpdate(root));
+    True(CdmRefused(Cdm("4.10.1.0"), WidevineModule.SignerSha256), "yabancı anahtar kabul edildi");
+    var badCdm = Cdm("4.10.1.0"); badCdm[^30] ^= 1; True(CdmRefused(badCdm, signer), "bozulmuş paket kabul edildi");
+    True(CdmRefused(Pack(("manifest.json", "{\"version\":\"4.10.1.0\"}")), signer), "kitaplıksız paket kabul edildi");
+    True(CdmRefused(Pack(("manifest.json", "{\"version\":\"4.10.1.0\"}"), (dll, "x"), ("../../disari.txt", "x")), signer), "klasör dışına yazan paket kabul edildi");
+    False(File.Exists(Path.Combine(root, "disari.txt")) || File.Exists(Path.Combine(root, "WidevineCdm", "disari.txt"))); True(WidevineModule.Installed(root) is null);
+    WidevineModule.Install(Cdm("4.10.2.0"), root, signer); Eq(WidevineModule.Installed(root), new Version(4, 10, 2, 0));
+    WidevineModule.Install(Cdm("4.10.1.0"), root, signer); Eq(WidevineModule.Installed(root), new Version(4, 10, 2, 0));
+    Eq(File.ReadAllText(Path.Combine(root, "WidevineCdm", "4.10.2.0", dll)), "kitaplik 4.10.2.0");
+    WidevineModule.Remove(root); True(WidevineModule.Installed(root) is null); True(RevocationList.Installed(root) is not null);
+
+    string Answer(string url) => ")]}'\n{\"response\":{\"apps\":[{\"appid\":\"oimompecagnajdejgnnjijobebaeigek\",\"updatecheck\":{\"nextversion\":\"4.10.3112.0\",\"pipelines\":[{\"operations\":[{\"type\":\"download\",\"out\":{\"sha256\":\"ab\"},\"urls\":[" + url + "]}]}]}}]}}";
+    var offer = WidevineModule.ParseAnswer(Answer("{\"url\":\"http://dl.google.com/a\"},{\"url\":\"https://dl.google.com/b\"}"));
+    Eq(offer.Url, "https://dl.google.com/b"); Eq(offer.Version, new Version(4, 10, 3112, 0));
+    foreach (var wrong in new[] { "", "{", Answer("{\"url\":\"https://dl.google.com.kotu.com/a\"}"), Answer("{\"url\":\"https://kotugoogle.com/a\"}"), "{\"response\":{}}" })
+    { var no = false; try { WidevineModule.ParseAnswer(wrong); } catch (InvalidDataException) { no = true; } True(no, "kabul edildi: " + wrong); }
+    True(WidevineModule.CheckRequest("158.0").Contains("crx3,download,run"));
+    False(new Prefs().DrmEnabled);
+});
+Test("Vurgu renginin üstündeki yazı her temada okunaklı olanıdır", () =>
+{
+    var dark = ThemeManager.Parse("#0B1020", "#0B1020"); var white = System.Windows.Media.Colors.White;
+    True(Math.Abs(ThemeManager.Contrast(white, System.Windows.Media.Colors.Black) - 21) < 0.01);
+    foreach (var hex in ThemeManager.Themes.Select(t => t.DefaultAccent).Concat(ThemeManager.Accents.Select(a => a.Hex)))
+    {
+        var accent = ThemeManager.Parse(hex, hex); var on = ThemeManager.OnAccent(accent);
+        Eq(ThemeManager.Contrast(on, accent), Math.Max(ThemeManager.Contrast(dark, accent), ThemeManager.Contrast(white, accent)));
+        True(ThemeManager.Contrast(on, accent) >= 4.3, hex + " " + ThemeManager.Contrast(on, accent)); // orta tonlu mavide iki rengin de üst sınırı 4,37
+    }
+    foreach (var id in new[] { "gruvbox", "synthwave", "midnight", "carbon", "rose", "graphite" })
+        Eq(ThemeManager.OnAccent(ThemeManager.Parse(ThemeManager.Themes.First(t => t.Id == id).DefaultAccent, "#000000")), dark);
+    Eq(ThemeManager.OnAccent(ThemeManager.Parse("#1D4ED8", "#000000")), white);
+});
+Test("Başlangıç sayfasının yazıları seçilen düz renge göre okunur", () =>
+{
+    string Var(string css, string name) => System.Text.RegularExpressions.Regex.Match(css, "--" + name + ":(#[0-9A-Fa-f]{6})").Groups[1].Value;
+    System.Windows.Media.Color C(string hex) => ThemeManager.Parse(hex, "#FF00FF");
+    foreach (var theme in new[] { "dark", "light" })
+        foreach (var bg in new[] { "#FFFFFF", "#000000", "#17181C", "#808080", "#757575", "#484C52", "#646A73", "#FFEB3B", "#0000FF", "#E53935" })
+        {
+            var p = new Prefs { ThemeName = theme, StartBackground = "solid", StartBackgroundColor = bg };
+            var css = ThemeManager.StartCss(p, false);
+            foreach (var v in new[] { "fg", "muted", "dim" }) True(ThemeManager.Contrast(C(Var(css, v)), C(bg)) >= 4.5, theme + " " + bg + " " + v + " " + Var(css, v));
+            True(ThemeManager.Contrast(C(Var(css, "fg")), C(Var(css, "field"))) >= 4, theme + " " + bg + " arama kutusu");
+            var logo = ThemeManager.StartLogo(p, false);
+            True(ThemeManager.Contrast(C(logo.Main), C(bg)) >= 4.5 && ThemeManager.Contrast(C(logo.Wing), C(bg)) >= 1.8, theme + " " + bg + " logo");
+            True(StartPage.Build("t", "Google", Array.Empty<(string, string)>(), 0, p).Contains("fill=\"" + logo.Main + "\""));
+        }
+    // Düz renk seçili değilken temanın kendi renkleri kalır; fotoğrafın üstünde yazı hep beyazdır.
+    var gradient = new Prefs { ThemeName = "dark", StartBackgroundColor = "#FFFFFF" };
+    True(ThemeManager.StartCss(gradient, false).Contains("--fg:#E8EAED")); Eq(ThemeManager.StartLogo(gradient, false).Main, "#FFFFFF");
+    var photo = new Prefs { ThemeName = "light", StartBackground = "solid", StartBackgroundColor = "#FFFFFF" };
+    True(ThemeManager.StartCss(photo, true).Contains("--fg:#fff")); Eq(ThemeManager.StartLogo(photo, true).Main, "#FFFFFF");
+});
+Test("Korumalı yayın uyarısı yalnızca ilgili sitelerde çıkar", () =>
+{
+    foreach (var on in new[] { false, true })
+    {
+        Eq(DrmSites.NoticeFor("https://www.netflix.com/tr/title/1", on), "netflix.com");
+        Eq(DrmSites.NoticeFor("https://tv.apple.com/tr", on), "tv.apple.com");
+        foreach (var url in new[] { "https://www.youtube.com/watch?v=x", "https://notnetflix.com/", "https://netflix.com.kotu.net/", "https://www.apple.com/tr/", "https://www.spotify.com/tr/", "http://netflix.com/", "vetra://ayarlar", "", null })
+            True(DrmSites.NoticeFor(url, on) is null, url ?? "null");
+    }
+    Eq(DrmSites.NoticeFor("https://open.spotify.com/track/1", false), "open.spotify.com");
+    True(DrmSites.NoticeFor("https://open.spotify.com/track/1", true) is null, "Widevine açıkken Spotify için uyarıldı");
+});
+Test("Logo her temada zemininden ayrılır, koyu temada marka renginde kalır", () =>
+{
+    foreach (var t in ThemeManager.Themes)
+        foreach (var surface in new[] { t.Palette.Toolbar, t.Palette.Frame })
+        {
+            var bg = ThemeManager.Parse(surface, "#FF00FF"); var (main, wing) = ThemeManager.LogoColors(bg);
+            True(ThemeManager.Contrast(main, bg) >= 7 && ThemeManager.Contrast(wing, bg) >= 1.8, t.Id + " " + surface);
+            True(ThemeManager.Contrast(main, wing) >= 1.8, t.Id + " kollar birbirine karıştı");
+        }
+    var dark = ThemeManager.LogoColors(ThemeManager.Parse("#202228", "#000000"));
+    Eq(dark.Main, System.Windows.Media.Colors.White); Eq(dark.Wing, ThemeManager.Parse("#484C52", "#000000"));
+    Eq(ThemeManager.LogoColors(System.Windows.Media.Colors.White).Main, ThemeManager.Parse("#0A0A0A", "#FFFFFF"));
+    True(ThemeManager.LogoImage(System.Windows.Media.Colors.White) is { IsFrozen: true, Width: 352, Height: 352 });
+});
+Test("Güncelleme indirme: ilerler, özet doğru, takılınca ve yarıda kesilince durur, yarım dosya kalmaz", () =>
+{
+    var listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0); listener.Start();
+    var root = "http://127.0.0.1:" + ((System.Net.IPEndPoint)listener.LocalEndpoint).Port + "/";
+    var body = new byte[900_000]; new Random(5).NextBytes(body);
+    _ = Task.Run(async () =>
+    {
+        while (true)
+        {
+            var c = await listener.AcceptTcpClientAsync();
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    using var _ = c; var s = c.GetStream(); var b = new byte[4096]; var n = await s.ReadAsync(b); var path = Encoding.ASCII.GetString(b, 0, n).Split(' ')[1];
+                    await s.WriteAsync(Encoding.ASCII.GetBytes($"HTTP/1.1 200 OK\r\nContent-Length: {body.Length}\r\nConnection: close\r\n\r\n"));
+                    if (path == "/tam") for (var i = 0; i < 9; i++) { await s.WriteAsync(body.AsMemory(i * 100_000, 100_000)); await Task.Delay(60); }
+                    else { await s.WriteAsync(body.AsMemory(0, 200_000)); if (path == "/takilan") await Task.Delay(20_000); }
+                }
+                catch { }
+            });
+        }
+    });
+    using var http = new System.Net.Http.HttpClient(); var file = Path.Combine(dataDir, "indirme", "paket.zip");
+    var steps = new List<(long Done, long Total)>();
+    Eq(UpdateDownload.ToFileAsync(http, root + "tam", file, 1_000_000, (d, t) => steps.Add((d, t))).GetAwaiter().GetResult(), Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(body)).ToLowerInvariant());
+    True(steps.Count >= 2 && steps[^1] == (900_000, 900_000) && steps.Zip(steps.Skip(1)).All(p => p.First.Done <= p.Second.Done), "ilerleme " + steps.Count);
+    Eq(new FileInfo(file).Length, 900_000L);
+    T Fails<T>(string path, long max = 1_000_000, CancellationToken ct = default) where T : Exception
+    {
+        try { UpdateDownload.ToFileAsync(http, root + path, file, max, stall: TimeSpan.FromMilliseconds(400), ct: ct).GetAwaiter().GetResult(); }
+        catch (T ex) { False(File.Exists(file) && max > 900_000, "yarım dosya kaldı: " + path); return ex; }
+        throw new Exception(path + " hata vermedi");
+    }
+    Eq(Fails<IOException>("takilan").Message, "Bağlantı yanıt vermiyor.");
+    Fails<Exception>("kesilen"); Fails<InvalidDataException>("tam", max: 1000);
+    using var cancel = new CancellationTokenSource(150); Fails<OperationCanceledException>("takilan", ct: cancel.Token);
+    listener.Stop();
+    True(Updater.IsTempLeftover("Vetra-update-6d8803d2d7824a7e83fb860f04dd094e")); True(Updater.IsTempLeftover("Vetra-kurulum-6d8803d2d7824a7e83fb860f04dd094e"));
+    foreach (var other in new[] { "Vetra-update-", "Vetra-update-benim-klasorum", "Vetra-kurulum-6d8803d2d7824a7e83fb860f04dd094e-yedek", "Vetra" }) False(Updater.IsTempLeftover(other), other);
 });
 Test("Yardımcı işlem STA'dan MTA'ya geçer", () =>
 {

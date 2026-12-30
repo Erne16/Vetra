@@ -219,6 +219,10 @@ public static class AppState
             {
                 try { await RevocationList.UpdateAsync(Vetra.Cef.CefRuntimeHost.CacheRoot, userInitiated: false); } catch { /* bir sonraki açılışta yeniden denenir */ }
             }
+            if (Settings.DrmEnabled && !AppNet.SilentMode && WidevineModule.NeedsUpdate(Vetra.Cef.CefRuntimeHost.CacheRoot))
+            {
+                try { await WidevineModule.UpdateAsync(Vetra.Cef.CefRuntimeHost.CacheRoot, userInitiated: false); } catch { /* bir sonraki açılışta yeniden denenir */ }
+            }
         });
     }
 

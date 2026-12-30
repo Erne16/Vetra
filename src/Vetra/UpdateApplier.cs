@@ -34,7 +34,7 @@ internal static class UpdateApplier
             // Chromium yardımcıları da Vetra.exe adını taşır; dosyalar kilitli kalmasın diye hepsinin kapanması beklenir.
             var deadline = DateTime.UtcNow.AddSeconds(15);
             while (Installer.IsInstalledCopyRunning() && DateTime.UtcNow < deadline) Thread.Sleep(300);
-            if (Installer.IsInstalledCopyRunning()) return 3; // hâlâ açık: dosyalara dokunma
+            if (Installer.IsInstalledCopyRunning()) return 3; // hâlâ açık: dosyalara dokunma, sonraki açılışta yeniden sorulur
 
             var ok = false;
             for (var attempt = 0; attempt < 5 && !ok; attempt++)
@@ -43,7 +43,8 @@ internal static class UpdateApplier
                 catch { Thread.Sleep(1000); }
             }
 
-            if (ok && relaunch)
+            // Kurulamasa da Vetra yeniden açılır: "yeniden başlat" diyen kullanıcı tarayıcısız kalmasın, hazır güncelleme orada yeniden sorulur.
+            if (relaunch)
             {
                 try { Process.Start(new ProcessStartInfo(Installer.InstalledExe) { UseShellExecute = true }); } catch { }
             }

@@ -47,6 +47,7 @@ Bağımsız Chromium (CEF) başlatılırken bileşen güncelleme, eşitleme, ark
 - Arama önerileri açıksa: adres çubuğuna yazdıklarınız arama motoruna (gizli pencerede hiç gönderilmez; ayarlardan kapatılabilir).
 - `easylist.to`, `filters.adtidy.org`, `secure.fanboy.co.nz` ve `phishing.army`: reklam, izleyici ve oltalama listeleri (ilk açılışta ve haftada bir; kapatılabilir).
 - `clients2.google.com` ve yönlendirdiği Google indirme sunucuları: yalnızca iptal edilmiş güvenlik sertifikalarının listesi (günde bir; aynı ayardan kapatılabilir). İmzası denetlenmeden kullanılmaz.
+- `update.googleapis.com` ve yönlendirdiği Google indirme sunucuları: yalnızca "Korumalı içerik (DRM)" ayarını açarsanız; Widevine parçası indirilir, haftada bir yenisine bakılır. İmzası denetlenmeden kurulmaz.
 - `accounts.google.com`: yalnızca Google hesabınız açıkken; motor oturum anahtarını yeniler (Google sekmesi olmasa da). Hesabın kapanmaması için gereklidir.
 - `api.pwnedpasswords.com`: yalnızca siz sızan şifre kontrolünü başlatınca; şifre değil, özetinin ilk 5 karakteri gider.
 - Ana sayfa kısayollarının simgeleri: yalnızca o sitenin kendisinden.
@@ -85,7 +86,7 @@ Testler: `dotnet run --project tests/Vetra.Tests`
 ## Bilinen sınırlar
 
 - Yalnızca Windows (64 bit) desteklenir.
-- Kopya korumalı (Widevine DRM) yayınlar oynatılamaz: Netflix, Disney+, Spotify vb.
+- Korumalı içerik (Widevine DRM) varsayılan kapalıdır; Ayarlar > Genel > Performans ve medya bölümünden açılır. Yayını yalnızca Google'ın onayladığı tarayıcılara veren siteler (ör. Netflix) yine çalışmayabilir: Vetra'nın böyle bir onayı yoktur.
 - MP4 (H.264) video ekran kartıyla çözülür; "Donanım ivmesini kapat" açıkken oynamaz.
 - Bu bilgisayarda Windows Hello (güvenlik çipi) yoksa, Windows PIN'iyle açılan kasa Windows hesabınıza bağlı korumayla saklanır; aynı hesapta çalışan bir zararlı yazılıma karşı ana parola eklemek daha güçlüdür.
 - Gizli pencere yerel iz bırakmaz, ama VPN değildir.

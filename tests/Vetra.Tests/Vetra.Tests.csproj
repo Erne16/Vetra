@@ -36,6 +36,9 @@
     <Compile Include="..\..\src\Vetra\AppNet.cs" Link="Src\AppNet.cs" />
     <Compile Include="..\..\src\Vetra\SecureRoute.cs" Link="Src\SecureRoute.cs" />
     <Compile Include="..\..\src\Vetra\RevocationList.cs" Link="Src\RevocationList.cs" />
+    <Compile Include="..\..\src\Vetra\WidevineModule.cs" Link="Src\WidevineModule.cs" />
+    <Compile Include="..\..\src\Vetra\DrmSites.cs" Link="Src\DrmSites.cs" />
+    <Compile Include="..\..\src\Vetra\UpdateDownload.cs" Link="Src\UpdateDownload.cs" />
     <Compile Include="..\..\src\Vetra\BookmarkHtml.cs" Link="Src\BookmarkHtml.cs" />
     <Compile Include="..\..\src\Vetra\BrowserImporter.cs" Link="Src\BrowserImporter.cs" />
     <Compile Include="..\..\src\Vetra\SqliteReader.cs" Link="Src\SqliteReader.cs" />

@@ -47,6 +47,7 @@ When launching independent Chromium (CEF), background networking, component upda
 - If search suggestions are on: what you type in the address bar goes to the search engine (never in private windows; can be turned off).
 - `easylist.to`, `filters.adtidy.org`, `secure.fanboy.co.nz`, and `phishing.army`: ad, tracker, and phishing lists (on first run and weekly; can be turned off).
 - `clients2.google.com` and the Google download servers it redirects to: only the list of revoked security certificates (once a day; same setting turns it off). Its signature is checked before use.
+- `update.googleapis.com` and the Google download servers it points to: only if you turn on "Protected content (DRM)"; the Widevine module is downloaded and checked for updates weekly. Its signature is verified before it is installed.
 - `accounts.google.com`: only while you are signed in to Google; the engine renews the session key (even without a Google tab). Needed to stay signed in.
 - `api.pwnedpasswords.com`: only when you start a breached-password check; it receives the first 5 characters of the password's hash, never the password.
 - Shortcut icons on the new tab page: fetched only from that site itself.
@@ -85,7 +86,7 @@ Tests: `dotnet run --project tests/Vetra.Tests`
 ## Known limitations
 
 - Windows only (64-bit).
-- Copy-protected (Widevine DRM) streams cannot be played: Netflix, Disney+, Spotify, etc.
+- Protected content (Widevine DRM) is off by default; turn it on in Settings > General > Performance & media. Sites that only serve browsers approved by Google (such as Netflix) may still not work: Vetra has no such approval.
 - MP4 (H.264) video is decoded on the GPU; it does not play while "Turn off hardware acceleration" is on.
 - Without Windows Hello (a security chip) on the PC, a vault opened with the Windows PIN is protected by your Windows account; adding a master password is stronger against malware running under the same account.
 - Private windows leave no local traces, but they are not a VPN.

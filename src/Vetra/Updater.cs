@@ -195,6 +195,9 @@ public static class Updater
         }
     }
 
+    /// <summary>Geçici klasörde Vetra'nın kendi açtığı güncelleme ya da kurulum klasörü mü? ("Vetra-update-" ya da "Vetra-kurulum-" ve 32 haneli kimlik)</summary>
+    public static bool IsTempLeftover(string folderName) => System.Text.RegularExpressions.Regex.IsMatch(folderName, "^Vetra-(update|kurulum)-[0-9a-f]{32}$");
+
     /// <summary>Updates klasöründe, korunacak sürüm dışındaki her şeyi siler (yarım kalmış ya da eski hazırlıklar).</summary>
     public static void CleanStaleStaging(string updatesRoot, string? keepVersion)
     {

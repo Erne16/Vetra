@@ -97,6 +97,7 @@ public partial class SettingsPage : UserControl
         BindToggle(CookieListBox, () => prefs.CookieNoticeList, v => { prefs.CookieNoticeList = v; ReloadFilters(); });
         CustomRulesBox.Text = ListUpdater.LoadCustom();
         BindToggle(DisableGpuBox, () => prefs.DisableGpu, v => prefs.DisableGpu = v);
+        BindToggle(DrmBox, () => prefs.DrmEnabled, v => { prefs.DrmEnabled = v; _ = ApplyDrmAsync(v); });
         BindToggle(SleepTabsBox, () => prefs.SleepingTabs, v => { prefs.SleepingTabs = v; SleepTimeoutCombo.IsEnabled = v; });
         BindCombo(SleepTimeoutCombo, SleepMinutesLabels,
             () => Math.Max(0, Array.IndexOf(SleepMinutesOptions, prefs.EffectiveSleepMinutes())),
@@ -600,6 +601,35 @@ public partial class SettingsPage : UserControl
         ReloadFilters();
         ListStatus.Text = Loc.T("Kendi kurallarınız uygulandı.");
         ListStatus.Visibility = Visibility.Visible;
+    }
+
+    private void DrmRestart_Click(object sender, RoutedEventArgs e) => App.Restart();
+
+    /// <summary>Açılınca Widevine hemen indirilir; motor onu ancak yeniden başlayınca yükler (ya da bırakır).</summary>
+    private async Task ApplyDrmAsync(bool enabled)
+    {
+        void Show(string text, bool restart)
+        {
+            DrmStatus.Text = text;
+            DrmBar.Visibility = Visibility.Visible;
+            DrmRestartBtn.Visibility = restart ? Visibility.Visible : Visibility.Collapsed;
+        }
+        if (!enabled) { Show(Loc.T("Vetra yeniden başlayınca silinir."), restart: true); return; }
+        DrmBox.IsEnabled = false;
+        Show(Loc.T("Google'dan indiriliyor…"), restart: false);
+        try
+        {
+            var version = await WidevineModule.UpdateAsync(Vetra.Cef.CefRuntimeHost.CacheRoot, userInitiated: true);
+            Show(Loc.Fmt("Widevine {0} kuruldu. Vetra yeniden başlayınca çalışır.", version), restart: true);
+        }
+        catch (Exception ex)
+        {
+            _prefs.DrmEnabled = false;
+            _prefs.Save();
+            RefreshFromPrefs();
+            Show(Loc.Fmt("Kurulamadı: {0}", ex.Message), restart: false);
+        }
+        finally { DrmBox.IsEnabled = true; }
     }
 
     private async void UpdateLists_Click(object sender, RoutedEventArgs e)

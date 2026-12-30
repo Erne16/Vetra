@@ -13,7 +13,7 @@ Renkler ve stiller `src/Vetra/Theme.xaml` içinde durur; ekranlarda sabit renk, 
 | `BgField`, `BgHover`, `BgPressed` | Düğme ve alan; üzerine gelme ve basma |
 | `Border` | İnce çizgiler |
 | `Fg`, `FgMuted`, `FgDim` | Ana metin, açıklama, ikincil/pasif metin |
-| `Accent`, `AccentFg` | Seçili öğe, ana eylem düğmesi |
+| `Accent`, `AccentFg` | Seçili öğe, ana eylem düğmesi. `Accent` üstündeki her yazı ve simge `AccentFg` olur, sabit beyaz yazılmaz |
 | `Warn`, `Danger` | Uyarı, tehlikeli işlem |
 
 ## Biçim
@@ -30,8 +30,11 @@ Renkler ve stiller `src/Vetra/Theme.xaml` içinde durur; ekranlarda sabit renk, 
 - **Açılır panel:** `PopupWindow` (8 köşe, dışarı tıklayınca kapanır). Başlık 20, sağında simge düğmeleri; satırlar çerçevesizdir, sayfaya geçiş en altta tek satırdır.
 - **Liste:** satırlar ayrı ayrı kutulanmaz; bir grup tek `Card` içindedir, üzerine gelinen satır `BgHover` olur. Satırda en sık 3-4 eylem simge olarak durur, kalanı "..." menüsündedir.
 - **Seçici çubuk:** aynı listenin görünümleri arasında geçiş `FilterPill` ile yapılır (seçilinin altında kısa vurgu çizgisi).
+- **Klavye odağı:** `FocusVisualStyle` boş bırakılmaz; `SwitchFocusRing` (anahtar) ya da `ItemFocusRing` (liste ve menü öğesi) verilir. Yalnızca klavyeyle gezerken görünür.
 - **Metin alanı:** odaktayken altında 2 kalınlığında vurgu çizgisi çıkar.
 - **Uyarı şeridi:** yalnızca yapılacak bir şey varsa görünür: simge, tek cümle, tek düğme (bkz. şifreler sayfası).
+- **Logo:** ekranlarda `BrandLogo` kaynağı ya da `ThemeManager.LogoImage(zemin)` kullanılır, sabit renkli resim konmaz; beyaz kol açık zeminde kayboluyordu.
+- **Süren iş çubuğu:** dakikalar sürebilen iş (güncelleme indirme) `UpdateBar` gibi sekme değişince kalkmayan bir çubukta, yüzdesi ve "Vazgeç" düğmesiyle gösterilir. Bilgi çubuğu ve kısa bildirim bunun için kullanılmaz.
 - **Sayaç/özet kutusu:** büyük sayı (24, yarı kalın) + `FgMuted` açıklama, `Card` ile aynı kenarlık.
 
 ## Kurallar

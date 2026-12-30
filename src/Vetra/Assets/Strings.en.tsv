@@ -1584,3 +1584,26 @@ Kayıtlı şifre güncellendi.	Saved password updated.
 {0} şifre birden çok sitede kullanılıyor.	{0} passwords are used on more than one site.
 {0} şifre zayıf.	{0} passwords are weak.
 Bu sayfaya doldur	Fill on this page
+Korumalı içerik (DRM)	Protected content (DRM)
+Korumalı video ve müzik için Google'ın kapalı kaynaklı Widevine parçasını doğrudan Google'dan indirir (yaklaşık 23 MB). Netflix gibi bazı siteler yalnızca Google'ın onayladığı tarayıcılarda çalışır, onlar yine açılmayabilir. Kapatınca parça silinir.	Downloads Google's closed-source Widevine module straight from Google (about 23 MB) to play protected video and music. Some sites, such as Netflix, only work in browsers approved by Google and may still not play. Turning this off deletes the module.
+Yeniden başlat	Restart
+Vetra yeniden başlayınca silinir.	It is deleted when Vetra restarts.
+Google'dan indiriliyor…	Downloading from Google…
+Widevine {0} kuruldu. Vetra yeniden başlayınca çalışır.	Widevine {0} is installed. It works after Vetra restarts.
+Kurulamadı: {0}	Could not install: {0}
+{0} korumalı yayın (DRM) kullanıyor, Vetra'da açılmayabilir. Verdiğimiz rahatsızlık için özür dileriz. Lütfen başka bir tarayıcıdan ya da kendi uygulamasından açın.	{0} uses protected streams (DRM) that may not play in Vetra. We're sorry for the inconvenience. Please open it in another browser or in its own app.
+Edge'de aç	Open in Edge
+Vetra {0} indiriliyor: %{1} ({2} / {3} MB). Bitene kadar Vetra'yı açık bırakın.	Downloading Vetra {0}: {1}% ({2} / {3} MB). Keep Vetra open until it finishes.
+Vetra {0} indiriliyor… Bitene kadar Vetra'yı açık bırakın.	Downloading Vetra {0}… Keep Vetra open until it finishes.
+Vetra {0} indi, kuruluma hazırlanıyor…	Vetra {0} is downloaded, preparing to install…
+Vetra {0} hazır. Şimdi yeniden başlatın ya da Vetra'yı kapatınca kendiliğinden kurulsun.	Vetra {0} is ready. Restart now, or let it install by itself when you close Vetra.
+Güncelleme yapılamadı: {0}	Could not update: {0}
+Yeniden başlat ve kur	Restart and install
+Yeni sürüm: {0} (şu an {1}). İmza doğrulandı.{2}\n\nŞimdi indirilsin mi? İnerken Vetra'yı kullanabilirsiniz; bitince yeniden başlatmanız yeter.	New version: {0} (you have {1}). Signature verified.{2}\n\nDownload it now? You can keep using Vetra while it downloads; then just restart.
+Yeni sürüm: {0} (şu an {1}). İmza doğrulandı.{2}\n\nŞimdi indirilsin mi? Bitince Vetra kapanır ve kurulum penceresi açılır.	New version: {0} (you have {1}). Signature verified.{2}\n\nDownload it now? When it finishes, Vetra closes and the setup window opens.
+Güncelleme indirme ilerlemesi	Update download progress
+Bağlantı yanıt vermiyor.	The connection is not responding.
+İndirme yarıda kesildi.	The download was interrupted.
+İndirilen dosyanın özeti imzalı listeyle uyuşmuyor.	The downloaded file does not match the signed list.
+Paketin sürümü beklenenle uyuşmuyor.	The package has a different version than expected.
+Kurulum başlatılamadı.	The installation could not be started.

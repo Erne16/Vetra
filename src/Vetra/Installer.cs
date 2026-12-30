@@ -82,6 +82,7 @@ public static class Installer
         key.SetValue("NoModify", 1, RegistryValueKind.DWord);
         key.SetValue("NoRepair", 1, RegistryValueKind.DWord);
         key.SetValue("EstimatedSize", (int)(totalBytes / 1024), RegistryValueKind.DWord);
+        try { DefaultBrowser.PointToInstalled(); } catch { /* kayıt düzeltilemese de kurulum tamamdır */ }
     }
 
     /// <summary>

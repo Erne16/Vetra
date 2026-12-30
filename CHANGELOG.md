@@ -2,6 +2,20 @@
 
 ## [Yayımlanmadı]
 
+## [1.5.0]
+
+### Eklenenler
+- **Tek tasarım dili (Fluent 2):** Şifreler ve İndirmeler sayfaları ile panelleri yeniden düzenlendi. Köşeler, yazı boyutları, metin alanları ve seçiciler bütün ekranlarda aynı ölçüyü kullanır.
+- **Şifre doldurma listesi:** Giriş alanının altında kısa bir hesap listesi açılır; yazdıkça süzülür, ok tuşları ve Enter ile seçilir, Esc ile kapanır.
+
+### Düzeltilenler
+- **Değişen şifrenin güncellenmemesi:** Şifre değiştirme formlarında eski şifre yeni sanılabiliyordu. Vetra artık yeni şifreyi alır, hangi hesabın değiştiğini eski şifreden ya da iki adımlı girişte yazılan addan bulur, emin olamazsa sorar. Kasa kilitliyken de güncelleme önerilir.
+- **Sekmeye dönünce sayfanın baştan yüklenmesi:** Sekmeler beş dakikada uyutuluyordu. Süre iki saat oldu (eski ayarı 5 dakika ya da daha az olanlarda da); yazısı gönderilmemiş ya da videosu yarım kalmış sekme uyutulmaz, uyanan sekme kaldığı yere döner.
+- **Çökünce eski sekmelerin açılması:** Açık sekmeler yalnızca düzgün kapanışta kaydediliyordu. Artık birkaç saniyede bir kaydedilir.
+- **Sekme kapatırken çökme olasılığı:** Sekme kapanırken motor, penceresi yok edilmeden önce kapatılır ve geliştirici araçları bağlantısı motorun kendi iş parçacığında bir kez bırakılır.
+- **Orta tık ve Ctrl+tık:** Bağlantı yeni sekme yerine bulunulan sekmede açılıyordu.
+- **Windows'un eski bir Vetra'yı açması:** Varsayılan tarayıcı kaydı başka bir kopyayı gösteriyorsa kurulu Vetra bunu açılışta düzeltir.
+
 ## [1.4.1]
 
 1.3.0 ve 1.4.0 ayrıca yayımlanmadı; onların yenilikleri de bu sürümle gelir: MP4 (H.264/AAC) video ve ses, otomatik güncelleme, başka tarayıcıdan aktarma, uzantıların yeniden başlatmadan yönetimi, yeniden çalışan donanım hızlandırma ve çok sayıda düzeltme. Ayrıntılar `CHANGELOG.md` dosyasındadır.

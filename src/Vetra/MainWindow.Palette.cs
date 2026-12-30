@@ -112,7 +112,7 @@ public partial class MainWindow
             Background = Res("BgRaised"),
             BorderBrush = Res("Border"),
             BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(12),
+            CornerRadius = new CornerRadius(8),
             Child = panel,
         };
 

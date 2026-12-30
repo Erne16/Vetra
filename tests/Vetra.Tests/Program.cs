@@ -573,7 +573,39 @@ Test("ayarlar: varsayılanlar (açılışta sekmeler geri gelir, indirme uyarıs
     Eq(q.StartupMode, "newtab"); False(q.WarnRiskyDownloads); Eq(q.GetPermission("notifications"), "block");
     // Eski sürümden kalan ayar dosyası bir kez "sekmeleri geri getir"e geçirilir.
     new Prefs { StartupMode = "newtab", SettingsVersion = 0 }.Save();
-    Eq(Prefs.Load().StartupMode, "restore"); Eq(Prefs.Load().SettingsVersion, 2);
+    Eq(Prefs.Load().StartupMode, "restore"); Eq(Prefs.Load().SettingsVersion, 3);
+    // 5 dakikalık eski uyutma varsayılanı bir kez uzatılır; kullanıcının seçtiği süre ve sonradan yaptığı seçim kalır.
+    new Prefs { SleepTabsMinutes = 5, SettingsVersion = 2 }.Save(); Eq(Prefs.Load().SleepTabsMinutes, 120);
+    new Prefs { SleepTabsMinutes = 30, SettingsVersion = 2 }.Save(); Eq(Prefs.Load().SleepTabsMinutes, 30);
+    new Prefs { SleepTabsMinutes = 15, SettingsVersion = 3 }.Save(); Eq(Prefs.Load().SleepTabsMinutes, 15);
+});
+Test("varsayılan tarayıcı kaydı: kurulu Vetra eski kopyayı gösteren kaydı düzeltir, kayıt yoksa ya da kopya kurulu değilse dokunmaz", () =>
+{
+    const string installed = @"C:\Users\a\AppData\Local\Programs\Vetra\Vetra.exe", old = @"C:\kod\bin\Debug\Vetra.exe";
+    Eq(BrowserRegistration.ExeOf($"\"{old}\" \"%1\""), old); Eq(BrowserRegistration.ExeOf(old + " %1"), old);
+    True(BrowserRegistration.ExeOf(null) is null && BrowserRegistration.ExeOf("  ") is null && BrowserRegistration.ExeOf("\"yarım") is null);
+    True(BrowserRegistration.NeedsRepair($"\"{old}\" \"%1\"", installed, installed));
+    False(BrowserRegistration.NeedsRepair($"\"{installed.ToUpperInvariant()}\" \"%1\"", installed, installed));
+    False(BrowserRegistration.NeedsRepair(null, installed, installed));
+    False(BrowserRegistration.NeedsRepair($"\"{installed}\" \"%1\"", old, installed));
+    Eq(BrowserRegistration.TargetExe(old, installed, true), installed); Eq(BrowserRegistration.TargetExe(old, installed, false), old);
+});
+Test("oturum: çalışırken kaydedilir; sırada kalan eski kayıt kapanışın son kaydının ve temizlemenin üzerine yazmaz", () =>
+{
+    CleanData();
+    SessionTab T(string u) => new() { Url = u };
+    SessionStore.SaveLater(new[] { T("https://a.example/") }, 0).Wait();
+    Eq(SessionStore.Load().Urls.Count, 1);
+    for (var i = 0; i < 40; i++)
+    {
+        var late = SessionStore.SaveLater(new[] { T("https://eski.example/" + i) }, 0);
+        SessionStore.Save(new[] { T("https://son.example/"), T("https://b.example/") }, 1);
+        late.Wait();
+        Eq(SessionStore.Load().Urls[0], "https://son.example/");
+    }
+    var pending = SessionStore.SaveLater(new[] { T("https://gizlenecek.example/") }, 0);
+    SessionStore.Clear(); pending.Wait();
+    Eq(SessionStore.Load().Urls.Count, 0);
 });
 Test("ayarlar: CopyFrom ile varsayılana sıfırlama tüm değerleri ve listeleri geri alır", () =>
 {
@@ -811,6 +843,37 @@ Test("kasa: kayıt ekle/güncelle/sil kalıcıdır; AddOrUpdate aynı kaynak+kul
     Eq(v2.Entries.Count, 2);
     Eq(v2.Entries.First(e => e.Username == "ali").Password, "2");
     Eq(v2.Entries.First(e => e.Id == id).Password, "yeni");
+});
+Test("şifre güncelleme: hangi kayda ait olduğu doğru bulunur, belirsizse sorulur, başka siteye karışmaz", () =>
+{
+    VaultEntry E(string o, string u, string p) => new() { Origin = o, Username = u, Password = p };
+    var a = E("https://accounts.site.com", "ali@site.com", "eski"); var b = E("https://accounts.site.com", "veli@site.com", "v"); var other = E("https://baska.com", "ali@site.com", "x");
+    PasswordMatch.Decision D(string o, string u, string p, params VaultEntry[] list) => PasswordMatch.Decide(list, o, u, p);
+    var d = D("https://myaccount.site.com", "Ali@site.com", "yeni", other, b, a); Eq(d.Action, PasswordMatch.Action.Update); True(ReferenceEquals(d.Entry, a));
+    Eq(D("https://accounts.site.com", "ali@site.com", "eski", a).Action, PasswordMatch.Action.None);
+    d = D("https://myaccount.site.com", "", "yeni", a, other); Eq(d.Action, PasswordMatch.Action.Update); True(ReferenceEquals(d.Entry, a));
+    d = D("https://myaccount.site.com", "", "yeni", a, b, other); Eq(d.Action, PasswordMatch.Action.Choose); Eq(d.Candidates.Count, 2);
+    Eq(D("https://myaccount.site.com", "", "v", a, b).Action, PasswordMatch.Action.None);
+    Eq(D("https://accounts.site.com", "ayşe", "1", a, b).Action, PasswordMatch.Action.Add); Eq(D("https://yeni.org", "", "1", a, b).Action, PasswordMatch.Action.Add);
+    // Aynı adreste de kayıt varsa o değişir, kardeş adresteki değil.
+    var here = E("https://myaccount.site.com", "ali@site.com", "e2"); True(ReferenceEquals(D("https://myaccount.site.com", "ali@site.com", "yeni", a, here).Entry, here));
+    // Şifre değiştirme formu: eski şifre hesabı belli eder ve hatırlanan addan önce gelir; formda yazan ad ise ikisinden de önce.
+    True(ReferenceEquals(PasswordMatch.Decide(new[] { a, b }, "https://myaccount.site.com", "", "yeni", "v", "ali@site.com").Entry, b));
+    True(ReferenceEquals(PasswordMatch.Decide(new[] { a, b }, "https://myaccount.site.com", "ali@site.com", "yeni", "v").Entry, a));
+    True(ReferenceEquals(PasswordMatch.Decide(new[] { a, b }, "https://myaccount.site.com", "", "yeni", "bilinmeyen", "ali@site.com").Entry, a));
+    Eq(PasswordMatch.Decide(new[] { a, b }, "https://myaccount.site.com", "", "yeni", "", "can@site.com").Username, "can@site.com");
+    True(PasswordMatch.SameSite("https://a.site.com.tr", "https://b.site.com.tr"));
+    foreach (var (x, y) in new[] { ("https://ali.github.io", "https://veli.github.io"), ("https://a.com.ar", "https://b.com.ar"), ("https://a.com.tr", "https://b.com.tr"), ("http://a.site.com", "https://b.site.com"), ("https://site.com:8443", "https://site.com"), ("https://10.0.0.1", "https://10.0.0.2"), ("https://site.com.evil.com", "https://site.com"), ("", "") })
+        False(PasswordMatch.SameSite(x, y), x + " ~ " + y);
+    True(PasswordMatch.CanFill("https://www.site.com", "https://site.com")); True(PasswordMatch.CanFill("http://site.com", "http://site.com"));
+    foreach (var (x, y) in new[] { ("https://accounts.site.com", "https://myaccount.site.com"), ("https://site.com", "https://login.site.com"), ("https://site.com", "http://site.com"), ("http://www.site.com", "http://site.com"), ("https://site.com", "https://www.site.com:444"), ("", "") })
+        False(PasswordMatch.CanFill(x, y), x + " -> " + y);
+});
+Test("kasa: yalnızca şifre değiştirilince not ve doğrulama kodu kalır, yeni şifre dosyadan geri okunur", () =>
+{
+    var v = FreshVault("degis"); v.Create("ana"); var e = v.Add(new VaultEntry { Origin = "https://a.com", Username = "ali", Password = "eski", Notes = "not", TotpSecret = "JBSWY3DP" });
+    True(v.ChangePassword(e.Id, "yeni")); False(v.ChangePassword("yok", "x")); v.Lock(); True(v.TryUnlock("ana"));
+    var r = v.Entries.Single(); Eq(v.GetPassword(r.Id), "yeni"); Eq(r.Notes, "not"); Eq(r.TotpSecret, "JBSWY3DP");
 });
 Test("kasa: FindForOrigin yalnızca birebir aynı kaynakta eşleşir (şema, alan adı, port)", () =>
 {
@@ -2388,13 +2451,13 @@ Test("paket 3 performans: uyutma süresi, uyutulmayacak siteler ve varsayılan y
     CleanData();
 
     var p = new Prefs();
-    Eq(p.EffectiveSleepMinutes(), 5);
+    Eq(p.EffectiveSleepMinutes(), 120);
     Eq(p.EffectiveDefaultZoom(), 1.0);
 
     p.SleepTabsMinutes = 30;
     Eq(p.EffectiveSleepMinutes(), 30);
     p.SleepTabsMinutes = 0;
-    Eq(p.EffectiveSleepMinutes(), 5);
+    Eq(p.EffectiveSleepMinutes(), 120);
     p.SleepTabsMinutes = 9999;
     Eq(p.EffectiveSleepMinutes(), 1440);
     p.SleepTabsMinutes = 15;

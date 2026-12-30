@@ -217,9 +217,19 @@ public sealed class VetraWebView : Grid, IDisposable
         _zoomTimer?.Stop();
         _core?.Dispose();
         _core = null;
-        Children.Remove(_browser);
-        try { _browser.Dispose(); } catch { }
+        CloseBrowser();
+    }
+
+    /// <summary>
+    /// Önce motor kapatılır, denetim pencereden sonra çıkarılır. Tersi sırada WPF, motorun yaşayan penceresini gizli bir pencereye taşıyıp hemen
+    /// ardından yok ediyordu; motor bu sırada kendi pencere iş parçacığında çöküp bütün Vetra'yı kapatabiliyordu.
+    /// </summary>
+    private void CloseBrowser()
+    {
+        if (_browser is not { } browser) return;
         _browser = null;
+        try { browser.Dispose(); } catch { }
+        Children.Remove(browser);
     }
 
     public void Dispose()
@@ -229,12 +239,7 @@ public sealed class VetraWebView : Grid, IDisposable
         _zoomTimer?.Stop();
         _core?.Dispose();
         _core = null;
-        if (_browser is not null)
-        {
-            Children.Remove(_browser);
-            try { _browser.Dispose(); } catch { }
-            _browser = null;
-        }
+        CloseBrowser();
     }
 
     internal void RaiseZoomChanged() => ZoomFactorChanged?.Invoke(this, EventArgs.Empty);
@@ -300,6 +305,7 @@ public sealed class VetraWebCore : IDisposable
     private volatile bool _isMuted;
     private volatile bool _containsFullscreen;
     private volatile bool _isAudioPlaying;
+    private volatile bool _disposed;
 
     internal string? ContainerCachePath { get; }
     /// <summary>Gizli, tek kullanımlık ya da konteyner değil: çerezleri ana profildedir.</summary>
@@ -387,10 +393,11 @@ public sealed class VetraWebCore : IDisposable
                 });
             }
             catch { }
-            _devTools = _browser.GetDevToolsClient();
-            await _devTools.Page.EnableAsync();
-            await _devTools.Page.AddScriptToEvaluateOnNewDocumentAsync(WebMessageShimScript);
-            if (_browser.GetBrowserHost() is { } host) await CefSharp.Cef.UIThreadTaskFactory.StartNew(() => _frameScripts.Attach(host));
+            if (_disposed) return;
+            var devTools = _devTools = _browser.GetDevToolsClient();
+            await devTools.Page.EnableAsync();
+            await devTools.Page.AddScriptToEvaluateOnNewDocumentAsync(WebMessageShimScript);
+            if (!_disposed && _browser.GetBrowserHost() is { } host) await CefSharp.Cef.UIThreadTaskFactory.StartNew(() => _frameScripts.Attach(host));
         }
         catch { }
     }
@@ -768,8 +775,16 @@ public sealed class VetraWebCore : IDisposable
 
     public void Dispose()
     {
-        _frameScripts.Dispose();
-        try { _devTools?.Dispose(); } catch { }
+        // DevTools kayıtları motorun kendi iş parçacığında, bir kez bırakılır. Beklenmez: motor o sırada arayüzü bekliyor olabilir.
+        _disposed = true;
+        var devTools = _devTools;
         _devTools = null;
+        void Release()
+        {
+            _frameScripts.Dispose();
+            try { devTools?.Dispose(); } catch { }
+        }
+        try { _ = CefSharp.Cef.UIThreadTaskFactory.StartNew(Release); }
+        catch { Release(); } // motor kapanmış
     }
 }

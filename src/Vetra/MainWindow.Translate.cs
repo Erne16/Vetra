@@ -218,7 +218,7 @@ public partial class MainWindow
         root.Children.Add(new TextBlock { Text = Loc.T("Sayfa çevirisi"), FontSize = 16, FontWeight = FontWeights.SemiBold, Foreground = Res("Fg") });
 
         // Durum kartı: dil çifti ve açma / kapama anahtarı
-        var card = new Border { Background = Res("BgField"), BorderBrush = Res("Border"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(10), Padding = new Thickness(14, 12, 12, 12), Margin = new Thickness(0, 10, 0, 0) };
+        var card = new Border { Background = Res("BgField"), BorderBrush = Res("Border"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(8), Padding = new Thickness(14, 12, 12, 12), Margin = new Thickness(0, 10, 0, 0) };
         var grid = new Grid();
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });

@@ -185,7 +185,7 @@ public partial class MainWindow
                 Background = Res("BgRaised"),
                 BorderBrush = Res("Border"),
                 BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(10),
+                CornerRadius = new CornerRadius(8),
                 Padding = new Thickness(11, 9, 11, 9),
                 Margin = new Thickness(0, 0, 0, 8),
             };
@@ -299,7 +299,7 @@ public partial class MainWindow
             Background = Res("BgField"),
             BorderBrush = Res("Accent"),
             BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(10),
+            CornerRadius = new CornerRadius(8),
             Padding = new Thickness(10),
             Margin = new Thickness(0, 0, 0, 12),
         };

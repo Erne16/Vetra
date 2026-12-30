@@ -11,7 +11,7 @@ public partial class MainWindow
 {
     // ---------------------------------------------------------------- Sekme yönetimi
 
-    private async Task AddTabAsync(string? url, bool disposable = false, string? container = null, string? sharedProfile = null, bool lazy = false, string? lazyTitle = null)
+    private async Task AddTabAsync(string? url, bool disposable = false, string? container = null, string? sharedProfile = null, bool lazy = false, string? lazyTitle = null, bool background = false)
     {
         if (lazy && url is not null)
         {
@@ -25,12 +25,14 @@ public partial class MainWindow
         }
 
         // Sayfa çizilene kadar arka planı temanın rengine boyanır, yeni sekmede flaş olmaz.
-        var view = new VetraWebView { Visibility = Visibility.Collapsed, DefaultBackgroundColor = ThemeBackground() };
+        // Arka planda açılan sekme de yerleşime girer (Hidden): sayfa sıfır genişlikte değil, gerçek boyutuyla yüklenir.
+        var view = new VetraWebView { Visibility = background ? Visibility.Hidden : Visibility.Collapsed, DefaultBackgroundColor = ThemeBackground() };
         var tab = new BrowserTab(view) { IsDisposable = disposable, ContainerName = container, Workspace = ActiveWorkspaceId };
         Grid.SetColumnSpan(view, 3); // 3 sütunlu kapsayıcı (bölünmüş ekran için); bölünmemişken tüm genişliği kaplar
         ContentHost.Children.Add(view);
         _tabs.Add(tab);
-        TabList.SelectedItem = tab;
+        if (background) tab.Title = HostOf(url) ?? tab.Title;
+        else TabList.SelectedItem = tab;
         AnimateNewTab(tab);
 
         // Gizli pencerede ve tek kullanımlık sekmede profil yalnızca bellekte tutulur.
@@ -61,7 +63,7 @@ public partial class MainWindow
             await AwaitProtectionAsync(tab);
             view.CoreWebView2?.Navigate(url);
         }
-        RefreshChrome(forceAddress: true);
+        if (tab == Current) RefreshChrome(forceAddress: true);
     }
 
     /// <summary>Tembel geri yüklenen sekme ilk kez seçilince web motoru başlatılır ve adres açılır.</summary>
@@ -320,6 +322,7 @@ public partial class MainWindow
                 tab.UpgradeOriginal = null;
                 _ = ApplyForceDarkAsync(core);
                 _ = RunUserscriptsAsync(core);
+                RestoreScroll(tab, core);
                 if (!_isPrivate && !tab.NoTrace && IsWebAddress(core.Source)) _history.Add(core.Source, core.DocumentTitle);
             }
             else if (e.WebErrorStatus != VetraWebErrorStatus.OperationCanceled &&
@@ -528,10 +531,10 @@ public partial class MainWindow
                     return;
                 }
             }
-            // Orta tık / Ctrl+tık: arka planda açılır (aktif sekme değişmez). Henüz yüklenmeyen "tembel" sekme olarak eklenir, seçilince açılır.
+            // Orta tık / Ctrl+tık: arka planda açılır (aktif sekme değişmez) ve hemen yüklenir; sekmeye geçince sayfa hazırdır.
             if (e.IsBackground && !tab.IsDisposable && tab.ContainerName is null && IsWebAddress(e.Uri))
             {
-                _ = AddTabAsync(e.Uri, lazy: true);
+                _ = AddTabAsync(e.Uri, background: true);
                 return;
             }
             // Tek kullanımlık / konteyner sekmesinden açılan pencere aynı profili paylaşır (ör. giriş açılır pencereleri çalışsın, veri sızmasın).
@@ -564,12 +567,12 @@ public partial class MainWindow
         if (tab.SplitPartner is { } sp) { sp.SplitPartner = null; tab.SplitPartner = null; sp.LastActiveUtc = DateTime.UtcNow; }
         _tabs.Remove(tab);
         DismissPermissions(tab);
-        ContentHost.Children.Remove(tab.View);
         if (tab.Page is not null) { ContentHost.Children.Remove(tab.Page); ApplySettingsEffects(); }
         // Tek kullanımlık sekmenin profili kapanınca silinir (çerez, depolama, önbellek). WebView2, Delete'in denetim
         // kapatılmadan ÖNCE çağrılmasını ister (sonra çağrılırsa hata verir); silme, denetim kapanınca yapılır.
         try { if (tab.IsDisposable) tab.View.CoreWebView2?.Profile.Delete(); } catch { }
         tab.View.Dispose();
+        ContentHost.Children.Remove(tab.View); // motor kapandıktan sonra: bkz. VetraWebView.CloseBrowser
         // Tek kullanımlık sekmenin bellek içi oturumu (çerezler dahil), aynı profili kullanan başka sekme kalmadıysa hemen bırakılır.
         if (tab.IsDisposable && tab.DisposableProfile is { } dp && !_tabs.Any(t => t.IsDisposable && t.DisposableProfile == dp))
             Vetra.Cef.VetraWebView.ReleaseDisposableSession(dp);
@@ -726,7 +729,7 @@ public partial class MainWindow
                 tab.Page.Visibility = shown ? Visibility.Visible : Visibility.Collapsed;
                 if (shown && wasHidden) Anim.FadeIn(tab.Page, 10, 200);
             }
-            else tab.View.Visibility = shown ? Visibility.Visible : Visibility.Collapsed;
+            else tab.View.Visibility = shown ? Visibility.Visible : tab.View.CoreWebView2 is null ? Visibility.Hidden : Visibility.Collapsed;
         }
         if (Current is { LazyUrl: not null } lazyActive) _ = EnsureTabLoadedAsync(lazyActive);
         ApplySplitLayout();

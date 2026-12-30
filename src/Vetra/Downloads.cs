@@ -407,14 +407,13 @@ public static class DownloadsPanel
         if (_panel is { IsVisible: true } open && ReferenceEquals(open.Owner, owner)) return Task.CompletedTask; // zaten açık: yeni indirme listeye eklendi
         Brush Res(string key) => (Brush)Application.Current.FindResource(key);
         PopupWindow popup = null!;
-        var root = new StackPanel { Margin = new Thickness(16, 14, 16, 14) };
+        var root = new StackPanel { Margin = new Thickness(0, 12, 0, 4) };
 
-        var header = new DockPanel { LastChildFill = false, Margin = new Thickness(2, 0, 0, 10) };
-        header.Children.Add(new TextBlock { Text = Loc.T("İndirmeler"), FontSize = 18, FontWeight = FontWeights.SemiBold, Foreground = Res("Fg"), VerticalAlignment = VerticalAlignment.Center });
-        var all = new Button { Content = Loc.T("Tümünü göster"), Padding = new Thickness(12, 5, 12, 5) };
-        DockPanel.SetDock(all, Dock.Right);
-        all.Click += (_, _) => { popup.CloseOnce(); openPage(); };
-        header.Children.Add(all);
+        var header = new DockPanel { LastChildFill = false, Margin = new Thickness(16, 0, 10, 8) };
+        header.Children.Add(new TextBlock { Text = Loc.T("İndirmeler"), FontSize = 20, FontWeight = FontWeights.SemiBold, Foreground = Res("Fg"), VerticalAlignment = VerticalAlignment.Center });
+        var clear = DownloadRow.IconBtn("IconTrash", "Listeyi temizle", _ => ClearFinished());
+        var folder = DownloadRow.IconBtn("IconFolder", "Klasörü aç", _ => OpenFolder(Items.LastOrDefault()?.Path));
+        foreach (var b in new[] { clear, folder }) { DockPanel.SetDock(b, Dock.Right); header.Children.Add(b); }
         root.Children.Add(header);
 
         var empty = new StackPanel { Margin = new Thickness(0, 22, 0, 22), HorizontalAlignment = HorizontalAlignment.Center };
@@ -426,13 +425,11 @@ public static class DownloadsPanel
         var scroll = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, MaxHeight = 430, Content = list };
         root.Children.Add(scroll);
 
-        var footer = new DockPanel { LastChildFill = false, Margin = new Thickness(0, 10, 0, 0) };
-        var folder = new Button { Content = Loc.T("Klasörü aç"), Padding = new Thickness(12, 5, 12, 5) };
-        folder.Click += (_, _) => OpenFolder(Items.LastOrDefault()?.Path);
-        footer.Children.Add(folder);
-        var clear = new Button { Content = Loc.T("Listeyi temizle"), Padding = new Thickness(12, 5, 12, 5), Margin = new Thickness(8, 0, 0, 0) };
-        clear.Click += (_, _) => ClearFinished();
-        footer.Children.Add(clear);
+        var footer = new StackPanel { Margin = new Thickness(0, 6, 0, 0) };
+        footer.Children.Add(new Border { Height = 1, Background = Res("Border"), Margin = new Thickness(0, 0, 0, 4) });
+        var all = new Button { Style = (Style)Application.Current.FindResource("RowButton"), Margin = new Thickness(4, 0, 4, 0), Padding = new Thickness(12, 8, 12, 8), Foreground = Res("Fg"), Content = Loc.T("Tümünü göster") };
+        all.Click += (_, _) => { popup.CloseOnce(); openPage(); };
+        footer.Children.Add(all);
         root.Children.Add(footer);
 
         var rows = new Dictionary<DownloadItem, FrameworkElement>(); // satırlar yeniden kullanılır: açık doğrulama kutusu liste değişince kapanmasın
@@ -443,15 +440,15 @@ public static class DownloadsPanel
             foreach (var gone in rows.Keys.Except(recent).ToList()) rows.Remove(gone);
             foreach (var item in recent)
             {
-                if (!rows.TryGetValue(item, out var row)) rows[item] = row = DownloadRow.Create(item, () => popup, Res("BgField"), showDay: true, () => popup.CloseOnce());
+                if (!rows.TryGetValue(item, out var row)) rows[item] = row = DownloadRow.Create(item, () => popup, showDay: true, () => popup.CloseOnce());
                 list.Children.Add(row);
             }
             empty.Visibility = recent.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-            scroll.Visibility = footer.Visibility = recent.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+            scroll.Visibility = footer.Visibility = clear.Visibility = recent.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
         }
         System.Collections.Specialized.NotifyCollectionChangedEventHandler changed = (_, _) => Fill();
 
-        popup = new PopupWindow(owner, anchor, root, 480);
+        popup = new PopupWindow(owner, anchor, root, 420);
         Fill();
         Items.CollectionChanged += changed;
         _panel = popup;
@@ -465,7 +462,7 @@ public static class DownloadRow
 {
     private static Brush Res(string key) => (Brush)Application.Current.FindResource(key);
 
-    private static Button IconBtn(string iconKey, string tip, Action<Button> click)
+    internal static Button IconBtn(string iconKey, string tip, Action<Button> click)
     {
         var size = iconKey is "IconClose" or "IconUp" ? 11 : 14; // çizimi kutuyu tam doldurduğu için diğerlerinden büyük görünürdü
         var path = new System.Windows.Shapes.Path { Data = (Geometry)Application.Current.FindResource(iconKey), Stretch = Stretch.Uniform, Width = size, Height = size };
@@ -487,9 +484,11 @@ public static class DownloadRow
     }
 
     /// <param name="showDay">Satırların üstünde tarih başlığı yoksa true: gün de satırda yazılır.</param>
-    public static FrameworkElement Create(DownloadItem item, Func<Window?> owner, Brush background, bool showDay = false, Action? closePopup = null)
+    public static FrameworkElement Create(DownloadItem item, Func<Window?> owner, bool showDay = false, Action? closePopup = null)
     {
-        var card = new Border { Background = background, BorderBrush = Res("Border"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(10), Padding = new Thickness(12, 10, 8, 10), Margin = new Thickness(0, 0, 0, 6), DataContext = item };
+        var card = new Border { Background = Brushes.Transparent, CornerRadius = new CornerRadius(4), Padding = new Thickness(10, 9, 6, 9), Margin = new Thickness(4, 2, 4, 2), DataContext = item };
+        card.MouseEnter += (_, _) => card.Background = Res("BgHover");
+        card.MouseLeave += (_, _) => card.Background = Brushes.Transparent;
         var stack = new StackPanel();
         var grid = new Grid { Background = Brushes.Transparent };
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -499,7 +498,7 @@ public static class DownloadRow
         // Dosyanın Windows'taki simgesi. Alınamazsa tür kutusu: rengin açık tonu zeminde, kendisi yazıda.
         var color = (Color)ColorConverter.ConvertFromString(item.TileColorKey);
         var ext = new TextBlock { Text = item.Ext, Foreground = new SolidColorBrush(color), FontSize = item.Ext.Length > 3 ? 10.5 : 11.5, FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-        var tile = new Border { Width = 40, Height = 40, CornerRadius = new CornerRadius(9), Background = new SolidColorBrush(Color.FromArgb(0x2E, color.R, color.G, color.B)), Margin = new Thickness(0, 0, 12, 0), VerticalAlignment = VerticalAlignment.Center, Child = ext };
+        var tile = new Border { Width = 40, Height = 40, CornerRadius = new CornerRadius(4), Background = new SolidColorBrush(Color.FromArgb(0x2E, color.R, color.G, color.B)), Margin = new Thickness(0, 0, 12, 0), VerticalAlignment = VerticalAlignment.Center, Child = ext };
         grid.Children.Add(tile);
         var picture = new Image { Width = 36, Height = 36, Stretch = Stretch.Uniform };
         RenderOptions.SetBitmapScalingMode(picture, BitmapScalingMode.HighQuality);
@@ -526,7 +525,7 @@ public static class DownloadRow
         Grid.SetColumn(info, 1);
         var name = new TextBlock { Text = item.Name, FontSize = 13.5, FontWeight = FontWeights.SemiBold, Foreground = Res("Fg"), TextTrimming = TextTrimming.CharacterEllipsis, ToolTip = item.Path };
         var status = new TextBlock { FontSize = 12, Foreground = Res("FgMuted"), TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 3, 0, 0) };
-        var bar = new ProgressBar { Height = 4, Margin = new Thickness(0, 7, 0, 0), Maximum = 1, Foreground = Res("Accent"), Background = Res("BgPressed"), BorderThickness = new Thickness(0) };
+        var bar = new ProgressBar { Height = 3, Margin = new Thickness(0, 7, 0, 0), Maximum = 1, Foreground = Res("Accent"), Background = Res("BgPressed"), BorderThickness = new Thickness(0) };
         info.Children.Add(name); info.Children.Add(status); info.Children.Add(bar);
         grid.Children.Add(info);
 

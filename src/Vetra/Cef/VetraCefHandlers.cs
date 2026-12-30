@@ -59,6 +59,23 @@ internal sealed class VetraCefRequestHandler : RequestHandler
         return args.Cancel;
     }
 
+    /// <summary>
+    /// Orta tık, Ctrl+tık ve Shift+tık (OnBeforePopup'a uğramaz). Dinlenmezse motor bağlantıyı bulunulan sekmede açar: yeni sekme beklenirken
+    /// okunan sayfa kayboluyordu.
+    /// </summary>
+    protected override bool OnOpenUrlFromTab(IWebBrowser chromiumWebBrowser, IBrowser browser, IFrame frame, string targetUrl, WindowOpenDisposition targetDisposition, bool userGesture)
+    {
+        if (targetDisposition is not (WindowOpenDisposition.NewBackgroundTab or WindowOpenDisposition.NewForegroundTab or WindowOpenDisposition.NewWindow or WindowOpenDisposition.NewPopup)) return false;
+        _core.RaiseNewWindowRequested(new VetraNewWindowRequestedEventArgs
+        {
+            Uri = targetUrl ?? "",
+            IsUserInitiated = userGesture,
+            IsBackground = targetDisposition == WindowOpenDisposition.NewBackgroundTab,
+            Handled = true,
+        });
+        return true;
+    }
+
     protected override bool GetAuthCredentials(IWebBrowser chromiumWebBrowser, IBrowser browser, string originUrl, bool isProxy, string host, int port, string realm, string scheme, IAuthCallback callback)
     {
         _core.InvokeOnUi(() =>

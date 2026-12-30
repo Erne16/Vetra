@@ -32,9 +32,9 @@
     <sys:Double x:Key="TabAccentHeight">2</sys:Double>
     <Thickness x:Key="TabAccentMargin">12,6,12,0</Thickness>
     <CornerRadius x:Key="VTabCornerRadius">8</CornerRadius>
-    <CornerRadius x:Key="ControlCornerRadius">8</CornerRadius>
-    <CornerRadius x:Key="CardCornerRadius">12</CornerRadius>
-    <CornerRadius x:Key="IconBtnCornerRadius">9</CornerRadius>
+    <CornerRadius x:Key="ControlCornerRadius">4</CornerRadius>
+    <CornerRadius x:Key="CardCornerRadius">8</CornerRadius>
+    <CornerRadius x:Key="IconBtnCornerRadius">4</CornerRadius>
     <FontFamily x:Key="UiFontFamily">Segoe UI Variable Text, Segoe UI</FontFamily>
 
     <!-- ===================== Simgeler (24x24 vektör) ===================== -->
@@ -181,7 +181,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="RadioButton">
-                    <Border x:Name="Bd" Background="Transparent" CornerRadius="10" Padding="14,10">
+                    <Border x:Name="Bd" Background="Transparent" CornerRadius="8" Padding="14,10">
                         <ContentPresenter VerticalAlignment="Center"/>
                     </Border>
                     <ControlTemplate.Triggers>
@@ -217,7 +217,7 @@
                                           Cursor="Hand" FocusVisualStyle="{x:Null}">
                                 <ToggleButton.Template>
                                     <ControlTemplate TargetType="ToggleButton">
-                                        <Border x:Name="HdrBg" Background="Transparent" CornerRadius="11" Padding="18,14">
+                                        <Border x:Name="HdrBg" Background="Transparent" CornerRadius="7" Padding="18,14">
                                             <Grid>
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="*"/>
@@ -238,7 +238,7 @@
                                                 <Setter TargetName="HdrBg" Property="Background" Value="{DynamicResource BgHover}"/>
                                             </Trigger>
                                             <Trigger Property="IsChecked" Value="True">
-                                                <Setter TargetName="HdrBg" Property="CornerRadius" Value="11,11,0,0"/>
+                                                <Setter TargetName="HdrBg" Property="CornerRadius" Value="7,7,0,0"/>
                                                 <Setter TargetName="Arrow" Property="RenderTransform">
                                                     <Setter.Value>
                                                         <RotateTransform Angle="90"/>
@@ -327,37 +327,37 @@
     </Style>
 
     <!-- Ortak: filtre hapı (geçmiş, indirmeler) ve satır sil düğmesi -->
+    <!-- Seçici çubuk: aynı listenin görünümleri arasında geçiş; seçili olanın altında kısa vurgu çizgisi durur -->
     <Style x:Key="FilterPill" TargetType="RadioButton">
-            <Setter Property="Foreground" Value="{DynamicResource FgMuted}"/>
-            <Setter Property="Background" Value="{DynamicResource BgField}"/>
-            <Setter Property="BorderBrush" Value="Transparent"/>
-            <Setter Property="Padding" Value="13,6"/>
-            <Setter Property="Margin" Value="0,0,8,0"/>
-            <Setter Property="FontSize" Value="12.5"/>
-            <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="RadioButton">
-                        <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="1" CornerRadius="16" Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BgHover}"/>
-                                <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
-                            </Trigger>
-                            <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BgRaised}"/>
-                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource Accent}"/>
-                                <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
-                                <Setter Property="FontWeight" Value="SemiBold"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
+        <Setter Property="Foreground" Value="{DynamicResource FgMuted}"/>
+        <Setter Property="Padding" Value="12,7,12,9"/>
+        <Setter Property="Margin" Value="0,0,2,0"/>
+        <Setter Property="FontSize" Value="14"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RadioButton">
+                    <Border x:Name="Bd" Background="Transparent" CornerRadius="{DynamicResource ControlCornerRadius}">
+                        <Grid>
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" Margin="{TemplateBinding Padding}"/>
+                            <Border x:Name="Line" Width="16" Height="3" CornerRadius="1.5" VerticalAlignment="Bottom" HorizontalAlignment="Center" Background="{DynamicResource Accent}" Visibility="Collapsed"/>
+                        </Grid>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BgHover}"/>
+                            <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Line" Property="Visibility" Value="Visible"/>
+                            <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
+                            <Setter Property="FontWeight" Value="SemiBold"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
 
         <Style x:Key="RowDeleteButton" TargetType="Button">
             <Setter Property="Background" Value="Transparent"/>
@@ -458,7 +458,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Border Background="{TemplateBinding Background}" CornerRadius="8" Padding="{TemplateBinding Padding}">
+                    <Border Background="{TemplateBinding Background}" CornerRadius="{DynamicResource ControlCornerRadius}" Padding="{TemplateBinding Padding}">
                         <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Center"/>
                     </Border>
                 </ControlTemplate>
@@ -520,12 +520,15 @@
             <Setter.Value>
                 <ControlTemplate TargetType="TextBox">
                     <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="8">
-                        <ScrollViewer x:Name="PART_ContentHost" Padding="{TemplateBinding Padding}" VerticalAlignment="Center"/>
+                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{DynamicResource ControlCornerRadius}">
+                        <Grid>
+                            <ScrollViewer x:Name="PART_ContentHost" Padding="{TemplateBinding Padding}" VerticalAlignment="Center"/>
+                            <Border x:Name="Line" Height="2" Margin="1,0" VerticalAlignment="Bottom" CornerRadius="1" Background="{DynamicResource Accent}" Visibility="Collapsed"/>
+                        </Grid>
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsKeyboardFocused" Value="True">
-                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource Accent}"/>
+                            <Setter TargetName="Line" Property="Visibility" Value="Visible"/>
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter Property="Opacity" Value="0.5"/>
@@ -551,12 +554,15 @@
             <Setter.Value>
                 <ControlTemplate TargetType="PasswordBox">
                     <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="8">
-                        <ScrollViewer x:Name="PART_ContentHost" Padding="{TemplateBinding Padding}" VerticalAlignment="Center"/>
+                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{DynamicResource ControlCornerRadius}">
+                        <Grid>
+                            <ScrollViewer x:Name="PART_ContentHost" Padding="{TemplateBinding Padding}" VerticalAlignment="Center"/>
+                            <Border x:Name="Line" Height="2" Margin="1,0" VerticalAlignment="Bottom" CornerRadius="1" Background="{DynamicResource Accent}" Visibility="Collapsed"/>
+                        </Grid>
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsKeyboardFocused" Value="True">
-                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource Accent}"/>
+                            <Setter TargetName="Line" Property="Visibility" Value="Visible"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -676,7 +682,7 @@
                                AllowsTransparency="True" Focusable="False" PopupAnimation="Fade">
                             <Border MinWidth="{Binding ActualWidth, ElementName=Toggle}" MaxHeight="260" Margin="0,4,0,8"
                                     Background="{DynamicResource BgRaised}" BorderBrush="{DynamicResource Border}" BorderThickness="1"
-                                    CornerRadius="10" Padding="0,4">
+                                    CornerRadius="8" Padding="0,4">
                                 <Border.Effect>
                                     <DropShadowEffect BlurRadius="16" ShadowDepth="3" Opacity="0.5" Color="Black"/>
                                 </Border.Effect>
@@ -741,7 +747,7 @@
 
     <DataTemplate x:Key="TabHoverCardBody">
         <Border Background="{DynamicResource BgRaised}" BorderBrush="{DynamicResource Border}" BorderThickness="1"
-                CornerRadius="14" Padding="0" Margin="0" Width="284">
+                CornerRadius="8" Padding="0" Margin="0" Width="284">
             <StackPanel>
                 <StackPanel Margin="14,12">
                     <Grid>
@@ -778,9 +784,9 @@
                     </StackPanel>
                 </StackPanel>
                 <Border x:Name="PreviewBox" BorderBrush="{DynamicResource Border}" BorderThickness="0,1,0,0"
-                        Background="{DynamicResource BgFrame}" CornerRadius="0,0,13,13">
+                        Background="{DynamicResource BgFrame}" CornerRadius="0,0,7,7">
                     <Grid>
-                        <Border x:Name="PreviewClipMask" Background="{DynamicResource BgRaised}" CornerRadius="0,0,13,13" IsHitTestVisible="False"/>
+                        <Border x:Name="PreviewClipMask" Background="{DynamicResource BgRaised}" CornerRadius="0,0,7,7" IsHitTestVisible="False"/>
                         <Image Source="{Binding Preview}" Width="282" Height="156" Stretch="UniformToFill"
                                RenderOptions.BitmapScalingMode="HighQuality">
                             <Image.OpacityMask>
@@ -1016,7 +1022,7 @@
             <Setter.Value>
                 <ControlTemplate TargetType="ContextMenu">
                     <Border Background="{DynamicResource BgRaised}" BorderBrush="{DynamicResource Border}" BorderThickness="1"
-                            CornerRadius="10" Padding="0,5" Margin="8,4,10,12" MaxHeight="680">
+                            CornerRadius="8" Padding="0,5" Margin="8,4,10,12" MaxHeight="680">
                         <Border.Effect>
                             <DropShadowEffect BlurRadius="18" ShadowDepth="4" Opacity="0.45" Color="Black"/>
                         </Border.Effect>
@@ -1054,7 +1060,7 @@
                         <Popup x:Name="PART_Popup" Placement="Right" HorizontalOffset="-4" VerticalOffset="-5"
                                IsOpen="{TemplateBinding IsSubmenuOpen}" AllowsTransparency="True" Focusable="False" PopupAnimation="Fade">
                             <Border Background="{DynamicResource BgRaised}" BorderBrush="{DynamicResource Border}" BorderThickness="1"
-                                    CornerRadius="10" Padding="0,5" Margin="4,4,10,12" MaxHeight="620">
+                                    CornerRadius="8" Padding="0,5" Margin="4,4,10,12" MaxHeight="620">
                                 <Border.Effect>
                                     <DropShadowEffect BlurRadius="18" ShadowDepth="4" Opacity="0.45" Color="Black"/>
                                 </Border.Effect>

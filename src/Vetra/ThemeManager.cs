@@ -382,9 +382,9 @@ public static class ThemeManager
         }
 
         var sharp = prefs.UiStyle is "classic" or "gamer" || prefs.TabShape == "sharp";
-        SetRes("ControlCornerRadius", sharp ? new CornerRadius(4) : new CornerRadius(8));
-        SetRes("CardCornerRadius", prefs.UiStyle is "classic" or "gamer" ? new CornerRadius(6) : new CornerRadius(12));
-        SetRes("IconBtnCornerRadius", sharp ? new CornerRadius(5) : (prefs.TabShape == "pill" ? new CornerRadius(12) : new CornerRadius(9)));
+        SetRes("ControlCornerRadius", sharp ? new CornerRadius(2) : new CornerRadius(4));
+        SetRes("CardCornerRadius", prefs.UiStyle is "classic" or "gamer" ? new CornerRadius(4) : new CornerRadius(8));
+        SetRes("IconBtnCornerRadius", sharp ? new CornerRadius(2) : (prefs.TabShape == "pill" ? new CornerRadius(12) : new CornerRadius(4)));
         SetRes("UiFontFamily", new FontFamily(FontFamilyName(prefs.UiFont)));
     }
 

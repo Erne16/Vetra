@@ -104,7 +104,7 @@ public static class Msg
 
         var card = new Border
         {
-            Background = (Brush)Res("BgRaised"), BorderBrush = (Brush)Res("Border"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(14),
+            Background = (Brush)Res("BgRaised"), BorderBrush = (Brush)Res("Border"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(8),
             Child = body, Margin = new Thickness(18),
             Effect = new DropShadowEffect { BlurRadius = 24, ShadowDepth = 6, Opacity = 0.55, Color = Colors.Black },
         };

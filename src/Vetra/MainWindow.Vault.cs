@@ -43,11 +43,36 @@ public partial class MainWindow
             announced = true;
             post(T + '|vault-form');
           }
+          // Şifre değiştirme formunda eski, yeni ve "yeniden yaz" alanları yan yana durur; kaydedilecek olan yenisidir.
+          function hint(el) { return ((el.autocomplete || '') + ' ' + (el.name || '') + ' ' + (el.id || '') + ' ' + (el.placeholder || '') + ' ' + (el.getAttribute('aria-label') || '')).toLowerCase(); }
+          function chosen(pws) {
+            if (pws.length === 1) return pws[0];
+            var fresh = pws.filter(function (p) { return /new-password/.test(p.autocomplete || ''); });
+            if (fresh.length) return fresh[0];
+            for (var i = 0; i < pws.length; i++) for (var j = i + 1; j < pws.length; j++) if (pws[i].value === pws[j].value) return pws[i];
+            var rest = pws.filter(function (p) { return !/current|old|eski|mevcut|[sş]imdiki/.test(hint(p)); });
+            return rest.length && rest.length < pws.length ? rest[0] : pws[1];
+          }
+          function oldOf(pws, pw) { return pws.length > 1 && pws[0] !== pw && pws[0].value !== pw.value ? pws[0].value : ''; }
+          // Şifre sayfasında hesap adı çoğu zaman gizli bir alanda durur (tarayıcılar için oraya konur).
+          function hiddenUser(pw) {
+            var all = (pw.form || document).querySelectorAll('input[autocomplete~=username],input[autocomplete~=email],input[type=email],input[name=identifier]');
+            for (var i = 0; i < all.length; i++) if (all[i].type !== 'password' && all[i].value) return all[i].value;
+            return '';
+          }
+          // Önce hesap adını, sonraki sayfada şifreyi soran siteler (Google, Microsoft): ad, şifre adımı için hatırlanır.
+          var lastUser = '';
+          function rememberUser() {
+            var el = Array.prototype.find.call(document.querySelectorAll('input'), function (x) { return x.value && !x.disabled && visible(x) && isStandaloneUserField(x); });
+            if (!el || el.value === lastUser || el.value.length > 200) return;
+            lastUser = el.value;
+            post(T + '|vault-user|' + lastUser);
+          }
           function trySave() {
             var pws = passwordFields().filter(function (p) { return p.value; });
-            if (!pws.length) return;
-            var pw = pws[0], u = usernameFor(pw);
-            var cred = { u: u ? u.value : '', p: pw.value };
+            if (!pws.length) { rememberUser(); return; }
+            var pw = chosen(pws), u = usernameFor(pw);
+            var cred = { u: u && u.value ? u.value : hiddenUser(pw), p: pw.value, o: oldOf(pws, pw) };
             var sig = cred.u + '|' + cred.p;
             if (sig === lastSig) return;
             lastSig = sig;
@@ -57,7 +82,7 @@ public partial class MainWindow
 
           document.addEventListener('submit', function (e) { if (e.isTrusted) trySave(); }, true);
           document.addEventListener('keydown', function (e) {
-            if (e.isTrusted && e.key === 'Enter' && e.target && e.target.type === 'password') trySave();
+            if (e.isTrusted && e.key === 'Enter' && e.target && e.target.tagName === 'INPUT' && (e.target.type === 'password' || isLoginField(e.target))) trySave();
           }, true);
           document.addEventListener('click', function (e) {
             if (!e.isTrusted || !e.target || !e.target.closest) return;
@@ -90,16 +115,29 @@ public partial class MainWindow
           function report(el) {
             if (window.__vetraFilling) return; // doldururken listeyi yeniden açma
             var r = el.getBoundingClientRect();
-            shown = true;
-            post(T + '|vault-focus|' + JSON.stringify({ x: r.left, y: r.top, w: r.width, h: r.height }));
+            shown = true; picking = false;
+            // Yazılan ad listeyi süzmek için gönderilir; şifre alanının içeriği hiç gönderilmez.
+            var q = el.type === 'password' ? '' : el.value.slice(0, 100);
+            post(T + '|vault-focus|' + JSON.stringify({ x: r.left, y: r.top, w: r.width, h: r.height, q: q, t: el.type === 'password' && !!el.value }));
           }
-          function hide() { if (shown) { shown = false; post(T + '|vault-blur'); } }
+          var picking = false;
+          function hide() { if (shown) { shown = picking = false; post(T + '|vault-blur'); } }
+          // Liste açıkken ok tuşlarıyla gezilir, Enter seçer, Esc kapatır; odak hep sayfadaki alanda kalır.
+          document.addEventListener('keydown', function (e) {
+            if (!e.isTrusted || !shown || e.ctrlKey || e.altKey || e.metaKey || !isLoginField(e.target)) return;
+            var k = e.key;
+            if (k === 'ArrowDown' || k === 'ArrowUp') { picking = true; post(T + '|vault-key|' + (k === 'ArrowDown' ? 'down' : 'up')); }
+            else if (k === 'Enter' && picking) post(T + '|vault-key|enter');
+            else if (k === 'Escape') { shown = picking = false; post(T + '|vault-key|esc'); }
+            else return;
+            e.preventDefault(); e.stopImmediatePropagation();
+          }, true);
           document.addEventListener('focusin', function (e) { if (e.isTrusted && isLoginField(e.target)) report(e.target); }, true);
           document.addEventListener('mousedown', function (e) {
             if (e.isTrusted && e.target === document.activeElement && isLoginField(e.target)) report(e.target);
           }, true);
           document.addEventListener('focusout', function (e) { if (isLoginField(e.target)) hide(); }, true);
-          document.addEventListener('input', function (e) { if (e.isTrusted && isLoginField(e.target)) hide(); }, true);
+          document.addEventListener('input', function (e) { if (e.isTrusted && isLoginField(e.target)) report(e.target); }, true);
           addEventListener('scroll', hide, { passive: true, capture: true });
           addEventListener('resize', hide);
 
@@ -248,7 +286,23 @@ public partial class MainWindow
         })(__ARGS__);
         """;
 
-    private sealed record PendingCredential(string Origin, string Username, string Password, DateTime Created);
+    private sealed record PendingCredential(string Origin, string Username, string Password, DateTime Created, string OldPassword = "", string Remembered = "")
+    {
+        public PasswordMatch.Decision Decide() => PasswordMatch.Decide(AppState.Vault.Entries, Origin, Username, Password, OldPassword, Remembered);
+    }
+
+    // İki adımlı girişte ilk sayfada yazılan hesap adı: aynı sekmede, aynı sitede ve birkaç dakika geçerlidir.
+    private (BrowserTab Tab, string Origin, string User, DateTime At)? _typedUser;
+
+    private void OnUsernameStep(string user)
+    {
+        if (_isPrivate || Current is not { } tab || user.Trim() is not { Length: > 0 and <= 200 } name) return;
+        var origin = VaultEntry.OriginOf(CurrentCore?.Source);
+        if (origin.Length > 0) _typedUser = (tab, origin, name, DateTime.UtcNow);
+    }
+
+    private string TypedUserFor(string origin)
+        => _typedUser is { } t && t.Tab == Current && DateTime.UtcNow - t.At < TimeSpan.FromMinutes(5) && PasswordMatch.SameSite(t.Origin, origin) ? t.User : "";
 
     private PendingCredential? _pending;
     private bool _pendingNavigated;
@@ -383,15 +437,19 @@ public partial class MainWindow
         var vault = AppState.Vault;
         if (!vault.Exists) return;
         var origin = VaultEntry.OriginOf(core.Source);
-        if (origin.Length == 0 || json.Length > 500) return;
+        if (origin.Length == 0 || json.Length > 1500) return;
 
         double x, y, w, h;
+        var typed = "";
+        var typingPassword = false;
         try
         {
             using var doc = System.Text.Json.JsonDocument.Parse(json);
             var r = doc.RootElement;
             x = r.GetProperty("x").GetDouble(); y = r.GetProperty("y").GetDouble();
             w = r.GetProperty("w").GetDouble(); h = r.GetProperty("h").GetDouble();
+            if (r.TryGetProperty("q", out var q)) typed = (q.GetString() ?? "").Trim();
+            typingPassword = r.TryGetProperty("t", out var t) && t.ValueKind == System.Text.Json.JsonValueKind.True;
         }
         catch { return; }
 
@@ -411,139 +469,63 @@ public partial class MainWindow
         if (vault.IsUnlocked)
         {
             matches = vault.FindForOrigin(origin);
-            if (matches.Count == 0) { HideFillPopup(); return; } // bu site için kayıt yoksa liste açılmaz
+            // Yazdıkça süzülür. Alan tam bir hesap adıysa (seçilmiş ya da doldurulmuş) bütün hesaplar gösterilir ki başkasına geçilebilsin.
+            if (typed.Length > 0 && !matches.Any(e => string.Equals(e.Username, typed, StringComparison.OrdinalIgnoreCase)))
+                matches = matches.Where(e => e.Username.StartsWith(typed, StringComparison.CurrentCultureIgnoreCase)).ToList();
+            if (matches.Count == 0 || typingPassword) { HideFillPopup(); return; } // bu site için kayıt yoksa ya da şifre elle yazılıyorsa liste açılmaz
         }
+        else if (typed.Length > 0 || typingPassword || afterUnlock) { HideFillPopup(); return; }
 
         System.Windows.Media.Brush Res(string k) => (System.Windows.Media.Brush)FindResource(k);
-        var list = new StackPanel { Margin = new Thickness(4) };
-        var siteIcon = tab.Favicon ?? SiteIcons.ImageFor(core.Source);
-        var host = Uri.TryCreate(origin, UriKind.Absolute, out var originUri) ? originUri.Host : origin;
-        if (host.StartsWith("www.", StringComparison.OrdinalIgnoreCase)) host = host[4..];
-
-        FrameworkElement SiteAvatar(int size)
+        System.Windows.Shapes.Path Glyph(string icon, string brush, double size) => new()
         {
-            var cr = new CornerRadius(size >= 26 ? 8 : 6);
-            if (siteIcon is not null)
-            {
-                var img = new Image { Source = siteIcon, Stretch = System.Windows.Media.Stretch.Uniform };
-                System.Windows.Media.RenderOptions.SetBitmapScalingMode(img, System.Windows.Media.BitmapScalingMode.HighQuality);
-                return new Border
-                {
-                    Width = size, Height = size, CornerRadius = cr,
-                    Background = System.Windows.Media.Brushes.White,
-                    Padding = new Thickness(size >= 26 ? 4 : 2),
-                    VerticalAlignment = VerticalAlignment.Center,
-                    Child = img,
-                };
-            }
-            var hHash = 17;
-            foreach (var ch in host) hHash = unchecked(hHash * 31 + ch);
-            var palette = new[] { "#4C8BF5", "#7C6BFF", "#3FB97C", "#E08B3C", "#E05A6D", "#38A3C7" };
-            var bg = (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(palette[(int)((uint)hHash % (uint)palette.Length)]);
-            var letter = host.Length > 0 ? char.ToUpperInvariant(host[0]).ToString() : "?";
-            return new Border
-            {
-                Width = size, Height = size, CornerRadius = cr,
-                Background = new System.Windows.Media.SolidColorBrush(bg),
-                VerticalAlignment = VerticalAlignment.Center,
-                Child = new TextBlock
-                {
-                    Text = letter, Foreground = System.Windows.Media.Brushes.White,
-                    FontSize = size * 0.48, FontWeight = FontWeights.SemiBold,
-                    HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
-                },
-            };
-        }
-
-        // Üst bilgi şeridi: site logosu + alan adı + Kasa etiketi
-        var head = new DockPanel { Margin = new Thickness(8, 6, 8, 6) };
-        var badge = new Border
-        {
-            Background = Res("BgField"), CornerRadius = new CornerRadius(6),
-            Padding = new Thickness(7, 2, 7, 2), VerticalAlignment = VerticalAlignment.Center,
-            Child = new TextBlock { Text = Loc.T("Kasa"), Foreground = Res("FgDim"), FontSize = 10.5, FontWeight = FontWeights.SemiBold },
+            Data = (System.Windows.Media.Geometry)FindResource(icon), Fill = Res(brush), Width = size, Height = size,
+            Stretch = System.Windows.Media.Stretch.Uniform, VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center,
         };
-        DockPanel.SetDock(badge, Dock.Right);
-        head.Children.Add(badge);
-        var headLeft = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-        var headIcon = SiteAvatar(20);
-        headIcon.Margin = new Thickness(0, 0, 8, 0);
-        headLeft.Children.Add(headIcon);
-        headLeft.Children.Add(new TextBlock { Text = host, Foreground = Res("FgMuted"), FontSize = 12.5, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
-        head.Children.Add(headLeft);
-        list.Children.Add(head);
-        list.Children.Add(new Border { Height = 1, Background = Res("Border"), Margin = new Thickness(6, 0, 6, 4) });
+        var list = new StackPanel();
+        _fillRows.Clear();
+        _fillIndex = -1;
 
-        if (origin.StartsWith("http://", StringComparison.Ordinal))
+        void Row(FrameworkElement leading, string title, string sub, bool hasTotp, Action action)
         {
-            list.Children.Add(new Border
-            {
-                Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromArgb(30, 229, 83, 83)),
-                CornerRadius = new CornerRadius(8),
-                Padding = new Thickness(10, 6, 10, 6),
-                Margin = new Thickness(4, 2, 4, 4),
-                Child = new TextBlock
-                {
-                    Text = Loc.T("Dikkat: bağlantı şifreli değil (HTTP)"),
-                    Foreground = Res("Danger"), FontSize = 12, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap,
-                },
-            });
-        }
-
-        Border AccountRow(FrameworkElement leading, string title, string sub, bool hasTotp, string trailingIcon, Action action, double titleSize = 13.5, FontWeight? weight = null)
-        {
-            var row = new Border { CornerRadius = new CornerRadius(9), Padding = new Thickness(10, 8, 10, 8), Background = System.Windows.Media.Brushes.Transparent, Cursor = Cursors.Hand };
+            var row = new Border { CornerRadius = new CornerRadius(4), Padding = new Thickness(10, 7, 12, 7), Background = System.Windows.Media.Brushes.Transparent, Cursor = Cursors.Hand };
             var grid = new Grid();
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(32) });
             grid.ColumnDefinitions.Add(new ColumnDefinition());
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            leading.Margin = new Thickness(0, 0, 11, 0);
+            leading.HorizontalAlignment = HorizontalAlignment.Left;
             grid.Children.Add(leading);
             var texts = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-            texts.Children.Add(new TextBlock { Text = title, Foreground = Res("Fg"), FontSize = titleSize, FontWeight = weight ?? FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
-            if (sub.Length > 0 || hasTotp)
-            {
-                var subRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 1, 0, 0) };
-                if (sub.Length > 0) subRow.Children.Add(new TextBlock { Text = sub, Foreground = Res("FgDim"), FontSize = 12, VerticalAlignment = VerticalAlignment.Center });
-                if (hasTotp)
-                {
-                    subRow.Children.Add(new Border
-                    {
-                        Background = Res("BgField"), CornerRadius = new CornerRadius(4),
-                        Padding = new Thickness(5, 1, 5, 1), Margin = new Thickness(sub.Length > 0 ? 8 : 0, 0, 0, 0),
-                        VerticalAlignment = VerticalAlignment.Center,
-                        Child = new TextBlock { Text = Loc.T("2FA"), Foreground = Res("Accent"), FontSize = 10, FontWeight = FontWeights.SemiBold },
-                    });
-                }
-                texts.Children.Add(subRow);
-            }
+            texts.Children.Add(new TextBlock { Text = title, Foreground = Res("Fg"), FontSize = 13, TextTrimming = TextTrimming.CharacterEllipsis });
+            if (sub.Length > 0) texts.Children.Add(new TextBlock { Text = sub, Foreground = Res("FgMuted"), FontSize = 12, Margin = new Thickness(0, 1, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis });
             Grid.SetColumn(texts, 1);
             grid.Children.Add(texts);
-            var trailing = new System.Windows.Shapes.Path
+            if (hasTotp)
             {
-                Data = (System.Windows.Media.Geometry)FindResource(trailingIcon),
-                Fill = Res("FgDim"), Width = 13, Height = 13, Stretch = System.Windows.Media.Stretch.Uniform,
-                Margin = new Thickness(10, 0, 2, 0), VerticalAlignment = VerticalAlignment.Center,
-            };
-            Grid.SetColumn(trailing, 2);
-            grid.Children.Add(trailing);
+                var badge = new Border
+                {
+                    Background = Res("BgField"), CornerRadius = new CornerRadius(4), Padding = new Thickness(5, 1, 5, 1), Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center,
+                    Child = new TextBlock { Text = Loc.T("2FA"), Foreground = Res("FgMuted"), FontSize = 11 },
+                };
+                Grid.SetColumn(badge, 2);
+                grid.Children.Add(badge);
+            }
             row.Child = grid;
-            row.MouseEnter += (_, _) => row.Background = Res("BgHover");
-            row.MouseLeave += (_, _) => row.Background = System.Windows.Media.Brushes.Transparent;
-            row.MouseLeftButtonDown += (_, ev) => { ev.Handled = true; HideFillPopup(); action(); };
+            var index = _fillRows.Count;
+            void Run() { HideFillPopup(); action(); }
+            _fillRows.Add((row, Run));
+            row.MouseEnter += (_, _) => SelectFillRow(index);
+            row.MouseLeftButtonDown += (_, ev) => { ev.Handled = true; Run(); };
             System.Windows.Automation.AutomationProperties.SetName(row, title);
-            return row;
+            list.Children.Add(row);
         }
+
+        if (origin.StartsWith("http://", StringComparison.Ordinal))
+            list.Children.Add(new TextBlock { Text = Loc.T("Dikkat: bağlantı şifreli değil (HTTP)"), Foreground = Res("Danger"), FontSize = 12, Margin = new Thickness(10, 6, 10, 6), TextWrapping = TextWrapping.Wrap });
 
         if (!vault.IsUnlocked)
         {
-            if (afterUnlock) return;
-            var lockBadge = new Border
-            {
-                Width = 28, Height = 28, CornerRadius = new CornerRadius(8), Background = Res("BgField"), VerticalAlignment = VerticalAlignment.Center,
-                Child = new System.Windows.Shapes.Path { Data = (System.Windows.Media.Geometry)FindResource("IconLock"), Fill = Res("Accent"), Width = 14, Height = 14, Stretch = System.Windows.Media.Stretch.Uniform },
-            };
-            list.Children.Add(AccountRow(lockBadge, Loc.T("Kayıtlı şifreleri kullan"), Loc.T("Şifre kasasının kilidini açın"), false, "IconChevronRight", async () =>
+            Row(Glyph("IconLock", "Accent", 16), Loc.T("Kayıtlı şifreleri kullan"), Loc.T("Şifre kasasının kilidini açın"), false, async () =>
             {
                 if (QuickUnlock.IsEnrolled)
                 {
@@ -560,51 +542,56 @@ public partial class MainWindow
                 await ShowVaultAsync(closeOnUnlock: true);
                 Activate();
                 if (AppState.Vault.IsUnlocked) ShowFillPopup(json, afterUnlock: true);
-            }));
+            });
         }
         else
         {
             foreach (var entry in matches.Take(6))
-            {
-                var e = entry;
-                list.Children.Add(AccountRow(SiteAvatar(28),
-                    e.Username.Length > 0 ? e.Username : Loc.T("(kullanıcı adı yok)"),
-                    "••••••••", !string.IsNullOrWhiteSpace(e.TotpSecret), "IconKey", () => FillAsync(e)));
-            }
+                Row(Glyph("IconKey", "FgMuted", 16), entry.Username.Length > 0 ? entry.Username : Loc.T("(kullanıcı adı yok)"), "••••••••", !string.IsNullOrWhiteSpace(entry.TotpSecret), () => FillAsync(entry));
             AppState.TouchVault();
         }
-        list.Children.Add(new Border { Height = 1, Background = Res("Border"), Margin = new Thickness(6, 4, 6, 4) });
-        var manageGlyph = new Border
-        {
-            Width = 28, Height = 20, VerticalAlignment = VerticalAlignment.Center,
-            Child = new System.Windows.Shapes.Path
-            {
-                Data = (System.Windows.Media.Geometry)FindResource("IconSettings"),
-                Fill = Res("FgMuted"), Width = 15, Height = 15, Stretch = System.Windows.Media.Stretch.Uniform,
-                HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
-            },
-        };
-        list.Children.Add(AccountRow(manageGlyph, Loc.T("Şifreleri yönet"), "", false, "IconChevronRight", OpenVaultTab, titleSize: 12.5, weight: FontWeights.Normal));
+        list.Children.Add(new Border { Height = 1, Background = Res("Border"), Margin = new Thickness(-4, 4, -4, 4) });
+        Row(Glyph("IconSettings", "FgMuted", 16), Loc.T("Şifreleri yönet"), "", false, OpenVaultTab);
 
         _fillPopup ??= new System.Windows.Controls.Primitives.Popup
         {
             AllowsTransparency = true, StaysOpen = true, Focusable = false,
             Placement = System.Windows.Controls.Primitives.PlacementMode.Relative,
         };
-        _fillPopup.IsOpen = false;
-        var minWidth = Math.Clamp(w * zoom, 280, 420);
+        var wasOpen = _fillPopup.IsOpen;
+        var minWidth = Math.Clamp(w * zoom, 260, 420);
         _fillPopup.PlacementTarget = tab.View;
-        _fillPopup.HorizontalOffset = Math.Clamp(x * zoom, 0, Math.Max(0, viewW - 280)) - 8;
-        _fillPopup.VerticalOffset = Math.Clamp((y + h) * zoom + 4, 0, Math.Max(0, viewH - 60)) - 8;
+        _fillPopup.HorizontalOffset = Math.Clamp(x * zoom, 0, Math.Max(0, viewW - minWidth)) - 8;
+        _fillPopup.VerticalOffset = Math.Clamp((y + h) * zoom + 2, 0, Math.Max(0, viewH - 60)) - 4;
         _fillPopup.Child = new Border
         {
             Background = Res("BgRaised"), BorderBrush = Res("Border"), BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(14), Padding = new Thickness(4), Margin = new Thickness(8),
+            CornerRadius = new CornerRadius(8), Padding = new Thickness(4), Margin = new Thickness(8, 4, 8, 12),
             MinWidth = minWidth, MaxWidth = 420, Child = list,
-            Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 20, ShadowDepth = 6, Opacity = 0.45, Color = System.Windows.Media.Colors.Black },
+            Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 16, ShadowDepth = 4, Opacity = 0.28, Direction = 270, Color = System.Windows.Media.Colors.Black },
         };
         _fillPopup.IsOpen = true;
-        Anim.FadeIn(_fillPopup.Child, -4, 120);
+        if (!wasOpen) Anim.FadeIn(_fillPopup.Child, -4, 120); // yazdıkça süzülürken titremesin
+    }
+
+    private readonly List<(Border Row, Action Run)> _fillRows = new();
+    private int _fillIndex = -1;
+
+    private void SelectFillRow(int index)
+    {
+        _fillIndex = index;
+        for (var i = 0; i < _fillRows.Count; i++)
+            _fillRows[i].Row.Background = i == index ? (System.Windows.Media.Brush)FindResource("BgHover") : System.Windows.Media.Brushes.Transparent;
+    }
+
+    /// <summary>Sayfadaki alandayken basılan ok, Enter ve Esc tuşları listeyi yönetir.</summary>
+    private void OnFillPopupKey(string key)
+    {
+        if (_fillPopup is not { IsOpen: true } || _fillRows.Count == 0) return;
+        if (key == "down") SelectFillRow((_fillIndex + 1) % _fillRows.Count);
+        else if (key == "up") SelectFillRow(_fillIndex <= 0 ? _fillRows.Count - 1 : _fillIndex - 1);
+        else if (key == "enter" && _fillIndex >= 0) _fillRows[_fillIndex].Run();
+        else if (key == "esc") HideFillPopup();
     }
 
     private void HideFillPopup()
@@ -659,9 +646,10 @@ public partial class MainWindow
     {
         var core = CurrentCore;
         // Sayfa bu arada değiştiyse (başka bir siteye geçildiyse) şifre o sayfaya asla gönderilmez.
-        if (core is null || VaultEntry.OriginOf(core.Source) != entry.Origin) return;
+        var origin = VaultEntry.OriginOf(core?.Source);
+        if (core is null || !PasswordMatch.CanFill(entry.Origin, origin)) return;
 
-        var args = System.Text.Json.JsonSerializer.Serialize(new[] { entry.Username, entry.Password, entry.Origin });
+        var args = System.Text.Json.JsonSerializer.Serialize(new[] { entry.Username, entry.Password, origin });
         string result;
         try { result = await core.ExecuteScriptAsync(FillScript.Replace("__ARGS__", args)); }
         catch { result = "false"; }
@@ -670,7 +658,7 @@ public partial class MainWindow
 
     // ---- Giriş yapılınca: kaydetmeyi öner
 
-    private static (string User, string Password)? ParseCredentials(string json)
+    private static (string User, string Password, string Old)? ParseCredentials(string json)
     {
         if (json.Length is 0 or > 4096) return null;
         try
@@ -679,8 +667,9 @@ public partial class MainWindow
             var root = document.RootElement;
             var user = root.GetProperty("u").GetString() ?? "";
             var password = root.GetProperty("p").GetString() ?? "";
-            if (password.Length is 0 or > 512 || user.Length > 512) return null;
-            return (user, password);
+            var old = root.TryGetProperty("o", out var o) ? o.GetString() ?? "" : "";
+            if (password.Length is 0 or > 512 || user.Length > 512 || old.Length > 512) return null;
+            return (user, password, old);
         }
         catch
         {
@@ -697,15 +686,16 @@ public partial class MainWindow
         var origin = VaultEntry.OriginOf(CurrentCore.Source); // sayfanın verdiği değil, tarayıcının bildiği adres
         if (origin.Length == 0 || _dismissedOrigins.Contains(origin) || _prefs.NeverSavePasswordOrigins.Contains(origin)) return;
 
+        var pending = new PendingCredential(origin, credentials.User, credentials.Password, DateTime.UtcNow, credentials.Old, TypedUserFor(origin));
+        _typedUser = null; // ad yalnızca hemen ardından gelen şifre içindir, sonraki formda başka hesap olabilir
         var vault = AppState.Vault;
         if (vault.IsUnlocked)
         {
-            var existing = vault.FindForOrigin(origin).FirstOrDefault(x => x.Username == credentials.User);
-            if (existing is not null && existing.Password == credentials.Password) return; // zaten kayıtlı ve aynı
+            if (pending.Decide().Action == PasswordMatch.Action.None) return; // zaten kayıtlı ve aynı
             AppState.TouchVault();
         }
 
-        _pending = new PendingCredential(origin, credentials.User, credentials.Password, DateTime.UtcNow);
+        _pending = pending;
         _pendingNavigated = false;
 
         // Giriş çoğu zaman yeni bir sayfaya götürür: o zaman çubuk yeni sayfa yüklenince çıkar. Sayfa değişmezse kısa bir süre sonra.
@@ -726,7 +716,7 @@ public partial class MainWindow
         if (DateTime.UtcNow - pending.Created > TimeSpan.FromSeconds(30)) { _pending = null; return; } // bayatladı
 
         var host = Uri.TryCreate(pending.Origin, UriKind.Absolute, out var uri) ? uri.Host : pending.Origin;
-        var who = pending.Username.Length > 0 ? pending.Username : "kullanıcı adı yok";
+        var who = pending.Username.Length > 0 ? pending.Username : pending.Remembered.Length > 0 ? pending.Remembered : Loc.T("kullanıcı adı yok");
         var vault = AppState.Vault;
 
         if (!vault.Exists)
@@ -738,11 +728,20 @@ public partial class MainWindow
         if (!vault.IsUnlocked)
         {
             ShowInfoBar(Loc.Fmt(Loc.T("{0} için şifre ({1}) kaydedilsin mi? Kasa kilitli."), host, who), "Kilidi aç ve kaydet",
-                async () => { await ShowVaultAsync(); SavePending(); }, "Bu site için hiçbir zaman", NeverSaveForPending);
+                async () => { await UnlockForPendingAsync(); }, "Bu site için hiçbir zaman", NeverSaveForPending);
             return;
         }
 
-        var existing = vault.FindForOrigin(pending.Origin).FirstOrDefault(x => x.Username == pending.Username);
+        var decision = pending.Decide();
+        if (decision.Action == PasswordMatch.Action.None) { _pending = null; return; }
+        if (decision.Action == PasswordMatch.Action.Choose)
+        {
+            // Sayfa hesap adını söylemedi ve bu sitede birden çok hesap var: yanlış kaydın üzerine yazmamak için sorulur.
+            ShowInfoBar(Loc.Fmt("{0} için yeni şifre hangi hesaba kaydedilsin?", host), null, null, "Hesap seç ▾", () => ShowAccountChoice(decision.Candidates));
+            return;
+        }
+        var existing = decision.Entry;
+        if (existing is not null) who = existing.Username.Length > 0 ? existing.Username : Loc.T("kullanıcı adı yok");
         var insecure = pending.Origin.StartsWith("http://", StringComparison.Ordinal) ? " (dikkat: bağlantı şifreli değil)" : "";
         ShowInfoBar((existing is null ? Loc.Fmt("{0} için şifre ({1}) kasaya kaydedilsin mi?", host, who) : Loc.Fmt("{0} için kayıtlı şifre ({1}) güncellensin mi?", host, who)) + insecure,
             existing is null ? "Kaydet" : "Güncelle", SavePending, "Bu site için hiçbir zaman", NeverSaveForPending);
@@ -753,10 +752,51 @@ public partial class MainWindow
         var pending = _pending;
         var vault = AppState.Vault;
         if (pending is null || !vault.IsUnlocked) return;
-        vault.AddOrUpdate(pending.Origin, pending.Username, pending.Password);
+        var decision = pending.Decide();
+        if (decision.Action == PasswordMatch.Action.Choose) { ShowPendingBar(); return; }
         _pending = null;
         AppState.TouchVault();
-        ShowToast("Şifre kasaya kaydedildi.");
+        if (decision.Action == PasswordMatch.Action.Add) vault.AddOrUpdate(pending.Origin, decision.Username, pending.Password);
+        else if (decision.Entry is { } entry) vault.ChangePassword(entry.Id, pending.Password);
+        ShowToast(decision.Action == PasswordMatch.Action.Update ? "Kayıtlı şifre güncellendi." : "Şifre kasaya kaydedildi.");
+    }
+
+    /// <summary>Kasa açılınca, hangi hesabın değişeceği formdan kesin değilse kaydetmeden önce yeniden sorulur.</summary>
+    private async Task UnlockForPendingAsync()
+    {
+        if (_pending is not { } pending) return;
+        await ShowVaultAsync(closeOnUnlock: true);
+        if (!AppState.Vault.IsUnlocked || _pending != pending) return;
+        var decision = pending.Decide();
+        if (pending.Username.Length == 0 && pending.Remembered.Length == 0 && pending.OldPassword.Length == 0 && decision.Entry is not null)
+        {
+            _pending = pending with { Created = DateTime.UtcNow };
+            ShowPendingBar();
+        }
+        else SavePending();
+    }
+
+    private void ShowAccountChoice(IReadOnlyList<VaultEntry> accounts)
+    {
+        var menu = new ContextMenu { PlacementTarget = InfoSecondary, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
+        void Item(string text, Action save)
+        {
+            var item = new MenuItem { Header = new TextBlock { Text = text } }; // düz metin: adın içindeki "_" kısayol harfi sayılmasın
+            item.Click += (_, _) =>
+            {
+                HideInfoBar();
+                if (_pending is not { } pending || !AppState.Vault.IsUnlocked) return;
+                _pending = null;
+                save();
+                AppState.TouchVault();
+                ShowToast("Kayıtlı şifre güncellendi.");
+            };
+            menu.Items.Add(item);
+        }
+        var password = _pending?.Password ?? "";
+        foreach (var account in accounts)
+            Item(account.Username.Length > 0 ? account.Username : Loc.T("(kullanıcı adı yok)"), () => AppState.Vault.ChangePassword(account.Id, password));
+        menu.IsOpen = true;
     }
 
     private void NeverSaveForPending()

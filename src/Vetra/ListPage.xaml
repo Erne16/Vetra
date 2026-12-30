@@ -22,7 +22,7 @@
                         ToolTip="Her siteden yalnızca kendi simgesi istenir (Ayarlar > Ağ günlüğü'nde görünür)."/>
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                     <TextBlock x:Name="TitleText" FontSize="22" FontWeight="SemiBold" Foreground="{DynamicResource Fg}" VerticalAlignment="Center"/>
-                    <Border Background="{DynamicResource BgField}" CornerRadius="10" Padding="10,3" Margin="12,2,0,0" VerticalAlignment="Center">
+                    <Border Background="{DynamicResource BgField}" CornerRadius="8" Padding="10,3" Margin="12,2,0,0" VerticalAlignment="Center">
                         <TextBlock x:Name="CountText" FontSize="12" Foreground="{DynamicResource FgMuted}"/>
                     </Border>
                 </StackPanel>
@@ -30,7 +30,7 @@
 
             <!-- Arama kutusu ve tarih filtre hapları -->
             <StackPanel Grid.Row="1" Margin="0,0,0,12">
-                <Border Background="{DynamicResource BgField}" BorderBrush="{DynamicResource Border}" BorderThickness="1" CornerRadius="11" Height="42">
+                <Border Background="{DynamicResource BgField}" BorderBrush="{DynamicResource Border}" BorderThickness="1" CornerRadius="7" Height="42">
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto"/>
@@ -116,7 +116,7 @@
                                 </TextBlock>
 
                                 <!-- Kayıt satırı -->
-                                <Border x:Name="RowCard" CornerRadius="10" Padding="12,9" BorderThickness="1"
+                                <Border x:Name="RowCard" CornerRadius="8" Padding="12,9" BorderThickness="1"
                                         BorderBrush="{DynamicResource Border}" Background="{DynamicResource BgRaised}"
                                         Margin="0,0,0,4" Cursor="Hand" MouseLeftButtonUp="Row_MouseLeftButtonUp">
                                     <Border.Style>

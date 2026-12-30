@@ -99,7 +99,7 @@ public partial class MainWindow
                     Background = Res("BgRaised"),
                     BorderBrush = Res("Border"),
                     BorderThickness = new Thickness(1),
-                    CornerRadius = new CornerRadius(10),
+                    CornerRadius = new CornerRadius(8),
                     Padding = new Thickness(16, 12, 16, 12),
                     Margin = new Thickness(0, 0, 0, 10),
                     Opacity = item.IsRead ? 0.65 : 1.0,

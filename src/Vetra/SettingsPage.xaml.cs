@@ -33,8 +33,8 @@ public partial class SettingsPage : UserControl
     };
     private static readonly int[] AutoLockMinutes = { 0, 1, 5, 15, 30, 60 };
     private static readonly string[] AutoLockLabels = { "Hiçbir zaman (önerilmez)", "1 dakika", "5 dakika", "15 dakika", "30 dakika", "1 saat" };
-    private static readonly int[] SleepMinutesOptions = { 5, 15, 30, 60 };
-    private static readonly string[] SleepMinutesLabels = { "5 dakika", "15 dakika", "30 dakika", "1 saat" };
+    private static readonly int[] SleepMinutesOptions = { 15, 30, 60, 120, 240 };
+    private static readonly string[] SleepMinutesLabels = { "15 dakika", "30 dakika", "1 saat", "2 saat", "4 saat" };
     private static readonly double[] DefaultZoomOptions = { 0.75, 0.80, 0.90, 1.0, 1.10, 1.25, 1.50 };
     private static readonly string[] DefaultZoomLabels = { "%75", "%80", "%90", "%100", "%110", "%125", "%150" };
     private static readonly string[] PermissionLabels = { "Sor", "Engelle", "İzin ver" };
@@ -1015,7 +1015,7 @@ public partial class SettingsPage : UserControl
         {
             var outer = new Border
             {
-                CornerRadius = new CornerRadius(10),
+                CornerRadius = new CornerRadius(8),
                 BorderThickness = new Thickness(1),
                 Padding = new Thickness(10),
             };
@@ -1174,7 +1174,7 @@ public partial class SettingsPage : UserControl
         {
             var card = new Border
             {
-                Width = 112, Height = 86, CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(1),
+                Width = 112, Height = 86, CornerRadius = new CornerRadius(8), BorderThickness = new Thickness(1),
                 Margin = new Thickness(0, 0, 10, 10), Padding = new Thickness(6),
             };
             card.SetResourceReference(Border.BorderBrushProperty, "Border");
@@ -1280,7 +1280,7 @@ public partial class SettingsPage : UserControl
             var outer = new Border
             {
                 Width = 104,
-                CornerRadius = new CornerRadius(10),
+                CornerRadius = new CornerRadius(8),
                 BorderThickness = new Thickness(1),
                 Padding = new Thickness(8),
                 Margin = new Thickness(0, 0, 10, 10),
@@ -1840,7 +1840,7 @@ public partial class SettingsPage : UserControl
                 Background = bg,
                 BorderBrush = border,
                 BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(12),
+                CornerRadius = new CornerRadius(8),
                 Padding = new Thickness(10, 3, 5, 3),
                 Margin = new Thickness(0, 0, 6, 6),
                 Child = row,

@@ -95,6 +95,7 @@ public partial class App : Application
         }
 
         base.OnStartup(e);
+        _ = Task.Run(DefaultBrowser.RepairRegistration);
         if (appUrl is not null)
             new MainWindow(isPrivate: false, startUrl: appUrl, appMode: true).Show();
         else

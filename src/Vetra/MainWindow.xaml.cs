@@ -232,29 +232,6 @@ public partial class MainWindow : Window
     private static readonly int? SleepSecondsOverride = int.TryParse(Environment.GetEnvironmentVariable("VETRA_SLEEP_SECONDS"), out var seconds) && seconds > 0
         ? seconds : null;
 
-    /// <summary>Bir dakikada bir: seçilen süre boyunca arka planda duran, ses çalmayan ve istisna dışı sekmeleri uyutur.</summary>
-    private void SleepIdleTabs()
-    {
-        if (!_prefs.SleepingTabs) return;
-        var sleepAfter = SleepSecondsOverride is { } secs
-            ? TimeSpan.FromSeconds(secs)
-            : TimeSpan.FromMinutes(_prefs.EffectiveSleepMinutes());
-        foreach (var tab in _tabs.ToList())
-        {
-            if (tab == Current || tab == Current?.SplitPartner || tab.IsSleeping || tab.Page is not null) continue;
-            if (DateTime.UtcNow - tab.LastActiveUtc < sleepAfter) continue;
-            if (tab.View.CoreWebView2 is not { } core || tab.IsLoading) continue;
-            if (!IsWebAddress(core.Source) || _prefs.IsSleepExcludedFor(HostOf(core.Source))) continue;
-            try
-            {
-                if (core.IsDocumentPlayingAudio) continue; // müzik/video çalan sekme uyutulmaz
-                tab.LazyUrl = core.Source;
-                tab.IsSleeping = true;
-                tab.View.Sleep();
-            }
-            catch { /* uyutulamazsa açık kalır */ }
-        }
-    }
     private string? _lastShieldText;
 
     // Kozmetik betiği: aynı CSS nesnesi için (siteye özel kuralı olmayan sitelerde hep aynı nesne döner) yeniden üretilmez.
@@ -339,6 +316,7 @@ public partial class MainWindow : Window
             }
             DebugTrace.Mark("oturum/sekmeler eklendi");
             if (!_appMode) _sessionRestored = true;
+            if (!_isPrivate && !_appMode) KeepSessionSaved();
             var pendingUrl = _startUrl ?? (_isPrivate ? null : App.PendingUrl);
             App.PendingUrl = null;
             if (pendingUrl is not null) await AddTabAsync(pendingUrl, container: _startContainer); // başka uygulamadan tıklanan ya da sürüklenen bağlantı
@@ -457,47 +435,6 @@ public partial class MainWindow : Window
     // Uygulama açıldığında oturum bir kez geri yüklenir (Ctrl+N ile açılan ek pencereler geri yüklemez).
     private static bool _sessionRestored;
     private static bool _extensionsSynced;
-
-    /// <summary>
-    /// Kapanırken açık sekmeleri kaydeder. Yalnızca "kaldığım yerden devam et" seçiliyse ve çıkışta geçmiş
-    /// silinmeyecekse yapılır; aksi halde eski kayıt da temizlenir, böylece silinmesi istenen adresler kalmaz.
-    /// </summary>
-    private void SaveSession()
-    {
-        try
-        {
-            if (_prefs.StartupMode != "restore" || _prefs.ClearHistoryOnExit)
-            {
-                SessionStore.Clear();
-                return;
-            }
-            var tabs = new List<SessionTab>();
-            var selected = 0;
-            foreach (var tab in _tabs)
-            {
-                if (tab.NoTrace) continue;
-                string? source = null;
-                try { source = tab.View.CoreWebView2?.Source; } catch { }
-                if (tab.LazyUrl is not null) source = tab.LazyUrl; // henüz yüklenmemiş (tembel) sekme de kaydedilir
-                if (!IsWebAddress(source)) continue;
-                if (tab == Current) selected = tabs.Count;
-                tabs.Add(new SessionTab
-                {
-                    Url = source!,
-                    GroupName = tab.GroupName,
-                    GroupColor = tab.GroupColor,
-                    Pinned = tab.IsPinned,
-                    Title = tab.Title,
-                    Workspace = tab.Workspace,
-                });
-            }
-            SessionStore.Save(tabs, selected);
-        }
-        catch
-        {
-            // Oturum kaydedilemese de kapanış engellenmemeli.
-        }
-    }
 
     private void Window_Closed(object? sender, EventArgs e)
     {

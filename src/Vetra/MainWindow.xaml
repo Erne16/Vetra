@@ -420,7 +420,7 @@
         <!-- Adres çubuğu önerileri (yer imleri ve geçmişten, yalnızca yerel) -->
         <Popup x:Name="SuggestPopup" PlacementTarget="{Binding ElementName=AddressPill}" Placement="Bottom" VerticalOffset="4"
                StaysOpen="True" AllowsTransparency="True" Focusable="False">
-            <Border Background="{DynamicResource BgRaised}" BorderBrush="{DynamicResource Border}" BorderThickness="1" CornerRadius="12" Padding="6"
+            <Border Background="{DynamicResource BgRaised}" BorderBrush="{DynamicResource Border}" BorderThickness="1" CornerRadius="8" Padding="6"
                     Width="{Binding ActualWidth, ElementName=AddressPill}">
                 <ListBox x:Name="SuggestList" Background="Transparent" BorderThickness="0" Focusable="False"
                          PreviewMouseLeftButtonUp="SuggestList_Click" ScrollViewer.HorizontalScrollBarVisibility="Disabled">

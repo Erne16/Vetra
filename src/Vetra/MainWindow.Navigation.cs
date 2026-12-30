@@ -380,6 +380,8 @@ public partial class MainWindow
         if (command == "vault-form") { OnLoginFormDetected(); return; }
         if (command == "vault-focus") { ShowFillPopup(sep < 0 ? "" : body[(sep + 1)..]); return; }
         if (command == "vault-blur") { HideFillPopupSoon(); return; }
+        if (command == "vault-key") { OnFillPopupKey(sep < 0 ? "" : body[(sep + 1)..]); return; }
+        if (command == "vault-user") { OnUsernameStep(sep < 0 ? "" : body[(sep + 1)..]); return; }
         if (command == "vault-save") { OnCredentialsSubmitted(sep < 0 ? "" : body[(sep + 1)..]); return; }
         if (command == "pick") { if (!isStartPageMessage) HandlePickedSelector(sep < 0 ? "" : body[(sep + 1)..]); return; }
         if (command == "allowphishing") { AllowPhishingOnce(); return; }

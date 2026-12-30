@@ -365,7 +365,7 @@ public partial class MainWindow
             var card = new Border
             {
                 Background = Res("BgField"), BorderBrush = Res("Border"), BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(12), Padding = new Thickness(12, 10, 12, 10), Margin = new Thickness(0, 0, 0, 8),
+                CornerRadius = new CornerRadius(8), Padding = new Thickness(12, 10, 12, 10), Margin = new Thickness(0, 0, 0, 8),
             };
             var box = new StackPanel();
 

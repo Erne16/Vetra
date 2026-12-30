@@ -127,48 +127,51 @@ public static class VaultPopup
                 return;
             }
 
-            // Açık
-            var header = new Grid();
-            header.ColumnDefinitions.Add(new ColumnDefinition());
-            header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            header.Children.Add(Text("Şifre kasası", 16, weight: FontWeights.SemiBold));
-            var count = Text(Loc.Fmt("{0} şifre", vault.Entries.Count), 12.5, "FgMuted");
-            Grid.SetColumn(count, 1);
-            count.VerticalAlignment = VerticalAlignment.Center;
-            header.Children.Add(count);
+            // Açık: hesaba tıklamak doldurur, sağdaki simgeler kopyalar; kalan işlemler altta tek tek satırdır.
+            root.Margin = new Thickness(0, 12, 0, 4);
+            var header = new DockPanel { LastChildFill = false, Margin = new Thickness(16, 0, 10, 4) };
+            header.Children.Add(Text("Şifreler", 20, weight: FontWeights.SemiBold));
+            var lockBtn = DownloadRow.IconBtn("IconLock", "Kilitle", _ => { vault.Lock(); root.Margin = new Thickness(18); Render(); });
+            DockPanel.SetDock(lockBtn, Dock.Right);
+            header.Children.Add(lockBtn);
             root.Children.Add(header);
+
+            Button Line(string icon, string text, string sub, Action action)
+            {
+                var content = new DockPanel();
+                content.Children.Add(new System.Windows.Shapes.Path { Data = (Geometry)Application.Current.FindResource(icon), Fill = Res("FgMuted"), Width = 16, Height = 16, Stretch = Stretch.Uniform, Margin = new Thickness(0, 0, 14, 0), VerticalAlignment = VerticalAlignment.Center });
+                var texts = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+                texts.Children.Add(new TextBlock { Text = text, Foreground = Res("Fg"), FontSize = 13, TextTrimming = TextTrimming.CharacterEllipsis });
+                if (sub.Length > 0) texts.Children.Add(new TextBlock { Text = sub, Foreground = Res("FgMuted"), FontSize = 12, Margin = new Thickness(0, 1, 0, 0) });
+                content.Children.Add(texts);
+                var b = new Button { Style = (Style)Application.Current.FindResource("RowButton"), Padding = new Thickness(12, 8, 12, 8), Margin = new Thickness(4, 0, 4, 0), Content = content };
+                b.Click += (_, _) => action();
+                System.Windows.Automation.AutomationProperties.SetName(b, text);
+                return b;
+            }
+            Border Rule() => new() { Height = 1, Background = Res("Border"), Margin = new Thickness(0, 4, 0, 4) };
 
             var origin = VaultEntry.OriginOf(currentUrl);
             var matches = origin.Length > 0 ? vault.FindForOrigin(origin) : new List<VaultEntry>();
             if (matches.Count == 0)
+                root.Children.Add(Text(origin.Length > 0 ? "Bu site için kayıtlı hesap yok." : "Bu sayfada kullanılacak hesap yok.", 13, "FgMuted", margin: new Thickness(16, 6, 16, 12)));
+            foreach (var entry in matches)
             {
-                root.Children.Add(Text(origin.Length > 0 ? "Bu site için kayıtlı hesap yok." : "Bu sayfada kullanılacak hesap yok.", 12.5, "FgMuted", margin: new Thickness(0, 12, 0, 12)));
-            }
-            else
-            {
-                root.Children.Add(Text("Bu site için", 12, "FgMuted", margin: new Thickness(0, 12, 0, 4)));
-                foreach (var entry in matches)
-                {
-                    var row = new Border { Background = Res("BgField"), CornerRadius = new CornerRadius(10), Padding = new Thickness(12, 10, 12, 10), Margin = new Thickness(0, 0, 0, 6) };
-                    var inner = new StackPanel();
-                    inner.Children.Add(Text(entry.Username.Length > 0 ? entry.Username : "(kullanıcı adı yok)", 13.5, weight: FontWeights.SemiBold));
-                    var buttons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 8, 0, 0) };
-                    var e = entry;
-                    buttons.Children.Add(Btn("Doldur", () => { popup?.CloseOnce(); fill(e); }));
-                    buttons.Children.Add(Btn("Kullanıcıyı kopyala", () => { Clipboard.SetText(e.Username); }));
-                    buttons.Children.Add(Btn("Şifreyi kopyala", () => { SecretClipboard.Copy(e.Password); AppState.TouchVault(); }));
-                    inner.Children.Add(buttons);
-                    row.Child = inner;
-                    root.Children.Add(row);
-                }
+                var e = entry;
+                var row = new DockPanel { Margin = new Thickness(0, 0, 10, 0) };
+                var copyPass = DownloadRow.IconBtn("IconCopy", "Şifreyi kopyala", _ => { SecretClipboard.Copy(e.Password); AppState.TouchVault(); });
+                var copyUser = DownloadRow.IconBtn("IconUser", "Kullanıcıyı kopyala", _ => { try { Clipboard.SetText(e.Username); } catch { /* pano başka uygulamada açık */ } });
+                DockPanel.SetDock(copyPass, Dock.Right); DockPanel.SetDock(copyUser, Dock.Right);
+                row.Children.Add(copyPass); row.Children.Add(copyUser);
+                row.Children.Add(Line("IconKey", e.Username.Length > 0 ? e.Username : Loc.T("(kullanıcı adı yok)"), Loc.T("Bu sayfaya doldur"), () => { popup?.CloseOnce(); fill(e); }));
+                root.Children.Add(row);
             }
 
-            var footer = new WrapPanel { Margin = new Thickness(0, 6, 0, 0) };
-            footer.Children.Add(Btn("Şifre yöneticisini aç", () => { popup?.CloseOnce(); openManager(); }));
-            footer.Children.Add(Btn("Kilitle", () => { vault.Lock(); Render(); }));
+            root.Children.Add(Rule());
+            root.Children.Add(Line("IconSettings", Loc.T("Şifre yöneticisini aç"), Loc.Fmt("{0} şifre", vault.Entries.Count), () => { popup?.CloseOnce(); openManager(); }));
             if (helloAvailable && !QuickUnlock.IsEnrolled)
             {
-                var enable = Btn("Windows PIN'iyle açmayı aç", () => { }, primary: false);
+                Button enable = null!;
                 async void Enroll()
                 {
                     enable.IsEnabled = false;
@@ -181,15 +184,14 @@ public static class VaultPopup
                     Render();
                     root.Children.Add(Text(ok ? "Tamam: bundan sonra kasa Windows PIN'inizle açılır."
                         : "Etkinleştirilemedi" + (QuickUnlock.LastError.Length > 0 ? " (" + QuickUnlock.LastError + ")" : "") + ".",
-                        12.5, ok ? "FgMuted" : "Danger", margin: new Thickness(0, 10, 0, 0)));
+                        12.5, ok ? "FgMuted" : "Danger", margin: new Thickness(16, 6, 16, 10)));
                 }
-                enable.Click += (_, _) => Enroll();
-                footer.Children.Add(enable);
+                enable = Line("IconLock", Loc.T("Windows PIN'iyle açmayı aç"), "", Enroll);
+                root.Children.Add(enable);
             }
-            root.Children.Add(footer);
         }
 
-        popup = new PopupWindow(owner, anchor, root, 420);
+        popup = new PopupWindow(owner, anchor, root, 360);
         Render();
         await popup.ShowAsync();
         AppState.TouchVault();

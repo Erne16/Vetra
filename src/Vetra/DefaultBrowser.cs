@@ -27,9 +27,25 @@ public static class DefaultBrowser
         catch { return false; }
     }
 
+    /// <summary>Kurulu Vetra açılırken: kayıt eski ya da taşınmış bir kopyayı gösteriyorsa kurulu olana çevrilir. Kayıt yoksa hiçbir şey yapılmaz.</summary>
+    public static void RepairRegistration()
+    {
+        try { if (BrowserRegistration.NeedsRepair(RegisteredCommand(), ExePath, Installer.InstalledExe)) Register(); }
+        catch { /* düzeltilemezse Ayarlar'dan yeniden varsayılan yapılabilir */ }
+    }
+
+    private static string? RegisteredCommand()
+    {
+        using var key = Registry.CurrentUser.OpenSubKey(@"Software\Classes\" + ProgId + @"\shell\open\command");
+        return key?.GetValue("") as string;
+    }
+
+    /// <summary>Kurulumdan sonra: daha önce tarayıcı olarak kaydedilmişse kayıt kurulu kopyayı göstersin.</summary>
+    public static void PointToInstalled() { if (RegisteredCommand() is not null) Register(); }
+
     public static void Register()
     {
-        var exe = ExePath;
+        var exe = BrowserRegistration.TargetExe(ExePath, Installer.InstalledExe, File.Exists(Installer.InstalledExe));
         var command = $"\"{exe}\" \"%1\"";
 
         using (var prog = Registry.CurrentUser.CreateSubKey(@"Software\Classes\" + ProgId))

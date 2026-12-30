@@ -72,7 +72,7 @@ public partial class MainWindow
                 var host = HostOf(url) ?? url;
                 if (host.StartsWith("www.", StringComparison.OrdinalIgnoreCase)) host = host[4..];
                 var title = string.IsNullOrWhiteSpace(h.Title) ? host : h.Title;
-                var row = new Border { Padding = new Thickness(10, 8, 8, 8), Margin = new Thickness(0, 0, 0, 6), CornerRadius = new CornerRadius(10), Background = Res("BgField"), BorderBrush = Res("Border"), BorderThickness = new Thickness(1), Cursor = Cursors.Hand, ToolTip = url };
+                var row = new Border { Padding = new Thickness(10, 8, 8, 8), Margin = new Thickness(0, 0, 0, 6), CornerRadius = new CornerRadius(8), Background = Res("BgField"), BorderBrush = Res("Border"), BorderThickness = new Thickness(1), Cursor = Cursors.Hand, ToolTip = url };
                 var grid = new Grid();
                 grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
                 grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });

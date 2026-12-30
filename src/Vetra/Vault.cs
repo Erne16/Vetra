@@ -404,6 +404,18 @@ public sealed class PasswordVault
         return true;
     }
 
+    /// <summary>Var olan kaydın yalnızca şifresini değiştirir; not, doğrulama kodu ve ad kalır.</summary>
+    public bool ChangePassword(string id, string password)
+    {
+        EnsureUnlocked();
+        if (_entries.FirstOrDefault(e => e.Id == id) is not { } entry) return false;
+        entry.Password = password;
+        entry.Modified = DateTime.UtcNow;
+        RefreshMemorySecrets();
+        Save();
+        return true;
+    }
+
     public void Update(VaultEntry entry)
     {
         EnsureUnlocked();
@@ -459,13 +471,13 @@ public sealed class PasswordVault
         return (added, updated);
     }
 
-    /// <summary>Doldurma için: yalnızca kaynağı birebir aynı olan kayıtlar (şema, alan adı ve port).</summary>
+    /// <summary>Doldurma için: kaynağı aynı olan kayıtlar (şema, alan adı ve port; https'te yalnızca "www." farkı kabul edilir).</summary>
     public IReadOnlyList<VaultEntry> FindForOrigin(string origin)
     {
         EnsureUnlocked();
         origin = (origin ?? "").Trim().ToLowerInvariant();
         if (origin.Length == 0) return Array.Empty<VaultEntry>();
-        return _entries.Where(e => e.Origin == origin).OrderBy(e => e.Username, StringComparer.OrdinalIgnoreCase).ToList();
+        return _entries.Where(e => PasswordMatch.CanFill(e.Origin, origin)).OrderBy(e => e.Origin == origin ? 0 : 1).ThenBy(e => e.Username, StringComparer.OrdinalIgnoreCase).ToList();
     }
 
     /// <summary>Kasa açıkken, verilen parolanın ana parola olup olmadığını denetler. Ana parola yoksa false.</summary>

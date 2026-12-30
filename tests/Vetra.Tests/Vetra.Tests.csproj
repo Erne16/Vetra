@@ -26,8 +26,10 @@
     <Compile Include="..\..\src\Vetra\PasswordHealth.cs" Link="Src\PasswordHealth.cs" />
     <Compile Include="..\..\src\Vetra\Cef\EnginePolicies.cs" Link="Src\EnginePolicies.cs" />
     <Compile Include="..\..\src\Vetra\Storage.cs" Link="Src\Storage.cs" />
+    <Compile Include="..\..\src\Vetra\BrowserRegistration.cs" Link="Src\BrowserRegistration.cs" />
     <Compile Include="..\..\src\Vetra\BuiltinRules.cs" Link="Src\BuiltinRules.cs" />
     <Compile Include="..\..\src\Vetra\Vault.cs" Link="Src\Vault.cs" />
+    <Compile Include="..\..\src\Vetra\PasswordMatch.cs" Link="Src\PasswordMatch.cs" />
     <Compile Include="..\..\src\Vetra\CookieVault.cs" Link="Src\CookieVault.cs" />
     <Compile Include="..\..\src\Vetra\Extensions.Package.cs" Link="Src\Extensions.Package.cs" />
     <Compile Include="..\..\src\Vetra\SafePaths.cs" Link="Src\SafePaths.cs" />

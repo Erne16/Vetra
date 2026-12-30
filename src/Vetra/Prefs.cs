@@ -54,8 +54,8 @@ public sealed class Prefs
     /// <summary>Uzun süre kullanılmayan arka plan sekmeleri uyutulur (bellek ve işlemci kazancı).</summary>
     public bool SleepingTabs { get; set; } = true;
 
-    /// <summary>Sekme uyutma süresi (dakika): 5, 15, 30 veya 60.</summary>
-    public int SleepTabsMinutes { get; set; } = 5;
+    /// <summary>Sekme uyutma süresi (dakika): 15, 30, 60, 120 veya 240. Uyuyan sekme dönünce baştan yüklenir, bu yüzden varsayılan uzundur.</summary>
+    public int SleepTabsMinutes { get; set; } = 120;
 
     /// <summary>Asla uyutulmayacak siteler (ör. music.youtube.com, web.whatsapp.com).</summary>
     public List<string> SleepExcludedHosts { get; set; } = new();
@@ -407,6 +407,12 @@ public sealed class Prefs
             // 2. sürüm: Vetra kapanınca açık sekmeler varsayılan olarak geri gelir.
             prefs.StartupMode = "restore";
             prefs.SettingsVersion = 2;
+        }
+        if (prefs.SettingsVersion < 3)
+        {
+            // 3. sürüm: 5 dakika sonra uyutulan sekmeler her dönüşte baştan yükleniyordu; eski varsayılan yenisiyle değişir, seçilmiş süreler kalır.
+            if (prefs.SleepTabsMinutes <= 5) prefs.SleepTabsMinutes = 120;
+            prefs.SettingsVersion = 3;
             try { prefs.Save(); } catch { /* yazılamazsa bir sonraki açılışta yeniden denenir */ }
         }
         return prefs;
@@ -474,7 +480,7 @@ public sealed class Prefs
         if (allowed && PopupAllowedHosts.Count < 500) PopupAllowedHosts.Add(host.ToLowerInvariant());
     }
 
-    public int EffectiveSleepMinutes() => SleepTabsMinutes <= 0 ? 5 : Math.Clamp(SleepTabsMinutes, 1, 1440);
+    public int EffectiveSleepMinutes() => SleepTabsMinutes <= 0 ? 120 : Math.Clamp(SleepTabsMinutes, 1, 1440);
 
     public static string? NormalizeSleepHost(string? input)
     {

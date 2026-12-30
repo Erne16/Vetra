@@ -90,7 +90,11 @@ public static class AppData
             Directory.CreateDirectory(Folder);
             var path = Path.Combine(Folder, file);
             var tmp = path + ".tmp";
-            File.WriteAllText(tmp, JsonSerializer.Serialize(value, Options));
+            using (var stream = new FileStream(tmp, FileMode.Create, FileAccess.Write, FileShare.None))
+            {
+                JsonSerializer.Serialize(stream, value, Options);
+                stream.Flush(flushToDisk: true); // elektrik kesilirse yeni ad altında boş dosya kalmasın
+            }
             File.Move(tmp, path, overwrite: true); // yarım yazılmış dosya kalmasın
         }
         catch
@@ -128,19 +132,40 @@ public static class SessionStore
     public static void Save(IEnumerable<string> urls, int selected)
         => AppData.Save(FileName, new SessionData { Urls = urls.ToList(), Selected = Math.Max(0, selected) });
 
-    public static void Save(IEnumerable<SessionTab> tabs, int selected)
+    public static void Save(IEnumerable<SessionTab> tabs, int selected) => Write(DataOf(tabs, selected), Interlocked.Increment(ref _stamp));
+
+    /// <summary>Değiştiyse arka planda kaydeder; arayüzü bekletmez. Sıradaki eski bir kayıt, kapanışın son kaydının üzerine yazmaz.</summary>
+    public static Task SaveLater(IEnumerable<SessionTab> tabs, int selected)
+    {
+        var data = DataOf(tabs, selected);
+        var key = System.Text.Json.JsonSerializer.Serialize(data);
+        if (key == _lastSaved) return Task.CompletedTask;
+        _lastSaved = key;
+        var stamp = Interlocked.Increment(ref _stamp);
+        return Task.Run(() => Write(data, stamp));
+    }
+
+    private static readonly object Gate = new();
+    private static long _stamp;
+    private static string? _lastSaved;
+
+    private static void Write(SessionData data, long stamp)
+    {
+        lock (Gate) if (stamp == Interlocked.Read(ref _stamp)) AppData.Save(FileName, data);
+    }
+
+    private static SessionData DataOf(IEnumerable<SessionTab> tabs, int selected)
     {
         var list = tabs.ToList();
-        AppData.Save(FileName, new SessionData
-        {
-            Urls = list.Select(t => t.Url).ToList(),
-            Tabs = list,
-            Selected = Math.Max(0, selected),
-        });
+        return new SessionData { Urls = list.Select(t => t.Url).ToList(), Tabs = list, Selected = Math.Max(0, selected) };
     }
 
     /// <summary>Oturum kaydını siler (ör. çıkışta geçmiş silinecekse hiçbir adres bırakılmaz).</summary>
-    public static void Clear() => AppData.Save(FileName, new SessionData());
+    public static void Clear()
+    {
+        _lastSaved = null;
+        Write(new SessionData(), Interlocked.Increment(ref _stamp));
+    }
 }
 
 public sealed class BookmarkStore

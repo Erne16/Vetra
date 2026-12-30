@@ -1574,3 +1574,13 @@ Ara ya da adres yaz	Search or type an address
 {0} sitesinin güvenlik sertifikası iptal edilmiş. Karşınızdaki, sitenin kendisi olmayabilir; Vetra bu bağlantıyı açmadı.	The security certificate of {0} has been revoked. You may not be talking to the real site; Vetra did not open this connection.
 • clients2.google.com ve yönlendirdiği Google indirme sunucuları: yalnızca iptal edilmiş güvenlik sertifikalarının listesi için günde bir (aynı ayardan kapatılabilir).\n	• clients2.google.com and the Google download servers it redirects to: only for the list of revoked security certificates, once a day (can be turned off with the same setting).\n
 • accounts.google.com: yalnızca Google hesabınız açıkken, motor oturum anahtarını yenilemek için (Vetra açık kaldıkça, Google sekmesi olmasa da).\n	• accounts.google.com: only while you are signed in to Google, when the engine renews the session key (as long as Vetra is open, even without a Google tab).\n
+2 saat	2 hours
+4 saat	4 hours
+Seçilen süre boyunca arka planda duran (ses çalmayan) sekmeler kapatılıp belleği geri verilir; dönünce sayfa yeniden yüklenir ve kaldığınız yere kaydırılır. Yazısı gönderilmemiş ya da videosu yarıda kalan sekme uyutulmaz.	Tabs left in the background for the selected time (with no audio playing) are closed to free memory; when you return, the page reloads and scrolls to where you were. Tabs with unsent text or a half-watched video are never put to sleep.
+{0} için yeni şifre hangi hesaba kaydedilsin?	Which account is the new password for {0}?
+Hesap seç ▾	Choose account ▾
+Kayıtlı şifre güncellendi.	Saved password updated.
+{0} şifre birden çok sitede kullanılıyor, {1} şifre zayıf.	{0} passwords are used on more than one site, {1} are weak.
+{0} şifre birden çok sitede kullanılıyor.	{0} passwords are used on more than one site.
+{0} şifre zayıf.	{0} passwords are weak.
+Bu sayfaya doldur	Fill on this page

@@ -17,10 +17,15 @@ public sealed class VaultRow : INotifyPropertyChanged
     public VaultRow(VaultEntry entry) => Entry = entry;
 
     public VaultEntry Entry { get; }
-    public string Title => string.IsNullOrWhiteSpace(Entry.Title) ? Entry.Origin : Entry.Title;
+    public string Title => string.IsNullOrWhiteSpace(Entry.Title) ? (Uri.TryCreate(Entry.Origin, UriKind.Absolute, out var u) ? u.Authority : Entry.Origin) : Entry.Title;
     public string Origin => Entry.Origin;
     public Visibility TotpVisibility => Totp.Parse(Entry.TotpSecret) is null ? Visibility.Collapsed : Visibility.Visible;
     public string Username => Entry.Username;
+    public string UsernameDisplay => Entry.Username.Length > 0 ? Entry.Username : Loc.T("(kullanıcı adı yok)");
+    public System.Windows.Media.ImageSource? SiteImage => SiteIcons.ImageFor(Entry.Origin);
+    public Visibility SiteImageVisibility => SiteImage is null ? Visibility.Collapsed : Visibility.Visible;
+    /// <summary>Açık şifrede l, I ve 1 ayırt edilsin; noktalarda sayfanın kendi yazı tipi.</summary>
+    public System.Windows.Media.FontFamily PasswordFont => new(_revealed ? "Consolas" : "Segoe UI Variable Text, Segoe UI");
 
     private static readonly System.Windows.Media.Brush[] Palette = new[] { "#4C8BF5", "#7C6BFF", "#3FB97C", "#E08B3C", "#E05A6D", "#38A3C7" }
         .Select(h => { var b = new System.Windows.Media.SolidColorBrush((System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(h)); b.Freeze(); return (System.Windows.Media.Brush)b; }).ToArray();
@@ -41,7 +46,7 @@ public sealed class VaultRow : INotifyPropertyChanged
     public bool Revealed
     {
         get => _revealed;
-        set { _revealed = value; Raise(nameof(PasswordDisplay)); }
+        set { _revealed = value; Raise(nameof(Revealed)); Raise(nameof(PasswordDisplay)); Raise(nameof(PasswordFont)); }
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -293,10 +298,11 @@ public partial class VaultPage : UserControl
 
         var weak = entries.Count(x => PasswordTools.Strength(x.Password) < 2);
         var mode = ProtectionModeLabel();
-        StatsText.Text = Loc.Fmt("{0} şifre", entries.Count) +
-                         (reused.Count > 0 ? Loc.Fmt("  •  {0} tanesi başka sitelerle aynı", reused.Count) : "") +
-                         (weak > 0 ? Loc.Fmt("  •  {0} zayıf", weak) : "") +
-                         (mode.Length > 0 ? $"  •  {mode}" : "");
+        StatsText.Text = Loc.Fmt("{0} şifre", entries.Count) + (mode.Length > 0 ? ". " + mode : "");
+        HealthBar.Visibility = reused.Count + weak > 0 ? Visibility.Visible : Visibility.Collapsed;
+        HealthText.Text = reused.Count > 0 && weak > 0 ? Loc.Fmt("{0} şifre birden çok sitede kullanılıyor, {1} şifre zayıf.", reused.Count, weak)
+                        : reused.Count > 0 ? Loc.Fmt("{0} şifre birden çok sitede kullanılıyor.", reused.Count)
+                        : Loc.Fmt("{0} şifre zayıf.", weak);
         EmptyText.Visibility = entries.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
@@ -387,7 +393,7 @@ public partial class VaultPage : UserControl
         string Name(VaultEntry e) => (e.Title.Length > 0 ? e.Title : e.Origin) + (e.Username.Length > 0 ? " · " + e.Username : "");
         void Section(string title, string empty, IEnumerable<string> lines, string key = "Fg")
         {
-            var card = new Border { Background = Res("BgField"), BorderBrush = Res("Border"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(12), Padding = new Thickness(16, 12, 16, 12), Margin = new Thickness(0, 0, 0, 12) };
+            var card = new Border { Background = Res("BgField"), BorderBrush = Res("Border"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(8), Padding = new Thickness(16, 12, 16, 12), Margin = new Thickness(0, 0, 0, 12) };
             var inner = new StackPanel();
             inner.Children.Add(new TextBlock { Text = title, FontWeight = FontWeights.SemiBold, FontSize = 14, Foreground = Res(key) });
             var any = false;
@@ -419,7 +425,7 @@ public partial class VaultPage : UserControl
                 var hits = await PasswordHealth.CheckBreachedAsync(entries);
                 breachHost.Children.Clear();
                 var lines = entries.Where(en => hits.ContainsKey(en.Id)).Select(en => Loc.Fmt("{0}: bilinen sızıntılarda {1} kez görülmüş", Name(en), hits[en.Id])).ToList();
-                var card = new Border { Background = Res("BgField"), BorderBrush = Res("Border"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(12), Padding = new Thickness(16, 12, 16, 12) };
+                var card = new Border { Background = Res("BgField"), BorderBrush = Res("Border"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(8), Padding = new Thickness(16, 12, 16, 12) };
                 var inner = new StackPanel();
                 inner.Children.Add(new TextBlock { Text = Loc.Fmt("Sızan şifreler ({0})", lines.Count), FontWeight = FontWeights.SemiBold, FontSize = 14, Foreground = Res(lines.Count > 0 ? "Danger" : "Fg") });
                 if (lines.Count == 0) inner.Children.Add(new TextBlock { Text = Loc.T("Kasanızdaki şifrelerin hiçbiri bilinen sızıntılarda yok."), Foreground = Res("FgMuted"), Margin = new Thickness(0, 4, 0, 0) });
@@ -436,6 +442,24 @@ public partial class VaultPage : UserControl
             }
         };
         win.ShowDialog();
+    }
+
+    private void More_Click(object sender, RoutedEventArgs e)
+    {
+        AppState.TouchVault();
+        var menu = new ContextMenu { PlacementTarget = ExportBtn, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
+        void Item(string text, RoutedEventHandler click)
+        {
+            var item = new MenuItem { Header = Loc.T(text) };
+            item.Click += (_, a) => click(ExportBtn, a);
+            menu.Items.Add(item);
+        }
+        Item("İçe aktar", Import_Click);
+        Item("Dışa aktar ▾", Export_Click);
+        menu.Items.Add(new Separator());
+        Item("Şifre sağlığı", Health_Click);
+        Item("Ana parola", ChangeMaster_Click);
+        menu.IsOpen = true;
     }
 
     private void Add_Click(object sender, RoutedEventArgs e)

@@ -42,7 +42,7 @@
                 <TextBlock DockPanel.Dock="Top" Text="Ayarlar" FontSize="22" FontWeight="SemiBold" Margin="10,0,0,16"/>
 
                 <Border DockPanel.Dock="Top" Background="{DynamicResource BgField}" BorderBrush="{DynamicResource Border}" BorderThickness="1"
-                        CornerRadius="10" Height="38">
+                        CornerRadius="8" Height="38">
                     <Grid>
                         <Path Data="{StaticResource IconSearch}" Fill="{DynamicResource FgMuted}" Width="15" Height="15" Stretch="Uniform"
                               HorizontalAlignment="Left" Margin="12,0,0,0"/>
@@ -253,7 +253,7 @@
                                 </local:SettingRow>
                                 <Border Style="{StaticResource CardSeparator}"/>
                                 <local:SettingRow Title="Kullanılmayan sekmeleri uyut"
-                                                  Description="Seçilen süre boyunca arka planda duran (ses çalmayan) sekmeler dondurulur ve belleği geri verir; sekmeye dönünce kaldığı yerden devam eder.">
+                                                  Description="Seçilen süre boyunca arka planda duran (ses çalmayan) sekmeler kapatılıp belleği geri verilir; dönünce sayfa yeniden yüklenir ve kaldığınız yere kaydırılır. Yazısı gönderilmemiş ya da videosu yarıda kalan sekme uyutulmaz.">
                                     <CheckBox x:Name="SleepTabsBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Sekmeleri uyut"/>
                                 </local:SettingRow>
                                 <Border Style="{StaticResource CardSeparator}"/>

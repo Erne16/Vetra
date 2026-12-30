@@ -35,7 +35,7 @@ public sealed class DownloadsPage : UserControl
         UseLayoutRounding = true;
         PreviewKeyDown += OnPreviewKeyDown;
 
-        var outer = new Grid { MaxWidth = 920, Margin = new Thickness(28, 22, 28, 20) };
+        var outer = new Grid { MaxWidth = 960, Margin = new Thickness(28, 24, 28, 20) };
         outer.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         outer.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         outer.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
@@ -55,17 +55,17 @@ public sealed class DownloadsPage : UserControl
         };
         buttons.Children.Add(folder); buttons.Children.Add(clear);
         head.Children.Add(buttons);
-        var titleRow = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-        titleRow.Children.Add(new TextBlock { Text = Loc.T("İndirmeler"), FontSize = 22, FontWeight = FontWeights.SemiBold, Foreground = Res("Fg"), VerticalAlignment = VerticalAlignment.Center });
-        _count.FontSize = 12; _count.Foreground = Res("FgMuted");
-        titleRow.Children.Add(new Border { Background = Res("BgField"), CornerRadius = new CornerRadius(10), Padding = new Thickness(10, 3, 10, 3), Margin = new Thickness(12, 2, 0, 0), VerticalAlignment = VerticalAlignment.Center, Child = _count });
+        var titleRow = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+        titleRow.Children.Add(new TextBlock { Text = Loc.T("İndirmeler"), FontSize = 28, FontWeight = FontWeights.SemiBold, Foreground = Res("Fg"), VerticalAlignment = VerticalAlignment.Center });
+        _count.FontSize = 12.5; _count.Margin = new Thickness(0, 2, 0, 0); _count.Foreground = Res("FgMuted");
+        titleRow.Children.Add(_count);
         head.Children.Add(titleRow);
         outer.Children.Add(head);
 
         // Arama kutusu ve durum filtreleri
         var top = new StackPanel { Margin = new Thickness(0, 0, 0, 12) };
         Grid.SetRow(top, 1);
-        var box = new Border { Background = Res("BgField"), BorderBrush = Res("Border"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(11), Height = 42 };
+        var box = new Border { Background = Res("BgField"), BorderBrush = Res("Border"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(4), Height = 36 };
         var bg = new Grid();
         bg.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         bg.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -82,7 +82,7 @@ public sealed class DownloadsPage : UserControl
         box.Child = bg;
         top.Children.Add(box);
 
-        var pills = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 12, 0, 0) };
+        var pills = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(-12, 8, 0, 0) };
         void Pill(string label, string tag, bool on = false)
         {
             var rb = new RadioButton { Content = Loc.T(label), Tag = tag, GroupName = "DlState", IsChecked = on, Style = (Style)Application.Current.FindResource("FilterPill") };
@@ -138,7 +138,9 @@ public sealed class DownloadsPage : UserControl
             (q.Length == 0 || i.Name.Contains(q, StringComparison.CurrentCultureIgnoreCase) || i.Url.Contains(q, StringComparison.OrdinalIgnoreCase)))
             .OrderByDescending(i => i.Time).ToList();
 
+        foreach (var card in _list.Children.OfType<Border>()) (card.Child as Panel)?.Children.Clear(); // satırlar yeniden kullanılır
         _list.Children.Clear();
+        StackPanel? group = null;
         var today = DateTime.Now.Date;
         string? bucket = null;
         foreach (var item in shown)
@@ -147,10 +149,12 @@ public sealed class DownloadsPage : UserControl
             if (b != bucket)
             {
                 bucket = b;
-                _list.Children.Add(new TextBlock { Text = b, FontSize = 12.5, FontWeight = FontWeights.SemiBold, Foreground = Res("FgMuted"), Margin = new Thickness(6, 14, 6, 6) });
+                _list.Children.Add(new TextBlock { Text = b, FontSize = 14, FontWeight = FontWeights.SemiBold, Foreground = Res("Fg"), Margin = new Thickness(2, 14, 2, 8) });
+                group = new StackPanel { Margin = new Thickness(0, 2, 0, 2) };
+                _list.Children.Add(new Border { Style = (Style)Application.Current.FindResource("Card"), Child = group });
             }
-            if (!_rows.TryGetValue(item, out var row)) _rows[item] = row = DownloadRow.Create(item, () => Window.GetWindow(this), Res("BgRaised"));
-            _list.Children.Add(row);
+            if (!_rows.TryGetValue(item, out var row)) _rows[item] = row = DownloadRow.Create(item, () => Window.GetWindow(this));
+            group!.Children.Add(row);
         }
         foreach (var gone in _rows.Keys.Except(all).ToList()) _rows.Remove(gone);
         _empty.Visibility = shown.Count == 0 ? Visibility.Visible : Visibility.Collapsed;

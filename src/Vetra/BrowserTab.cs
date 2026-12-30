@@ -65,6 +65,9 @@ public sealed class BrowserTab : INotifyPropertyChanged
     /// <summary>Oturum geri yüklenirken henüz web motoru başlatılmamış sekmenin adresi; sekme seçilince yüklenir (açılış hızlı olsun).</summary>
     public string? LazyUrl { get; set; }
 
+    /// <summary>Uyutulurken sayfanın kaydırıldığı yer; uyanınca oraya dönülür.</summary>
+    public int WakeScroll { get; set; }
+
     /// <summary>Sayfanın bildirdiği dil (iki harf); hedef dilden farklıysa adres çubuğunda çeviri simgesi çıkar.</summary>
     public string? PageLanguage { get; set; }
 

@@ -22,11 +22,13 @@ internal sealed class FrameScripts : IDevToolsMessageObserver
     private volatile string[] _commands = Array.Empty<string>();
     private IRegistration? _registration;
     private volatile IBrowserHost? _host;
+    private volatile bool _disposed;
     private int _lastId = 1_000_000_000; // CefSharp'ın kendi komut numaralarıyla çakışmasın
 
     /// <summary>Sekmenin motoru hazır olunca, ilk sayfadan önce bir kez çağrılır.</summary>
     public void Attach(IBrowserHost host)
     {
+        if (_disposed) return; // sekme hazırlanırken kapatıldı: sahipsiz kalan kaydı bellek temizliği bırakırdı
         _host = host;
         _registration = host.AddDevToolsMessageObserver(this);
         Send(null, AutoAttach);
@@ -89,8 +91,10 @@ internal sealed class FrameScripts : IDevToolsMessageObserver
     public void OnDevToolsAgentAttached(IBrowser browser) { }
     public void OnDevToolsAgentDetached(IBrowser browser) { }
 
+    /// <summary>Motorun arayüz iş parçacığında çağrılır.</summary>
     public void Dispose()
     {
+        _disposed = true;
         try { _registration?.Dispose(); } catch { }
         _registration = null;
         _host = null;

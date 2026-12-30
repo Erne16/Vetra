@@ -101,7 +101,7 @@ public partial class MainWindow
         if (core is not null && Current?.View.CoreWebView2 is { } cur && Extensions.StorePageOf(cur.Source) is { } page &&
             !_prefs.Extensions.Any(x => x.Folder.EndsWith(page.Id, StringComparison.OrdinalIgnoreCase)))
         {
-            var card = new Border { Background = Res("InfoBg"), BorderBrush = Res("InfoBorder"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(10), Padding = new Thickness(14, 12, 14, 12), Margin = new Thickness(0, 0, 0, 10) };
+            var card = new Border { Background = Res("InfoBg"), BorderBrush = Res("InfoBorder"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(8), Padding = new Thickness(14, 12, 14, 12), Margin = new Thickness(0, 0, 0, 10) };
             var inner = new StackPanel();
             inner.Children.Add(new TextBlock { Text = Loc.T("Bu mağaza sayfasındaki uzantıyı Vetra'ya ekleyebilirsiniz. (Mağazanın kendi “ekle” düğmesi Vetra'da çalışmaz.)"), TextWrapping = TextWrapping.Wrap, Foreground = Res("Fg"), FontSize = 12.5 });
             var add = new Button { Content = Loc.T("Vetra'ya ekle"), Style = (Style)FindResource("PrimaryButton"), Padding = new Thickness(16, 7, 16, 7), Margin = new Thickness(0, 10, 0, 0), HorizontalAlignment = HorizontalAlignment.Left };
@@ -120,7 +120,7 @@ public partial class MainWindow
                 Background = Res("InfoBg"),
                 BorderBrush = Res("InfoBorder"),
                 BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(10),
+                CornerRadius = new CornerRadius(8),
                 Padding = new Thickness(12, 10, 12, 10),
                 Margin = new Thickness(0, 0, 0, 10),
             };
@@ -161,7 +161,7 @@ public partial class MainWindow
             foreach (var ext in _prefs.Extensions.ToList())
             {
                 var live = present.FirstOrDefault(p => p.Id == ext.WebViewId);
-                var row = new Border { Background = Res("BgField"), BorderBrush = Res("Border"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(10), Padding = new Thickness(4, 4, 12, 4), Margin = new Thickness(0, 0, 0, 6) };
+                var row = new Border { Background = Res("BgField"), BorderBrush = Res("Border"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(8), Padding = new Thickness(4, 4, 12, 4), Margin = new Thickness(0, 0, 0, 6) };
                 var grid = new Grid();
                 grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
                 grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -183,7 +183,7 @@ public partial class MainWindow
                     }
                     catch { }
                 }
-                var tile = new Border { Width = 34, Height = 34, CornerRadius = new CornerRadius(9), Background = Res("BgPressed"), Margin = new Thickness(0, 0, 12, 0), VerticalAlignment = VerticalAlignment.Center, Child = tileChild };
+                var tile = new Border { Width = 34, Height = 34, CornerRadius = new CornerRadius(4), Background = Res("BgPressed"), Margin = new Thickness(0, 0, 12, 0), VerticalAlignment = VerticalAlignment.Center, Child = tileChild };
                 var info = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
                 info.Children.Add(new TextBlock { Text = name, FontSize = 13.5, FontWeight = FontWeights.SemiBold, Foreground = Res("Fg"), TextTrimming = TextTrimming.CharacterEllipsis });
                 var state = new TextBlock { FontSize = 12, Foreground = Res("FgMuted") };

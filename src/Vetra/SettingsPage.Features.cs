@@ -333,7 +333,7 @@ public partial class SettingsPage
                 Background = bg,
                 BorderBrush = border,
                 BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(12),
+                CornerRadius = new CornerRadius(8),
                 Padding = new Thickness(10, 3, 5, 3),
                 Margin = new Thickness(0, 0, 6, 6),
                 Child = row,
@@ -669,7 +669,7 @@ public partial class SettingsPage
 
             var outer = new Border
             {
-                CornerRadius = new CornerRadius(10),
+                CornerRadius = new CornerRadius(8),
                 BorderThickness = new Thickness(2),
                 BorderBrush = Brushes.Transparent,
                 Padding = new Thickness(2),

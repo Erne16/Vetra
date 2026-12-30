@@ -89,7 +89,8 @@ public partial class MainWindow
     private void OnWindowsSessionEnd()
     {
         if (_isPrivate) return;
-        if (IsLastNormalWindow && !_exitCleanupDone) SaveSession();
+        if (!_sessionFrozen && NormalWindows.ToList() is { Count: > 0 } open) SaveSession(open); // birden çok pencere açıksa hepsinin sekmeleri
+        _sessionFrozen = true;
         RunBlocking(Task.WhenAll(CookieKeeper.FinishAsync(), VetraCookieManager.MainProfile.FlushAsync(TimeSpan.FromSeconds(2))), TimeSpan.FromSeconds(4));
         Dispatcher.BeginInvoke(() => Application.Current?.Shutdown());
     }

@@ -2,6 +2,15 @@
 
 ## [Yayımlanmadı]
 
+## [1.5.4]
+
+### Eklenenler
+- **Şifreleri başka tarayıcıdan taşıma:** İlk açılış tanıtımında ve Şifreler > Seçenekler'de, Brave, Chrome, Edge ve Firefox için nereye basılacağını adım adım gösteren bir rehber. Dosyayı kişi kendi tarayıcısından kaydeder; Vetra şifreleri alır, sonra dosyayı silmeyi önerir.
+
+### Düzeltilenler
+- **Yanlış seçilen dosya:** İçinde şifre olmayan bir dosya seçilince Vetra "0 şifre eklendi" deyip o dosyayı silmeyi öneriyordu. Artık dosyaya dokunmaz ve doğru dosyayı seçmenizi ister.
+- **Çoğalan kayıtlar:** Aynı dosya ikinci kez alınınca adresi olmayan kayıtlar yeniden eklenmiyor.
+
 ## [1.5.3]
 
 ### Eklenenler

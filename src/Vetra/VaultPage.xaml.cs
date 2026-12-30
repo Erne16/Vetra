@@ -77,6 +77,7 @@ public partial class VaultPage : UserControl
         Items.ItemsSource = _rows;
         _vault.Locked += OnVaultLocked;
         _codeTimer.Tick += (_, _) => ShowCode();
+        Loaded += (_, _) => MoveIfReady(); // tanıtımdan gelindiyse sayfa ekrana gelince
         ShowState();
     }
 
@@ -131,7 +132,7 @@ public partial class VaultPage : UserControl
         {
             ManagerPanel.Visibility = Visibility.Visible;
             Reload();
-            _ = OfferPinAsync();
+            if (_moveWanted) MoveIfReady(); else _ = OfferPinAsync();
             Dispatcher.BeginInvoke(() => SearchBox.Focus(), System.Windows.Threading.DispatcherPriority.Input);
         }
     }
@@ -548,7 +549,7 @@ public partial class VaultPage : UserControl
         Item("Başka tarayıcıya aktar…", (_, _) => ExportCsv());
         menu.Items.Add(new Separator());
         Item("Şifrelerimi denetle", Health_Click);
-        Item("PIN ve ana parola nedir?", (_, _) => new WelcomeTour(Window.GetWindow(this), AppState.Settings, () => { }, step: WelcomeTour.PasswordStep).Show());
+        Item("PIN ve ana parola nedir?", (_, _) => new WelcomeTour(Window.GetWindow(this), AppState.Settings, move => { if (move) StartMove(); }, step: WelcomeTour.PasswordStep).Show());
         Item(_vault.HasPassword ? "Ana parolayı değiştir" : "Ana parola ekle", ChangeMaster_Click);
         menu.IsOpen = true;
     }
@@ -570,33 +571,24 @@ public partial class VaultPage : UserControl
     private void Import_Click(object sender, RoutedEventArgs e)
     {
         AppState.TouchVault();
-        var dialog = new OpenFileDialog
-        {
-            Title = Loc.T("Chrome, Edge, Brave ya da Firefox'tan kaydettiğiniz şifre dosyasını seçin"),
-            Filter = Loc.T("Şifre dosyası (*.csv)|*.csv|Tüm dosyalar (*.*)|*.*"),
-        };
-        if (dialog.ShowDialog(Window.GetWindow(this)) != true) return;
-
-        try
-        {
-            var (added, updated, skipped) = _vault.ImportCsv(dialog.FileName);
-            Reload();
-            var answer = Msg.Show(Window.GetWindow(this),
-                Loc.Fmt("{0} şifre eklendi, {1} güncellendi, {2} atlandı.\n\n", added, updated, skipped) +
-                Loc.T("Seçtiğiniz dosyada şifreleriniz açıkça okunuyor; bilgisayarınızda kalması güvenli değil.\n") +
-                Loc.T("Dosya şimdi silinsin mi?"),
-                Loc.T("Şifreler taşındı"), MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.Yes);
-            if (answer == MessageBoxResult.Yes)
-            {
-                try { File.Delete(dialog.FileName); }
-                catch (Exception ex) { Msg.Show(Window.GetWindow(this), "Dosya silinemedi: " + ex.Message, "Vetra"); }
-            }
-        }
-        catch (Exception ex)
-        {
-            Msg.Show(Window.GetWindow(this), Loc.T("Şifreler taşınamadı: ") + ex.Message, "Vetra", MessageBoxButton.OK, MessageBoxImage.Error);
-        }
+        new PasswordMoveWindow(Window.GetWindow(this), _vault, () => { if (_vault.IsUnlocked) Reload(); }).ShowDialog();
     }
+
+    private bool _moveWanted; // tanıtımda "şifrelerimi taşı" dendi: kurulum ya da kilit açma bitince rehber açılır
+
+    /// <summary>Başka tarayıcıdan taşıma rehberini açar; şifreler kurulu ya da açık değilse önce o biter.</summary>
+    public void StartMove()
+    {
+        _moveWanted = true;
+        MoveIfReady();
+    }
+
+    private void MoveIfReady() => Dispatcher.BeginInvoke(() =>
+    {
+        if (!_moveWanted || !_vault.IsUnlocked || ChangePanel.Visibility == Visibility.Visible || Window.GetWindow(this) is null) return;
+        _moveWanted = false;
+        Import_Click(this, new RoutedEventArgs());
+    }, System.Windows.Threading.DispatcherPriority.Background);
 
     private void ExportEncrypted()
     {
@@ -729,7 +721,11 @@ public partial class VaultPage : UserControl
 
     private void ChangeNew_Changed(object sender, RoutedEventArgs e) => ChangeStrength.Text = StrengthText(ChangeNew1.Password);
 
-    private void ChangeCancel_Click(object sender, RoutedEventArgs e) => ChangePanel.Visibility = Visibility.Collapsed;
+    private void ChangeCancel_Click(object sender, RoutedEventArgs e)
+    {
+        ChangePanel.Visibility = Visibility.Collapsed;
+        MoveIfReady();
+    }
 
     private async void ChangeSave_Click(object sender, RoutedEventArgs e)
     {
@@ -768,6 +764,7 @@ public partial class VaultPage : UserControl
                 Msg.Show(Window.GetWindow(this), msg, "Vetra", MessageBoxButton.OK, MessageBoxImage.Information);
             }
             Reload();
+            MoveIfReady();
         }
         catch (Exception ex)
         {
@@ -848,7 +845,7 @@ public partial class VaultPage : UserControl
     private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
     {
         if (e.Key != Key.Escape) return;
-        if (ChangePanel.Visibility == Visibility.Visible) { ChangePanel.Visibility = Visibility.Collapsed; e.Handled = true; return; }
+        if (ChangePanel.Visibility == Visibility.Visible) { ChangeCancel_Click(this, new RoutedEventArgs()); e.Handled = true; return; }
         CloseRequested?.Invoke();
         e.Handled = true;
     }

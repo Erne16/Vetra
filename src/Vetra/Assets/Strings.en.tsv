@@ -1770,3 +1770,44 @@ Tanıtım	Introduction
 İlk açılışta gösterilen kısa anlatım: şifreler, Windows PIN'i ve ana parola.	The short explanation shown at first start: passwords, Windows PIN and master password.
 Yeniden göster	Show again
 Devam	Continue
+Şifrelerinizi taşıyın	Move your passwords
+Şifreleriniz şu an hangi tarayıcıda?	Which browser has your passwords now?
+{0} tarayıcısını aç	Open {0}
+{0} tarayıcısını açın, adres çubuğuna şunu yazın:	Open {0} and type this in the address bar:
+“Şifreleri dışa aktar” satırında “Dosyayı indir”e basın.	Next to “Export passwords”, press “Download file”.
+“Parolalar”ın yanındaki üç noktaya, sonra “Parolaları dışarı aktar”a basın.	Press the three dots next to “Passwords”, then “Export passwords”.
+Sağ üstteki üç noktaya, sonra “Parolaları dışa aktar”a basın.	Press the three dots at the top right, then “Export Passwords”.
+Windows parolanızı ya da PIN'inizi sorabilir. Dosyayı kolay bulacağınız bir yere kaydedin.	It may ask for your Windows password or PIN. Save the file somewhere easy to find.
+Buraya dönün, kaydettiğiniz dosyayı seçin.	Come back here and choose the file you saved.
+Dosyada şifreleriniz açıkça okunur. Taşındıktan sonra Vetra silmeyi önerir.	Your passwords can be read plainly in the file. After moving them, Vetra offers to delete it.
+Dosyayı seç…	Choose file…
+{0} tarayıcısından kaydettiğiniz şifre dosyasını seçin	Choose the password file you saved from {0}
+Bu sırada şifreleriniz kilitlendi. Bu pencereyi kapatın, kilidi açıp yeniden deneyin.	Your passwords locked in the meantime. Close this window, unlock them and try again.
+Bu dosyada şifre bulunamadı. Tarayıcınızın kaydettiği şifre dosyasını seçtiğinizden emin olun.	No passwords were found in this file. Make sure you chose the password file your browser saved.
+Dosyadaki şifreler zaten Vetra'daydı ya da boştu.	The passwords in the file were already in Vetra or were empty.
+{0} yeni şifre eklendi, {1} şifre güncellendi.	{0} new passwords added, {1} updated.
+{0} satır atlandı: zaten vardı ya da boştu.	{0} rows skipped: already there or empty.
+Şifreleriniz taşındı	Your passwords have been moved
+Yeni şifre yok	No new passwords
+Son adım: dosyayı silin	Last step: delete the file
+Bu dosyayı açan herkes bütün şifrelerinizi görür. Dosya kalıcı olarak silinir, çöp kutusuna gitmez. Öbür tarayıcınızdaki şifrelere dokunulmaz.	Anyone who opens this file can see all your passwords. The file is deleted permanently, not moved to the Recycle Bin. The passwords in your other browser are not touched.
+Dosya kalsın	Keep the file
+Dosya açıksa kapatıp yeniden deneyin.	If the file is open, close it and try again.
+Bitti	Done
+Şifreleriniz Vetra'da, dosya silindi. Bir siteye girerken hesabınız artık listede çıkar.	Your passwords are in Vetra and the file is deleted. Your account now appears in the list when you sign in to a site.
+Şifrelerimi taşı	Move my passwords
+Şifrelerimi kur ve taşı	Set up and move my passwords
+{0}. adım, toplam {1}	Step {0} of {1}
+Şifrelerinizi sonraki adımlarda taşıyabilirsiniz.	You can move your passwords in a later step.
+Eski şifrelerinizi de getirin	Bring your old passwords too
+Brave, Chrome, Edge ya da Firefox'ta kayıtlı şifreleriniz varsa Vetra'ya taşıyabilirsiniz.	If you have passwords saved in Brave, Chrome, Edge or Firefox, you can move them to Vetra.
+Siz kaydedersiniz	You save them
+Öbür tarayıcı şifrelerinizi bir dosyaya yazar. Nereye basacağınızı Vetra adım adım gösterir.	The other browser writes your passwords to a file. Vetra shows you step by step where to click.
+Vetra alır	Vetra takes them
+Dosyayı seçersiniz, şifreleriniz kilitli olarak saklanır.	You choose the file, and your passwords are stored locked.
+Dosyayı silersiniz	You delete the file
+İçinde şifreler açıkça okunduğu için Vetra işi bitince silmeyi önerir.	Passwords can be read plainly in it, so Vetra offers to delete it afterwards.
+Kurulumdan sonra şifrelerimi taşı	Move my passwords after setup
+Şifreleriniz zaten kurulu. Şimdi eski şifrelerinizi taşıyabilirsiniz.	Your passwords are already set up. You can now move your old passwords.
+Önce Vetra'nın kilidini kurarsınız, sonra eski şifrelerinizi taşırsınız. Birkaç dakika sürer. Sonra yapmak isterseniz sağ üstteki anahtar simgesine basın.	First you set up Vetra's lock, then you move your old passwords. It takes a few minutes. To do it later, press the key icon at the top right.
+{0} yeni şifre eklendi.	{0} new passwords added.

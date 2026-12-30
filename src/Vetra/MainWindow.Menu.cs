@@ -288,6 +288,7 @@ public partial class MainWindow
             page.ProfileProvider = () => _isPrivate ? null : _tabs.Select(t => t.View.CoreWebView2).FirstOrDefault(c => c is not null)?.Profile;
             page.OpenUrl = url => _ = AddTabAsync(url);
             page.OpenShortcuts = ShowShortcutsDialog;
+            page.OpenPasswords = OpenPasswords;
             page.OpenUserscripts = ShowUserscriptsDialog;
             page.EmbeddedListFactory = key => key == "gecmis"
                 ? new ListPage("Geçmiş", () => _history.Items, url => _ = AddTabAsync(url), _history.Remove, ClearHistory, "Tüm geçmiş silinsin mi? Bu işlem geri alınamaz.", showDateGroups: true)

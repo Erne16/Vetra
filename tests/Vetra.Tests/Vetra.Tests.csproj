@@ -49,6 +49,7 @@
     <Compile Include="..\..\src\Vetra\Commands.cs" Link="Src\Commands.cs" />
     <Compile Include="..\..\src\Vetra\ThirdParties.cs" Link="Src\ThirdParties.cs" />
     <Compile Include="..\..\src\Vetra\SessionTrace.cs" Link="Src\SessionTrace.cs" />
+    <Compile Include="..\..\src\Vetra\PasswordMove.cs" Link="Src\PasswordMove.cs" />
     <Compile Include="..\..\src\Vetra\FolderSwap.cs" Link="Src\FolderSwap.cs" />
     <Compile Include="..\..\src\Vetra\SyncDeletes.cs" Link="Src\SyncDeletes.cs" />
     <Compile Include="..\..\src\Vetra\Extensions.Updates.cs" Link="Src\Extensions.Updates.cs" />

@@ -14,5 +14,12 @@ public partial class MainWindow
         return true;
     }
 
-    private void ShowWelcome() => new WelcomeTour(this, _prefs, OpenVaultTab, ImportBrowserBookmarks).Show();
+    /// <param name="move">Şifreler sayfası açılınca başka tarayıcıdan taşıma rehberi de başlasın.</param>
+    private void OpenPasswords(bool move)
+    {
+        OpenVaultTab();
+        if (move && _tabs.FirstOrDefault(t => t.InternalKey == "sifreler")?.Page is VaultPage page) page.StartMove();
+    }
+
+    private void ShowWelcome() => new WelcomeTour(this, _prefs, OpenPasswords, ImportBrowserBookmarks).Show();
 }

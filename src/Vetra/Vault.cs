@@ -604,7 +604,7 @@ public sealed class PasswordVault
         {
             if (row.Password.Length == 0 || (row.Url.Length == 0 && row.Username.Length == 0)) { skipped++; continue; }
             var origin = VaultEntry.OriginOf(row.Url);
-            var existing = _entries.FirstOrDefault(e => e.Origin == origin && e.Username == row.Username && origin.Length > 0);
+            var existing = _entries.FirstOrDefault(e => e.Origin == origin && e.Username == row.Username && (origin.Length > 0 || e.Title == TitleOf(row, origin))); // adresi olmayan (ör. telefon uygulaması) kayıt ikinci alışta çoğalmasın
             if (existing is not null)
             {
                 if (existing.Password != row.Password) { existing.Password = row.Password; existing.Modified = DateTime.UtcNow; updated++; }
@@ -614,7 +614,7 @@ public sealed class PasswordVault
             _entries.Add(new VaultEntry
             {
                 Origin = origin,
-                Title = string.IsNullOrWhiteSpace(row.Name) ? (origin.Length > 0 ? HostOf(origin) : row.Url) : row.Name,
+                Title = TitleOf(row, origin),
                 Username = row.Username,
                 Password = row.Password,
                 Notes = row.Note,
@@ -624,6 +624,9 @@ public sealed class PasswordVault
         if (added + updated > 0) { RefreshMemorySecrets(); Save(); }
         return (added, updated, skipped);
     }
+
+    private static string TitleOf(VaultCsv.Row row, string origin)
+        => string.IsNullOrWhiteSpace(row.Name) ? (origin.Length > 0 ? HostOf(origin) : row.Url) : row.Name;
 
     /// <summary>Kasa açıkken, ana anahtardan amaca özel bir alt anahtar türetir (ör. çerez kasası için).</summary>
     public byte[] DeriveSubKey(string purpose)

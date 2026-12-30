@@ -1013,6 +1013,38 @@ Test("kasa: CSV içe aktarma (eklenen/güncellenen/atlanan) ve dışa aktarma gi
     True(again.Any(r => r.Username == "ali" && r.Password == "yeni") && again.Any(r => r.Username == "veli" && r.Password == "sifre"));
 });
 
+Test("şifre taşıma: dört tarayıcının dosyası alınır, yanlış dosya şifre dosyası sayılmaz, ikinci alış çoğaltmaz", () =>
+{
+    var files = new Dictionary<string, string>
+    {
+        ["Brave"] = "name,url,username,password,note\r\nbrave.example,https://brave.example/giris,ali,\"p,1\",\r\n",
+        ["Chrome"] = "name,url,username,password,note\r\nUygulama,android://abc@com.ornek/,ali,p2,\r\n",
+        ["Edge"] = "\uFEFFname,url,username,password,note\r\nedge.example,https://edge.example/,ayşe,şifre,\r\n",
+        ["Firefox"] = "\"url\",\"username\",\"password\",\"httpRealm\",\"formActionOrigin\",\"guid\",\"timeCreated\"\r\n\"https://ff.example\",\"u\",\"p4\",,\"https://ff.example\",\"{x}\",\"1\"\r\n",
+    };
+    True(PasswordMove.Browsers.Select(b => b.Name).SequenceEqual(files.Keys));
+    var v = FreshVault("tasi"); v.Create("ana");
+    var path = Path.Combine(dataDir, "tasi.csv");
+    foreach (var (name, text) in files)
+    {
+        File.WriteAllText(path, text);
+        var first = PasswordMove.Import(v, path);
+        Eq(first.Result, PasswordMove.Result.Moved); Eq(first.Added, 1);
+        Eq(PasswordMove.Import(v, path).Result, PasswordMove.Result.NothingNew);
+    }
+    Eq(v.Entries.Count, 4);
+    Eq(v.Entries.Single(e => e.Username == "ayşe").Password, "şifre");
+    Eq(v.Entries.Single(e => e.Origin == "https://brave.example").Password, "p,1");
+
+    foreach (var wrong in new[] { "", "tarih,tutar\r\n2026,5\r\n", "merhaba dünya", "name,url,username,password\r\n" })
+    {
+        File.WriteAllText(path, wrong);
+        Eq(PasswordMove.Import(v, path).Result, PasswordMove.Result.NotPasswords);
+        True(File.Exists(path));
+    }
+    Eq(v.Entries.Count, 4);
+});
+
 // ---- Üretici ve analiz
 Test("üretici: uzunluk, her seçili tür en az bir kez, karışabilen karakter yok, tekrar etmez", () =>
 {

@@ -46,6 +46,7 @@
     <Compile Include="..\..\src\Vetra\Totp.cs" Link="Src\Totp.cs" />
     <Compile Include="..\..\src\Vetra\Loc.cs" Link="Src\Loc.cs" />
     <Compile Include="..\..\src\Vetra\Updater.cs" Link="Src\Updater.cs" />
+    <Compile Include="..\..\src\Vetra\UpdateTimes.cs" Link="Src\UpdateTimes.cs" />
     <Compile Include="..\..\src\Vetra\Commands.cs" Link="Src\Commands.cs" />
     <Compile Include="..\..\src\Vetra\ThirdParties.cs" Link="Src\ThirdParties.cs" />
     <Compile Include="..\..\src\Vetra\SessionTrace.cs" Link="Src\SessionTrace.cs" />

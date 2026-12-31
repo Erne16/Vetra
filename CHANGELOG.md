@@ -2,6 +2,16 @@
 
 ## [Yayımlanmadı]
 
+## [1.5.5]
+
+### Eklenenler
+- **Mutlak sessizlik modu ilk açılışta sorulur:** Vetra'yı ilk kez açan kişi, Vetra'nın kendiliğinden güncellenip güncellenmeyeceğini kendisi seçer. Yanıt verilene kadar Vetra kendiliğinden internete bağlanmaz. Vetra'yı zaten kullananların ayarı değişmez.
+- **Bütün güncellemeler kalkanda:** Vetra, reklam ve güvenlik listeleri, uzantılar ve korumalı video parçası tek bölümde. Her birinin en son ne zaman güncellendiği yazar, "Şimdi güncelle" hepsini birden denetler. Mutlak sessizlik modu da oradan açılıp kapanır.
+- **Vetra'nın şifrelerini kapatma:** Bitwarden gibi başka bir şifre uygulaması kullananlar için tek anahtar (Ayarlar > Şifreler ve doldurma, ilk açılış tanıtımı ya da Şifreler > Seçenekler). Kapalıyken Vetra kaydetmeyi ve doldurmayı önermez, giriş kutularına karışmaz, anahtar düğmesi gizlenir. Kayıtlı şifreler silinmez.
+
+### Düzeltilenler
+- **Giriş kutusunda çalışmayan tuşlar:** Vetra'nın hesap listesi açık olmasa bile giriş kutusunda ok tuşları ve Esc, okun ardından basılan Enter siteye ulaşmıyordu; başka bir şifre uygulamasının listesinde gezilemiyordu.
+
 ## [1.5.4]
 
 ### Eklenenler

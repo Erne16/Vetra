@@ -551,7 +551,19 @@ public partial class VaultPage : UserControl
         Item("Şifrelerimi denetle", Health_Click);
         Item("PIN ve ana parola nedir?", (_, _) => new WelcomeTour(Window.GetWindow(this), AppState.Settings, move => { if (move) StartMove(); }, step: WelcomeTour.PasswordStep).Show());
         Item(_vault.HasPassword ? "Ana parolayı değiştir" : "Ana parola ekle", ChangeMaster_Click);
+        menu.Items.Add(new Separator());
+        if (AppState.Settings.UsePasswords) Item("Vetra'nın şifrelerini kullanma…", (_, _) => TurnOff());
+        else Item("Vetra'nın şifrelerini yeniden kullan", (_, _) => MainWindow.SetUsePasswords(true));
         menu.IsOpen = true;
+    }
+
+    /// <summary>Başka bir şifre uygulaması kullanan kişi için: Vetra'nınki kenara çekilir, kayıtlar kalır.</summary>
+    private void TurnOff()
+    {
+        if (Msg.Show(Window.GetWindow(this), "Vetra artık şifre kaydetmeyi ve doldurmayı önermez, anahtar düğmesi gizlenir. Kayıtlı şifreleriniz silinmez. Ayarlar > Şifreler ve doldurma'dan yeniden açabilirsiniz.\n\nKapatılsın mı?",
+                "Vetra'nın şifrelerini kullanma", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+        MainWindow.SetUsePasswords(false);
+        CloseRequested?.Invoke();
     }
 
     private void Add_Click(object sender, RoutedEventArgs e)

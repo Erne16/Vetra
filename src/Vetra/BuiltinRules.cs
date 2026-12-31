@@ -2,7 +2,7 @@ namespace Vetra;
 
 /// <summary>
 /// Hiç liste indirilmemiş olsa bile çalışan küçük başlangıç kuralları (üçüncü taraf reklam/izleyici alan adları).
-/// Gerçek koruma için "Listeleri güncelle" ile EasyList / EasyPrivacy indirilir.
+/// Gerçek koruma için kalkandaki "Şimdi güncelle" ile EasyList / EasyPrivacy indirilir.
 /// </summary>
 public static class BuiltinRules
 {

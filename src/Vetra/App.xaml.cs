@@ -78,7 +78,8 @@ public partial class App : Application
         Anim.HookToggles(); // anahtar düğmelerinin topuzu kayarak hareket eder
         Loc.Init(AppState.Settings.Language); Loc.Install(); // arayüz dili (yeniden başlatınca geçerli)
         SyncDeletes.Enabled = !string.IsNullOrWhiteSpace(AppState.Settings.SyncFolder);
-        AppNet.SilentMode = AppState.Settings.SilentMode; // Mutlak Sessizlik Modu ilk istekten önce uygulanır
+        AppState.AskingSilence = appUrl is null && !AppState.Settings.FirstRunDone; // ilk açılış: soru yanıtlanana kadar kendiliğinden bağlanılmaz
+        AppState.ApplySilence(); // Mutlak Sessizlik Modu ilk istekten önce uygulanır
         SecureRoute.Configure(AppState.Settings.EffectiveDohTemplate(), Prefs.NormalizeProxy(AppState.Settings.ProxyServer)); // Vetra'nın kendi istekleri de şifreli DNS ve vekilden geçer
         if (AppState.Settings.DecoyFiles) AppState.SetDecoys(true);
         ThemeManager.Apply(AppState.Settings); // kayıtlı tema ve vurgu rengi, ilk pencere açılmadan uygulanır

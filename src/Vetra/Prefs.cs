@@ -42,6 +42,12 @@ public sealed class Prefs
     /// <summary>Şifre kasası boşta bu kadar dakika sonra kilitlenir. 0: otomatik kilit yok (önerilmez).</summary>
     public int VaultAutoLockMinutes { get; set; } = 5;
 
+    /// <summary>
+    /// Vetra'nın şifreleri kullanılsın mı? Kapalıyken (başka bir şifre uygulaması kullanan kişi) giriş kutularına hiçbir şey eklenmez,
+    /// kaydetme ve doldurma önerilmez, anahtar düğmesi ve menüdeki yeri gizlenir. Kayıtlı şifreler durur; Ayarlar'dan ulaşılır.
+    /// </summary>
+    public bool UsePasswords { get; set; } = true;
+
     /// <summary>Giriş yaptığınızda şifreyi kasaya kaydetmeyi teklif et.</summary>
     public bool OfferToSavePasswords { get; set; } = true;
 
@@ -237,10 +243,13 @@ public sealed class Prefs
 
     /// <summary>Son otomatik güncelleme denetimi (UTC). En az 12 saatte bir denetlenir.</summary>
     public DateTime LastUpdateCheckUtc { get; set; }
+    /// <summary>Sürüm sorusuna en son yanıt alınan zaman (UTC); internet yokken yapılan deneme sayılmaz. Kalkanda gösterilir.</summary>
+    public DateTime LastUpdateAnswerUtc { get; set; }
 
     /// <summary>Mağazadan yüklenen uzantılar günde bir kendiliğinden güncellensin mi?</summary>
     public bool AutoUpdateExtensions { get; set; } = true;
     public DateTime LastExtensionCheckUtc { get; set; }
+    public DateTime LastExtensionAnswerUtc { get; set; }
 
     /// <summary>Kullanıcının "bu sürümü atla" dediği sürüm; yalnızca bu sürüm için sorulmaz.</summary>
     public string? SkippedUpdateVersion { get; set; }

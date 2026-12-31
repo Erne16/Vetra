@@ -347,6 +347,38 @@
         <Setter Property="SnapsToDevicePixels" Value="False"/>
     </Style>
 
+    <!-- Seçenek kartı: birbirinin yerine geçen iki üç büyük seçenek; seçili olanın kenarı ve yuvarlağı vurgu renginde -->
+    <Style x:Key="ChoiceCard" TargetType="RadioButton">
+        <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+        <Setter Property="FocusVisualStyle" Value="{StaticResource ItemFocusRing}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RadioButton">
+                    <Border x:Name="Bd" Background="{DynamicResource BgToolbar}" BorderBrush="{DynamicResource Border}" BorderThickness="1.5" CornerRadius="{DynamicResource CardCornerRadius}" Padding="16,14">
+                        <DockPanel>
+                            <Border x:Name="Ring" DockPanel.Dock="Left" Width="20" Height="20" CornerRadius="10" BorderThickness="1.5" BorderBrush="{DynamicResource FgMuted}" VerticalAlignment="Top" Margin="0,0,14,0">
+                                <Ellipse x:Name="Dot" Width="10" Height="10" Fill="{DynamicResource Accent}" Visibility="Collapsed"/>
+                            </Border>
+                            <ContentPresenter/>
+                        </DockPanel>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BgHover}"/>
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource Accent}"/>
+                            <Setter TargetName="Ring" Property="BorderBrush" Value="{DynamicResource Accent}"/>
+                            <Setter TargetName="Dot" Property="Visibility" Value="Visible"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <!-- Ortak: filtre hapı (geçmiş, indirmeler) ve satır sil düğmesi -->
     <!-- Seçici çubuk: aynı listenin görünümleri arasında geçiş; seçili olanın altında kısa vurgu çizgisi durur -->
     <Style x:Key="FilterPill" TargetType="RadioButton">

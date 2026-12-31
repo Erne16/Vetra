@@ -126,6 +126,8 @@ public sealed class BrowserTab : INotifyPropertyChanged
     public readonly SemaphoreSlim ProtectionGate = new(1, 1);
     /// <summary>Bu sekmede etkin olan koruma betiği ve motordaki kimliği (değişince eskisini kaldırmak için).</summary>
     public string? ProtectionScriptId { get; set; }
+    /// <summary>Giriş kutularını izleyen betik; Vetra'nın şifreleri kapalıysa null.</summary>
+    public string? VaultScriptId { get; set; }
     public string? ProtectionScript { get; set; }
 
     /// <summary>Sayfa yükleniyor mu (yüklenme çubuğu ve yenile/durdur düğmesi için).</summary>

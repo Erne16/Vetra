@@ -6,13 +6,13 @@ using System.Windows.Shapes;
 namespace Vetra;
 
 /// <summary>
-/// İlk açılış tanıtımı: beş kısa adım. Şifrelerin nasıl durduğunu, Windows PIN'i ile ana parolanın farkını ve yedek parolanın neden gerektiğini anlatır; başka tarayıcıdaki şifreleri taşımayı önerir.
+/// İlk açılış tanıtımı: altı kısa adım. Mutlak Sessizlik Modu'nu sorar; şifrelerin nasıl durduğunu, Windows PIN'i ile ana parolanın farkını ve yedek parolanın neden gerektiğini anlatır; başka tarayıcıdaki şifreleri taşımayı önerir.
 /// Ayarlar > Vetra hakkında ve Şifreler > Seçenekler'den yeniden açılabilir.
 /// </summary>
 public sealed class WelcomeTour : Window
 {
-    public const int PasswordStep = 2;
-    private const int MoveStep = 3, LastStep = 4;
+    public const int PasswordStep = 3;
+    private const int SilenceStep = 1, AskPasswordsStep = 2, MoveStep = 4, LastStep = 5;
 
     private readonly Prefs _prefs;
     private readonly Action? _import;
@@ -23,6 +23,9 @@ public sealed class WelcomeTour : Window
     private readonly Button _back = new() { Padding = new Thickness(18, 9, 18, 9), Margin = new Thickness(0, 0, 8, 0) };
     private readonly Button _next = new() { Padding = new Thickness(22, 9, 22, 9), IsDefault = true };
     private int _step;
+    private bool? _silent; // null: ilk açılışta henüz seçilmedi
+    private bool _listsOnce = true;
+    private bool _noPasswords; // kişi başka bir şifre uygulaması kullanıyor: şifreyle ilgili adımlar atlanır
     private bool? _hasPin;
 
     /// <param name="openPasswords">Şifreler sayfasını açar; true ise taşıma rehberi de başlar.</param>
@@ -30,6 +33,8 @@ public sealed class WelcomeTour : Window
     public WelcomeTour(Window? owner, Prefs prefs, Action<bool> openPasswords, Action? import = null, int step = 0)
     {
         _prefs = prefs; _openPasswords = openPasswords; _import = import; _step = step;
+        _noPasswords = !prefs.UsePasswords && step != PasswordStep;
+        _silent = AppState.AskingSilence ? null : prefs.SilentMode;
         Owner = owner;
         Title = Loc.T("Vetra'ya hoş geldiniz");
         Width = 540; Height = 560;
@@ -39,8 +44,15 @@ public sealed class WelcomeTour : Window
         Style = (Style)Application.Current.FindResource("AppWindow");
 
         _back.Content = Loc.T("Geri");
-        _back.Click += (_, _) => Go(_step - 1);
-        _next.Click += (_, _) => { if (_step < LastStep) Go(_step + 1); else { Close(); _openPasswords(_move); } };
+        _back.Click += (_, _) => Go(Steps[Math.Max(0, Array.IndexOf(Steps, _step) - 1)]);
+        _next.Click += (_, _) =>
+        {
+            if (_step == SilenceStep) SaveSilence();
+            if (_step == AskPasswordsStep && _prefs.UsePasswords == _noPasswords) MainWindow.SetUsePasswords(!_noPasswords);
+            if (_step < LastStep) { Go(Steps[Array.IndexOf(Steps, _step) + 1]); return; }
+            Close();
+            if (!_noPasswords) _openPasswords(_move);
+        };
         var buttons = new StackPanel { Orientation = Orientation.Horizontal };
         buttons.Children.Add(_back); buttons.Children.Add(_next);
         var footer = new DockPanel { LastChildFill = false, Margin = new Thickness(0, 16, 0, 0) };
@@ -59,6 +71,8 @@ public sealed class WelcomeTour : Window
         _ = RefreshPinAsync();
     }
 
+    private int[] Steps => _noPasswords ? new[] { 0, SilenceStep, AskPasswordsStep, LastStep } : new[] { 0, SilenceStep, AskPasswordsStep, PasswordStep, MoveStep, LastStep };
+
     private async Task RefreshPinAsync()
     {
         var has = await HelloUnlock.IsAvailableAsync();
@@ -70,13 +84,20 @@ public sealed class WelcomeTour : Window
     private void Go(int step)
     {
         _step = Math.Clamp(step, 0, LastStep);
-        _body.Content = _step switch { 0 => Hello(), 1 => Passwords(), PasswordStep => TwoWays(), MoveStep => Move(), _ => Ready() };
+        _body.Content = _step switch { 0 => Hello(), SilenceStep => Silence(), AskPasswordsStep => Passwords(), PasswordStep => TwoWays(), MoveStep => Move(), _ => Ready() };
         _back.Visibility = _step > 0 ? Visibility.Visible : Visibility.Collapsed;
-        _next.Content = Loc.T(_step < LastStep ? "Devam" : AppState.Vault.Exists ? (_move ? "Şifrelerimi taşı" : "Şifrelerimi aç") : _move ? "Şifrelerimi kur ve taşı" : "Şifrelerimi kur");
+        _next.IsEnabled = _step != SilenceStep || _silent is not null;
+        ShowDots();
+        _next.Content = Loc.T(_step < LastStep ? "Devam" : _noPasswords ? "Başla" : AppState.Vault.Exists ? (_move ? "Şifrelerimi taşı" : "Şifrelerimi aç") : _move ? "Şifrelerimi kur ve taşı" : "Şifrelerimi kur");
+    }
+
+    private void ShowDots()
+    {
+        var steps = Steps;
         _dots.Children.Clear();
-        for (var i = 0; i <= LastStep; i++)
-            _dots.Children.Add(new Ellipse { Width = 8, Height = 8, Margin = new Thickness(0, 0, 7, 0), Fill = Res(i == _step ? "Accent" : "BgPressed") });
-        System.Windows.Automation.AutomationProperties.SetName(_dots, Loc.Fmt("{0}. adım, toplam {1}", _step + 1, LastStep + 1));
+        foreach (var s in steps)
+            _dots.Children.Add(new Ellipse { Width = 8, Height = 8, Margin = new Thickness(0, 0, 7, 0), Fill = Res(s == _step ? "Accent" : "BgPressed") });
+        System.Windows.Automation.AutomationProperties.SetName(_dots, Loc.Fmt("{0}. adım, toplam {1}", Array.IndexOf(steps, _step) + 1, steps.Length));
     }
 
     // ------------------------------------------------------------------ Adımlar
@@ -107,6 +128,39 @@ public sealed class WelcomeTour : Window
         return p;
     }
 
+    private UIElement Silence()
+    {
+        var p = Page("IconShield", "Mutlak sessizlik modu ister misiniz?", "Açıkken Vetra, siz istemeden internete bağlanmaz. Gezdiğiniz siteler etkilenmez.");
+        var once = new CheckBox { Content = Loc.T("Reklam ve güvenlik listelerini şimdi bir kez indir"), IsChecked = _listsOnce, FontSize = 14, Foreground = Res("Fg"), Margin = new Thickness(2, 16, 0, 0) };
+        once.Checked += (_, _) => _listsOnce = true; // Click değil: ekran okuyucu onu üretmez
+        once.Unchecked += (_, _) => _listsOnce = false;
+        void ShowOnce() => once.Visibility = AppState.AskingSilence && _silent == true ? Visibility.Visible : Visibility.Collapsed;
+        RadioButton Choice(bool silent, string title, string text)
+        {
+            var texts = new StackPanel();
+            texts.Children.Add(new TextBlock { Text = Loc.T(title), FontSize = 14, FontWeight = FontWeights.SemiBold, Foreground = Res("Fg"), TextWrapping = TextWrapping.Wrap });
+            texts.Children.Add(new TextBlock { Text = Loc.T(text), FontSize = 12.5, Foreground = Res("FgMuted"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 3, 0, 0) });
+            var r = new RadioButton { Style = (Style)FindResource("ChoiceCard"), GroupName = "Sessizlik", Content = texts, IsChecked = _silent == silent, Margin = new Thickness(0, 0, 0, 10) };
+            System.Windows.Automation.AutomationProperties.SetName(r, Loc.T(title));
+            r.Checked += (_, _) => { _silent = silent; _next.IsEnabled = true; ShowOnce(); };
+            return r;
+        }
+        p.Children.Add(Choice(false, "Hayır, kendiliğinden güncellensin", "Vetra, uzantılar ve reklam ile tuzak site listeleri arkada yenilenir."));
+        p.Children.Add(Choice(true, "Evet, sessiz olsun", "Güncellemeleri siz yaparsınız: kalkana basın, “Şimdi güncelle” deyin. Uzun süre yapmazsanız yeni reklamlar ve tuzak siteler geçebilir."));
+        p.Children.Add(new TextBlock { Text = Loc.T("Sonra kalkandan değiştirebilirsiniz."), FontSize = 12.5, Foreground = Res("FgMuted"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(2, 2, 0, 0) });
+        p.Children.Add(once);
+        ShowOnce();
+        return p;
+    }
+
+    private void SaveSilence()
+    {
+        if (_silent is not { } silent || (!AppState.AskingSilence && silent == _prefs.SilentMode)) return;
+        var first = AppState.AskingSilence;
+        AppState.AnswerSilence(silent);
+        if (first && silent && _listsOnce) _ = UpdateCenter.UpdateListsOnceAsync();
+    }
+
     private UIElement Passwords()
     {
         var p = Page("IconKey", "Şifrelerinizi Vetra hatırlasın", "Her site için ayrı şifre kullanın, ezberlemeyin.");
@@ -114,6 +168,11 @@ public sealed class WelcomeTour : Window
             ("IconPlus", "Siz giriş yapınca sorar", "“Bu şifre kaydedilsin mi?” der. Kaydet derseniz saklar."),
             ("IconEdit", "Sonra sizin yerinize yazar", "Giriş kutusuna tıklayınca hesabınız listede çıkar, seçmeniz yeter."),
             ("IconLock", "Kilitli durur", "Şifreleriniz yalnızca bu bilgisayardadır, internete gönderilmez.")));
+        var no = new CheckBox { Content = Loc.T("Vetra'nın şifrelerini kullanmak istemiyorum"), IsChecked = _noPasswords, FontSize = 14, Foreground = Res("Fg"), Margin = new Thickness(0, 18, 0, 0) };
+        no.Checked += (_, _) => { _noPasswords = true; ShowDots(); };
+        no.Unchecked += (_, _) => { _noPasswords = false; ShowDots(); };
+        p.Children.Add(no);
+        p.Children.Add(new TextBlock { Text = Loc.T("Bitwarden gibi başka bir uygulamanız varsa işaretleyin, ikisi karışmaz. Sonra Ayarlar'dan açabilirsiniz."), FontSize = 12.5, Foreground = Res("FgMuted"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0) });
         return p;
     }
 
@@ -142,13 +201,15 @@ public sealed class WelcomeTour : Window
             ("IconKey", "Vetra alır", "Dosyayı seçersiniz, şifreleriniz kilitli olarak saklanır."),
             ("IconTrash", "Dosyayı silersiniz", "İçinde şifreler açıkça okunduğu için Vetra işi bitince silmeyi önerir.")));
         var want = new CheckBox { Content = Loc.T("Kurulumdan sonra şifrelerimi taşı"), IsChecked = _move, FontSize = 14, Foreground = Res("Fg"), Margin = new Thickness(0, 18, 0, 0) };
-        want.Click += (_, _) => _move = want.IsChecked == true;
+        want.Checked += (_, _) => _move = true;
+        want.Unchecked += (_, _) => _move = false;
         p.Children.Add(want);
         return p;
     }
 
     private UIElement Ready()
     {
+        if (_noPasswords) return Page("IconShield", "Hepsi bu kadar", "Vetra şifrelerinize karışmaz. Fikriniz değişirse Ayarlar > Şifreler ve doldurma'dan açabilirsiniz.");
         var exists = AppState.Vault.Exists;
         var p = Page("IconShield", "Hepsi bu kadar", exists ? (_move ? "Şifreleriniz zaten kurulu. Şimdi eski şifrelerinizi taşıyabilirsiniz." : "Şifreleriniz zaten kurulu. Yedek parolanız yoksa Şifreler sayfasında ekleyebilirsiniz.")
                                                            : _move ? "Önce Vetra'nın kilidini kurarsınız, sonra eski şifrelerinizi taşırsınız. Birkaç dakika sürer. Sonra yapmak isterseniz sağ üstteki anahtar simgesine basın."

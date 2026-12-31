@@ -65,7 +65,7 @@ public partial class SettingsPage : UserControl
         _clearNow = clearNow;
         _openVault = openVault;
         _pages = new[] { Page0, Page1, Page2, Page3, Page4, Page5, Page6, Page7, Page8, Page9, Page10, Page11, Page12, Page13 };
-        BindToggle(SilentBox, () => prefs.SilentMode, v => { prefs.SilentMode = v; AppNet.SilentMode = v; });
+        BindToggle(SilentBox, () => prefs.SilentMode, v => { prefs.SilentMode = v; AppState.ApplySilence(); });
 
         // ---- Çeviri
         BindToggle(ExtUpdateBox, () => prefs.AutoUpdateExtensions, v => prefs.AutoUpdateExtensions = v);
@@ -237,6 +237,12 @@ public partial class SettingsPage : UserControl
                 prefs.VaultAutoLockMinutes = AutoLockMinutes[i];
                 AppState.TouchVault(); // yeni süreyi hemen uygula
             });
+        BindToggle(UsePasswordsBox, () => prefs.UsePasswords, MainWindow.SetUsePasswords);
+        _refreshers.Add(() =>
+        {
+            // Vetra'nın şifreleri kapalıyken bu ayarların etkisi yoktur.
+            foreach (var part in new UIElement[] { OfferSection, ShowVaultBox }) { part.IsEnabled = prefs.UsePasswords; part.Opacity = prefs.UsePasswords ? 1 : 0.45; }
+        });
         BindToggle(OfferSaveBox, () => prefs.OfferToSavePasswords, v => prefs.OfferToSavePasswords = v);
         BindToggle(EncryptCookiesBox, () => prefs.EncryptCookies, v => prefs.EncryptCookies = v);
         BindToggle(OfferFillBox, () => prefs.OfferAutofill, v => prefs.OfferAutofill = v);
@@ -313,7 +319,7 @@ public partial class SettingsPage : UserControl
             Loc.T("• Gezdiğiniz siteler.\n") +
             Loc.T("• Seçtiğiniz arama motoru, bir şey aradığınızda (sorgunuzu o motor görür).\n") +
             Loc.T("• GitHub (Erne16/vetra): Otomatik güncellemeler açıksa en az 12 saatte bir yeni sürüm sorulur. Mutlak Sessizlik Modu'nda ve gizli pencerede sorulmaz; Ayarlar'dan kapatılabilir.\n") +
-            Loc.T("• easylist.to, filters.adtidy.org, secure.fanboy.co.nz ve phishing.army: reklam, izleyici ve oltalama listeleri için ilk açılışta ve haftada bir (Gizlilik ayarlarından kapatılabilir), bir de \"Listeleri güncelle\"ye bastığınızda.\n") +
+            Loc.T("• easylist.to, filters.adtidy.org, secure.fanboy.co.nz ve phishing.army: reklam, izleyici ve oltalama listeleri için ilk açılışta ve haftada bir (Gizlilik ayarlarından kapatılabilir), bir de kalkanda \"Şimdi güncelle\"ye bastığınızda.\n") +
             Loc.T("• clients2.google.com ve yönlendirdiği Google indirme sunucuları: yalnızca iptal edilmiş güvenlik sertifikalarının listesi için günde bir (aynı ayardan kapatılabilir).\n") +
             Loc.T("• accounts.google.com: yalnızca Google hesabınız açıkken, motor oturum anahtarını yenilemek için (Vetra açık kaldıkça, Google sekmesi olmasa da).\n") +
             Loc.T("• api.pwnedpasswords.com: yalnızca siz sızan şifre kontrolünü başlatınca. Şifreniz değil, özetinin ilk 5 karakteri gider.\n") +
@@ -361,6 +367,9 @@ public partial class SettingsPage : UserControl
         => BindCombo(combo, PermissionLabels,
             () => _prefs.GetPermission(key) switch { "block" => 1, "allow" => 2, _ => 0 },
             i => { _prefs.SetPermission(key, i switch { 1 => "block", 2 => "allow", _ => "ask" }); MainWindow.SyncOpenPages(); });
+
+    /// <summary>Ayar başka bir yerden (kalkan) değişti: anahtarlar yeniden okunur.</summary>
+    public void Reload() => RefreshFromPrefs();
 
     private void RefreshFromPrefs()
     {
@@ -643,7 +652,7 @@ public partial class SettingsPage : UserControl
         ListStatus.Visibility = Visibility.Visible;
         try
         {
-            ListStatus.Text = await ListUpdater.UpdateAsync(AppState.Filters, AppState.Cosmetic);
+            ListStatus.Text = (await ListUpdater.UpdateAsync(AppState.Filters, AppState.Cosmetic)).Text;
         }
         catch (Exception ex)
         {

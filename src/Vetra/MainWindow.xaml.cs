@@ -95,6 +95,7 @@ public partial class MainWindow : Window
     private readonly bool _isPrivate;
     private readonly string? _privateFolder;
     private bool _exitCleanupDone;
+    private bool _windowLeaving; // pencere kapanıyor (temizlik beklense de)
     /// <summary>Bu pencerenin gizli sekmeleri tek bellek içi oturumu paylaşır; pencere kapanınca bırakılır.</summary>
     private readonly string _sessionKey = Guid.NewGuid().ToString("N");
     private VetraEnvironment? _env;
@@ -399,6 +400,7 @@ public partial class MainWindow : Window
     private async void Window_Closing(object? sender, System.ComponentModel.CancelEventArgs e)
     {
         if (!_exitCleanupDone && DeferCloseForUnsaved()) { e.Cancel = true; return; }
+        _windowLeaving = true;
         if (!_exitCleanupDone) SavePlacement();
         CloakForClose();
         if (_exitCleanupDone || _isPrivate) return;

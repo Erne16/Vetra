@@ -1078,10 +1078,15 @@
 
                 <!-- ============ 5: Şifreler ve doldurma ============ -->
                 <StackPanel x:Name="Page5">
-                    <StackPanel Tag="şifre yöneticisi kasa ana parola kilit otomatik kilit parolalar" Margin="0,0,0,26">
+                    <StackPanel Tag="şifre yöneticisi kasa ana parola kilit otomatik kilit parolalar başka uygulama bitwarden kapat" Margin="0,0,0,26">
                         <TextBlock Text="Şifre yöneticisi" Style="{StaticResource SectionHead}"/>
                         <Border Style="{StaticResource Card}">
                             <StackPanel>
+                                <local:SettingRow Title="Vetra'nın şifrelerini kullan"
+                                                  Description="Bitwarden gibi başka bir şifre uygulamanız varsa kapatın, ikisi karışmaz. Vetra şifre kaydetmeyi ve doldurmayı önermez, anahtar düğmesi gizlenir. Kayıtlı şifreleriniz silinmez.">
+                                    <CheckBox x:Name="UsePasswordsBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Vetra'nın şifrelerini kullan"/>
+                                </local:SettingRow>
+                                <Border Style="{StaticResource CardSeparator}"/>
                                 <local:SettingRow x:Name="VaultStateRow" Title="Şifreler">
                                     <Button x:Name="OpenVaultBtn" Content="Şifreleri aç" Padding="18,8" Click="OpenVault_Click"
                                             AutomationProperties.Name="Şifreleri aç"/>
@@ -1100,7 +1105,7 @@
                         </Border>
                     </StackPanel>
 
-                    <StackPanel Tag="şifre kaydet teklif doldur otomatik doldurma kaydetme" Margin="0,0,0,26">
+                    <StackPanel x:Name="OfferSection" Tag="şifre kaydet teklif doldur otomatik doldurma kaydetme" Margin="0,0,0,26">
                         <TextBlock Text="Kaydetme ve doldurma" Style="{StaticResource SectionHead}"/>
                         <Border Style="{StaticResource Card}">
                             <StackPanel>

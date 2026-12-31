@@ -144,7 +144,6 @@ Kullanılmayan sekmeleri uyut	Sleep unused tabs
 Kuralları uygula	Apply rules
 Küçült	Minimize
 Listeler (EasyList, EasyPrivacy) ilk açılışta ve haftada bir kendiliğinden, ya da bu düğmeyle easylist.to adresinden indirilir.	Lists (EasyList, EasyPrivacy) are downloaded from easylist.to automatically at first start and weekly, or with this button.
-Listeleri güncelle	Update lists
 Listeleri kendiliğinden güncelle	Update lists automatically
 Listeleri şimdi güncelle	Update lists now
 Logo	Logo
@@ -644,7 +643,7 @@ ya da ana parola:	or master password:
 • Ek izin bildirilmemiş.	• No additional permissions declared.
 • Gezdiğiniz siteler.\n	• The sites you visit.\n
 • Seçtiğiniz arama motoru, bir şey aradığınızda (sorgunuzu o motor görür).\n	• The search engine you chose, when you search for something (that engine sees your query).\n
-• easylist.to, filters.adtidy.org, secure.fanboy.co.nz ve phishing.army: reklam, izleyici ve oltalama listeleri için ilk açılışta ve haftada bir (Gizlilik ayarlarından kapatılabilir), bir de "Listeleri güncelle"ye bastığınızda.\n	• easylist.to, filters.adtidy.org, secure.fanboy.co.nz and phishing.army: for ad, tracker and phishing lists at first start and weekly (can be turned off in Privacy settings), and when you press "Update lists".\n
+• easylist.to, filters.adtidy.org, secure.fanboy.co.nz ve phishing.army: reklam, izleyici ve oltalama listeleri için ilk açılışta ve haftada bir (Gizlilik ayarlarından kapatılabilir), bir de kalkanda "Şimdi güncelle"ye bastığınızda.\n	• easylist.to, filters.adtidy.org, secure.fanboy.co.nz and phishing.army: for ad, tracker and phishing lists at first start and weekly (can be turned off in Privacy settings), and when you press "Update now" in the shield.\n
 • api.pwnedpasswords.com: yalnızca siz sızan şifre kontrolünü başlatınca. Şifreniz değil, özetinin ilk 5 karakteri gider.\n	• api.pwnedpasswords.com: only when you start the leaked-password check. Not your password, just the first 5 characters of its hash is sent.\n
 • Arama önerileri açıksa seçtiğiniz arama motoru (yazdıklarınızı görür); ana sayfa kısayollarının simgeleri için o sitenin kendisi; Google Çeviri, yalnızca siz kullanınca.\n• Uzantı mağazaları (Google, Microsoft): uzantı eklerken ve mağazadan yüklediğiniz uzantı varsa günde bir kez; hangi uzantıların yüklü olduğunu görürler. Ayarlar > Uzantılar'dan kapatılabilir.\n• Konuma izin verdiğiniz sitede Windows'un konum hizmeti (Microsoft) kullanılır.\n\n	• If search suggestions are on, your chosen search engine (it sees what you type); for start-page shortcut icons, the site itself; Google Translate, only when you use it.\n• The extension stores (Google, Microsoft): when you add an extension, and once a day if you have extensions from a store; they see which ones are installed. Can be turned off in Settings > Extensions.\n• On sites you allow to see your location, the Windows location service (Microsoft) is used.\n\n
 “{0}” çalıştırılabilir bir dosya. Çalıştırırsanız bilgisayarınızda istediğini yapabilir.\n\n	“{0}” is an executable file. If you run it, it can do anything it wants on your computer.\n\n
@@ -878,7 +877,6 @@ Adreslerden utm_, fbclid, gclid gibi parametreler silinir.	Parameters such as ut
 Bilinen izleyicilerin çerez ve depolaması engellenir.	Cookies and storage of known trackers are blocked.
 Bu site	This site
 En çok engellenen alanlar	Most blocked domains
-Listeler ilk açılışta ve haftada bir kendiliğinden, ya da bu düğmeyle indirilir.	Lists are downloaded on first run and weekly, or with this button.
 Açık bir site yok	No site open
 Duraklatıldı · {0}	Paused · {0}
 {0}/sn	{0}/s
@@ -1811,3 +1809,44 @@ Kurulumdan sonra şifrelerimi taşı	Move my passwords after setup
 Şifreleriniz zaten kurulu. Şimdi eski şifrelerinizi taşıyabilirsiniz.	Your passwords are already set up. You can now move your old passwords.
 Önce Vetra'nın kilidini kurarsınız, sonra eski şifrelerinizi taşırsınız. Birkaç dakika sürer. Sonra yapmak isterseniz sağ üstteki anahtar simgesine basın.	First you set up Vetra's lock, then you move your old passwords. It takes a few minutes. To do it later, press the key icon at the top right.
 {0} yeni şifre eklendi.	{0} new passwords added.
+bugün {0}	today {0}
+dün {0}	yesterday {0}
+{0} gün önce	{0} days ago
+Şimdi güncelle	Update now
+Güncelleniyor…	Updating…
+Reklam ve güvenlik listeleri	Ad and security lists
+Korumalı video parçası	Protected video component
+Açıkken hiçbiri kendiliğinden güncellenmez, siz buradan güncellersiniz.	When on, none of these update on their own. You update them here.
+Vetra {0} hazır, Vetra'yı kapatınca kurulur.	Vetra {0} is ready and installs when you close Vetra.
+Vetra {0} indiriliyor…	Downloading Vetra {0}…
+Yeni sürüm var: {0}. Sizdeki: {1}.	New version available: {0}. You have {1}.
+Sürüm {0}.	Version {0}.
+Son yenileme: {0}.	Last updated: {0}.
+Son denetim: {0}.	Last checked: {0}.
+Henüz indirilmedi.	Not downloaded yet.
+Henüz denetlenmedi.	Not checked yet.
+Güncel.	Up to date.
+Bağlanılamadı. İnternetinizi kontrol edip yeniden deneyin.	Could not connect. Check your internet and try again.
+{0} liste yenilenemedi; varsa eskisi kullanılıyor.	{0} lists could not be updated; the old copy is used if there is one.
+{0} uzantı denetlenemedi. İnternetinizi kontrol edip yeniden deneyin.	{0} extensions could not be checked. Check your internet and try again.
+{0} uzantının yeni sürümü hazır, Vetra'yı bir sonraki açışınızda kullanılır.	New versions of {0} extensions are ready and will be used the next time you open Vetra.
+Yenilendi, Vetra'yı bir sonraki açışınızda kullanılır.	Updated. It will be used the next time you open Vetra.
+Denetlenemedi: {0}	Could not check: {0}
+Mutlak sessizlik modu ister misiniz?	Do you want absolute silence mode?
+Açıkken Vetra, siz istemeden internete bağlanmaz. Gezdiğiniz siteler etkilenmez.	When on, Vetra does not connect to the internet unless you ask it to. The sites you visit are not affected.
+Hayır, kendiliğinden güncellensin	No, update on its own
+Vetra, uzantılar ve reklam ile tuzak site listeleri arkada yenilenir.	Vetra, your extensions, and the ad and scam site lists update in the background.
+Evet, sessiz olsun	Yes, stay silent
+Güncellemeleri siz yaparsınız: kalkana basın, “Şimdi güncelle” deyin. Uzun süre yapmazsanız yeni reklamlar ve tuzak siteler geçebilir.	You do the updates: press the shield, then “Update now”. If you leave it for long, new ads and scam sites may get through.
+Sonra kalkandan değiştirebilirsiniz.	You can change this later from the shield.
+Reklam ve güvenlik listelerini şimdi bir kez indir	Download the ad and security lists once now
+İndir	Download
+Vetra'nın şifrelerini kullan	Use Vetra's passwords
+Bitwarden gibi başka bir şifre uygulamanız varsa kapatın, ikisi karışmaz. Vetra şifre kaydetmeyi ve doldurmayı önermez, anahtar düğmesi gizlenir. Kayıtlı şifreleriniz silinmez.	Turn this off if you use another password app such as Bitwarden, so the two don't get in each other's way. Vetra won't offer to save or fill passwords and the key button is hidden. Your saved passwords are not deleted.
+Vetra'nın şifrelerini kullanma…	Stop using Vetra's passwords…
+Vetra'nın şifrelerini kullanma	Stop using Vetra's passwords
+Vetra'nın şifrelerini yeniden kullan	Use Vetra's passwords again
+Vetra artık şifre kaydetmeyi ve doldurmayı önermez, anahtar düğmesi gizlenir. Kayıtlı şifreleriniz silinmez. Ayarlar > Şifreler ve doldurma'dan yeniden açabilirsiniz.\n\nKapatılsın mı?	Vetra will no longer offer to save or fill passwords, and the key button is hidden. Your saved passwords are not deleted. You can turn it back on in Settings > Passwords & autofill.\n\nTurn it off?
+Vetra'nın şifrelerini kullanmak istemiyorum	I don't want to use Vetra's passwords
+Bitwarden gibi başka bir uygulamanız varsa işaretleyin, ikisi karışmaz. Sonra Ayarlar'dan açabilirsiniz.	Tick this if you use another app such as Bitwarden, so the two don't get in each other's way. You can turn it on later in Settings.
+Vetra şifrelerinize karışmaz. Fikriniz değişirse Ayarlar > Şifreler ve doldurma'dan açabilirsiniz.	Vetra stays out of your passwords. If you change your mind, turn it on in Settings > Passwords & autofill.

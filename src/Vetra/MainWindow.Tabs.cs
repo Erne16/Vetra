@@ -243,10 +243,10 @@ public partial class MainWindow
 
         // Her sekmenin kendine özel gizli bir anahtarı var: sayfa betikleri bunu bilmediği için
         // tarayıcıya sahte komut (yeni sekme, sekme kapatma vb.) gönderemez.
-        tab.ProtectionScriptId = tab.ProtectionScript = tab.GestureScriptId = null; // uykudan uyanan sekmenin motoru yenidir, eski betikler onda yok
+        tab.ProtectionScriptId = tab.ProtectionScript = tab.GestureScriptId = tab.VaultScriptId = null; // uykudan uyanan sekmenin motoru yenidir, eski betikler onda yok
         await ApplyMouseGesturesAsync(tab, core);
         await core.AddScriptToExecuteOnDocumentCreatedAsync(KeyScript.Replace("__T__", tab.Token));
-        await core.AddScriptToExecuteOnDocumentCreatedAsync(VaultScript.Replace("__T__", tab.Token));
+        if (_prefs.UsePasswords) tab.VaultScriptId = await core.AddScriptToExecuteOnDocumentCreatedAsync(VaultScript.Replace("__T__", tab.Token));
         if (_prefs.PipButton) await core.AddScriptToExecuteOnDocumentCreatedAsync(PipScript);
         await core.AddScriptToExecuteOnDocumentCreatedAsync(AacScript(), foreignFrames: true);
         // En sona eklenir: listelerdeki "şu dinleyiciyi sustur" kuralları Vetra'nın kendi betiklerini (parola, hareketler) susturmasın.
@@ -804,7 +804,7 @@ public partial class MainWindow
             if (!w.AllowsTransparency) WindowStyling.Apply(w);
             if (w is MainWindow main) foreach (var t in main._tabs) t.RefreshThemeIcon();
         }
-        AppNet.SilentMode = _prefs.SilentMode;
+        AppState.ApplySilence();
         ApplyToolbarPrefs();
         if (_prefs.ClearCookiesOnExit && AppState.CookieVaultActive) CookieKeeper.DeleteFiles();
         var background = ThemeBackground();
@@ -841,7 +841,7 @@ public partial class MainWindow
         ApplyVerticalTabs();
         ApplySideRailVisibility();
         ShieldBtn.Visibility = _prefs.ShowShieldButton ? Visibility.Visible : Visibility.Collapsed;
-        VaultBtn.Visibility = _prefs.ShowVaultButton ? Visibility.Visible : Visibility.Collapsed;
+        VaultBtn.Visibility = _prefs.UsePasswords && _prefs.ShowVaultButton ? Visibility.Visible : Visibility.Collapsed;
         StarBtn.Visibility = _prefs.ShowBookmarkStar ? Visibility.Visible : Visibility.Collapsed;
         static Visibility V(bool on) => on ? Visibility.Visible : Visibility.Collapsed;
         HomeBtn.Visibility = V(_prefs.ShowHomeButton);

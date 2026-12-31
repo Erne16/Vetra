@@ -17,6 +17,8 @@
             <Setter Property="Padding" Value="16,12"/>
         </Style>
     </UserControl.Resources>
+    <!-- Ekrana sığmayan bölüm kaydırılır; en çok kullanılan "Bu site" bu yüzden üstte -->
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
     <StackPanel Margin="20,18,20,20">
         <!-- Başlık -->
         <Grid Margin="0,0,0,14">
@@ -52,6 +54,54 @@
             </Border>
         </Grid>
 
+        <!-- Bu site -->
+        <TextBlock Text="Bu site" Foreground="{DynamicResource FgMuted}" FontSize="12.5" Margin="4,2,0,6"/>
+        <Border Style="{StaticResource Card}" Margin="0,0,0,16">
+            <StackPanel>
+                <local:SettingRow x:Name="SiteRow" Title="Bu sitede korumayı kapat" Padding="16,12"
+                                  Description="Bir site bozuk görünüyorsa korumayı yalnızca o site için kapatabilirsiniz.">
+                    <CheckBox x:Name="SiteBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Bu sitede korumayı kapat"/>
+                </local:SettingRow>
+                <Border Style="{StaticResource CardSeparator}" Margin="16,0"/>
+                <local:SettingRow x:Name="SiteJsRow" Title="Bu sitede JavaScript'i kapat" Padding="16,12">
+                    <CheckBox x:Name="SiteJsBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Bu sitede JavaScript'i kapat"/>
+                </local:SettingRow>
+                <Border Style="{StaticResource CardSeparator}" Margin="16,0"/>
+                <local:SettingRow x:Name="SitePopupRow" Title="Bu sitede açılır pencerelere izin ver" Padding="16,12">
+                    <CheckBox x:Name="SitePopupBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Bu sitede açılır pencerelere izin ver"/>
+                </local:SettingRow>
+            </StackPanel>
+        </Border>
+
+        <!-- Güncellemeler: Vetra'nın her parçası tek yerden -->
+        <DockPanel Margin="4,2,0,8">
+            <Button x:Name="UpdateBtn" DockPanel.Dock="Right" Content="Şimdi güncelle" Click="Update_Click" Padding="16,8" VerticalAlignment="Center"/>
+            <TextBlock Text="Güncellemeler" Foreground="{DynamicResource FgMuted}" FontSize="12.5" VerticalAlignment="Center"/>
+        </DockPanel>
+        <Border Style="{StaticResource Card}" Margin="0,0,0,16">
+            <StackPanel>
+                <local:SettingRow x:Name="VetraRow" Title="Vetra" Padding="16,12">
+                    <Button x:Name="GetVetraBtn" Style="{StaticResource TextButton}" Content="İndir" Click="GetVetra_Click" Visibility="Collapsed"/>
+                </local:SettingRow>
+                <Border Style="{StaticResource CardSeparator}" Margin="16,0"/>
+                <local:SettingRow x:Name="ListsRow" Title="Reklam ve güvenlik listeleri" Padding="16,12"/>
+                <StackPanel x:Name="ExtensionsPart">
+                    <Border Style="{StaticResource CardSeparator}" Margin="16,0"/>
+                    <local:SettingRow x:Name="ExtensionsRow" Title="Uzantılar" Padding="16,12">
+                        <Button x:Name="ExtensionBtn" Style="{StaticResource TextButton}" Content="İzinleri göster" Click="Extension_Click" Visibility="Collapsed"/>
+                    </local:SettingRow>
+                </StackPanel>
+                <StackPanel x:Name="DrmPart">
+                    <Border Style="{StaticResource CardSeparator}" Margin="16,0"/>
+                    <local:SettingRow x:Name="DrmRow" Title="Korumalı video parçası" Padding="16,12"/>
+                </StackPanel>
+                <Border Style="{StaticResource CardSeparator}" Margin="16,0"/>
+                <local:SettingRow Title="Mutlak sessizlik modu" Description="Açıkken hiçbiri kendiliğinden güncellenmez, siz buradan güncellersiniz." Padding="16,12">
+                    <CheckBox x:Name="SilentBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Mutlak Sessizlik Modu"/>
+                </local:SettingRow>
+            </StackPanel>
+        </Border>
+
         <!-- Genel ayarlar -->
         <Border Style="{StaticResource Card}">
             <StackPanel>
@@ -77,38 +127,14 @@
             </StackPanel>
         </Border>
 
-        <!-- Bu site -->
-        <TextBlock Text="Bu site" Foreground="{DynamicResource FgMuted}" FontSize="12.5" Margin="4,16,0,6"/>
-        <Border Style="{StaticResource Card}">
-            <StackPanel>
-                <local:SettingRow x:Name="SiteRow" Title="Bu sitede korumayı kapat" Padding="16,12"
-                                  Description="Bir site bozuk görünüyorsa korumayı yalnızca o site için kapatabilirsiniz.">
-                    <CheckBox x:Name="SiteBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Bu sitede korumayı kapat"/>
-                </local:SettingRow>
-                <Border Style="{StaticResource CardSeparator}" Margin="16,0"/>
-                <local:SettingRow x:Name="SiteJsRow" Title="Bu sitede JavaScript'i kapat" Padding="16,12">
-                    <CheckBox x:Name="SiteJsBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Bu sitede JavaScript'i kapat"/>
-                </local:SettingRow>
-                <Border Style="{StaticResource CardSeparator}" Margin="16,0"/>
-                <local:SettingRow x:Name="SitePopupRow" Title="Bu sitede açılır pencerelere izin ver" Padding="16,12">
-                    <CheckBox x:Name="SitePopupBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Bu sitede açılır pencerelere izin ver"/>
-                </local:SettingRow>
-            </StackPanel>
-        </Border>
-
         <!-- En çok engellenenler -->
         <TextBlock Text="En çok engellenen alanlar" Foreground="{DynamicResource FgMuted}" FontSize="12.5" Margin="4,16,0,6"/>
         <Border Style="{StaticResource Card}" Padding="16,12">
             <TextBlock x:Name="TopList" Style="{StaticResource Muted}" Foreground="{DynamicResource Fg}"/>
         </Border>
 
-        <!-- Listeler ve site verisi -->
-        <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
-            <Button x:Name="UpdateBtn" Content="Listeleri güncelle" Click="Update_Click" VerticalAlignment="Center"/>
-            <Button x:Name="CookiesBtn" Content="Çerezler ve depolama…" Click="Cookies_Click" Margin="8,0,0,0" VerticalAlignment="Center"/>
-        </StackPanel>
-        <TextBlock x:Name="Status" Style="{StaticResource Muted}" Margin="2,8,0,0"
-                   Text="Listeler ilk açılışta ve haftada bir kendiliğinden, ya da bu düğmeyle indirilir."/>
+        <Button x:Name="CookiesBtn" Content="Çerezler ve depolama…" Click="Cookies_Click" Margin="0,16,0,0" HorizontalAlignment="Left"/>
         <TextBlock x:Name="Stats" Style="{StaticResource Muted}" Foreground="{DynamicResource FgDim}" Margin="0,12,0,0"/>
     </StackPanel>
+    </ScrollViewer>
 </UserControl>

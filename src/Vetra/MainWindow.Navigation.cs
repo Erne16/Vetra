@@ -381,6 +381,7 @@ public partial class MainWindow
             if (!isStartPageMessage && Current is { InPageTranslated: true } vt && CurrentCore is { } vc) _ = OnTranslateBatchAsync(vt, vc, sep < 0 ? "" : body[(sep + 1)..]);
             return;
         }
+        if (command.StartsWith("vault-", StringComparison.Ordinal) && !_prefs.UsePasswords) return; // kapatılmadan önce açılmış sayfa
         if (command == "vault-form") { OnLoginFormDetected(); return; }
         if (command == "vault-focus") { ShowFillPopup(sep < 0 ? "" : body[(sep + 1)..]); return; }
         if (command == "vault-blur") { HideFillPopupSoon(); return; }

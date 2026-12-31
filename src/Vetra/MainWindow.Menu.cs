@@ -137,7 +137,7 @@ public partial class MainWindow
         bmMenu.Items.Add(MakeItem("IconCopy", "Yer imlerini dosyaya kaydet…", "", ExportBookmarksHtml));
         menu.Items.Add(bmMenu);
 
-        menu.Items.Add(MakeItem("IconKey", "Şifreler", "", OpenVaultTab));
+        if (_prefs.UsePasswords) menu.Items.Add(MakeItem("IconKey", "Şifreler", "", OpenVaultTab));
 
         var privacyMenu = MakeSubmenu("IconShield", "Gizlilik ve koruma");
         privacyMenu.Items.Add(MakeItem("IconShield", "Gizlilik ve koruma", "", () => Shield_Click(this, new RoutedEventArgs())));
@@ -541,11 +541,29 @@ public partial class MainWindow
             AppState.TotalBlocked, AppState.TopBlocked(8));
         var popup = new PopupWindow(this, ShieldBtn, panel, 540);
         panel.OpenCookiesRequested += () => { popup.CloseOnce(); _ = ShowSiteCookiesAsync(); };
+        panel.GetVetraRequested += () => { popup.CloseOnce(); _ = CheckForUpdatesAsync(); };
+        panel.ExtensionRequested += () => { popup.CloseOnce(); AnswerExtension(); };
+        panel.SilenceSwitched += () =>
+        {
+            foreach (var page in Application.Current.Windows.OfType<MainWindow>().SelectMany(w => w._tabs).Select(t => t.Page).OfType<SettingsPage>()) page.Reload();
+        };
         var shown = Current; // panel başka sekmeye tıklanarak kapanabilir: yenilenecek sayfa, panelin açıldığı sayfadır
         panel.SiteSwitched += () => _ = ApplyShieldAsync(reload: true, shown); // panel açıkken hemen geçerli olur
         await popup.ShowAsync();
         panel.Commit();
         await ApplyShieldAsync(reload: panel.NeedsReload, shown);
+    }
+
+    /// <summary>Kalkanda bekleyen uzantının yeni izinleri sorulur; onaylanırsa yeni sürüm bir sonraki açılışta kullanılır.</summary>
+    private void AnswerExtension()
+    {
+        if (UpdateCenter.AsksForMore.Count == 0) return;
+        var folder = UpdateCenter.AsksForMore[0].Folder;
+        if (!System.IO.Directory.Exists(folder)) { UpdateCenter.ExtensionAnswered(folder); return; }
+        if (!Extensions.ConfirmPermissions(this, folder)) return; // istemedi: kalkanda durur, eski sürüm çalışmaya devam eder
+        Extensions.MarkReady(folder);
+        UpdateCenter.ExtensionAnswered(folder);
+        ShowToast("Uzantı, Vetra'yı bir sonraki açışınızda güncellenecek.");
     }
 
     /// <summary>

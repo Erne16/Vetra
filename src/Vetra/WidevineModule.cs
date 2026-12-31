@@ -41,6 +41,9 @@ public static class WidevineModule
         catch { return null; }
     }
 
+    /// <summary>En son başarıyla bakılan zaman; hiç bakılmadıysa 1601.</summary>
+    public static DateTime CheckedUtc(string cacheRoot) { try { return File.GetLastWriteTimeUtc(CheckedFile(cacheRoot)); } catch { return DateTime.MinValue; } }
+
     /// <summary>Google eski sürümleri zamanla geçersiz sayar; haftada bir bakılır.</summary>
     public static bool NeedsUpdate(string cacheRoot)
     {

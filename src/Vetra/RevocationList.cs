@@ -34,6 +34,9 @@ public static class RevocationList
         catch { return null; }
     }
 
+    /// <summary>En son başarıyla bakılan zaman; hiç bakılmadıysa 1601.</summary>
+    public static DateTime CheckedUtc(string cacheRoot) { try { return File.GetLastWriteTimeUtc(CheckedFile(cacheRoot)); } catch { return DateTime.MinValue; } }
+
     /// <summary>Listenin geçerliliği birkaç gündür; günde bir yenilenir.</summary>
     public static bool NeedsUpdate(string cacheRoot)
     {

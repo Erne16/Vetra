@@ -31,10 +31,11 @@ public static partial class Extensions
     /// Mağazadan yüklenen uzantılara yeni sürüm çıkmış mı bakar, çıkmışsa imzasını denetleyip hazırlar. Daha fazla izin isteyen sürüm
     /// kendiliğinden hazırlanmaz: adı ve klasörü döner, kullanıcı onaylarsa <see cref="MarkReady"/> çağrılır.
     /// </summary>
-    public static async Task<List<(string Name, string Folder)>> CheckUpdatesAsync(Prefs prefs)
+    public static async Task<(List<(string Name, string Folder)> Ask, int Ready, int Failed)> CheckUpdatesAsync(Prefs prefs, bool userInitiated)
     {
         var ask = new List<(string, string)>();
-        using var http = StoreClient("Uzantı güncelleme denetimi (mağaza)", userInitiated: false);
+        int ready = 0, failed = 0;
+        using var http = StoreClient("Uzantı güncelleme denetimi (mağaza)", userInitiated);
         foreach (var ext in prefs.Extensions.ToList())
         {
             try
@@ -50,14 +51,14 @@ public static partial class Extensions
                     var staged = Path.Combine(StagingRoot(Root), id);
                     if (!IsNewerVersion(VersionOf(staged), current)) await DownloadAsync(http, id, edge, staged);
                     if (!IsNewerVersion(VersionOf(staged), current)) break;
-                    if (AsksForMore(ext.Folder, staged)) ask.Add((ext.Name, staged)); else MarkReady(staged);
+                    if (AsksForMore(ext.Folder, staged)) ask.Add((ext.Name, staged)); else { MarkReady(staged); ready++; }
                     break;
                 }
             }
-            catch (NetBlockedException) { return ask; }
-            catch (Exception ex) { DebugTrace.Write("uzantı güncellenemedi: " + ex.Message); }
+            catch (NetBlockedException) { return (ask, ready, failed + 1); }
+            catch (Exception ex) { failed++; DebugTrace.Write("uzantı güncellenemedi: " + ex.Message); }
         }
-        return ask;
+        return (ask, ready, failed);
     }
 
     private static async Task<string> DownloadAsync(HttpClient http, string id, bool preferEdge, string folder)

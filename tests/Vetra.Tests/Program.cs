@@ -2100,6 +2100,18 @@ Test("uzantı güncelleme: yanıt, sürüm, izin karşılaştırması ve yerine 
     False(Extensions.ShouldCheckUpdates(true, false, false, now.AddHours(-2), now));
 });
 
+Test("güncellemeler: son denetimin zamanı takvim gününe göre yazılır, bilinmeyen zaman uydurulmaz", () =>
+{
+    static DateTime Local(int day, int hour, int minute) => new DateTime(2026, 12, day, hour, minute, 0, DateTimeKind.Local).ToUniversalTime();
+    var now = Local(31, 0, 30);
+    Eq(UpdateTimes.Last(Local(31, 0, 5), now), "bugün 00:05");
+    Eq(UpdateTimes.Last(Local(30, 23, 50), now), "dün 23:50"); // 40 dakika önce ama dün
+    Eq(UpdateTimes.Last(Local(26, 12, 0), now), "5 gün önce");
+    True(UpdateTimes.Last(default, now) is null);
+    True(UpdateTimes.Last(DateTime.FromFileTimeUtc(0), now) is null); // olmayan dosyanın zamanı
+    True(UpdateTimes.Last(now.AddDays(2), now) is null);              // saat geri alınmış
+});
+
 Test("adres çubuğu: dosya yolu açılır, ağ yolu açılmaz ve hiçbiri arama motoruna gitmez", () =>
 {
     Eq(Omnibox.ResolveTyped(@"C:\Belgeler\not 1.pdf"), "file:///C:/Belgeler/not%201.pdf");

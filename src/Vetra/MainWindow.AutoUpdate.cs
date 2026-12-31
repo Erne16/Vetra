@@ -43,7 +43,8 @@ public partial class MainWindow
                 if (_prefs.Extensions.Count == 0 || !Extensions.ShouldCheckUpdates(_prefs.AutoUpdateExtensions, AppNet.SilentMode, _isPrivate, _prefs.LastExtensionCheckUtc, DateTime.UtcNow)) return;
                 _prefs.LastExtensionCheckUtc = DateTime.UtcNow;
                 _prefs.Save();
-                var ask = await Extensions.CheckUpdatesAsync(_prefs);
+                var (ask, _, failed) = await Extensions.CheckUpdatesAsync(_prefs, userInitiated: false);
+                if (failed == 0) { _prefs.LastExtensionAnswerUtc = DateTime.UtcNow; _prefs.Save(); }
                 if (ask.Count == 0 || !IsLoaded) return;
                 var (name, folder) = ask[0]; // kalanlar bir sonraki denetimde sorulur
                 ShowInfoBar(Loc.Fmt("“{0}” uzantısının yeni sürümü daha fazla izin istiyor.", name), "İzinleri göster", () =>
@@ -84,6 +85,9 @@ public partial class MainWindow
             string json;
             try { json = await http.GetStringAsync($"https://api.github.com/repos/{Updater.Repo}/releases/latest"); }
             catch (HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.NotFound) { return; }
+
+            _prefs.LastUpdateAnswerUtc = DateTime.UtcNow;
+            _prefs.Save();
 
             var release = Updater.ParseRelease(json, CefSharp.Cef.CefVersion);
             if (release is null || !Updater.IsNewer(release.Version, cur)) return;

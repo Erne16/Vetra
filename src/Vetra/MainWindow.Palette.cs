@@ -40,7 +40,7 @@ public partial class MainWindow
         Cmd("Güncellemeleri denetle", "", () => _ = CheckForUpdatesAsync());
         if (Current is { Page: null }) Cmd(Current.SplitPartner is not null ? "Bölünmüş ekranı kapat" : "Bölünmüş ekran (yan yana sekme)", "", () => _ = ToggleSplitAsync());
         Cmd("İndirmeler", "Ctrl+J", () => HandleShortcut("downloads"));
-        Cmd("Şifreleri aç", "", () => _ = ShowVaultAsync());
+        if (_prefs.UsePasswords) Cmd("Şifreleri aç", "", () => _ = ShowVaultAsync());
         if (AppState.Vault.IsUnlocked) Cmd("Şifreleri kilitle", "", () => { AppState.Vault.Lock(); ShowToast("Şifreler kilitlendi."); });
         Cmd("Çerez ve site verilerini temizle…", "Ctrl+Shift+Del", () => HandleShortcut("cleardata"));
         Cmd("Tam ekran", "F11", () => HandleShortcut("fullscreen"));

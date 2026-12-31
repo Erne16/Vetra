@@ -95,6 +95,8 @@ public partial class MainWindow
 
           // Giriş alanına odaklanınca tarayıcı, alanın hemen altında kayıtlı hesaplar listesini açar (Brave'deki gibi).
           // Sayfaya yalnızca alanın konumu bildirilir; kullanıcı adları ve şifreler sayfaya hiç verilmez.
+          // Tuşlar yalnızca Vetra'nın listesi gerçekten açıkken tutulur (__vetraList'i ana program yazar); yoksa Enter ve oklar
+          // sayfanın ya da başka bir şifre uygulamasının listesinindir.
           var shown = false;
           function isStandaloneUserField(el) {
             var t = (el.type || 'text').toLowerCase();
@@ -126,7 +128,7 @@ public partial class MainWindow
           function hide() { if (shown) { shown = picking = false; post(T + '|vault-blur'); } }
           // Liste açıkken ok tuşlarıyla gezilir, Enter seçer, Esc kapatır; odak hep sayfadaki alanda kalır.
           document.addEventListener('keydown', function (e) {
-            if (!e.isTrusted || !shown || e.ctrlKey || e.altKey || e.metaKey || !isLoginField(e.target)) return;
+            if (!e.isTrusted || !shown || !window.__vetraList || e.ctrlKey || e.altKey || e.metaKey || !isLoginField(e.target)) return;
             var k = e.key;
             if (k === 'ArrowDown' || k === 'ArrowUp') { picking = true; post(T + '|vault-key|' + (k === 'ArrowDown' ? 'down' : 'up')); }
             else if (k === 'Enter' && picking) post(T + '|vault-key|enter');
@@ -564,11 +566,17 @@ public partial class MainWindow
         list.Children.Add(new Border { Height = 1, Background = Res("Border"), Margin = new Thickness(-4, 4, -4, 4) });
         Row(Glyph("IconSettings", "FgMuted", 16), Loc.T("Şifreleri yönet"), "", false, OpenVaultTab);
 
-        _fillPopup ??= new System.Windows.Controls.Primitives.Popup
+        if (_fillPopup is null)
         {
-            AllowsTransparency = true, StaysOpen = true, Focusable = false,
-            Placement = System.Windows.Controls.Primitives.PlacementMode.Relative,
-        };
+            _fillPopup = new System.Windows.Controls.Primitives.Popup
+            {
+                AllowsTransparency = true, StaysOpen = true, Focusable = false,
+                Placement = System.Windows.Controls.Primitives.PlacementMode.Relative,
+            };
+            _fillPopup.Closed += (_, _) => { if (_fillPopup is not { IsOpen: true }) TellPageListOpen(_fillPage, false); };
+        }
+        if (_fillPage != core) { TellPageListOpen(_fillPage, false); _fillPage = core; }
+        TellPageListOpen(core, true);
         var wasOpen = _fillPopup.IsOpen;
         var minWidth = Math.Clamp(w * zoom, 260, 420);
         _fillPopup.PlacementTarget = tab.View;
@@ -583,6 +591,59 @@ public partial class MainWindow
         };
         _fillPopup.IsOpen = true;
         if (!wasOpen) Anim.FadeIn(_fillPopup.Child, -4, 120); // yazdıkça süzülürken titremesin
+    }
+
+    private VetraWebCore? _fillPage; // listenin üstünde durduğu sayfa
+
+    /// <summary>Sayfadaki betik ok, Enter ve Esc tuşlarını yalnızca liste açıkken Vetra'ya verir.</summary>
+    private static async void TellPageListOpen(VetraWebCore? page, bool open)
+    {
+        if (page is null) return;
+        try { await page.ExecuteScriptAsync("window.__vetraList=" + (open ? "true" : "false")); } catch { /* sayfa kapandı */ }
+    }
+
+    // ---- Vetra'nın şifrelerini bütünüyle kapatma
+
+    /// <summary>Bütün pencerelerde açar ya da kapatır. Kayıtlı şifrelere dokunmaz; kapanınca kilitlenir.</summary>
+    internal static void SetUsePasswords(bool use)
+    {
+        AppState.Settings.UsePasswords = use;
+        try { AppState.Settings.Save(); } catch { }
+        if (!use) AppState.Vault.Lock();
+        foreach (var window in Application.Current.Windows.OfType<MainWindow>().ToList()) window.ApplyUsePasswords();
+    }
+
+    private void ApplyUsePasswords()
+    {
+        ApplyToolbarPrefs();
+        if (!_prefs.UsePasswords)
+        {
+            HideFillPopup();
+            _pendingTimer?.Stop();
+            if (_pending is not null) { _pending = null; HideInfoBar(); }
+            _typedUser = null;
+        }
+        foreach (var tab in _tabs.ToList())
+        {
+            if (tab.Page is SettingsPage settings) settings.Reload();
+            if (tab.View.CoreWebView2 is { } core) _ = ApplyVaultScriptAsync(tab, core);
+        }
+    }
+
+    private async Task ApplyVaultScriptAsync(BrowserTab tab, VetraWebCore core)
+    {
+        await tab.ProtectionGate.WaitAsync();
+        try
+        {
+            if (_prefs.UsePasswords == (tab.VaultScriptId is not null)) return;
+            if (tab.VaultScriptId is { } old) { tab.VaultScriptId = null; core.RemoveScriptToExecuteOnDocumentCreated(old); return; }
+            tab.VaultScriptId = await core.AddScriptToExecuteOnDocumentCreatedAsync(VaultScript.Replace("__T__", tab.Token));
+            if (tab.ProtectionScriptId is { } protection) core.RemoveScriptToExecuteOnDocumentCreated(protection);
+            tab.ProtectionScriptId = tab.ProtectionScript = null; // koruma betiği hep en sonda durur: yeniden eklenir
+        }
+        catch { }
+        finally { tab.ProtectionGate.Release(); }
+        await ApplyPageProtectionAsync(tab, core);
     }
 
     private readonly List<(Border Row, Action Run)> _fillRows = new();

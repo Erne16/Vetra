@@ -4,7 +4,7 @@ using System.Net.Http;
 namespace Vetra;
 
 /// <summary>
-/// Filtre listelerini indirir ve yükler. İndirme ilk açılışta ve haftada bir kendiliğinden (ayarlardan kapatılabilir) ya da "Listeleri güncelle" ile olur;
+/// Filtre listelerini indirir ve yükler. İndirme ilk açılışta ve haftada bir kendiliğinden (ayarlardan kapatılabilir) ya da kalkandaki "Şimdi güncelle" ile olur;
 /// arka planda kendiliğinden bağlantı kurulmaz. Gönderilen tek bilgi standart bir HTTP isteğidir.
 /// </summary>
 public static class ListUpdater
@@ -54,6 +54,17 @@ public static class ListUpdater
         catch { return true; }
     }
 
+    /// <summary>Etkin listelerin en eskisinin indirildiği zaman; biri eksikse <see cref="DateTime.MinValue"/>.</summary>
+    public static DateTime UpdatedUtc()
+    {
+        try
+        {
+            var files = Sources.Select(s => Path.Combine(ListsFolder, s.File)).ToList();
+            return files.All(File.Exists) ? files.Min(File.GetLastWriteTimeUtc) : DateTime.MinValue;
+        }
+        catch { return DateTime.MinValue; }
+    }
+
     /// <summary>Yerel dosyaları (varsa) ve yerleşik kuralları okuyup motora yükler.</summary>
     public static void LoadInto(FilterEngine engine, CosmeticFilter cosmetic)
     {
@@ -85,8 +96,8 @@ public static class ListUpdater
         }
     }
 
-    /// <summary>Tüm listeleri indirir. Başarılı olanların sayısını ve bir durum metni döndürür.</summary>
-    public static async Task<string> UpdateAsync(FilterEngine engine, CosmeticFilter cosmetic, bool userInitiated = true)
+    /// <summary>Tüm listeleri indirir. Bir durum metni ve yenilenemeyen liste sayısını döndürür (kullanıcı başlattıysa iptal edilen sertifikalar listesi de sayılır).</summary>
+    public static async Task<(string Text, int Failed)> UpdateAsync(FilterEngine engine, CosmeticFilter cosmetic, bool userInitiated = true)
     {
         Directory.CreateDirectory(ListsFolder);
         using var http = AppNet.CreateClient("Filtre listesi (EasyList/EasyPrivacy)", userInitiated, TimeSpan.FromSeconds(60), "Vetra-ListUpdater/1.0");
@@ -127,6 +138,6 @@ public static class ListUpdater
 
         await Task.Run(() => LoadInto(engine, cosmetic));
         var status = Loc.Fmt("{0}/{1} liste güncellendi. Etkin kural sayısı: {2:N0} (ağ) + {3:N0} (kozmetik).", ok, Sources.Length, engine.RuleCount, cosmetic.RuleCount);
-        return errors.Count == 0 ? status : status + "\n" + string.Join("\n", errors);
+        return (errors.Count == 0 ? status : status + "\n" + string.Join("\n", errors), errors.Count);
     }
 }

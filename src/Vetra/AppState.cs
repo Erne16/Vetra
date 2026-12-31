@@ -193,6 +193,23 @@ public static class AppState
     private static DispatcherTimer? _lockTimer;
     private static bool _vaultHooked;
 
+    /// <summary>İlk açılıştaki "Mutlak sessizlik modu ister misiniz?" sorusu henüz yanıtlanmadı: yanıt gelene kadar mod açıkmış gibi davranılır.</summary>
+    public static bool AskingSilence { get; set; }
+
+    public static void ApplySilence() => AppNet.SilentMode = Settings.SilentMode || AskingSilence;
+
+    /// <summary>Soru yanıtlandı (null: yanıtlanmadan geçildi, ayar olduğu gibi kalır). Bekletilen liste güncellemesi, mod kapalıysa şimdi yapılır.</summary>
+    public static void AnswerSilence(bool? silent)
+    {
+        var waiting = AskingSilence;
+        AskingSilence = false;
+        if (silent is { } value) Settings.SilentMode = value;
+        Settings.FirstRunDone = true;
+        try { Settings.Save(); } catch { }
+        ApplySilence();
+        if (waiting && _filtersStarted) _ = Task.Run(UpdateInBackgroundAsync);
+    }
+
     /// <summary>Filtre kurallarını (bir kez) arka planda yükler.</summary>
     public static void EnsureFilters()
     {
@@ -207,23 +224,25 @@ public static class AppState
             ListUpdater.LoadInto(Filters, Cosmetic);
             DebugTrace.Mark("filtre kuralları yüklendi");
         });
-        _ = Task.Run(async () =>
+        if (!AskingSilence) _ = Task.Run(UpdateInBackgroundAsync);
+    }
+
+    private static async Task UpdateInBackgroundAsync()
+    {
+        try { await FiltersLoaded; } catch { /* yerel listeler okunamadı: aşağıda yeniden indirilebilir */ }
+        // İlk açılışta ve haftada bir: EasyList / EasyPrivacy easylist.to'dan arka planda indirilir (ayarlardan kapatılabilir).
+        if (Settings.AutoUpdateLists && !AppNet.SilentMode && ListUpdater.NeedsUpdate())
         {
-            try { await FiltersLoaded; } catch { /* yerel listeler okunamadı: aşağıda yeniden indirilebilir */ }
-            // İlk açılışta ve haftada bir: EasyList / EasyPrivacy easylist.to'dan arka planda indirilir (ayarlardan kapatılabilir).
-            if (Settings.AutoUpdateLists && !AppNet.SilentMode && ListUpdater.NeedsUpdate())
-            {
-                try { await ListUpdater.UpdateAsync(Filters, Cosmetic, userInitiated: false); } catch { /* çevrimdışı: bir sonraki açılışta yeniden denenir */ }
-            }
-            if (Settings.AutoUpdateLists && !AppNet.SilentMode && RevocationList.NeedsUpdate(Vetra.Cef.CefRuntimeHost.CacheRoot))
-            {
-                try { await RevocationList.UpdateAsync(Vetra.Cef.CefRuntimeHost.CacheRoot, userInitiated: false); } catch { /* bir sonraki açılışta yeniden denenir */ }
-            }
-            if (Settings.DrmEnabled && !AppNet.SilentMode && WidevineModule.NeedsUpdate(Vetra.Cef.CefRuntimeHost.CacheRoot))
-            {
-                try { await WidevineModule.UpdateAsync(Vetra.Cef.CefRuntimeHost.CacheRoot, userInitiated: false); } catch { /* bir sonraki açılışta yeniden denenir */ }
-            }
-        });
+            try { await ListUpdater.UpdateAsync(Filters, Cosmetic, userInitiated: false); } catch { /* çevrimdışı: bir sonraki açılışta yeniden denenir */ }
+        }
+        if (Settings.AutoUpdateLists && !AppNet.SilentMode && RevocationList.NeedsUpdate(Vetra.Cef.CefRuntimeHost.CacheRoot))
+        {
+            try { await RevocationList.UpdateAsync(Vetra.Cef.CefRuntimeHost.CacheRoot, userInitiated: false); } catch { /* bir sonraki açılışta yeniden denenir */ }
+        }
+        if (Settings.DrmEnabled && !AppNet.SilentMode && WidevineModule.NeedsUpdate(Vetra.Cef.CefRuntimeHost.CacheRoot))
+        {
+            try { await WidevineModule.UpdateAsync(Vetra.Cef.CefRuntimeHost.CacheRoot, userInitiated: false); } catch { /* bir sonraki açılışta yeniden denenir */ }
+        }
     }
 
     public static void RecordBlocked(string host)

@@ -48,7 +48,13 @@ public partial class PrivacyPanel : UserControl
 
         TabCount.Text = tabBlocked.ToString("N0");
         SessionCount.Text = sessionBlocked.ToString("N0");
-        Stats.Text = Loc.Fmt("Etkin kural sayısı: {0:N0} (ağ) + {1:N0} (kozmetik)", engine.RuleCount, AppState.Cosmetic.RuleCount);
+        SilentBox.IsChecked = prefs.SilentMode;
+        SilentBox.Checked += SilentBox_Changed;
+        SilentBox.Unchecked += SilentBox_Changed;
+        ShowUpdates();
+        // Panel kapalıyken de süren denetim, yeniden açılınca kaldığı yerden görünür.
+        Loaded += (_, _) => { UpdateCenter.Changed += ShowUpdates; ShowUpdates(); };
+        Unloaded += (_, _) => UpdateCenter.Changed -= ShowUpdates;
         TopList.Text = topBlocked.Count == 0
             ? Loc.T("Bu oturumda henüz engellenen bir şey yok.")
             : string.Join("\n", topBlocked.Select(kv => $"{kv.Key}  ·  {kv.Value}"));
@@ -59,6 +65,12 @@ public partial class PrivacyPanel : UserControl
     /// <summary>"Bu sitede korumayı kapat" anahtarı değişti ve kaydedildi.</summary>
     public event Action? SiteSwitched;
     public event Action? OpenCookiesRequested;
+    /// <summary>Sessizlik modu değişti ve kaydedildi (açık Ayarlar sekmesi de göstersin).</summary>
+    public event Action? SilenceSwitched;
+    /// <summary>Bulunan yeni Vetra sürümü indirilsin.</summary>
+    public event Action? GetVetraRequested;
+    /// <summary>Daha fazla izin isteyen uzantının izinleri gösterilsin.</summary>
+    public event Action? ExtensionRequested;
 
     private void Cookies_Click(object sender, RoutedEventArgs e) => OpenCookiesRequested?.Invoke();
 
@@ -74,22 +86,33 @@ public partial class PrivacyPanel : UserControl
         ? Loc.T("Kalkan bu sitede tamamen kapalı. Site yine de uyarı gösteriyorsa bunu kendi verilerinde saklıyor olabilir: aşağıdaki Çerezler ve depolama düğmesinden silin.")
         : Loc.T("Bir site bozuk görünüyorsa korumayı yalnızca o site için kapatabilirsiniz.");
 
-    private async void Update_Click(object sender, RoutedEventArgs e)
+    // ------------------------------------------------------------------ Güncellemeler
+
+    private void ShowUpdates()
     {
-        UpdateBtn.IsEnabled = false;
-        Status.Text = Loc.T("İndiriliyor…");
-        try
-        {
-            Status.Text = await ListUpdater.UpdateAsync(_engine, AppState.Cosmetic);
-        }
-        catch (Exception ex)
-        {
-            Status.Text = "Güncelleme başarısız: " + ex.Message;
-        }
-        finally
-        {
-            UpdateBtn.IsEnabled = true;
-        }
+        UpdateBtn.IsEnabled = !UpdateCenter.Busy;
+        UpdateBtn.Content = Loc.T(UpdateCenter.Busy ? "Güncelleniyor…" : "Şimdi güncelle");
+        VetraRow.Description = UpdateCenter.VetraText;
+        GetVetraBtn.Visibility = UpdateCenter.NewVersion is not null && UpdateState.Phase == UpdatePhase.None ? Visibility.Visible : Visibility.Collapsed;
+        ListsRow.Description = UpdateCenter.ListsText;
+        ExtensionsPart.Visibility = _prefs.Extensions.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        ExtensionsRow.Description = UpdateCenter.ExtensionsText;
+        ExtensionBtn.Visibility = UpdateCenter.AsksForMore.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        DrmPart.Visibility = _prefs.DrmEnabled ? Visibility.Visible : Visibility.Collapsed;
+        DrmRow.Description = UpdateCenter.DrmText;
+        Stats.Text = Loc.Fmt("Etkin kural sayısı: {0:N0} (ağ) + {1:N0} (kozmetik)", _engine.RuleCount, AppState.Cosmetic.RuleCount);
+    }
+
+    private void Update_Click(object sender, RoutedEventArgs e) => _ = UpdateCenter.CheckAllAsync();
+    private void GetVetra_Click(object sender, RoutedEventArgs e) => GetVetraRequested?.Invoke();
+    private void Extension_Click(object sender, RoutedEventArgs e) => ExtensionRequested?.Invoke();
+
+    private void SilentBox_Changed(object sender, RoutedEventArgs e)
+    {
+        _prefs.SilentMode = SilentBox.IsChecked == true;
+        _prefs.Save();
+        AppState.ApplySilence();
+        SilenceSwitched?.Invoke();
     }
 
     /// <summary>Panel kapanınca seçimler ayarlara yazılır.</summary>

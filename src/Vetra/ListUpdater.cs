@@ -115,7 +115,7 @@ public static class ListUpdater
                     : text.TrimStart().StartsWith("[Adblock", StringComparison.OrdinalIgnoreCase) || text.Contains("! Title:", StringComparison.Ordinal);
                 if (!valid)
                 {
-                    errors.Add(Loc.Fmt("{0}: geçerli bir filtre listesi değil", file));
+                    errors.Add(Loc.Fmt("{0}: gelen dosya bir reklam listesi değil", file));
                     continue;
                 }
                 var path = Path.Combine(ListsFolder, file);
@@ -133,11 +133,11 @@ public static class ListUpdater
         if (userInitiated)
         {
             try { await RevocationList.UpdateAsync(Vetra.Cef.CefRuntimeHost.CacheRoot, userInitiated: true); }
-            catch (Exception ex) { errors.Add(Loc.Fmt("İptal edilen sertifikalar listesi: {0}", ex.Message)); }
+            catch (Exception ex) { errors.Add(Loc.Fmt("Güvenilmeyen siteler listesi: {0}", ex.Message)); }
         }
 
         await Task.Run(() => LoadInto(engine, cosmetic));
-        var status = Loc.Fmt("{0}/{1} liste güncellendi. Etkin kural sayısı: {2:N0} (ağ) + {3:N0} (kozmetik).", ok, Sources.Length, engine.RuleCount, cosmetic.RuleCount);
+        var status = Loc.Fmt("{1} listeden {0} tanesi güncellendi. Toplam kural: {2:N0} + {3:N0}.", ok, Sources.Length, engine.RuleCount, cosmetic.RuleCount);
         return (errors.Count == 0 ? status : status + "\n" + string.Join("\n", errors), errors.Count);
     }
 }

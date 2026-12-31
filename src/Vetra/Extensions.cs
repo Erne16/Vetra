@@ -93,8 +93,8 @@ public static partial class Extensions
             ? "• Ek izin bildirilmemiş."
             : string.Join("\n", perms.Take(12).Select(p => "• " + p)) + (perms.Count > 12 ? $"\n• … ve {perms.Count - 12} izin daha" : "");
 
-        var message = Loc.Fmt("“{0}” uzantısı aşağıdaki izinleri istiyor:\n\n{1}\n\n", name, listText) +
-                      Loc.T("Sayfalara erişebilen uzantılar sayfadaki formları ve doldurulan verileri okuyabilir. Yüklemek istiyor musunuz?");
+        var message = Loc.Fmt("“{0}” uzantısı şunları yapabilmek istiyor:\n\n{1}\n\n", name, listText) +
+                      Loc.T("Sayfalara erişebilen bir uzantı, o sayfalara yazdıklarınızı da okuyabilir. Yalnızca güveniyorsanız ekleyin. Eklensin mi?");
         var icon = broad ? MessageBoxImage.Warning : MessageBoxImage.Question;
         var result = owner is not null
             ? Msg.Show(owner, message, "Uzantı izinleri", MessageBoxButton.YesNo, icon, MessageBoxResult.No)

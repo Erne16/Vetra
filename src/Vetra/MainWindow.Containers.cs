@@ -21,12 +21,12 @@ public partial class MainWindow
             menu.Items.Add(mi);
         }
         if (_prefs.Containers.Count > 0) menu.Items.Add(new Separator());
-        var add = new MenuItem { Header = "Yeni konteyner…" };
+        var add = new MenuItem { Header = "Yeni ayrı hesap…" };
         add.Click += (_, _) => AddContainer();
         menu.Items.Add(add);
         if (_prefs.Containers.Count > 0)
         {
-            var del = new MenuItem { Header = "Konteyneri sil" };
+            var del = new MenuItem { Header = "Ayrı hesabı sil" };
             foreach (var name in _prefs.Containers.ToList())
             {
                 var n = name;
@@ -41,13 +41,13 @@ public partial class MainWindow
 
     private void AddContainer()
     {
-        var name = AskFolderName(Loc.T("Konteyner adı"), Loc.T("Yeni konteyner"));
+        var name = AskFolderName(Loc.T("Hesabın adı (örneğin İş)"), Loc.T("Yeni ayrı hesap"));
         if (name is null) return;
         name = name.Trim();
         if (name.Length > 30) name = name[..30];
         if (_prefs.Containers.Any(c => string.Equals(c, name, StringComparison.CurrentCultureIgnoreCase)) || _prefs.Containers.Count >= 12)
         {
-            ShowToast("Bu adda bir konteyner var ya da en çok 12 konteyner açılabilir.");
+            ShowToast("Bu ad kullanılıyor ya da en çok 12 olan ayrı hesap sayısı doldu.");
             return;
         }
         _prefs.Containers.Add(name);
@@ -59,7 +59,7 @@ public partial class MainWindow
     /// <summary>Konteyneri ve bütün verisini (çerez, depolama, önbellek) siler; açık sekmeleri kapanır.</summary>
     private Task DeleteContainerAsync(string name)
     {
-        if (Msg.Show(this, Loc.Fmt("“{0}” konteyneri ve içindeki tüm çerez ve site verileri silinsin mi? Bu işlem geri alınamaz.", name), "Konteyneri sil",
+        if (Msg.Show(this, Loc.Fmt("“{0}” ayrı hesabı silinsin mi? Orada giriş yaptığınız bütün sitelerden çıkış yapılır. Bu geri alınamaz.", name), "Ayrı hesabı sil",
                 MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) return Task.CompletedTask;
         foreach (var t in _tabs.Where(t => t.ContainerName == name).ToList()) CloseTab(t);
         try
@@ -71,7 +71,7 @@ public partial class MainWindow
         _prefs.Containers.RemoveAll(c => c == name);
         _prefs.ContainerIds.Remove(name);
         try { _prefs.Save(); } catch { }
-        ShowToast("Konteyner silindi.");
+        ShowToast("Ayrı hesap silindi.");
         return Task.CompletedTask;
     }
 }

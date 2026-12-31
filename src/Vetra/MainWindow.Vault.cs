@@ -559,7 +559,7 @@ public partial class MainWindow
         {
             var lastUsed = matches.Where(e => e.LastUsed is not null).MaxBy(e => e.LastUsed);
             foreach (var entry in matches.Take(6))
-                Row(Glyph("IconKey", "FgMuted", 16), entry.Username.Length > 0 ? entry.Username : Loc.T("(kullanıcı adı yok)"),
+                Row(AppState.VaultIcons.ImageFor(entry.Origin) is { } siteIcon ? SiteAvatar.Create(entry.Origin, entry.Title, 24, siteIcon) : Glyph("IconKey", "FgMuted", 16), entry.Username.Length > 0 ? entry.Username : Loc.T("(kullanıcı adı yok)"),
                     PasswordMatch.Fits(entry, account) == 2 ? Loc.T("Yazdığınız hesap") : matches.Count > 1 && entry == lastUsed ? Loc.T("Son kullanılan") : "••••••••", !string.IsNullOrWhiteSpace(entry.TotpSecret), () => FillAsync(entry));
             AppState.TouchVault();
         }

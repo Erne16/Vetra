@@ -269,7 +269,7 @@
                             <TextBlock x:Name="ZoomText" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource FgMuted}"/>
                         </Button>
                         <Button x:Name="AddrDarkBtn" AutomationProperties.Name="Koyu moda zorla" Click="AddrDark_Click" Style="{StaticResource IconButton}"
-                                Width="30" Height="28" Margin="0" ToolTip="Koyu moda zorla (bu site)" Visibility="Collapsed">
+                                Width="30" Height="28" Margin="0" ToolTip="Bu siteyi koyu göster" Visibility="Collapsed">
                             <Path x:Name="AddrDarkIcon" Style="{StaticResource Icon}" Data="{StaticResource IconMoon}" Width="14" Height="14"/>
                         </Button>
                         <Button x:Name="AddrQrBtn" AutomationProperties.Name="Bu sayfanın QR kodu" Click="AddrQr_Click" Style="{StaticResource IconButton}"
@@ -304,7 +304,7 @@
                     <Button x:Name="TranslateBtn" Click="Translate_Click" AutomationProperties.Name="Sayfayı çevir" Style="{StaticResource IconButton}" ToolTip="Sayfayı çevir" Visibility="Collapsed">
                         <Path Style="{StaticResource Icon}" Data="{StaticResource IconTranslate}"/>
                     </Button>
-                    <Button x:Name="PipBtn" Click="Pip_Click" AutomationProperties.Name="Resim içinde resim" Style="{StaticResource IconButton}" ToolTip="Resim içinde resim (Alt+P)" Visibility="Collapsed">
+                    <Button x:Name="PipBtn" Click="Pip_Click" AutomationProperties.Name="Videoyu küçük pencerede oynat" Style="{StaticResource IconButton}" ToolTip="Videoyu küçük pencerede oynat (Alt+P)" Visibility="Collapsed">
                         <Path Style="{StaticResource Icon}" Data="{StaticResource IconPip}"/>
                     </Button>
                     <Button x:Name="ScreenshotBtn" Click="Screenshot_Click" AutomationProperties.Name="Ekran görüntüsü" Style="{StaticResource IconButton}" ToolTip="Ekran görüntüsü al" Visibility="Collapsed">
@@ -481,7 +481,7 @@
                                    Foreground="{DynamicResource FgMuted}" VerticalAlignment="Center" Margin="4,0,0,0"/>
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                             <Button x:Name="VTabHorizontalBtn" Click="VTabHorizontal_Click" Style="{StaticResource IconButton}" Width="26" Height="26"
-                                    ToolTip="Yatay sekmelere dön" AutomationProperties.Name="Yatay sekmelere dön">
+                                    ToolTip="Sekmeleri üstte göster" AutomationProperties.Name="Sekmeleri üstte göster">
                                 <Path Style="{StaticResource Icon}" Data="{StaticResource IconSidebar}" Width="13" Height="13"/>
                             </Button>
                             <Button x:Name="VTabCompactBtn" Click="VTabCompact_Click" Style="{StaticResource IconButton}" Width="26" Height="26"

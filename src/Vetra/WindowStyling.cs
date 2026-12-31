@@ -88,6 +88,17 @@ public static class WindowStyling
         return new Rect(topLeft, bottomRight);
     }
 
+    [StructLayout(LayoutKind.Sequential)]
+    private struct FlashInfo { public int Size; public IntPtr Hwnd; public uint Flags; public uint Count; public uint Timeout; }
+    [DllImport("user32.dll")] private static extern bool FlashWindowEx(ref FlashInfo info);
+
+    /// <summary>Görev çubuğundaki düğmeyi dikkat çekecek biçimde yakar; pencereyi öne getirmez.</summary>
+    public static void Flash(Window window)
+    {
+        var info = new FlashInfo { Size = Marshal.SizeOf<FlashInfo>(), Hwnd = new WindowInteropHelper(window).Handle, Flags = 2 /* yalnızca görev çubuğu */ | 12 /* öne gelene kadar */, Count = 3 };
+        if (info.Hwnd != IntPtr.Zero) FlashWindowEx(ref info);
+    }
+
     // COLORREF = 0x00BBGGRR
     private static int ColorRef(byte r, byte g, byte b) => r | (g << 8) | (b << 16);
 }

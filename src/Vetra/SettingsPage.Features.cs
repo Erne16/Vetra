@@ -13,7 +13,6 @@ public partial class SettingsPage
     private static readonly string[] DrawerWidthLabels = { "Dar (320 px)", "Normal (380 px)", "Geniş (460 px)" };
 
     private int _newWorkspaceColorIndex;
-    private readonly List<(string Id, Border Border)> _wallpaperCards = new();
 
     private void InitFeatureSettings()
     {
@@ -21,8 +20,6 @@ public partial class SettingsPage
         BindToggle(GlanceBox, () => _prefs.GlanceEnabled, v => _prefs.GlanceEnabled = v);
 
         // ---- Görünüm > Hazır fotoğraflar & Ana sayfa gizli siteler
-        BuildWallpaperGallery();
-        _refreshers.Add(RefreshWallpaperSelection);
         _refreshers.Add(RefreshStartHiddenStatus);
 
         // ---- Çalışma alanları ve dikey sekmeler (Page 12)
@@ -608,100 +605,5 @@ public partial class SettingsPage
         _prefs.ExternalAllowed.Remove(item);
         SaveAndNotify();
         RefreshAllExceptionLists();
-    }
-
-    // ------------------------------------------------------------------ Hazır duvar kağıtları galerisi
-
-    private void BuildWallpaperGallery()
-    {
-        WallpaperGallery.Children.Clear();
-        _wallpaperCards.Clear();
-
-        var scrim = new LinearGradientBrush(
-            Color.FromArgb(0, 10, 12, 18),
-            Color.FromArgb(215, 10, 12, 18),
-            90);
-        scrim.Freeze();
-
-        foreach (var (id, label) in StartPage.BuiltinWallpapers)
-        {
-            var grid = new Grid { Height = 82 };
-
-            if (StartPage.BuiltinWallpaperBytes(id) is { } bytes)
-            {
-                using var ms = new System.IO.MemoryStream(bytes);
-                var bmp = new BitmapImage();
-                bmp.BeginInit();
-                bmp.CacheOption = BitmapCacheOption.OnLoad;
-                bmp.DecodePixelWidth = 260;
-                bmp.StreamSource = ms;
-                bmp.EndInit();
-                bmp.Freeze();
-
-                var img = new Image { Source = bmp, Stretch = Stretch.UniformToFill };
-                RenderOptions.SetBitmapScalingMode(img, BitmapScalingMode.HighQuality);
-                grid.Children.Add(img);
-            }
-
-            grid.Children.Add(new Border
-            {
-                Height = 36,
-                VerticalAlignment = VerticalAlignment.Bottom,
-                Background = scrim,
-            });
-            grid.Children.Add(new TextBlock
-            {
-                Text = Loc.T(label),
-                FontSize = 11.5,
-                FontWeight = FontWeights.SemiBold,
-                Foreground = Brushes.White,
-                VerticalAlignment = VerticalAlignment.Bottom,
-                Margin = new Thickness(8, 0, 8, 6),
-                TextTrimming = TextTrimming.CharacterEllipsis,
-            });
-
-            var inner = new Border
-            {
-                CornerRadius = new CornerRadius(8),
-                ClipToBounds = true,
-                Child = grid,
-            };
-
-            var outer = new Border
-            {
-                CornerRadius = new CornerRadius(8),
-                BorderThickness = new Thickness(2),
-                BorderBrush = Brushes.Transparent,
-                Padding = new Thickness(2),
-                Margin = new Thickness(4),
-                Cursor = Cursors.Hand,
-                Child = inner,
-                ToolTip = Loc.T(label),
-            };
-            System.Windows.Automation.AutomationProperties.SetName(outer, Loc.T(label));
-
-            var targetId = id;
-            outer.MouseLeftButtonUp += (_, _) =>
-            {
-                _prefs.StartBackground = "wallpaper";
-                _prefs.StartWallpaper = targetId;
-                SaveAndNotify();
-                RefreshFromPrefs();
-            };
-
-            _wallpaperCards.Add((id, outer));
-            WallpaperGallery.Children.Add(outer);
-        }
-    }
-
-    private void RefreshWallpaperSelection()
-    {
-        var accent = (Brush)FindResource("Accent");
-        var isWp = _prefs.StartBackground == "wallpaper";
-        foreach (var (id, border) in _wallpaperCards)
-        {
-            var selected = isWp && string.Equals(_prefs.StartWallpaper, id, StringComparison.Ordinal);
-            border.BorderBrush = selected ? accent : Brushes.Transparent;
-        }
     }
 }

@@ -125,7 +125,7 @@ internal static class VetraAuthPrompt
         var what = isProxy ? Loc.T("Ara sunucu (proxy)") : Loc.T("Site");
         panel.Children.Add(new TextBlock
         {
-            Text = Loc.Fmt("{0} {1}:{2} kimlik bilgisi istiyor.", what, host, port) + (string.IsNullOrWhiteSpace(realm) ? "" : "\n“" + realm + "”"),
+            Text = Loc.Fmt("{0} {1}:{2} kullanıcı adı ve parola istiyor.", what, host, port) + (string.IsNullOrWhiteSpace(realm) ? "" : "\n“" + realm + "”"),
             TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 12),
         });
         panel.Children.Add(new TextBlock { Text = Loc.T("Bilgiler yalnızca bu siteye gönderilir ve kaydedilmez."), FontSize = 12, Opacity = 0.7, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 12) });
@@ -173,11 +173,11 @@ internal static class VetraCertTrust
             {
                 if (code == CefErrorCode.CertRevoked)
                     // Sertifika çalındığı ya da yanlış verildiği için iptal edilmiştir: devam etme seçeneği yok.
-                    Msg.Show(core.OwnerWindow, Loc.Fmt("{0} sitesinin güvenlik sertifikası iptal edilmiş. Karşınızdaki, sitenin kendisi olmayabilir; Vetra bu bağlantıyı açmadı.", host),
+                    Msg.Show(core.OwnerWindow, Loc.Fmt("{0} sitesine artık güvenilmiyor: kimliği iptal edilmiş. Karşınızdaki, sitenin kendisi olmayabilir. Güvenliğiniz için açılmadı.", host),
                         Loc.T("Güvenlik uyarısı"), MessageBoxButton.OK, MessageBoxImage.Warning);
                 else
                 {
-                    var text = Loc.Fmt("{0} sitesinin güvenlik sertifikası geçersiz ({1}).\n\nBağlantı güvenli olmayabilir; parolalarınız ve kişisel bilgileriniz ele geçirilebilir. Yine de devam edilsin mi?", host, code.ToString());
+                    var text = Loc.Fmt("{0} sitesinin gerçekten o site olduğu doğrulanamadı.\n\nBuraya yazacağınız şifreleri ve kişisel bilgileri başkası görebilir. Emin değilseniz girmeyin. Yine de girilsin mi?\n\n(Hata adı: {1})", host, code.ToString());
                     yes = Msg.Show(core.OwnerWindow, text, Loc.T("Güvenlik uyarısı"), MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes;
                 }
             }

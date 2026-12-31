@@ -191,7 +191,7 @@ public partial class MainWindow
 
         var win = new Window
         {
-            Title = Loc.T("Gizlilik röntgeni"), Width = 520, Height = 560, Owner = this, WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            Title = Loc.T("Bu sayfa nerelere bağlandı?"), Width = 520, Height = 560, Owner = this, WindowStartupLocation = WindowStartupLocation.CenterOwner,
             ShowInTaskbar = false, Style = (Style)FindResource("AppWindow"),
         };
         var root = new DockPanel { Margin = new Thickness(22) };
@@ -201,23 +201,23 @@ public partial class MainWindow
         head.Children.Add(new TextBlock
         {
             Text = groups.Count == 0 ? "Bu sayfa başka alan adlarına istek atmadı (ya da sayfa henüz yüklenmedi)."
-                : Loc.Fmt("Bu sayfa {0} farklı üçüncü tarafa istek attı. Engellenenler kırmızıyla işaretli.", groups.Count),
+                : Loc.Fmt("Bu sayfa {0} başka siteye bağlanmak istedi. Kırmızı olanları Vetra durdurdu.", groups.Count),
             TextWrapping = TextWrapping.Wrap, Foreground = Res("FgMuted"), Margin = new Thickness(0, 4, 0, 12),
         });
         root.Children.Add(head);
 
-        var forget = new Button { Content = Loc.T("Bu sitenin çerez ve verilerini temizle"), Padding = new Thickness(16, 8, 16, 8), Margin = new Thickness(0, 12, 0, 0), HorizontalAlignment = HorizontalAlignment.Left };
+        var forget = new Button { Content = Loc.T("Bu sitenin kayıtlarını sil"), Padding = new Thickness(16, 8, 16, 8), Margin = new Thickness(0, 12, 0, 0), HorizontalAlignment = HorizontalAlignment.Left };
         DockPanel.SetDock(forget, Dock.Bottom);
         forget.Click += async (_, _) =>
         {
-            if (Msg.Show(win, Loc.Fmt("{0} için çerezler, yerel depolama ve önbellek silinsin mi? Bu sitede oturumunuz kapanır.", ThirdParties.Registrable(host)), "Siteyi unut", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+            if (Msg.Show(win, Loc.Fmt("{0} sitesinin bu bilgisayardaki bütün kayıtları silinsin mi? Siteden çıkış yapılır.", ThirdParties.Registrable(host)), "Siteyi unut", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
             forget.IsEnabled = false;
             var n = await ForgetSiteAsync(core, host);
-            forget.Content = Loc.Fmt("Temizlendi ({0} çerez)", n);
+            forget.Content = Loc.Fmt("Silindi ({0} kayıt)", n);
         };
         root.Children.Add(forget);
         var reg0 = ThirdParties.Registrable(host);
-        var auto = new CheckBox { Content = Loc.T("Sekme kapanınca bu sitenin verilerini sil"), Margin = new Thickness(0, 12, 0, 0), Foreground = Res("Fg"), IsChecked = _prefs.ClearOnCloseSites.Contains(reg0, StringComparer.OrdinalIgnoreCase) };
+        var auto = new CheckBox { Content = Loc.T("Sekmesi kapanınca bu siteyi unut"), Margin = new Thickness(0, 12, 0, 0), Foreground = Res("Fg"), IsChecked = _prefs.ClearOnCloseSites.Contains(reg0, StringComparer.OrdinalIgnoreCase) };
         auto.Click += (_, _) =>
         {
             _prefs.ClearOnCloseSites.RemoveAll(s => string.Equals(s, reg0, StringComparison.OrdinalIgnoreCase));
@@ -233,7 +233,7 @@ public partial class MainWindow
             var row = new Border { Background = Res("BgField"), CornerRadius = new CornerRadius(8), Padding = new Thickness(12, 8, 12, 8), Margin = new Thickness(0, 0, 0, 5) };
             var s = new StackPanel();
             var line = new DockPanel();
-            var count = new TextBlock { Text = g.Blocked > 0 ? Loc.Fmt("{0} istek · {1} engellendi", g.Requests, g.Blocked) : Loc.Fmt("{0} istek", g.Requests), FontSize = 12, Foreground = g.Blocked > 0 ? Res("Danger") : Res("FgMuted"), VerticalAlignment = VerticalAlignment.Center };
+            var count = new TextBlock { Text = g.Blocked > 0 ? Loc.Fmt("{0} bağlantı, {1} tanesi durduruldu", g.Requests, g.Blocked) : Loc.Fmt("{0} bağlantı", g.Requests), FontSize = 12, Foreground = g.Blocked > 0 ? Res("Danger") : Res("FgMuted"), VerticalAlignment = VerticalAlignment.Center };
             DockPanel.SetDock(count, Dock.Right);
             line.Children.Add(count);
             line.Children.Add(new TextBlock { Text = g.Name, FontWeight = FontWeights.SemiBold, Foreground = Res("Fg"), TextTrimming = TextTrimming.CharacterEllipsis });
@@ -304,7 +304,7 @@ public partial class MainWindow
         };
         var panel = new StackPanel { Margin = new Thickness(24) };
         panel.Children.Add(new TextBlock { Text = origin, FontWeight = FontWeights.SemiBold, Foreground = (System.Windows.Media.Brush)FindResource("Fg"), Margin = new Thickness(0, 0, 0, 4) });
-        panel.Children.Add(new TextBlock { Text = Loc.T("Bu siteye özel ayar, genel ayarın önüne geçer. \"Genel ayar\" seçeneği istisnayı kaldırır."), TextWrapping = TextWrapping.Wrap, Foreground = (System.Windows.Media.Brush)FindResource("FgMuted"), Margin = new Thickness(0, 0, 0, 12) });
+        panel.Children.Add(new TextBlock { Text = Loc.T("Buradaki seçim yalnızca bu site için geçerlidir. \"Genel ayar\" derseniz bütün sitelerdeki gibi davranır."), TextWrapping = TextWrapping.Wrap, Foreground = (System.Windows.Media.Brush)FindResource("FgMuted"), Margin = new Thickness(0, 0, 0, 12) });
         foreach (var (kind, label) in new[] { ("camera", "Kamera"), ("microphone", "Mikrofon"), ("geolocation", "Konum"), ("notifications", "Bildirimler"), ("downloads", "Birden fazla indirme"), ("clipboard", "Panoyu okuma"), ("localnetwork", "Ev ağı"), ("loopback", "Bu bilgisayardaki programlar") })
         {
             var row = new Grid { Margin = new Thickness(0, 4, 0, 4) };
@@ -431,7 +431,7 @@ public partial class MainWindow
         var profiles = BrowserImporter.DetectProfiles();
         if (profiles.Count == 0)
         {
-            ShowToast("İçe aktarılacak başka tarayıcı bulunamadı.");
+            ShowToast("Bu bilgisayarda yer imi alınabilecek başka bir tarayıcı bulunamadı.");
             return;
         }
 
@@ -448,7 +448,7 @@ public partial class MainWindow
         root.Children.Add(new TextBlock { Text = Loc.T("Başka tarayıcıdan al"), FontSize = 18, FontWeight = FontWeights.SemiBold, Foreground = Res("Fg") });
         root.Children.Add(new TextBlock
         {
-            Text = Loc.T("Nelerin, hangi profillerden alınacağını seçin. Her şey bu bilgisayarda kalır; şifrelere ve çerezlere dokunulmaz."),
+            Text = Loc.T("Neyi, hangi tarayıcıdan alacağınızı seçin. Her şey bu bilgisayarda kalır; şifreleriniz ve girişleriniz alınmaz."),
             Foreground = Res("FgMuted"), FontSize = 12.5, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 14),
         });
 
@@ -478,7 +478,7 @@ public partial class MainWindow
 
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 16, 0, 0) };
         var cancel = new Button { Content = Loc.T("İptal"), IsCancel = true, Padding = new Thickness(16, 7, 16, 7), Margin = new Thickness(0, 0, 8, 0) };
-        var importBtn = new Button { Content = Loc.T("İçe aktar"), Style = (Style)FindResource("PrimaryButton"), IsDefault = true, Padding = new Thickness(18, 7, 18, 7) };
+        var importBtn = new Button { Content = Loc.T("Al"), Style = (Style)FindResource("PrimaryButton"), IsDefault = true, Padding = new Thickness(18, 7, 18, 7) };
         var selected = new List<DetectedBrowserProfile>();
         importBtn.Click += (_, _) =>
         {
@@ -529,15 +529,15 @@ public partial class MainWindow
             if (new FileInfo(dlg.FileName).Length > 64 * 1024 * 1024) { ShowToast("Dosya çok büyük."); return; }
             var items = BookmarkHtml.Parse(File.ReadAllText(dlg.FileName));
             var (added, skipped) = _bookmarks.Import(items);
-            ShowToast(items.Count == 0 ? "Dosyada geçerli yer imi bulunamadı." : Loc.Fmt("{0} yer imi eklendi", added) + (skipped > 0 ? Loc.Fmt(", {0} tanesi zaten vardı.", skipped) : "."));
+            ShowToast(items.Count == 0 ? "Bu dosyada yer imi bulunamadı." : Loc.Fmt("{0} yer imi eklendi", added) + (skipped > 0 ? Loc.Fmt(", {0} tanesi zaten vardı.", skipped) : "."));
             UpdateStar();
         }
-        catch (Exception ex) { ShowToast("İçe aktarılamadı: " + ex.Message); }
+        catch (Exception ex) { ShowToast("Alınamadı: " + ex.Message); }
     }
 
     private void ExportBookmarksHtml()
     {
-        var dlg = new Microsoft.Win32.SaveFileDialog { Title = Loc.T("Yer imlerini dışa aktar"), Filter = "Yer imi dosyası (*.html)|*.html", FileName = "vetra-yer-imleri.html" };
+        var dlg = new Microsoft.Win32.SaveFileDialog { Title = Loc.T("Yer imlerini dosyaya kaydet"), Filter = "Yer imi dosyası (*.html)|*.html", FileName = "vetra-yer-imleri.html" };
         if (dlg.ShowDialog(this) != true) return;
         try
         {

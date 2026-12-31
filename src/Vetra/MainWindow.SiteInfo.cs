@@ -46,7 +46,7 @@ public partial class MainWindow
 
         var win = new Window
         {
-            Title = Loc.T("Site bilgisi"), Width = 460, SizeToContent = SizeToContent.Height, ResizeMode = ResizeMode.NoResize, Owner = this,
+            Title = Loc.T("Site bilgisi"), Width = 520, SizeToContent = SizeToContent.Height, ResizeMode = ResizeMode.NoResize, Owner = this,
             WindowStartupLocation = WindowStartupLocation.CenterOwner, ShowInTaskbar = false, Style = (Style)FindResource("AppWindow"),
         };
         var panel = new StackPanel { Margin = new Thickness(24) };
@@ -60,19 +60,19 @@ public partial class MainWindow
         {
             if (string.IsNullOrWhiteSpace(value)) return;
             var g = new Grid { Margin = new Thickness(0, 2, 0, 2) };
-            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(120) }); g.ColumnDefinitions.Add(new ColumnDefinition());
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(165) }); g.ColumnDefinitions.Add(new ColumnDefinition());
             g.Children.Add(new TextBlock { Text = Loc.T(label), Foreground = Res("FgMuted") });
             var v = new TextBlock { Text = value, TextWrapping = TextWrapping.Wrap, Foreground = Res("Fg") }; Grid.SetColumn(v, 1); g.Children.Add(v);
             panel.Children.Add(g);
         }
-        Row("Verilen", subject); Row("Veren", issuer); Row("Geçerlilik", validity); Row("Parmak izi", thumb);
-        if (https && subject is null) panel.Children.Add(new TextBlock { Text = Loc.T("Sertifika ayrıntısı okunamadı."), Foreground = Res("FgDim"), Margin = new Thickness(0, 2, 0, 0) });
+        Row("Kime ait", subject); Row("Onaylayan", issuer); Row("Geçerli olduğu günler", validity); Row("Kimlik numarası", thumb);
+        if (https && subject is null) panel.Children.Add(new TextBlock { Text = Loc.T("Sitenin kimliği okunamadı."), Foreground = Res("FgDim"), Margin = new Thickness(0, 2, 0, 0) });
 
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 18, 0, 0) };
         Button B(string text, Action a) { var b = new Button { Content = Loc.T(text), Padding = new Thickness(14, 7, 14, 7), Margin = new Thickness(0, 0, 8, 0) }; b.Click += (_, _) => { win.Close(); a(); }; return b; }
         buttons.Children.Add(B("Site izinleri", ShowSitePermissions));
-        buttons.Children.Add(B("Çerezler", () => _ = ShowSiteCookiesAsync()));
-        buttons.Children.Add(B("Kimlere istek attı", ShowXray));
+        buttons.Children.Add(B("Bu sitenin kayıtları", () => _ = ShowSiteCookiesAsync()));
+        buttons.Children.Add(B("Nerelere bağlandı", ShowXray));
         panel.Children.Add(buttons);
         win.Content = panel;
         win.ShowDialog();

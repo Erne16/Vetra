@@ -21,15 +21,15 @@ public partial class MainWindow
         Cmd("Yeni sekme", "Ctrl+T", () => HandleShortcut("newtab"));
         Cmd("Yeni pencere", "Ctrl+N", () => HandleShortcut("newwindow"));
         Cmd("Gizli pencere aç", "Ctrl+Shift+N", () => HandleShortcut("privatewindow"));
-        if (!_isPrivate) foreach (var cn in _prefs.Containers.ToList()) { var c = cn; Cmd(Loc.T("Konteyner sekmesi: ") + c, Loc.T("kalıcı ayrı profil"), () => _ = AddTabAsync(null, container: c), translate: false); }
-        if (!_isPrivate) Cmd("Yeni tek kullanımlık sekme", "ayrı profil", () => _ = AddTabAsync(null, disposable: true));
+        if (!_isPrivate) foreach (var cn in _prefs.Containers.ToList()) { var c = cn; Cmd(Loc.T("Ayrı hesap: ") + c, Loc.T("kendi girişleriyle açılır"), () => _ = AddTabAsync(null, container: c), translate: false); }
+        if (!_isPrivate) Cmd("İz bırakmayan yeni sekme", "ayrı profil", () => _ = AddTabAsync(null, disposable: true));
         Cmd("Kapatılan sekmeyi yeniden aç", "Ctrl+Shift+T", () => HandleShortcut("reopentab"));
         Cmd("Ayarlar", "Ctrl+,", () => HandleShortcut("settings"));
         Cmd("Geçmiş", "Ctrl+H", () => HandleShortcut("history"));
         Cmd("Yer imleri", "Ctrl+Shift+O", () => HandleShortcut("bookmarks"));
         Cmd("Okuma listesi", "", ShowReadingList);
         Cmd(_prefs.ShowBookmarksBar ? "Yer imleri çubuğunu gizle" : "Yer imleri çubuğunu göster", "Ctrl+Shift+B", ToggleBookmarksBar);
-        Cmd(_prefs.VerticalTabs ? "Yatay sekmelere dön" : "Dikey sekmeler", "", ToggleVerticalTabs);
+        Cmd(_prefs.VerticalTabs ? "Sekmeleri üstte göster" : "Sekmeleri solda göster", "", ToggleVerticalTabs);
         Cmd("Hızlı notlar (kenar çubuğu)", "", () => HandleShortcut("sidenotes"));
         Cmd(_prefs.ShowSideRail ? "Sağ kenar çubuğunu gizle" : "Sağ kenar çubuğunu göster", "", () => HandleShortcut("togglesiderail"));
         foreach (var ws in _prefs.Workspaces.ToList())
@@ -38,7 +38,7 @@ public partial class MainWindow
             Cmd(Loc.T("Çalışma alanı: ") + WorkspaceDisplayName(w), w.Id == ActiveWorkspaceId ? Loc.T("etkin") : "", () => SwitchWorkspace(w.Id), translate: false);
         }
         Cmd("Güncellemeleri denetle", "", () => _ = CheckForUpdatesAsync());
-        if (Current is { Page: null }) Cmd(Current.SplitPartner is not null ? "Bölünmüş ekranı kapat" : "Bölünmüş ekran (yan yana sekme)", "", () => _ = ToggleSplitAsync());
+        if (Current is { Page: null }) Cmd(Current.SplitPartner is not null ? "Yan yana göstermeyi bitir" : "İki sekmeyi yan yana göster", "", () => _ = ToggleSplitAsync());
         Cmd("İndirmeler", "Ctrl+J", () => HandleShortcut("downloads"));
         if (_prefs.UsePasswords) Cmd("Şifreleri aç", "", () => _ = ShowVaultAsync());
         if (AppState.Vault.IsUnlocked) Cmd("Şifreleri kilitle", "", () => { AppState.Vault.Lock(); ShowToast("Şifreler kilitlendi."); });
@@ -47,7 +47,7 @@ public partial class MainWindow
         Cmd("Yakınlaştır", "Ctrl +", () => HandleShortcut("zoomin"));
         Cmd("Uzaklaştır", "Ctrl −", () => HandleShortcut("zoomout"));
         Cmd("Yakınlaştırmayı sıfırla", "Ctrl 0", () => HandleShortcut("zoomreset"));
-        Cmd("Ağ günlüğü", "", () => OpenSettingsPage(11));
+        Cmd("Vetra'nın kendi bağlantıları", "", () => OpenSettingsPage(11));
         Cmd("Kendi kodlarınız…", "", ShowUserscriptsDialog);
         Cmd("Klavye kısayolları…", "", ShowShortcutsDialog);
         if (web)
@@ -56,21 +56,21 @@ public partial class MainWindow
             Cmd("Yazdır", "Ctrl+P", () => HandleShortcut("print"));
             Cmd("PDF olarak kaydet", "", () => HandleShortcut("savepdf"));
             Cmd("Sayfayı kaydet", "Ctrl+S", () => HandleShortcut("savepage"));
-            Cmd("Sayfa kaynağını göster", "Ctrl+U", () => HandleShortcut("viewsource"));
+            Cmd("Sayfanın kodunu göster", "Ctrl+U", () => HandleShortcut("viewsource"));
             Cmd("Ekran görüntüsü al", "", () => HandleShortcut("screenshot"));
             Cmd("Tam sayfa ekran görüntüsü al", "", () => _ = SaveFullPageScreenshotAsync());
-            Cmd("Öğe seç ve gizle (Zapper)", "", () => _ = StartElementPickerAsync());
+            Cmd("Sayfadan bir şeyi gizle", "", () => _ = StartElementPickerAsync());
             if (HasZappedRulesFor(HostOf(CurrentCore?.Source)))
-                Cmd("Bu sitedeki gizlenenleri geri al", "", ResetZappedForCurrentSite);
+                Cmd("Bu sitede gizlediklerimi geri getir", "", ResetZappedForCurrentSite);
             Cmd("Bu sayfayı yer imi yap / kaldır", "Ctrl+D", () => HandleShortcut("bookmark"));
-            Cmd("Bu sayfa kimlere istek attı (gizlilik röntgeni)", "", ShowXray);
+            Cmd("Bu sayfa nerelere bağlandı", "", ShowXray);
             Cmd("Bu sitenin izinleri", "", ShowSitePermissions);
-            Cmd("Bu sitenin çerezleri", "", () => _ = ShowSiteCookiesAsync());
+            Cmd("Bu sitenin kayıtları (çerezler)", "", () => _ = ShowSiteCookiesAsync());
             Cmd("Reklam engellemeyi aç / kapat", "", ToggleAdBlock);
             Cmd("Okuma modu", "", () => _ = OpenReaderAsync());
-            Cmd(_prefs.IsForceDarkFor(HostOf(CurrentCore?.Source)) ? "Zorla koyu modu kapat (bu site)" : "Koyu moda zorla (bu site)", "", ToggleForceDarkCurrentSite);
+            Cmd(_prefs.IsForceDarkFor(HostOf(CurrentCore?.Source)) ? "Bu siteyi koyu göstermeyi bırak" : "Bu siteyi koyu göster", "", ToggleForceDarkCurrentSite);
             Cmd("Bu sayfanın QR kodu", "", () => _ = ShowQrPopupAsync(AddrQrBtn.IsVisible ? (FrameworkElement)AddrQrBtn : MenuBtn));
-            Cmd("Okuma listesine ekle (çevrimdışı)", "", () => _ = AddToReadingListAsync());
+            Cmd("Okuma listesine ekle (internetsiz de okunur)", "", () => _ = AddToReadingListAsync());
             Cmd("Formu bilgilerimle doldur", "", () => _ = FillProfileAsync());
             if (!_isPrivate) Cmd("Bu siteyi uygulama olarak kur…", "", InstallAsApp);
             Cmd("Adresi kopyala", "Ctrl+Shift+C", () => HandleShortcut("copyurl"));
@@ -104,7 +104,7 @@ public partial class MainWindow
         System.Windows.Media.Brush Res(string k) => (System.Windows.Media.Brush)FindResource(k);
         var box = new TextBox { FontSize = 16, Padding = new Thickness(12, 10, 12, 10) };
         var list = new ListBox { MaxHeight = 360, Margin = new Thickness(0, 8, 0, 0), BorderThickness = new Thickness(0), Background = System.Windows.Media.Brushes.Transparent };
-        System.Windows.Automation.AutomationProperties.SetName(box, Loc.T("Komut ara"));
+        System.Windows.Automation.AutomationProperties.SetName(box, Loc.T("Ne yapmak istiyorsunuz?"));
         var panel = new StackPanel { Margin = new Thickness(14) };
         panel.Children.Add(box); panel.Children.Add(list);
         var frame = new Border

@@ -7,7 +7,7 @@ namespace Vetra;
 
 /// <summary>
 /// İlk açılış tanıtımı: altı kısa adım. Mutlak Sessizlik Modu'nu sorar; şifrelerin nasıl durduğunu, Windows PIN'i ile ana parolanın farkını ve yedek parolanın neden gerektiğini anlatır; başka tarayıcıdaki şifreleri taşımayı önerir.
-/// Ayarlar > Vetra hakkında ve Şifreler > Seçenekler'den yeniden açılabilir.
+/// Ayarlar > Hakkında ve Şifreler > Seçenekler'den yeniden açılabilir.
 /// </summary>
 public sealed class WelcomeTour : Window
 {
@@ -209,7 +209,7 @@ public sealed class WelcomeTour : Window
 
     private UIElement Ready()
     {
-        if (_noPasswords) return Page("IconShield", "Hepsi bu kadar", "Vetra şifrelerinize karışmaz. Fikriniz değişirse Ayarlar > Şifreler ve doldurma'dan açabilirsiniz.");
+        if (_noPasswords) return Page("IconShield", "Hepsi bu kadar", "Vetra şifrelerinize karışmaz. Fikriniz değişirse Ayarlar > Şifreler'den açabilirsiniz.");
         var exists = AppState.Vault.Exists;
         var p = Page("IconShield", "Hepsi bu kadar", exists ? (_move ? "Şifreleriniz zaten kurulu. Şimdi eski şifrelerinizi taşıyabilirsiniz." : "Şifreleriniz zaten kurulu. Yedek parolanız yoksa Şifreler sayfasında ekleyebilirsiniz.")
                                                            : _move ? "Önce Vetra'nın kilidini kurarsınız, sonra eski şifrelerinizi taşırsınız. Birkaç dakika sürer. Sonra yapmak isterseniz sağ üstteki anahtar simgesine basın."

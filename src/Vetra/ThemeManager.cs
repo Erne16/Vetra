@@ -70,9 +70,9 @@ public static class ThemeManager
     public static readonly ThemeDef[] Themes =
     {
         new("custom", "Özel tema", "#7C9CFF", _custom),
-        new("system", "Sistem (Otomatik)", "#7C9CFF", Dark),
+        new("system", "Bilgisayarınkine uy", "#7C9CFF", Dark),
         new("dark", "Koyu", "#7C9CFF", Dark),
-        new("black", "Gece (AMOLED)", "#7C9CFF", Black),
+        new("black", "Gece", "#7C9CFF", Black),
         new("light", "Açık", "#4F6FEF", LightP),
 
         new("nord", "Nord", "#88C0D0", Nord),
@@ -114,14 +114,14 @@ public static class ThemeManager
 
     public static readonly (string Id, string Label, string Hint)[] UiStyles =
     {
-        ("vetra", "Standart", "Üstte sekmeler, yumuşak yuvarlatılmış çubuk."),
-        ("studio", "Stüdyo", "Sol kenar çubuğu, kapsül sekmeler ve yüzen çerçeve."),
-        ("zen", "Zen", "Dar simge şeridi, ortalı adres ve çerçeveli sayfa."),
-        ("floating", "Yüzen", "Üst sekmeler, ortalı adres çubuğu ve yüzen çerçeve."),
-        ("compact", "Kompakt", "Daha alçak üst çubuk, sayfaya maksimum alan."),
-        ("classic", "Keskin", "Düz çizgiler, köşeli düğmeler ve belirgin kenarlık."),
-        ("gamer", "Oyuncu", "Vurgu çerçeveli kenarlıklar ve geometrik yazı tipi."),
-        ("editorial", "Editoryal", "Serif başlıklar, ferah boşluk ve çerçeveli okuma."),
+        ("vetra", "Standart", "Sekmeler üstte, köşeler yumuşak."),
+        ("studio", "Stüdyo", "Sekmeler solda, sayfa çerçeve içinde."),
+        ("zen", "Zen", "Solda yalnızca simgeler, adres ortada."),
+        ("floating", "Yüzen", "Sekmeler üstte, sayfa çerçeve içinde."),
+        ("compact", "Kompakt", "Üst çubuk alçak, sayfaya daha çok yer kalır."),
+        ("classic", "Keskin", "Düz çizgiler, köşeli düğmeler."),
+        ("gamer", "Oyuncu", "Renkli kenarlar, köşeli yazılar."),
+        ("editorial", "Dergi", "Kitap gibi yazılar, bol boşluk."),
     };
 
     public static readonly (string Id, string Label)[] TabShapes = { ("rounded", "Yuvarlak"), ("pill", "Kapsül"), ("sharp", "Keskin") };
@@ -129,14 +129,14 @@ public static class ThemeManager
     public static readonly (string Id, string Label)[] Densities = { ("compact", "Kompakt"), ("normal", "Normal"), ("comfortable", "Rahat") };
     public static readonly (string Id, string Label)[] Fonts =
     {
-        ("default", "Varsayılan (Segoe UI)"),
-        ("geometric", "Geometrik (Bahnschrift)"),
-        ("mono", "Eş aralıklı (Cascadia Mono)"),
-        ("serif", "Serif (Georgia)"),
+        ("default", "Normal (Segoe UI)"),
+        ("geometric", "Köşeli (Bahnschrift)"),
+        ("mono", "Daktilo (Cascadia Mono)"),
+        ("serif", "Kitap (Georgia)"),
     };
     public static readonly (string Id, string Label)[] StartGradients =
     {
-        ("theme", "Temaya uyumlu"),
+        ("theme", "Temanın rengi"),
         ("aurora", "Kuzey ışıkları"),
         ("sunset", "Gün batımı"),
         ("mesh", "Yumuşak ağ"),
@@ -326,6 +326,82 @@ public static class ThemeManager
     /// <summary>Vurgu renginin üstündeki yazı ve simge: koyu ile beyazdan daha okunaklı olanı.</summary>
     public static Color OnAccent(Color accent) => MoreReadable(accent, Color.FromRgb(0x0B, 0x10, 0x20));
 
+    private static Color AccentText(Color accent, Color background, bool light)
+    {
+        for (var i = 0; i < 12 && Contrast(accent, background) < 4.8; i++) accent = Mix(accent, light ? Colors.Black : Colors.White, 0.1);
+        return accent;
+    }
+
+    /// <summary>Ana sayfanın vurgu rengi: istenmişse fotoğraftan, yoksa Vetra'nınki.</summary>
+    public static Color StartAccent(Prefs prefs)
+        => prefs.StartAutoAccent && StartPage.PhotoAccent(prefs) is { } fromPhoto ? fromPhoto : Parse(IsValidHex(prefs.AccentColor) ? prefs.AccentColor : "#7C9CFF", "#7C9CFF");
+
+    /// <summary>
+    /// Fotoğrafın en belirgin rengi, koyu zeminde okunacak açıklığa getirilmiş olarak. Renksiz (gri, siyah beyaz) fotoğrafta null.
+    /// Parlak pikseller ağır sayılır: fotoğrafta göze çarpan ışıktır, geniş ama karanlık gökyüzü değil.
+    /// </summary>
+    public static Color? DominantAccent(byte[] image)
+    {
+        try
+        {
+            using var input = new System.IO.MemoryStream(image);
+            var small = new System.Windows.Media.Imaging.BitmapImage();
+            small.BeginInit();
+            small.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
+            small.DecodePixelWidth = 72;
+            small.StreamSource = input;
+            small.EndInit();
+            var bgra = new System.Windows.Media.Imaging.FormatConvertedBitmap(small, PixelFormats.Bgra32, null, 0);
+            var pixels = new byte[bgra.PixelWidth * bgra.PixelHeight * 4];
+            bgra.CopyPixels(pixels, bgra.PixelWidth * 4, 0);
+
+            const int bins = 24;
+            var weight = new double[bins];
+            for (var i = 0; i < pixels.Length; i += 4)
+            {
+                var (hue, saturation, value) = Hsv(pixels[i + 2], pixels[i + 1], pixels[i]);
+                if (saturation < .12 || value < .15) continue;
+                weight[(int)(hue / 360 * bins) % bins] += saturation * value * value * value;
+            }
+            // Komşu dilimler birlikte sayılır; renk iki dilimin sınırına düşünce kaybolmasın.
+            double Around(int b) => weight[b] + (weight[(b + 1) % bins] + weight[(b + bins - 1) % bins]) * .6;
+            var best = Enumerable.Range(0, bins).MaxBy(Around);
+            if (Around(best) < pixels.Length / 4 * .001) return null;
+            double turn = 0, total = 0;
+            for (var d = -1; d <= 1; d++) { var w = weight[(best + d + bins) % bins]; turn += w * d; total += w; }
+            return FromHsl((best + .5 + (total > 0 ? turn / total : 0)) / bins * 360, .68, .72);
+        }
+        catch { return null; }
+    }
+
+    private static (double Hue, double Saturation, double Value) Hsv(byte r, byte g, byte b)
+    {
+        double max = Math.Max(r, Math.Max(g, b)), min = Math.Min(r, Math.Min(g, b)), range = max - min;
+        if (range == 0) return (0, 0, max / 255);
+        var hue = max == r ? (g - b) / range : max == g ? 2 + (b - r) / range : 4 + (r - g) / range;
+        return ((hue * 60 + 360) % 360, range / max, max / 255);
+    }
+
+    private static Color FromHsl(double hue, double saturation, double lightness)
+    {
+        byte Channel(double n)
+        {
+            var k = (n + hue / 30) % 12;
+            return (byte)Math.Round(255 * (lightness - saturation * Math.Min(lightness, 1 - lightness) * Math.Max(-1, Math.Min(Math.Min(k - 3, 9 - k), 1))));
+        }
+        return Color.FromRgb(Channel(0), Channel(8), Channel(4));
+    }
+
+    /// <summary>Ana sayfa kutularının renkleri: kutu zemininde okunan vurgu yazısı ve vurgu renginin üstündeki yazı.</summary>
+    public static string StartWidgetCss(Prefs prefs, bool overImage)
+    {
+        var p = PaletteFor(prefs.ThemeName);
+        var accent = StartAccent(prefs);
+        var background = overImage ? Color.FromRgb(0x30, 0x32, 0x37) : SolidStartBackground(prefs) ?? Parse(p.Field, p.Field);
+        var light = MoreReadable(background, Color.FromRgb(0x0A, 0x0A, 0x0A)) != Colors.White;
+        return $":root{{--boxbg:{(overImage ? "rgba(20,22,27,.7)" : "var(--field)")};--boxsolid:{(overImage ? "#1C1E24" : "var(--field)")};--boxshade:{(overImage ? "0 0 3px rgba(0,0,0,.85),0 1px 9px rgba(0,0,0,.75)" : "none")};--textshade:{(overImage ? "0 1px 4px rgba(0,0,0,.5)" : "none")};--onaccent:{Hex(OnAccent(accent))};--accenttext:{Hex(AccentText(accent, background, light))};--czaccent:{Hex(AccentText(accent, Parse(p.Toolbar, p.Toolbar), p.Light))}}}\n";
+    }
+
     private static double Luma(Color c) => (0.2126 * c.R + 0.7152 * c.G + 0.0722 * c.B) / 255.0;
 
     private static void SetBrush(string key, Color color)
@@ -355,9 +431,7 @@ public static class ThemeManager
         var accentColor = p.Light ? Mix(accent, Colors.Black, 0.12) : accent; // açık zeminde kontrast için biraz koyulaştır
         SetBrush("Accent", accentColor);
         // Yazı düğmeleri: vurgu rengi zeminde okunana kadar koyulaşır ya da açılır.
-        var accentText = accentColor;
-        for (var i = 0; i < 12 && Contrast(accentText, Parse(p.Toolbar, p.Toolbar)) < 4.8; i++) accentText = Mix(accentText, p.Light ? Colors.Black : Colors.White, 0.1);
-        SetBrush("AccentText", accentText);
+        SetBrush("AccentText", AccentText(accentColor, Parse(p.Toolbar, p.Toolbar), p.Light));
         SetBrush("AccentHover", p.Light ? Mix(accent, Colors.Black, 0.25) : Mix(accent, Colors.White, 0.2));
         SetBrush("AccentFg", OnAccent(accentColor));
         SetBrush("BgSelected", Mix(field, accentColor, p.Light ? 0.22 : 0.28));
@@ -412,7 +486,7 @@ public static class ThemeManager
     public static string StartCss(Prefs prefs, bool overImage)
     {
         var p = PaletteFor(prefs.ThemeName);
-        var accent = Parse(IsValidHex(prefs.AccentColor) ? prefs.AccentColor : "#7C9CFF", "#7C9CFF");
+        var accent = StartAccent(prefs);
         if (overImage)
             return $"--fg:#fff;--fg2:#f1f3f6;--muted:#e2e5ea;--dim:#d0d4db;--field:rgba(20,22,27,.62);--fieldhover:rgba(20,22,27,.78);--tilehover:rgba(255,255,255,.14);--accent:{Hex(accent)};color-scheme:dark";
         if (SolidStartBackground(prefs) is { } solid) return SolidStartCss(solid, accent);

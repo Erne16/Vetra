@@ -140,7 +140,7 @@ public partial class MainWindow
         if (AppData.CurrentProfileId == ProfileStore.DefaultId) return;
         var active = ProfileStore.GetActive();
         var answer = Msg.Show(this,
-            Loc.Fmt("\"{0}\" profili ve tüm yer imleri, geçmişi, ayarları ve oturumları silinsin mi? Bu işlem geri alınamaz.", active.Name),
+            Loc.Fmt("\"{0}\" profili silinsin mi? Yer imleri, geçmişi, ayarları ve girişleri de silinir. Bu geri alınamaz.", active.Name),
             Loc.T("Profili sil"),
             MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
         if (answer != MessageBoxResult.Yes) return;

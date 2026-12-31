@@ -103,9 +103,10 @@ public partial class MainWindow
         if (tab.View.CoreWebView2 is not { } core) return;
         tab.IsStartPage = true;
         tab.StartToken = Guid.NewGuid().ToString("N");
-        var topSites = TopSites();
-        core.NavigateToString(StartPage.Build(tab.StartToken, SearchEngines.NameFor(_prefs), topSites, AppState.TotalBlocked, _prefs));
-        if (!_isPrivate) _ = FetchMissingIconsAsync(topSites);
+        if (tab == _customizing) _customizing = null; // sayfa baştan kuruluyor: panel kapanır
+        core.NavigateToString(StartPageHtml(tab));
+        tab.StartPhotoKey = StartPage.PhotoKey(_prefs);
+        if (!_isPrivate) _ = FetchMissingIconsAsync(TopSites());
     }
 
     /// <summary>Simgesi olmayan kutucukların büyük simgesi sitenin kendisinden indirilir; gelince ana sayfalar yenilenir.</summary>
@@ -367,12 +368,12 @@ public partial class MainWindow
             AddLinkMenuItems(e);
             if (_env is not null && IsWebAddress(core.Source))
             {
-                var zap = _env.CreateContextMenuItem(Loc.T("Öğe seç ve gizle (Zapper)"), null, VetraContextMenuItemKind.Command);
+                var zap = _env.CreateContextMenuItem(Loc.T("Sayfadan bir şeyi gizle"), null, VetraContextMenuItemKind.Command);
                 zap.CustomItemSelected += (_, _) => Dispatcher.BeginInvoke(() => _ = StartElementPickerAsync());
                 e.MenuItems.Add(zap);
                 if (HasZappedRulesFor(HostOf(core.Source)))
                 {
-                    var undoZap = _env.CreateContextMenuItem(Loc.T("Bu sitedeki gizlenenleri geri al"), null, VetraContextMenuItemKind.Command);
+                    var undoZap = _env.CreateContextMenuItem(Loc.T("Bu sitede gizlediklerimi geri getir"), null, VetraContextMenuItemKind.Command);
                     undoZap.CustomItemSelected += (_, _) => Dispatcher.BeginInvoke(ResetZappedForCurrentSite);
                     e.MenuItems.Add(undoZap);
                 }
@@ -972,7 +973,7 @@ public partial class MainWindow
             item.Click += (_, _) => action();
             menu.Items.Add(item);
         }
-        void Refresh() { foreach (var t in _tabs.Where(t => t.IsStartPage && t.View.CoreWebView2 is { } c && !IsWebAddress(c.Source))) ShowStartPage(t); }
+        void Refresh() => UpdateStartPages();
 
         Item("IconCamera", "Resim seç…", () =>
         {
@@ -987,6 +988,21 @@ public partial class MainWindow
         });
         if (SiteIcons.HasCustom(url)) Item("IconRefresh", "Sitenin kendi simgesine dön", () => { SiteIcons.ClearCustom(url); Refresh(); });
         menu.Items.Add(new Separator { Margin = new Thickness(0, 4, 0, 4) });
+        if (shortcut is not null)
+            Item("IconEdit", "Adını değiştir…", () =>
+            {
+                if (SiteDialog.Ask(this, shortcut) is not { } edited) return;
+                (shortcut.Title, shortcut.Url) = (edited.Title, edited.Url);
+                _prefs.Save(); Refresh();
+            });
+        else
+            Item("IconPlus", "Ana sayfada sabitle", () =>
+            {
+                var name = HostOf(url) is { } host ? (host.StartsWith("www.", StringComparison.Ordinal) ? host[4..] : host) : url;
+                _prefs.StartShortcuts.Add(new SiteShortcut { Title = name, Url = url });
+                _prefs.StartShowShortcuts = true;
+                _prefs.Save(); Refresh();
+            });
         if (shortcut is not null)
             Item("IconClose", "Kısayolu kaldır", () => { _prefs.StartShortcuts.Remove(shortcut); _prefs.Save(); Refresh(); });
         else
@@ -1023,7 +1039,7 @@ public partial class MainWindow
             menu.Items.Add(mi);
         }
         Add("IconPlus", "Yeni sekme", () => _ = AddTabAsync(null));
-        Add("IconIncognitoTab", "Yeni tek kullanımlık sekme", () => _ = AddTabAsync(null, disposable: true), !_isPrivate);
+        Add("IconIncognitoTab", "İz bırakmayan yeni sekme", () => _ = AddTabAsync(null, disposable: true), !_isPrivate);
         Add("IconRefresh", "Son kapatılanı aç", ReopenClosedTab, _closedTabs.Count > 0);
         menu.IsOpen = true;
     }
@@ -1258,7 +1274,7 @@ public partial class MainWindow
 
         if (endedOutsideDisposable)
         {
-            ShowToast("Tek kullanımlık sekmeler başka pencereye taşınamaz.");
+            ShowToast("İz bırakmayan sekmeler başka pencereye taşınamaz.");
             return;
         }
         if (!wasPulledOut || tab is null || tab.Page is not null) return;
@@ -1343,6 +1359,7 @@ public partial class MainWindow
         if (!IsWebAddress(source)) return;
         _closedTabs.Add(source!);
         if (_closedTabs.Count > 25) _closedTabs.RemoveAt(0);
+        RefreshClosedBox();
     }
 
     private void ReopenClosedTab()
@@ -1350,6 +1367,7 @@ public partial class MainWindow
         if (_closedTabs.Count == 0) return;
         var url = _closedTabs[^1];
         _closedTabs.RemoveAt(_closedTabs.Count - 1);
+        RefreshClosedBox();
         _ = AddTabAsync(url);
     }
 
@@ -1431,7 +1449,7 @@ public partial class MainWindow
         Item("IconRefresh", "Yeniden yükle", () => core?.Reload(), core is not null);
         Item("IconCopy", "Sekmeyi çoğalt", () => { if (IsWebAddress(core?.Source)) _ = AddTabAsync(core!.Source, tab.IsDisposable, tab.ContainerName, tab.DisposableProfile); }, IsWebAddress(core?.Source));
         if (tab != Current && tab.Page is null && Current is { Page: null })
-            Item("IconSplit", "Etkin sekmeyle yan yana böl", () => SplitWithTab(tab));
+            Item("IconSplit", "Şu anki sekmeyle yan yana göster", () => SplitWithTab(tab));
         Item("IconPin", tab.IsPinned ? "Sabitlemeyi kaldır" : "Sekmeyi sabitle", () => TogglePin(tab));
 
         var groupMenu = new MenuItem

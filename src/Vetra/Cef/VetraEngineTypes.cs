@@ -149,6 +149,7 @@ public sealed class VetraRequestHeaders
     public VetraRequestHeaders(Dictionary<string, string>? initial = null)
         => _values = initial ?? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
+    public string? Get(string name) => _values.GetValueOrDefault(name);
     public bool Contains(string name) => _values.ContainsKey(name) || _overrides.ContainsKey(name);
     public void SetHeader(string name, string value)
     {

@@ -55,16 +55,9 @@ public partial class MainWindow
         tab.TotalRequests++; // engellenenler de dahil: sayfanın yapmaya çalıştığı tüm istekler
         var reqHost = HostOf(e.Request.Uri);
         var third = ThirdParties.IsThirdParty(pageHost, reqHost);
-        if (third && !off && e.ResourceContext != VetraWebResourceContext.Document)
-        {
-            // Üçüncü taraflara sayfanın tam adresi (yol, sorgu) gitmez: yalnızca alan adı ("origin") gider. Sıkı kipte boş gider.
-            try
-            {
-                if (e.Request.Headers.Contains("Referer") && Uri.TryCreate(top, UriKind.Absolute, out var topUri))
-                    e.Request.Headers.SetHeader("Referer", _prefs.StrictReferer ? "" : topUri.GetLeftPart(UriPartial.Authority) + "/");
-            }
-            catch { }
-        }
+        if (!off && e.ResourceContext != VetraWebResourceContext.Document &&
+            ThirdParties.ShortReferer(e.Request.Headers.Get("Referer"), reqHost, _prefs.StrictReferer) is { } shortReferer)
+            e.Request.Headers.SetHeader("Referer", shortReferer);
         if (third)
         {
             var key = ThirdParties.Registrable(reqHost);
@@ -305,8 +298,8 @@ public partial class MainWindow
         var host = System.Net.WebUtility.HtmlEncode(HostOf(url) ?? url);
         tab.PhishingBlockedUrl = url;
         var title = System.Net.WebUtility.HtmlEncode(Loc.T("Tehlikeli site engellendi"));
-        var msg1 = string.Format(System.Net.WebUtility.HtmlEncode(Loc.T("{0} adresi yerel oltalama ve zararlı site listesinde yer alıyor.")), $"<b>{host}</b>");
-        var msg2 = System.Net.WebUtility.HtmlEncode(Loc.T("Bu sayfa parolalarınızı veya kişisel bilgilerinizi çalmaya çalışıyor olabilir. Bu siteye devam etmemeniz önerilir."));
+        var msg1 = string.Format(System.Net.WebUtility.HtmlEncode(Loc.T("{0}, bilinen sahte ve zararlı siteler arasında.")), $"<b>{host}</b>");
+        var msg2 = System.Net.WebUtility.HtmlEncode(Loc.T("Bu sayfa şifrelerinizi ya da kişisel bilgilerinizi çalmaya çalışabilir. Girmemenizi öneririz."));
         var backLbl = System.Net.WebUtility.HtmlEncode(Loc.T("Güvenli yere dön"));
         var openLbl = System.Net.WebUtility.HtmlEncode(Loc.T("Riski biliyorum, yine de aç"));
 
@@ -589,7 +582,7 @@ public partial class MainWindow
         var text = !_prefs.BlockAds
             ? Loc.T("Reklam engelleme kapalı. Açmak için tıklayın.")
             : siteOff ? Loc.T("Koruma bu sitede kapalı. Açmak için tıklayın.")
-            : Loc.Fmt("Bu sayfa {0} istek yaptı, {1} tanesi engellendi. Gizlilik ve koruma ayarları için tıklayın.", total, blocked);
+            : Loc.Fmt("Bu sayfanın {0} bağlantısından {1} tanesi durduruldu. Koruma ayarları için tıklayın.", total, blocked);
         ShieldBtn.ToolTip = text;
         System.Windows.Automation.AutomationProperties.SetHelpText(ShieldBtn, $"toplam={total};engellenen={blocked}");
     }

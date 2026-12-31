@@ -71,9 +71,9 @@ public partial class MainWindow
         menu.Items.Add(MakeItem("IconPrivate", "Yeni gizli pencere", "Ctrl+Shift+N", OpenPrivateWindow));
 
         var tabsMenu = MakeSubmenu("IconSidebar", "Sekmeler ve görünüm");
-        tabsMenu.Items.Add(MakeItem("IconIncognitoTab", "Yeni tek kullanımlık sekme", "", () => _ = AddTabAsync(null, disposable: true), !_isPrivate));
+        tabsMenu.Items.Add(MakeItem("IconIncognitoTab", "İz bırakmayan yeni sekme", "", () => _ = AddTabAsync(null, disposable: true), !_isPrivate));
 
-        var containerMenu = MakeSubmenu("IconGroup", "Konteyner sekmesi", !_isPrivate);
+        var containerMenu = MakeSubmenu("IconGroup", "Ayrı hesapla yeni sekme", !_isPrivate);
         if (!_isPrivate)
         {
             foreach (var name in _prefs.Containers.ToList())
@@ -82,10 +82,10 @@ public partial class MainWindow
                 containerMenu.Items.Add(MakeItem("IconGroup", "◆ " + n, "", () => _ = AddTabAsync(null, container: n), translate: false));
             }
             if (_prefs.Containers.Count > 0) containerMenu.Items.Add(Sep());
-            containerMenu.Items.Add(MakeItem("IconPlus", "Yeni konteyner…", "", AddContainer));
+            containerMenu.Items.Add(MakeItem("IconPlus", "Yeni ayrı hesap…", "", AddContainer));
             if (_prefs.Containers.Count > 0)
             {
-                var delContainer = MakeSubmenu("IconClose", "Konteyneri sil");
+                var delContainer = MakeSubmenu("IconClose", "Ayrı hesabı sil");
                 foreach (var name in _prefs.Containers.ToList())
                 {
                     var n = name;
@@ -96,8 +96,8 @@ public partial class MainWindow
         }
         tabsMenu.Items.Add(containerMenu);
         tabsMenu.Items.Add(Sep());
-        tabsMenu.Items.Add(MakeItem("IconSplit", Current?.SplitPartner is not null ? "Bölünmüş ekranı kapat" : "Bölünmüş ekran (yan yana sekme)", "", () => _ = ToggleSplitAsync(), Current is { Page: null }));
-        tabsMenu.Items.Add(MakeItem("IconSidebar", _prefs.VerticalTabs ? "Yatay sekmelere dön" : "Dikey sekmeler", "", ToggleVerticalTabs));
+        tabsMenu.Items.Add(MakeItem("IconSplit", Current?.SplitPartner is not null ? "Yan yana göstermeyi bitir" : "İki sekmeyi yan yana göster", "", () => _ = ToggleSplitAsync(), Current is { Page: null }));
+        tabsMenu.Items.Add(MakeItem("IconSidebar", _prefs.VerticalTabs ? "Sekmeleri üstte göster" : "Sekmeleri solda göster", "", ToggleVerticalTabs));
         tabsMenu.Items.Add(MakeItem("IconVolume", "Ses çalan sekmeler…", "", ShowMediaTabs, _tabs.Any(t => t.IsAudible || t.IsMuted)));
 
         var recentMenu = MakeSubmenu("IconHistory", "Son kapatılan sekmeler", _closedTabs.Count > 0);
@@ -130,7 +130,7 @@ public partial class MainWindow
         bmMenu.Items.Add(MakeItem("IconFolder", _prefs.ShowBookmarksBar ? "Yer imleri çubuğunu gizle" : "Yer imleri çubuğunu göster", "Ctrl+Shift+B", ToggleBookmarksBar));
         bmMenu.Items.Add(Sep());
         bmMenu.Items.Add(MakeItem("IconReader", "Okuma listesi", "", ShowReadingList));
-        bmMenu.Items.Add(MakeItem("IconPlus", "Okuma listesine ekle (çevrimdışı)", "", () => _ = AddToReadingListAsync(), web));
+        bmMenu.Items.Add(MakeItem("IconPlus", "Okuma listesine ekle (internetsiz de okunur)", "", () => _ = AddToReadingListAsync(), web));
         bmMenu.Items.Add(Sep());
         bmMenu.Items.Add(MakeItem("IconDownload", "Başka tarayıcıdan yer imi ve geçmiş al…", "", ImportBrowserBookmarks));
         bmMenu.Items.Add(MakeItem("IconDownload", "Yer imlerini dosyadan al…", "", ImportBookmarksHtml));
@@ -142,31 +142,31 @@ public partial class MainWindow
         var privacyMenu = MakeSubmenu("IconShield", "Gizlilik ve koruma");
         privacyMenu.Items.Add(MakeItem("IconShield", "Gizlilik ve koruma", "", () => Shield_Click(this, new RoutedEventArgs())));
         privacyMenu.Items.Add(MakeItem("IconShield", _prefs.BlockAds ? "Reklam engellemeyi kapat" : "Reklam engellemeyi aç", "", ToggleAdBlock));
-        privacyMenu.Items.Add(MakeItem("IconGlobe", "Bu sayfa kimlere istek attı…", "", ShowXray, web));
+        privacyMenu.Items.Add(MakeItem("IconGlobe", "Bu sayfa nerelere bağlandı…", "", ShowXray, web));
         privacyMenu.Items.Add(MakeItem("IconLock", "Bu sitenin izinleri…", "", ShowSitePermissions, web));
-        privacyMenu.Items.Add(MakeItem("IconShield", "Bu sitenin çerezleri…", "", () => _ = ShowSiteCookiesAsync(), web));
+        privacyMenu.Items.Add(MakeItem("IconShield", "Bu sitenin kayıtları (çerezler)…", "", () => _ = ShowSiteCookiesAsync(), web));
         privacyMenu.Items.Add(Sep());
-        privacyMenu.Items.Add(MakeItem("IconInfo", "Ağ günlüğü", "", () => OpenSettingsPage(11)));
+        privacyMenu.Items.Add(MakeItem("IconInfo", "Vetra'nın kendi bağlantıları", "", () => OpenSettingsPage(11)));
         menu.Items.Add(privacyMenu);
 
         menu.Items.Add(Sep());
         menu.Items.Add(BuildZoomMenuRow(menu, hasCore));
         menu.Items.Add(Sep());
 
-        menu.Items.Add(MakeItem("IconCommand", "Komut paleti", "Ctrl+K", ShowPalette));
+        menu.Items.Add(MakeItem("IconCommand", "Her şeyi ara", "Ctrl+K", ShowPalette));
         menu.Items.Add(MakeItem("IconSearch", "Sayfada bul", "Ctrl+F", ShowFindBar, hasCore));
 
         var toolsMenu = MakeSubmenu("IconCode", "Sayfa araçları");
         toolsMenu.Items.Add(MakeItem("IconReader", "Okuma modu", "", () => HandleShortcut("reader"), web));
-        toolsMenu.Items.Add(MakeItem("IconPip", "Resim içinde resim", "Alt+P", () => _ = PictureInPictureAsync(), hasCore));
+        toolsMenu.Items.Add(MakeItem("IconPip", "Videoyu küçük pencerede oynat", "Alt+P", () => _ = PictureInPictureAsync(), hasCore));
         var darkActive = web && _prefs.IsForceDarkFor(HostOf(CurrentCore?.Source));
-        toolsMenu.Items.Add(MakeItem("IconMoon", darkActive ? "Zorla koyu modu kapat (bu site)" : "Koyu moda zorla (bu site)", "", ToggleForceDarkCurrentSite, web));
+        toolsMenu.Items.Add(MakeItem("IconMoon", darkActive ? "Bu siteyi koyu göstermeyi bırak" : "Bu siteyi koyu göster", "", ToggleForceDarkCurrentSite, web));
         toolsMenu.Items.Add(MakeItem("IconQr", "Bu sayfanın QR kodu", "", () => _ = ShowQrPopupAsync(AddrQrBtn.IsVisible ? (FrameworkElement)AddrQrBtn : MenuBtn), web));
         toolsMenu.Items.Add(MakeItem("IconTranslate", Loc.Fmt("Sayfayı {0} diline çevir (Google Çeviri)", Languages.NameOf(TranslateTarget)), "", TranslatePage, web, translate: false));
         toolsMenu.Items.Add(MakeItem("IconCamera", "Ekran görüntüsü al", "", () => _ = SaveScreenshotAsync(), hasCore));
         toolsMenu.Items.Add(MakeItem("IconCamera", "Tam sayfa ekran görüntüsü al", "", () => _ = SaveFullPageScreenshotAsync(), web));
-        toolsMenu.Items.Add(MakeItem("IconShield", "Öğe seç ve gizle (Zapper)", "", () => _ = StartElementPickerAsync(), web));
-        toolsMenu.Items.Add(MakeItem("IconRefresh", "Bu sitedeki gizlenenleri geri al", "", ResetZappedForCurrentSite, web && HasZappedRulesFor(HostOf(CurrentCore?.Source))));
+        toolsMenu.Items.Add(MakeItem("IconShield", "Sayfadan bir şeyi gizle", "", () => _ = StartElementPickerAsync(), web));
+        toolsMenu.Items.Add(MakeItem("IconRefresh", "Bu sitede gizlediklerimi geri getir", "", ResetZappedForCurrentSite, web && HasZappedRulesFor(HostOf(CurrentCore?.Source))));
         toolsMenu.Items.Add(MakeItem("IconKey", "Formu bilgilerimle doldur", "", () => _ = FillProfileAsync(), web));
         toolsMenu.Items.Add(MakeItem("IconCode", "Kendi kodlarınız…", "", ShowUserscriptsDialog));
         toolsMenu.Items.Add(MakeItem("IconCommand", "Klavye kısayolları…", "", ShowShortcutsDialog));
@@ -176,8 +176,8 @@ public partial class MainWindow
         toolsMenu.Items.Add(MakeItem("IconPrint", "Yazdır…", "Ctrl+P", () => HandleShortcut("print"), hasCore));
         toolsMenu.Items.Add(MakeItem("IconDownload", "Sayfayı kaydet…", "Ctrl+S", () => HandleShortcut("savepage"), web));
         toolsMenu.Items.Add(MakeItem("IconPrint", "PDF olarak kaydet…", "", () => HandleShortcut("savepdf"), web));
-        toolsMenu.Items.Add(MakeItem("IconCode", "Sayfa kaynağını göster", "Ctrl+U", () => HandleShortcut("viewsource"), web));
-        toolsMenu.Items.Add(MakeItem("IconCode", "Geliştirici araçları", "F12", () => HandleShortcut("devtools"), hasCore));
+        toolsMenu.Items.Add(MakeItem("IconCode", "Sayfanın kodunu göster", "Ctrl+U", () => HandleShortcut("viewsource"), web));
+        toolsMenu.Items.Add(MakeItem("IconCode", "Geliştirici araçları (site yapanlar için)", "F12", () => HandleShortcut("devtools"), hasCore));
         menu.Items.Add(toolsMenu);
 
         menu.Items.Add(Sep());
@@ -268,6 +268,13 @@ public partial class MainWindow
         if (_tabs.FirstOrDefault(t => t.InternalKey == "ayarlar")?.Page is SettingsPage page) page.ShowPage(pageIndex);
     }
 
+    /// <summary>Ana sayfadaki "Özelleştir": ayarların ana sayfayla ilgili bölümü.</summary>
+    private void OpenStartPageSettings()
+    {
+        ShowSettings();
+        if (_tabs.FirstOrDefault(t => t.InternalKey == "ayarlar")?.Page is SettingsPage page) page.OpenStartPageSection();
+    }
+
     private void ChangeZoom(double delta)
     {
         if (Current is not { } tab || tab.View.CoreWebView2 is null) return;
@@ -289,6 +296,7 @@ public partial class MainWindow
             page.OpenUrl = url => _ = AddTabAsync(url);
             page.OpenShortcuts = ShowShortcutsDialog;
             page.OpenPasswords = OpenPasswords;
+            page.OpenHome = () => _ = AddTabAsync(null);
             page.OpenUserscripts = ShowUserscriptsDialog;
             page.EmbeddedListFactory = key => key == "gecmis"
                 ? new ListPage("Geçmiş", () => _history.Items, url => _ = AddTabAsync(url), _history.Remove, ClearHistory, "Tüm geçmiş silinsin mi? Bu işlem geri alınamaz.", showDateGroups: true)
@@ -312,7 +320,7 @@ public partial class MainWindow
                 var now = Environment.TickCount64;
                 if (_lastCrashReload.TryGetValue(core, out var last) && now - last < 20_000)
                 {
-                    ShowToast(Loc.T("Bu sayfa tekrar tekrar çöktü. Yenilemek için F5'e basın."));
+                    ShowToast(Loc.T("Bu sayfa birkaç kez kapandı. Yeniden denemek için F5'e basın."));
                     break;
                 }
                 _lastCrashReload[core] = now;
@@ -320,7 +328,7 @@ public partial class MainWindow
                 break;
             case VetraProcessFailedKind.BrowserProcessExited:
                 Msg.Show(this,
-                    Loc.T("Web motoru beklenmedik şekilde kapandı. Bu pencere kapatılacak; tarayıcıyı yeniden açabilirsiniz."),
+                    Loc.T("Vetra'nın sayfaları açan parçası durdu. Bu pencere kapanacak, sonra Vetra'yı yeniden açabilirsiniz."),
                     Loc.T("Vetra"), MessageBoxButton.OK, MessageBoxImage.Warning);
                 _exitCleanupDone = true;
                 Close();
@@ -420,7 +428,7 @@ public partial class MainWindow
         }
         finally { deferral.Complete(); } // buradan listeye eklenene kadar araya başka iş girmez
 
-        if (error is not null) { ShowToast("Diskte yeterli boş yer yok."); return; }
+        if (error is not null) { ShowToast("Bilgisayarınızda yeterli boş yer yok."); return; }
         if (item is null) return;
         if (replaces is not null) DownloadsPanel.Remove(replaces, deleteFile: false);
         DownloadsPanel.Items.Add(item);
@@ -522,7 +530,7 @@ public partial class MainWindow
         try
         {
             var answer = Msg.Show(this,
-                Loc.Fmt("Dosya: {0}\nKaynak: {1}\n\n{2}\n\nİndirilsin mi?", name, host, string.Join("\n", reasons)),
+                Loc.Fmt("Dosya: {0}\nGeldiği yer: {1}\n\n{2}\n\nİndirilsin mi?", name, host, string.Join("\n", reasons)),
                 Loc.T("İndirme uyarısı"), MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
             if (answer != MessageBoxResult.Yes) e.Cancel = true;
         }

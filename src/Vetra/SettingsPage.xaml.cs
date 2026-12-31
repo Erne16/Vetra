@@ -13,23 +13,24 @@ namespace Vetra;
 /// </summary>
 public partial class SettingsPage : UserControl
 {
-    private static readonly string[] PageTitles = { "Genel", "Gizlilik ve güvenlik", "Site izinleri", "İndirmeler", "Vetra hakkında", "Şifreler ve doldurma", "Görünüm ve ana sayfa", "Uzantılar", "Çeviri", "Geçmiş", "Yer imleri", "Ağ ve bağlantı", "Sekmeler ve çalışma alanları", "Kenar çubuğu ve notlar" };
+    private static readonly string[] PageTitles = { "Genel", "Gizlilik", "Site izinleri", "İndirmeler", "Hakkında", "Şifreler", "Görünüm", "Uzantılar", "Çeviri", "Geçmiş", "Yer imleri", "Bağlantı", "Sekmeler", "Kenar çubuğu", "Ana sayfa" };
     private static readonly string[] PageSubtitles =
     {
-        "Dil, başlangıç, arama motoru ve kısayollar",
-        "Reklam engelleme, veri temizleme ve listeler",
-        "Kamera, mikrofon, konum ve bildirim varsayılanları",
-        "Kayıt klasörü, hız sınırları ve indirilen dosyalar",
-        "Sürüm bilgisi, şeffaflık ve sıfırlama",
-        "Kayıtlı şifreler, adres bilgileri ve eşitleme",
-        "Tema, sekme düzeni, araç çubuğu ve yeni sekme",
-        "Chrome ve Edge uzantılarını yönetin",
-        "Otomatik sayfa çevirisi ve dil tercihleri",
+        "Vetra nasıl açılsın, nerede arasın, nasıl gezilsin",
+        "Reklamlar, izleyiciler ve sildikleriniz",
+        "Siteler kameranızı, konumunuzu ve bildirimleri ne zaman kullanabilsin",
+        "Dosyalar nereye insin, ne kadar hızlı insin",
+        "Sürüm, güncellemeler ve Vetra'nın kurduğu bağlantılar",
+        "Hesaplarınız, adres bilgileriniz ve eşitleme",
+        "Vetra'nın renkleri, düzeni ve düğmeleri",
+        "Vetra'ya eklediğiniz küçük programlar",
+        "Yabancı dildeki sayfalar",
         "Bu bilgisayarda gezdiğiniz sayfalar",
         "Kaydettiğiniz siteler ve klasörler",
-        "Sessizlik modu ve bağlantı ayarları",
-        "Çalışma alanları, konteyner profilleri ve dikey sekmeler",
-        "Sağ kenar çubuğu, web panelleri ve hızlı notlar",
+        "Vetra internete ne zaman ve nasıl bağlansın",
+        "Sekmelerin duruşu, uyuması ve grupları",
+        "Sağdaki çubuk, yan sayfalar ve hızlı notlar",
+        "Yeni sekme açınca gördüğünüz sayfa",
     };
     private static readonly int[] AutoLockMinutes = { 0, 1, 5, 15, 30, 60 };
     private static readonly string[] AutoLockLabels = { "Hiçbir zaman (önerilmez)", "1 dakika", "5 dakika", "15 dakika", "30 dakika", "1 saat" };
@@ -64,7 +65,7 @@ public partial class SettingsPage : UserControl
         _prefs = prefs;
         _clearNow = clearNow;
         _openVault = openVault;
-        _pages = new[] { Page0, Page1, Page2, Page3, Page4, Page5, Page6, Page7, Page8, Page9, Page10, Page11, Page12, Page13 };
+        _pages = new[] { Page0, Page1, Page2, Page3, Page4, Page5, Page6, Page7, Page8, Page9, Page10, Page11, Page12, Page13, Page14 };
         BindToggle(SilentBox, () => prefs.SilentMode, v => { prefs.SilentMode = v; AppState.ApplySilence(); });
 
         // ---- Çeviri
@@ -128,7 +129,7 @@ public partial class SettingsPage : UserControl
         BindCombo(DensityCombo, ThemeManager.Densities.Select(s => s.Label).ToArray(),
             () => Math.Max(0, Array.FindIndex(ThemeManager.Densities, s => s.Id == prefs.UiDensity)),
             i => prefs.UiDensity = ThemeManager.Densities[i].Id);
-        BindCombo(AutoUpdateCombo, new[] { "Otomatik indir ve hazırla", "Yalnızca bildir", "Kapalı" },
+        BindCombo(AutoUpdateCombo, new[] { "Kendiliğinden güncelle", "Yalnızca haber ver", "Kapalı" },
             () => prefs.AutoUpdateMode switch { "notify" => 1, "off" => 2, _ => 0 },
             i => prefs.AutoUpdateMode = i switch { 1 => "notify", 2 => "off", _ => "auto" });
         BindCombo(UiScaleCombo, ThemeManager.UiScales.Select(s => "%" + s).ToArray(),
@@ -155,9 +156,6 @@ public partial class SettingsPage : UserControl
         BindToggle(ShowPipBox, () => prefs.ShowPipButton, v => prefs.ShowPipButton = v);
         BindToggle(ShowScreenshotBox, () => prefs.ShowScreenshotButton, v => prefs.ShowScreenshotButton = v);
         BindToggle(ShowPrivateBox, () => prefs.ShowPrivateButton, v => prefs.ShowPrivateButton = v);
-        BindCombo(StartBgCombo, new[] { "Hafif geçiş", "Düz renk", "Hazır fotoğraf", "Kendi fotoğrafım" },
-            () => prefs.StartBackground switch { "solid" => 1, "wallpaper" => 2, "image" => 3, _ => 0 },
-            i => { prefs.StartBackground = i switch { 1 => "solid", 2 => "wallpaper", 3 => "image", _ => "gradient" }; UpdateStartBgVisibility(); });
         BindCombo(StartGradientCombo, ThemeManager.StartGradients.Select(s => s.Label).ToArray(),
             () => Math.Max(0, Array.FindIndex(ThemeManager.StartGradients, s => s.Id == prefs.StartGradientStyle)),
             i => prefs.StartGradientStyle = ThemeManager.StartGradients[i].Id);
@@ -167,11 +165,7 @@ public partial class SettingsPage : UserControl
         BindToggle(StartClockDateBox, () => prefs.StartClockDate, v => prefs.StartClockDate = v);
         BuildClockGallery();
         _refreshers.Add(UpdateClockGallery);
-        BindToggle(StartLogoBox, () => prefs.StartShowLogo, v => prefs.StartShowLogo = v);
-        BindToggle(StartSearchBox, () => prefs.StartShowSearch, v => prefs.StartShowSearch = v);
-        BindToggle(StartShortcutsBox, () => prefs.StartShowShortcuts, v => prefs.StartShowShortcuts = v);
-        BindToggle(StartTopSitesBox, () => prefs.StartShowTopSites, v => prefs.StartShowTopSites = v);
-        BindToggle(StartFooterBox, () => prefs.StartShowFooter, v => prefs.StartShowFooter = v);
+        BuildHomePage();
         BuildAccentSwatches();
         StartDimSlider.ValueChanged += (_, _) =>
         {
@@ -183,7 +177,7 @@ public partial class SettingsPage : UserControl
         StartBlurSlider.ValueChanged += (_, _) =>
         {
             var v = (int)Math.Round(StartBlurSlider.Value);
-            StartBlurText.Text = v + " px";
+            StartBlurText.Text = (v == 0 ? Loc.T("Yok") : "%" + v * 5);
             if (_refreshing) return;
             prefs.StartBgBlur = v; prefs.Save(); Changed?.Invoke();
         };
@@ -197,7 +191,7 @@ public partial class SettingsPage : UserControl
             StartDimSlider.Value = Math.Clamp(prefs.StartBgDim, 0, 70);
             StartDimText.Text = "%" + (int)StartDimSlider.Value;
             StartBlurSlider.Value = Math.Clamp(prefs.StartBgBlur, 0, 20);
-            StartBlurText.Text = (int)StartBlurSlider.Value + " px";
+            StartBlurText.Text = ((int)StartBlurSlider.Value == 0 ? Loc.T("Yok") : "%" + (int)StartBlurSlider.Value * 5);
             UpdateStartBgVisibility();
             foreach (var (id, bd) in _uiStyleCards)
             {
@@ -314,18 +308,23 @@ public partial class SettingsPage : UserControl
         EngineText.Text = string.IsNullOrWhiteSpace(engineVersion) ? "bilinmiyor" : engineVersion;
         DataFolderText.Text = AppData.Folder;
         Transparency.Text =
-            Loc.T("Bu tarayıcı kendi başına hiçbir yere bağlanmaz: telemetri, hesap ve analiz yok.\n\n") +
-            Loc.T("Yalnızca sizin yaptığınız şeylerde bağlantı kurulur:\n") +
-            Loc.T("• Gezdiğiniz siteler.\n") +
-            Loc.T("• Seçtiğiniz arama motoru, bir şey aradığınızda (sorgunuzu o motor görür).\n") +
-            Loc.T("• GitHub (Erne16/vetra): Otomatik güncellemeler açıksa en az 12 saatte bir yeni sürüm sorulur. Mutlak Sessizlik Modu'nda ve gizli pencerede sorulmaz; Ayarlar'dan kapatılabilir.\n") +
-            Loc.T("• easylist.to, filters.adtidy.org, secure.fanboy.co.nz ve phishing.army: reklam, izleyici ve oltalama listeleri için ilk açılışta ve haftada bir (Gizlilik ayarlarından kapatılabilir), bir de kalkanda \"Şimdi güncelle\"ye bastığınızda.\n") +
-            Loc.T("• clients2.google.com ve yönlendirdiği Google indirme sunucuları: yalnızca iptal edilmiş güvenlik sertifikalarının listesi için günde bir (aynı ayardan kapatılabilir).\n") +
-            Loc.T("• accounts.google.com: yalnızca Google hesabınız açıkken, motor oturum anahtarını yenilemek için (Vetra açık kaldıkça, Google sekmesi olmasa da).\n") +
-            Loc.T("• api.pwnedpasswords.com: yalnızca siz sızan şifre kontrolünü başlatınca. Şifreniz değil, özetinin ilk 5 karakteri gider.\n") +
-            Loc.T("• Arama önerileri açıksa seçtiğiniz arama motoru (yazdıklarınızı görür); ana sayfa kısayollarının simgeleri için o sitenin kendisi; Google Çeviri, yalnızca siz kullanınca.\n• Uzantı mağazaları (Google, Microsoft): uzantı eklerken ve mağazadan yüklediğiniz uzantı varsa günde bir kez; hangi uzantıların yüklü olduğunu görürler. Ayarlar > Uzantılar'dan kapatılabilir.\n• Konuma izin verdiğiniz sitede Windows'un konum hizmeti (Microsoft) kullanılır.\n\n") +
-            Loc.T("Web motoru bağımsız Chromium'dur (CEF); arka plan ağ bağlantıları ve güncelleme/telemetri servisleri kapalıdır.\n\n") +
-            Loc.T("DNS-over-HTTPS (DoH) Ağ ve bağlantı ayarlarından doğrudan yapılandırılabilir.");
+            Loc.T("Vetra kullanım bilgilerinizi toplamaz ve hesap istemez.\n\n") +
+            Loc.T("Kendiliğinden bağlandığı yerler:\n") +
+            Loc.T("• GitHub: yeni Vetra sürümü var mı diye, en az 12 saatte bir.\n") +
+            Loc.T("• easylist.to, filters.adtidy.org, secure.fanboy.co.nz ve phishing.army: reklam ve sahte site listeleri için haftada bir.\n") +
+            Loc.T("• clients2.google.com ve Google'ın indirme sunucuları: güvenilmeyen sitelerin listesi için günde bir.\n") +
+            Loc.T("• Uzantı mağazaları (Google, Microsoft): mağazadan eklediğiniz uzantı varsa günde bir. Hangi uzantıları kullandığınızı görürler.\n") +
+            Loc.T("• accounts.google.com: Google hesabınız açıksa, hesabınız kapanmasın diye.\n") +
+            Loc.T("Mutlak sessizlik modu güncellemelerin hepsini durdurur.\n\n") +
+            Loc.T("Yalnızca siz bir şey yapınca bağlandığı yerler:\n") +
+            Loc.T("• Gezdiğiniz siteler ve seçtiğiniz arama motoru. Arama önerileri açıksa, siz yazarken yazdıklarınızı da görür.\n") +
+            Loc.T("• Site adlarını soran hizmet: Ayarlar > Bağlantı'da hangisini seçtiyseniz o.\n") +
+            Loc.T("• Google Çeviri: bir sayfa çevrilince.\n") +
+            Loc.T("• Simgeler: ana sayfadaki kısayollar ve şifre listesi için, her simge kendi sitesinden.\n") +
+            Loc.T("• Open-Meteo: hava durumunu yenilediğinizde. Yazdığınız şehri görür.\n") +
+            Loc.T("• api.pwnedpasswords.com: şifreleriniz sızmış mı diye baktığınızda. Şifreniz gitmez; ondan üretilen kodun ilk 5 karakteri gider.\n") +
+            Loc.T("• Windows'un konum hizmeti (Microsoft): konumunuza izin verdiğiniz sitelerde.\n\n") +
+            Loc.T("Sayfaları açan parçanın (Chromium) Google'a kullanım bilgisi gönderen bölümleri kapalıdır.");
 
         InitFeatureSettings();
         RefreshFromPrefs();
@@ -399,6 +398,9 @@ public partial class SettingsPage : UserControl
         });
     }
 
+    /// <summary>Ana sayfa ayarlarını açar ("Özelleştir > Bütün ayarlar").</summary>
+    public void OpenStartPageSection() => ShowPage(HomePageIndex);
+
     /// <summary>Klavye kısayolları ve kullanıcı betikleri diyaloglarını açmak için.</summary>
     public Action? OpenShortcuts { get; set; }
     /// <summary>Şifreler sayfasını açar; true ise taşıma rehberi de başlar.</summary>
@@ -417,6 +419,13 @@ public partial class SettingsPage : UserControl
             if (IsLoaded || _pages is not null) ApplyView();
             if (_pages is not null && page < _pages.Length && IsLoaded) Anim.FadeIn(_pages[page], 10, 200);
             if (_pages is not null) EnsureEmbedded(page);
+            if (page == HomePageIndex && NavHomeNew is not null)
+            {
+                RefreshFromPrefs(); // saat ve fotoğraf güncel olsun; "Yeni" etiketleri ilk kez şimdi görüldü
+                StartCustomize.MarkShown(_prefs, DateTime.UtcNow);
+                _prefs.Save();
+                NavHomeNew.Visibility = Visibility.Collapsed;
+            }
         }
     }
 
@@ -466,6 +475,10 @@ public partial class SettingsPage : UserControl
             }
         }
 
+        // Sayfa başlığının simgesi menüdekiyle aynıdır.
+        PageIconTile.Visibility = searching ? Visibility.Collapsed : Visibility.Visible;
+        if (NavPanel.Children.OfType<RadioButton>().FirstOrDefault(n => (string?)n.Tag == _page.ToString()) is { Content: StackPanel { Children: [Border { Child: System.Windows.Shapes.Path icon } tile, ..] } })
+            (PageIconTile.Background, PageIcon.Data) = (tile.Background, icon.Data);
         PageTitle.Text = Loc.T(searching ? "Arama sonuçları" : PageTitles[_page]);
         PageSubtitle.Text = searching ? "" : Loc.T(PageSubtitles[_page]);
         PageSubtitle.Visibility = searching ? Visibility.Collapsed : Visibility.Visible;
@@ -806,7 +819,7 @@ public partial class SettingsPage : UserControl
         DownloadList.Children.Clear();
         if (DownloadsPanel.Items.Count == 0)
         {
-            DownloadList.Children.Add(new TextBlock { Text = Loc.T("Bu oturumda indirme yok."), Style = (Style)FindResource("Hint"), Margin = new Thickness(18, 14, 18, 14) });
+            DownloadList.Children.Add(new TextBlock { Text = Loc.T("Henüz bir şey indirmediniz."), Style = (Style)FindResource("Hint"), Margin = new Thickness(18, 14, 18, 14) });
             return;
         }
         var sepStyle = (Style)FindResource("CardSeparator");
@@ -1043,9 +1056,13 @@ public partial class SettingsPage : UserControl
 
     private void UpdateStartBgVisibility()
     {
-        StartGradientRow.Visibility = StartGradientSep.Visibility =
-            _prefs.StartBackground == "gradient" ? Visibility.Visible : Visibility.Collapsed;
+        static Visibility V(bool on) => on ? Visibility.Visible : Visibility.Collapsed;
+        // Yalnızca seçili arka planla ilgili satırlar durur.
+        StartGradientRow.Visibility = StartGradientSep.Visibility = V(_prefs.StartBackground == "gradient");
+        StartColorRow.Visibility = StartColorSep.Visibility = V(_prefs.StartBackground == "solid");
+        StartPhotoRow.Visibility = StartPhotoSep.Visibility = V(_prefs.StartBackground == "image");
         var isImg = _prefs.StartBackground is "image" or "wallpaper";
+        _homeAuto.Visibility = V(isImg);
         StartDimRow.Visibility = StartDimSep.Visibility =
             StartBlurRow.Visibility = StartBlurSep.Visibility = isImg ? Visibility.Visible : Visibility.Collapsed;
     }
@@ -1274,7 +1291,7 @@ public partial class SettingsPage : UserControl
             var chosen = id;
             btn.Click += (_, _) =>
             {
-                _prefs.StartClockStyle = chosen; _prefs.StartShowClock = true; _prefs.Save();
+                StartCustomize.Apply(_prefs, "clock", chosen); _prefs.Save();
                 RefreshFromPrefs(); Changed?.Invoke();
             };
             _clockCards.Add((id, card));
@@ -1294,6 +1311,11 @@ public partial class SettingsPage : UserControl
         }
     }
 
+    private const int FewThemes = 12;
+    private bool _allThemes;
+
+    private void ThemeMore_Click(object sender, RoutedEventArgs e) { _allThemes = !_allThemes; ApplyThemeFilter(); }
+
     private void ApplyThemeFilter()
     {
         foreach (var btn in new[] { ThemeFilterAll, ThemeFilterDark, ThemeFilterLight })
@@ -1311,6 +1333,13 @@ public partial class SettingsPage : UserControl
                 _ => Visibility.Visible,
             };
         }
+        // Önce iki sıra: seçili tema ve en çok kullanılanlar. Gerisi istenince açılır.
+        var shown = _themeCards.Where(c => c.Btn.Visibility == Visibility.Visible).ToList();
+        ThemeMoreBtn.Visibility = shown.Count > FewThemes ? Visibility.Visible : Visibility.Collapsed;
+        ThemeMoreBtn.Content = _allThemes ? Loc.T("Daha az göster") : Loc.Fmt("Bütün temaları göster ({0})", shown.Count);
+        if (_allThemes || shown.Count <= FewThemes) return;
+        var few = shown.Where(c => c.Id == _prefs.ThemeName).Concat(shown).Take(FewThemes + 1).Select(c => c.Id).Distinct().Take(FewThemes).ToHashSet();
+        foreach (var card in shown.Where(c => !few.Contains(c.Id))) card.Btn.Visibility = Visibility.Collapsed;
     }
 
     private void BuildThemeGallery()
@@ -1322,11 +1351,10 @@ public partial class SettingsPage : UserControl
             var pal = theme.Id is "system" or "custom" ? ThemeManager.PaletteFor(theme.Id) : theme.Palette;
             var outer = new Border
             {
-                Width = 104,
                 CornerRadius = new CornerRadius(8),
                 BorderThickness = new Thickness(1),
                 Padding = new Thickness(8),
-                Margin = new Thickness(0, 0, 10, 10),
+                Margin = new Thickness(5),
             };
             outer.SetResourceReference(Border.BackgroundProperty, "BgField");
             outer.SetResourceReference(Border.BorderBrushProperty, "Border");
@@ -1417,7 +1445,7 @@ public partial class SettingsPage : UserControl
     {
         var dlg = new Microsoft.Win32.SaveFileDialog
         {
-            Title = Loc.T("Görünümü dışa aktar"),
+            Title = Loc.T("Görünümü kaydet"),
             Filter = "Vetra Tema (*.vetratheme;*.json)|*.vetratheme;*.json",
             FileName = "vetra-tema.vetratheme",
         };
@@ -1426,7 +1454,7 @@ public partial class SettingsPage : UserControl
         {
             File.WriteAllText(dlg.FileName, ThemeManager.ExportThemeJson(_prefs));
             ThemeIoStatus.Foreground = (System.Windows.Media.Brush)FindResource("FgMuted");
-            ThemeIoStatus.Text = Loc.T("Görünüm dışa aktarıldı.");
+            ThemeIoStatus.Text = Loc.T("Görünüm kaydedildi.");
             ThemeIoStatus.Visibility = Visibility.Visible;
         }
         catch (Exception ex)
@@ -1441,7 +1469,7 @@ public partial class SettingsPage : UserControl
     {
         var dlg = new Microsoft.Win32.OpenFileDialog
         {
-            Title = Loc.T("Görünüm içe aktar"),
+            Title = Loc.T("Görünüm dosyası aç"),
             Filter = "Vetra Tema (*.vetratheme;*.json)|*.vetratheme;*.json",
         };
         if (dlg.ShowDialog(Window.GetWindow(this)) != true) return;
@@ -1451,7 +1479,7 @@ public partial class SettingsPage : UserControl
             if (info.Length > 65_536 || !ThemeManager.TryImportThemeJson(File.ReadAllText(dlg.FileName), _prefs))
             {
                 ThemeIoStatus.Foreground = (System.Windows.Media.Brush)FindResource("Danger");
-                ThemeIoStatus.Text = Loc.T("Geçersiz tema dosyası.");
+                ThemeIoStatus.Text = Loc.T("Bu dosya bir Vetra görünümü değil.");
                 ThemeIoStatus.Visibility = Visibility.Visible;
                 return;
             }
@@ -1495,25 +1523,37 @@ public partial class SettingsPage : UserControl
         RefreshFromPrefs();
         Changed?.Invoke();
         ThemeIoStatus.Foreground = (System.Windows.Media.Brush)FindResource("FgMuted");
-        ThemeIoStatus.Text = Loc.T("Görünüm varsayılana döndürüldü.");
+        ThemeIoStatus.Text = Loc.T("Görünüm ilk hâline döndü.");
         ThemeIoStatus.Visibility = Visibility.Visible;
     }
 
     private void BuildAccentSwatches()
+    {
+        AccentSwatches(AccentPanel);
+    }
+
+    private void AccentSwatches(Panel host)
     {
         foreach (var (name, hex) in ThemeManager.Accents)
         {
             var color = ThemeManager.Parse(hex, hex);
             var swatch = new Button
             {
-                Width = 26, Height = 26, Margin = new Thickness(0, 0, 8, 8), Padding = new Thickness(0), ToolTip = name,
+                Width = 30, Height = 30, Margin = new Thickness(0, 0, 4, 6), Padding = new Thickness(0), ToolTip = Loc.T(name),
                 Background = new System.Windows.Media.SolidColorBrush(color), BorderThickness = new Thickness(0),
                 Template = SwatchTemplate(),
             };
-            System.Windows.Automation.AutomationProperties.SetName(swatch, "Vurgu rengi: " + name);
+            System.Windows.Automation.AutomationProperties.SetName(swatch, Loc.T("Vetra'nın rengi") + ": " + Loc.T(name));
             var chosen = hex;
-            swatch.Click += (_, _) => { _prefs.AccentColor = chosen; _prefs.Save(); RefreshFromPrefs(); Changed?.Invoke(); };
-            AccentPanel.Children.Add(swatch);
+            swatch.Click += (_, _) => { StartCustomize.Apply(_prefs, "accent", chosen); _prefs.Save(); RefreshFromPrefs(); Changed?.Invoke(); };
+            _refreshers.Add(() =>
+            {
+                // Kullanılan rengin çevresinde halka
+                var on = hex.Equals(_prefs.AccentColor, StringComparison.OrdinalIgnoreCase) && !(host != AccentPanel && _prefs.StartAutoAccent && _prefs.StartBackground is ("image" or "wallpaper"));
+                if (on) swatch.SetResourceReference(BorderBrushProperty, "Fg"); else swatch.BorderBrush = System.Windows.Media.Brushes.Transparent;
+                System.Windows.Automation.AutomationProperties.SetItemStatus(swatch, on ? Loc.T("Seçili") : "");
+            });
+            host.Children.Add(swatch);
         }
     }
 
@@ -1521,13 +1561,17 @@ public partial class SettingsPage : UserControl
     {
         var template = new ControlTemplate(typeof(Button));
         var border = new FrameworkElementFactory(typeof(Border));
-        border.SetValue(Border.CornerRadiusProperty, new CornerRadius(13));
-        border.SetValue(Border.BackgroundProperty, new System.Windows.TemplateBindingExtension(Control.BackgroundProperty));
-        border.SetValue(Border.BorderBrushProperty, System.Windows.Media.Brushes.Transparent);
+        border.SetValue(Border.CornerRadiusProperty, new CornerRadius(15));
+        border.SetValue(Border.BackgroundProperty, System.Windows.Media.Brushes.Transparent);
+        border.SetValue(Border.BorderBrushProperty, new System.Windows.TemplateBindingExtension(Control.BorderBrushProperty));
         border.SetValue(Border.BorderThicknessProperty, new Thickness(2));
+        var dot = new FrameworkElementFactory(typeof(System.Windows.Shapes.Ellipse));
+        dot.SetValue(System.Windows.Shapes.Shape.FillProperty, new System.Windows.TemplateBindingExtension(Control.BackgroundProperty));
+        dot.SetValue(MarginProperty, new Thickness(2));
+        border.AppendChild(dot);
         template.VisualTree = border;
         var hover = new Trigger { Property = UIElement.IsMouseOverProperty, Value = true };
-        hover.Setters.Add(new Setter(Border.BorderBrushProperty, System.Windows.Media.Brushes.White));
+        hover.Setters.Add(new Setter(OpacityProperty, 0.8));
         template.Triggers.Add(hover);
         return template;
     }
@@ -1632,6 +1676,9 @@ public partial class SettingsPage : UserControl
             Msg.Show(Window.GetWindow(this), "Fotoğraf kullanılamadı: " + ex.Message, "Vetra", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
+
+    /// <summary>Ana sayfadaki "Özelleştir" panelinden seçilen fotoğraf; resim okunamazsa false.</summary>
+    internal static bool SaveStartPhoto(string file) { try { SaveBackground(file); return true; } catch { return false; } }
 
     /// <summary>Fotoğrafı en çok 1920 piksel genişliğe küçültüp JPEG olarak veri klasörüne yazar (ana sayfa küçük ve hızlı açılsın).</summary>
     private static void SaveBackground(string source)

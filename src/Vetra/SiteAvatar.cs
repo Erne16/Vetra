@@ -10,12 +10,12 @@ public static class SiteAvatar
     private static readonly Brush[] Palette = new[] { "#4C8BF5", "#7C6BFF", "#3FB97C", "#E08B3C", "#E05A6D", "#38A3C7" }
         .Select(hex => { var b = new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex)); b.Freeze(); return (Brush)b; }).ToArray();
 
-    public static FrameworkElement Create(string url, string? fallbackText, double size = 30)
+    public static FrameworkElement Create(string url, string? fallbackText, double size = 30, ImageSource? image = null)
     {
         var host = Uri.TryCreate(url, UriKind.Absolute, out var u) ? u.Host : "";
         if (host.StartsWith("www.", StringComparison.OrdinalIgnoreCase)) host = host[4..];
         var radius = Math.Round(size * 0.28);
-        if (SiteIcons.ImageFor(url) is { } icon)
+        if ((image ?? SiteIcons.ImageFor(url)) is { } icon)
         {
             return new Border
             {

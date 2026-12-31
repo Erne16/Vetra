@@ -45,6 +45,19 @@ public static class ThirdParties
         => strict && !siteDisabled && IsThirdParty(pageHost, requestHost) && !SameLoginProvider(pageHost, requestHost);
 
     /// <summary>
+    /// Başka siteye giden istekte "hangi sayfadan geliyorum" bilgisinin kısaltılmış hâli: yol ve sorgu gitmez, yalnızca sitenin adı gider;
+    /// sıkı kipte boş. Değişmeyecekse null. Ölçü isteği yapan belgedir, sekmedeki sayfa değil: gömülü oynatıcının isteği dış sayfadan
+    /// geliyormuş gibi gösterilirse video sunucusu reddeder (JW Player "232011") ve dış sayfanın adı gereksiz yere yayılır.
+    /// </summary>
+    public static string? ShortReferer(string? referer, string? requestHost, bool strict)
+    {
+        if (!Uri.TryCreate(referer, UriKind.Absolute, out var from) || from.Scheme is not ("http" or "https")) return null;
+        if (!IsThirdParty(from.Host, requestHost)) return null;
+        var wanted = strict ? "" : from.GetLeftPart(UriPartial.Authority) + "/";
+        return wanted == referer ? null : wanted;
+    }
+
+    /// <summary>
     /// Bir isteğin çerezi kesilsin mi? Sayfa değişirken "sekmedeki sayfa" iki yönde de yanıltır: yeni sayfanın ilk isteklerinde motor hâlâ eski
     /// adresi bildirir (<paramref name="start"/>), eski sayfadan kalan isteğin yanıtı gelince de yenisini (<paramref name="current"/>).
     /// İsteği başlatan sayfa bu iki durumu ayırır: siteye yabancıysa eski adrese bakılmaz.

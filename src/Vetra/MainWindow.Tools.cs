@@ -292,7 +292,7 @@ public partial class MainWindow
         {
             var result = await core.ExecuteScriptAsync("window.__vetraPip ? window.__vetraPip() : 'off'");
             if (result.Contains("none")) { ShowToast("Bu sayfada küçültülecek bir video yok."); return; }
-            if (result.Contains("off")) { ShowToast("Resim içinde resim bu sayfada kullanılamıyor (Ayarlar > Görünüm'den açılabilir)."); return; }
+            if (result.Contains("off")) { ShowToast("Bu sayfadaki video küçük pencerede oynatılamıyor."); return; }
             await Task.Delay(700);
             var active = await core.ExecuteScriptAsync("!!document.pictureInPictureElement");
             if (result.Contains("requested") && active != "true")

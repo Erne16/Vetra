@@ -15,6 +15,16 @@ public sealed class SettingRow : ContentControl
     public static readonly DependencyProperty DescriptionProperty =
         DependencyProperty.Register(nameof(Description), typeof(string), typeof(SettingRow), new PropertyMetadata(""));
 
+    /// <summary>Başlığın yanındaki küçük etiket ("Yeni"); boşsa görünmez.</summary>
+    public static readonly DependencyProperty BadgeProperty =
+        DependencyProperty.Register(nameof(Badge), typeof(string), typeof(SettingRow), new PropertyMetadata(""));
+
+    public string Badge
+    {
+        get => (string)GetValue(BadgeProperty);
+        set => SetValue(BadgeProperty, value);
+    }
+
     public string Title
     {
         get => (string)GetValue(TitleProperty);

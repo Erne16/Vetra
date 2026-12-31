@@ -373,7 +373,8 @@ public partial class MainWindow
         var sep = body.IndexOf('|');
         var command = sep < 0 ? body : body[..sep];
         if (command == "addsite") { if (isStartPageMessage) AddShortcutFromStartPage(); return; }
-        if (command == "customize") { if (isStartPageMessage) OpenSettingsPage(6); return; }
+        if (command == "cz") { if (isStartPageMessage) OnStartCustomize(sep < 0 ? "" : body[(sep + 1)..]); return; }
+        if (command == "w") { if (isStartPageMessage) OnStartWidget(sep < 0 ? "" : body[(sep + 1)..]); return; }
         if (command == "suggest") { if (isStartPageMessage) _ = SendStartPageSuggestionsAsync(sep < 0 ? "" : body[(sep + 1)..]); return; }
         if (command == "tilemenu") { if (isStartPageMessage) ShowTileMenu(sep < 0 ? "" : body[(sep + 1)..]); return; }
         if (command == "vtr")

@@ -15,7 +15,7 @@ public static class StartPage
 
     public static readonly (string Id, string Label)[] ClockStyles =
     {
-        ("thin", "İnce"), ("bold", "Kalın"), ("mono", "Daktilo"), ("neon", "Parlak"), ("date", "Saat ve tarih"), ("analog", "Analog"),
+        ("thin", "İnce"), ("bold", "Kalın"), ("mono", "Daktilo"), ("neon", "Parlak"), ("date", "Saat ve tarih"), ("analog", "Kollu"),
     };
 
     public static readonly (string Id, string Label)[] BuiltinWallpapers =
@@ -93,15 +93,40 @@ public static class StartPage
         return ((int)((uint)hash % 360)).ToString();
     }
 
-    public static string Build(string token, string engineName, IReadOnlyList<(string Title, string Url)> topSites, int blockedThisSession, Prefs prefs)
+    /// <summary>Hazır manzaralardan bugünkü: "her gün başka" açıksa takvim gününe göre sırayla değişir.</summary>
+    public static string WallpaperFor(Prefs prefs, DateTime today)
+        => prefs.StartWallpaperDaily ? BuiltinWallpapers[(int)(today.Date.Ticks / TimeSpan.TicksPerDay % BuiltinWallpapers.Length)].Id : prefs.StartWallpaper;
+
+    /// <summary>Sayfadaki fotoğrafı belirleyen her şey; aynıysa fotoğraf yeniden gönderilmez.</summary>
+    public static string PhotoKey(Prefs prefs)
+        => $"{prefs.StartBackground}|{(prefs.StartBackground == "wallpaper" ? WallpaperFor(prefs, DateTime.Now) : prefs.StartBackground == "image" && System.IO.File.Exists(BackgroundImagePath) ? System.IO.File.GetLastWriteTimeUtc(BackgroundImagePath).Ticks.ToString() : "")}|{prefs.StartBgDim}|{prefs.StartBgBlur}";
+
+    private static (string Key, System.Windows.Media.Color? Color) _accentCache;
+
+    /// <summary>Arka plandaki fotoğrafın rengi; fotoğraf yoksa ya da renksizse null. Fotoğraf değişmedikçe yeniden hesaplanmaz.</summary>
+    public static System.Windows.Media.Color? PhotoAccent(Prefs prefs)
+    {
+        if (prefs.StartBackground is not ("wallpaper" or "image")) return null;
+        var key = PhotoKey(prefs);
+        if (_accentCache.Key == key) return _accentCache.Color;
+        byte[]? bytes = null;
+        try { bytes = prefs.StartBackground == "wallpaper" ? BuiltinWallpaperBytes(WallpaperFor(prefs, DateTime.Now)) : System.IO.File.Exists(BackgroundImagePath) ? System.IO.File.ReadAllBytes(BackgroundImagePath) : null; } catch { }
+        _accentCache = (key, bytes is null ? null : ThemeManager.DominantAccent(bytes));
+        return _accentCache.Color;
+    }
+
+    /// <param name="widgets">Kutuların HTML'i (<see cref="StartWidgets.Section"/>).</param>
+    /// <param name="knownPhoto">Açık sayfadaki fotoğrafın <see cref="PhotoKey"/>'i; aynıysa fotoğraf HTML'e konmaz (sayfa eskisini kullanır).</param>
+    public static string Build(string token, string engineName, IReadOnlyList<(string Title, string Url)> topSites, int blockedThisSession, Prefs prefs, string widgets = "", bool isPrivate = false, string? knownPhoto = null)
     {
         var name = WebUtility.HtmlEncode(engineName);
 
         // Kutucuklar: önce kullanıcının eklediği kısayollar, sonra (açıksa) en çok gezilen siteler.
         var entries = new List<(string Title, string Url)>();
+        var own = new HashSet<string>(StringComparer.OrdinalIgnoreCase); // kişinin kendi kısayolları: sürüklenip sıralanabilir
         if (prefs.StartShowShortcuts)
             foreach (var shortcut in prefs.StartShortcuts)
-                if (!string.IsNullOrWhiteSpace(shortcut.Url)) entries.Add((string.IsNullOrWhiteSpace(shortcut.Title) ? shortcut.Url : shortcut.Title, shortcut.Url));
+                if (!string.IsNullOrWhiteSpace(shortcut.Url) && own.Add(shortcut.Url)) entries.Add((string.IsNullOrWhiteSpace(shortcut.Title) ? shortcut.Url : shortcut.Title, shortcut.Url));
         if (prefs.StartShowTopSites)
             foreach (var site in topSites)
                 if (!entries.Any(e => e.Url.Equals(site.Url, StringComparison.OrdinalIgnoreCase)) &&
@@ -116,20 +141,20 @@ public static class StartPage
             var face = icon is not null
                 ? $"""<span class="av img"><img src="{icon}" alt=""></span>"""
                 : $"""<span class="av" style="background:hsl({HueOf(title)} 42% 36%)">{WebUtility.HtmlEncode(title.Length > 0 ? char.ToUpperInvariant(title[0]).ToString() : "?")}</span>""";
-            tiles.Append($"""<a class="tile" href="#" data-url="{WebUtility.HtmlEncode(url)}">{face}<span class="lb">{label}</span></a>""");
+            tiles.Append($"""<a class="tile" href="#"{(own.Contains(url) ? " data-own=\"1\"" : "")} title="{label}" data-url="{WebUtility.HtmlEncode(url)}">{face}<span class="lb">{label}</span></a>""");
         }
         var addTile = prefs.StartShowShortcuts
             ? $"""<div class="addrow"><a class="tile add" href="#" data-add="1"><span class="av">+</span><span class="lb">{Loc.T("Site ekle")}</span></a></div>"""
             : "";
-        var tileSection = tiles.Length == 0 && addTile.Length == 0 ? "" : $"""<div class="grid"><nav class="tiles">{tiles}</nav>{addTile}</div>""";
+        var tileSection = tiles.Length == 0 && addTile.Length == 0 ? "" : $"""<div class="grid ts-{(prefs.StartTileShape is "round" or "square" ? prefs.StartTileShape : "soft")}{(prefs.StartTileLabels ? "" : " nl")}"><nav class="tiles">{tiles}</nav>{addTile}</div>""";
 
         var blockedLine = blockedThisSession > 0
-            ? " " + (Loc.IsEnglish ? $"<b>{blockedThisSession}</b> ad and tracker requests were blocked in this session." : $"Bu oturumda <b>{blockedThisSession}</b> reklam ve izleyici isteği engellendi.")
+            ? " " + (Loc.IsEnglish ? $"<b>{blockedThisSession}</b> ads and trackers blocked since Vetra was opened." : $"Vetra açıldığından beri <b>{blockedThisSession}</b> reklam ve izleyici engellendi.")
             : "";
 
         // Arka plan
         var image = prefs.StartBackground == "wallpaper"
-            ? BuiltinWallpaperDataUri(prefs.StartWallpaper)
+            ? BuiltinWallpaperDataUri(WallpaperFor(prefs, DateTime.Now))
             : prefs.StartBackground == "image" ? BackgroundDataUri() : null;
         var palette = ThemeManager.PaletteFor(prefs.ThemeName);
         var bodyBg = image is not null ? "#111216"
@@ -160,7 +185,12 @@ public static class StartPage
               </form>
             """ : "";
         var footer = prefs.StartShowFooter ? $"<footer>{(Loc.IsEnglish ? $"Searches, and suggestions if turned on, go through {name}. Vetra sends no personal data; it connects to the internet for things like filter lists and updates." : $"Aramalar ve açıksa öneriler {name} üzerinden yapılır. Vetra kişisel veri göndermez; filtre listeleri ve güncelleme gibi işler için internete bağlanır.")}{blockedLine}</footer>" : "";
+        var widgetCss = ThemeManager.StartWidgetCss(prefs, image is not null) + StartWidgets.Css + StartCustomize.Css(prefs);
+        var photoStyle = knownPhoto is not null && knownPhoto == PhotoKey(prefs) ? """<style id="ph" data-keep="1"></style>""" : $"""<style id="ph">{photoCss}</style>""";
+        var greeting = prefs.StartShowGreeting ? $"""<div class="hi" id="hi" data-name="{WebUtility.HtmlEncode(isPrivate ? "" : prefs.StartName)}"></div>""" : "";
+        var zoom = prefs.StartSize switch { "s" => ".86", "l" => "1.16", _ => "1" };
         var custLabel = WebUtility.HtmlEncode(Loc.T("Özelleştir"));
+        var doneLabel = WebUtility.HtmlEncode(Loc.T("Bitti"));
 
         return $$"""
             <!DOCTYPE html>
@@ -168,14 +198,16 @@ public static class StartPage
             <head>
             <meta charset="utf-8">
             <title>{{(Loc.IsEnglish ? "New tab" : "Yeni sekme")}}</title>
-            <style>
+            {{photoStyle}}
+            <style id="st">
               :root{ {{vars}} }
               *{box-sizing:border-box}
               html,body{height:100%;margin:0}
               body{background:{{bodyBg}};color:var(--fg);
                 font-family:{{fontStack}};overflow:hidden}
-              {{photoCss}}
               main{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;padding:0 24px 6vh}
+              main>*{zoom:{{zoom}}}
+              .hi{font-size:26px;font-weight:300;margin-bottom:-6px;text-align:center}
               .clock{font-size:58px;font-weight:200;letter-spacing:-1px;line-height:1;opacity:.92;margin-bottom:-8px;font-variant-numeric:tabular-nums}
               .clk-bold{font-weight:700;letter-spacing:-2px}
               .clk-mono{font-family:ui-monospace,Consolas,"Cascadia Mono",monospace;font-weight:300;letter-spacing:3px;font-size:52px}
@@ -187,7 +219,7 @@ public static class StartPage
               .brand{display:flex;align-items:center;gap:14px}
               .brand svg{width:52px;height:52px;filter:drop-shadow(0 4px 18px rgba(0,0,0,.25))}
               .brand h1{font-weight:300;font-size:46px;letter-spacing:.3px;margin:0}
-              form{width:min(620px,92vw);position:relative}
+              form{width:min(620px,100%);position:relative}
               form svg{position:absolute;left:20px;top:50%;transform:translateY(-50%);width:20px;height:20px;fill:var(--muted);pointer-events:none}
               input{width:100%;padding:16px 24px 16px 52px;font-size:16px;color:var(--fg);font-family:inherit;
                 background:var(--field);border:1.5px solid transparent;border-radius:999px;outline:none;
@@ -216,6 +248,7 @@ public static class StartPage
               .av{width:46px;height:46px;border-radius:14px;display:flex;align-items:center;justify-content:center;
                 font-size:20px;font-weight:600;color:#fff}
               .tile.add .av{background:transparent;border:1.5px dashed var(--dim);color:var(--muted);font-size:24px;font-weight:300}
+              .ts-round .av{border-radius:50%} .ts-round .av img{border-radius:50%} .ts-square .av{border-radius:4px} .ts-square .av img{border-radius:0} .nl .lb{display:none} .nl .tile{width:74px}
               .lb{font-size:12.5px;max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
               footer{position:fixed;left:0;right:0;bottom:22px;text-align:center;color:var(--dim);font-size:12.5px;padding:0 130px}
               footer b{color:var(--muted);font-weight:600}
@@ -224,21 +257,40 @@ public static class StartPage
                 font-family:inherit;font-size:12.5px;cursor:pointer;transition:background .15s,color .15s}
               #cust:hover{background:var(--fieldhover);color:var(--fg)}
               #cust svg{width:14px;height:14px;fill:currentColor}
-              {{(prefs.Animations ? "main{animation:rise .35s cubic-bezier(.2,.8,.2,1)} .tile{animation:rise .4s cubic-bezier(.2,.8,.2,1) backwards} @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}" : "*{transition:none!important}")}}
+              {{widgetCss}}
+              {{(prefs.Animations ? "main{animation:rise .35s cubic-bezier(.2,.8,.2,1)} body.still main,body.still .tile{animation:none} .tile{animation:rise .4s cubic-bezier(.2,.8,.2,1) backwards} @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}" : "*{transition:none!important}")}}
             </style>
             </head>
             <body>
+            <div id="page" style="display:contents">
             <main>
               {{clock}}
+              {{greeting}}
               {{brand}}
               {{search}}
               {{tileSection}}
+              {{widgets}}
             </main>
             {{footer}}
-            <button id="cust" type="button"><svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>{{custLabel}}</button>
+            </div>
+            <aside id="cz" aria-label="{{custLabel}}"><header><h2>{{custLabel}}</h2><button type="button" class="czd" data-cz="close">{{doneLabel}}</button></header>{{StartCustomize.Tabs()}}<div id="czc"></div></aside>
+            <button id="cust" type="button"><svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>{{custLabel}}{{StartCustomize.ButtonBadge(prefs)}}</button>
             <script>
               // Duvar kağıdı ilk çizimden sonra yumuşakça belirir: büyük resmin çözülmesi ilk kareyi geciktirmesin.
               requestAnimationFrame(function(){ requestAnimationFrame(function(){ document.body.classList.add('ph'); }); });
+              // İçerik canlı değişince (Özelleştir) yeniden bağlanan her şey bind() içindedir; belge dinleyicileri bir kez kurulur.
+              var clkTimer = 0, q, sg, items = [], sel = -1, timer = 0;
+              function greet() {
+                var hi = document.getElementById('hi');
+                if (!hi) return;
+                var d = new Date(), h = d.getHours(), day = (d.getMonth() + 1) + '-' + d.getDate(), en = document.documentElement.lang === 'en', name = hi.getAttribute('data-name');
+                var special = en ? { '1-1': 'Happy New Year', '12-31': 'Happy New Year' } : { '1-1': 'Mutlu yıllar', '12-31': 'Mutlu yıllar', '4-23': '23 Nisan kutlu olsun', '5-19': '19 Mayıs kutlu olsun', '8-30': '30 Ağustos kutlu olsun', '10-29': 'Cumhuriyet Bayramı kutlu olsun' };
+                var t = special[day] || (en ? (h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening') : (h < 5 ? 'İyi geceler' : h < 12 ? 'Günaydın' : h < 18 ? 'İyi günler' : 'İyi akşamlar'));
+                hi.textContent = t + (name ? ', ' + name : '');
+              }
+              setInterval(greet, 60000);
+              function bindClock() {
+              clearInterval(clkTimer);
               var clk = document.getElementById('clk');
               if (clk) {
                 var clkStyle = clk.getAttribute('data-style') || 'thin';
@@ -259,14 +311,13 @@ public static class StartPage
                     clk.innerHTML = txt + '<small>' + d.toLocaleDateString(document.documentElement.lang || 'tr', { weekday: 'long', day: 'numeric', month: 'long' }) + '</small>';
                   } else clk.textContent = txt;
                 };
-                updClk(); setInterval(updClk, showSec || clkStyle === 'analog' ? 1000 : 15000);
+                updClk(); clkTimer = setInterval(updClk, showSec || clkStyle === 'analog' ? 1000 : 15000);
               }
-              var custBtn = document.getElementById('cust');
-              if (custBtn) custBtn.addEventListener('click', function(){ window.chrome.webview.postMessage('{{token}}|customize'); });
+              }
+              function cz(act, v) { window.chrome.webview.postMessage('{{token}}|cz|' + act + '|' + (v || '')); }
+              document.getElementById('cust').addEventListener('click', function(){ cz('open'); });
               function go(v){ if (v) window.chrome.webview.postMessage('{{token}}|search|' + v); }
-              var f = document.getElementById('f');
               // Arama kutusunun altında öneriler (yer imleri, geçmiş ve arama motoru): tarayıcıdan istenir, burada gösterilir.
-              var q = document.getElementById('q'), sg = document.getElementById('sg'), items = [], sel = -1, timer = 0;
               var ICONS = {
                 search: 'M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z',
                 history: 'M13 3a9 9 0 0 0-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42A8.954 8.954 0 0 0 13 21a9 9 0 0 0 0-18zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z',
@@ -283,6 +334,10 @@ public static class StartPage
                 }).join('');
                 sg.style.display = 'block';
               }
+              function bind() {
+              q = document.getElementById('q'); sg = document.getElementById('sg');
+              var f = document.getElementById('f');
+              bindClock(); greet(); bindBoxes();
               if (q && sg) {
                 q.addEventListener('input', function () {
                   clearTimeout(timer); sel = -1;
@@ -305,15 +360,16 @@ public static class StartPage
                   e.preventDefault();
                   go(items[+row.getAttribute('data-i')].u);
                 });
-                window.chrome.webview.addEventListener('message', function (e) {
-                  var d = e.data;
-                  if (!d || d.type !== 'suggest' || d.q !== q.value.trim()) return;
-                  items = d.items || []; if (sel >= items.length) sel = -1; render();
-                });
               }
               if (f) f.addEventListener('submit', function (e) {
                 e.preventDefault();
                 go(document.getElementById('q').value.trim());
+              });
+              }
+              window.chrome.webview.addEventListener('message', function (e) {
+                var d = e.data;
+                if (!d || d.type !== 'suggest' || !q || d.q !== q.value.trim()) return;
+                items = d.items || []; if (sel >= items.length) sel = -1; render();
               });
               document.addEventListener('click', function (e) {
                 var t = e.target.closest ? e.target.closest('.tile') : null;
@@ -329,6 +385,52 @@ public static class StartPage
                 e.preventDefault();
                 window.chrome.webview.postMessage('{{token}}|tilemenu|' + t.getAttribute('data-url'));
               });
+              {{StartWidgets.Script(token)}}
+              var czTab = 0;
+              function showTab(n) {
+                var moved = n !== czTab; czTab = n;
+                [].forEach.call(document.querySelectorAll('#czn button'), function (b, i) {
+                  b.setAttribute('aria-selected', i === n);
+                  var part = document.querySelector('#czc [data-tab="' + i + '"]');
+                  b.classList.toggle('has', !!(part && part.querySelector('.new'))); // sekmede yeni bir şey varsa nokta
+                  if (part) part.hidden = i !== n;
+                });
+                if (moved) document.getElementById('czc').scrollTop = 0;
+              }
+              document.getElementById('czn').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) showTab([].indexOf.call(this.children, b)); });
+              // Özelleştir paneli: seçim tarayıcıya gider, tarayıcı sayfanın yeni hâlini gönderir ve yalnızca değişen yerler yenilenir.
+              document.addEventListener('click', function (e) {
+                var b = e.target.closest ? e.target.closest('#cz button[data-cz],.wx') : null;
+                if (b) cz(b.getAttribute('data-cz'), b.getAttribute('data-v'));
+              });
+              document.addEventListener('change', function (e) { if (e.target.matches('#cz input[data-cz]')) cz(e.target.getAttribute('data-cz'), e.target.value); });
+              document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape' && document.body.classList.contains('czo')) cz('close');
+                if (e.key === 'Enter' && e.target.matches && e.target.matches('#cz input')) e.target.blur();
+              });
+              window.chrome.webview.addEventListener('message', function (e) {
+                var d = e.data;
+                if (!d || d.type !== 'page') return;
+                if (d.html) {
+                  var doc = new DOMParser().parseFromString(d.html, 'text/html'), photo = doc.getElementById('ph'), typed = q ? q.value : '';
+                  document.body.classList.add('still');
+                  document.getElementById('st').textContent = doc.getElementById('st').textContent;
+                  if (!photo.hasAttribute('data-keep')) document.getElementById('ph').textContent = photo.textContent;
+                  document.getElementById('page').innerHTML = doc.getElementById('page').innerHTML;
+                  items = []; bind();
+                  if (q && typed) q.value = typed;
+                }
+                var opening = !document.body.classList.contains('czo') && d.open, c = document.getElementById('czc'), top = c.scrollTop, at = document.activeElement;
+                var key = at && c.contains(at) && at.getAttribute('data-cz') ? '[data-cz="' + at.getAttribute('data-cz') + '"]' + (at.hasAttribute('data-v') ? '[data-v="' + at.getAttribute('data-v') + '"]' : '') : null;
+                document.body.classList.toggle('czo', !!d.open); fits();
+                if (typeof d.panel === 'string') c.innerHTML = d.panel;
+                if (opening) { showTab(0); var mark = document.querySelector('#cust .new'); if (mark) mark.remove(); }
+                else showTab(czTab);
+                c.scrollTop = opening ? 0 : top;
+                var again = key && c.querySelector(key); if (again) again.focus();
+                if (opening) document.querySelector('#cz .czd').focus();
+              });
+              bind();
             </script>
             </body>
             </html>

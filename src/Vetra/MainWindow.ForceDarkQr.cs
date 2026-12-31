@@ -23,12 +23,12 @@ public partial class MainWindow
         if (active)
         {
             AddrDarkIcon.Fill = (Brush)FindResource("Accent");
-            AddrDarkBtn.ToolTip = Loc.T("Zorla koyu modu kapat (bu site)");
+            AddrDarkBtn.ToolTip = Loc.T("Bu siteyi koyu göstermeyi bırak");
         }
         else
         {
             AddrDarkIcon.ClearValue(System.Windows.Shapes.Shape.FillProperty);
-            AddrDarkBtn.ToolTip = Loc.T("Koyu moda zorla (bu site)");
+            AddrDarkBtn.ToolTip = Loc.T("Bu siteyi koyu göster");
         }
     }
 
@@ -62,7 +62,7 @@ public partial class MainWindow
         }
 
         UpdatePageActionButtons();
-        ShowToast(next ? Loc.Fmt("{0} için koyu mod açıldı.", host) : Loc.Fmt("{0} için koyu mod kapatıldı.", host));
+        ShowToast(next ? Loc.Fmt("{0} artık koyu gösterilecek.", host) : Loc.Fmt("{0} artık kendi renkleriyle gösterilecek.", host));
     }
 
     // ---------------------------------------------------------------- Yerel QR kod paylaşımı
@@ -118,7 +118,7 @@ public partial class MainWindow
 
         var errText = new TextBlock
         {
-            Text = Loc.T("Metin QR kod için çok uzun."),
+            Text = Loc.T("Bu sayfanın adresi karekod için çok uzun."),
             Foreground = Res("Warn"),
             FontSize = 12,
             HorizontalAlignment = HorizontalAlignment.Center,
@@ -160,7 +160,7 @@ public partial class MainWindow
 
         var saveBtn = new Button
         {
-            Content = Loc.T("PNG kaydet"),
+            Content = Loc.T("Resim olarak kaydet"),
             Padding = new Thickness(14, 7, 14, 7),
             Margin = new Thickness(0, 0, 8, 0),
         };
@@ -171,7 +171,7 @@ public partial class MainWindow
             var safe = string.Concat(host.Where(c => !Path.GetInvalidFileNameChars().Contains(c)));
             var dlg = new Microsoft.Win32.SaveFileDialog
             {
-                Title = Loc.T("PNG kaydet"),
+                Title = Loc.T("Resim olarak kaydet"),
                 Filter = "PNG (*.png)|*.png",
                 FileName = (safe.Length > 0 ? safe : "qr") + ".png",
             };

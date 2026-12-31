@@ -98,6 +98,12 @@
     <Geometry x:Key="IconUser">M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z</Geometry>
     <Geometry x:Key="IconChevronLeft">M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z</Geometry>
     <Geometry x:Key="IconMoon">M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.389 5.389 0 0 1-4.4 2.26 5.403 5.403 0 0 1-3.14-9.8c-.44-.06-.9-.1-1.36-.1z</Geometry>
+    <Geometry x:Key="IconPalette">M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c2.76 0 5-2.24 5-5 0-4.42-4.03-8-9-8zm-5.5 9c-.83 0-1.5-.67-1.5-1.5S5.67 9 6.5 9 8 9.67 8 10.5 7.33 12 6.5 12zm3-4C8.67 8 8 7.33 8 6.5S8.67 5 9.5 5s1.5.67 1.5 1.5S10.33 8 9.5 8zm5 0c-.83 0-1.5-.67-1.5-1.5S13.67 5 14.5 5s1.5.67 1.5 1.5S15.33 8 14.5 8zm3 4c-.83 0-1.5-.67-1.5-1.5S16.67 9 17.5 9s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z</Geometry>
+    <Geometry x:Key="IconCheck">M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z</Geometry>
+    <Geometry x:Key="IconCalendar">M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zm0-12H5V6h14v2z</Geometry>
+    <Geometry x:Key="IconCloud">M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96z</Geometry>
+    <Geometry x:Key="IconFlag">M14.4 6L14 4H5v17h2v-7h5.6l.4 2h7V6z</Geometry>
+    <Geometry x:Key="IconTimer">M15 1H9v2h6V1zm-4 13h2V8h-2v6zm8.03-6.61l1.42-1.42c-.43-.51-.9-.99-1.41-1.41l-1.42 1.42C16.07 4.74 14.12 4 12 4c-4.97 0-9 4.03-9 9s4.02 9 9 9 9-4.03 9-9c0-2.12-.74-4.07-1.97-5.61zM12 20c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z</Geometry>
     <Geometry x:Key="IconQr">M3 3h8v8H3V3zm2 2v4h4V5H5zm8-2h8v8h-8V3zm2 2v4h4V5h-4zM3 13h8v8H3v-8zm2 2v4h4v-4H5zm13-2h3v2h-3v-2zm-5 0h2v3h-2v-3zm2 3h3v2h-3v-2zm3 2h3v3h-3v-3zm-5 1h2v2h-2v-2zm2 0h3v2h-3v-2z</Geometry>
 
     <!-- Ayarlar kartları: bölüm başlığının altında yuvarlak köşeli panel -->
@@ -114,6 +120,122 @@
         <Setter Property="Background" Value="{DynamicResource Border}"/>
     </Style>
 
+    <!-- Renkli simge karesi: ayar bölümleri ve ana sayfa kutuları bir bakışta ayırt edilsin. Üstündeki simge hep beyazdır. -->
+    <SolidColorBrush x:Key="TintBlue" Color="#3D83F0"/>
+    <SolidColorBrush x:Key="TintPurple" Color="#8A63E8"/>
+    <SolidColorBrush x:Key="TintTeal" Color="#1E9AA8"/>
+    <SolidColorBrush x:Key="TintGreen" Color="#2E9E63"/>
+    <SolidColorBrush x:Key="TintOrange" Color="#DB7A22"/>
+    <SolidColorBrush x:Key="TintRed" Color="#DC4F57"/>
+    <SolidColorBrush x:Key="TintPink" Color="#D8528F"/>
+    <SolidColorBrush x:Key="TintSlate" Color="#697A92"/>
+    <Style x:Key="IconTile" TargetType="Border">
+        <Setter Property="Width" Value="26"/>
+        <Setter Property="Height" Value="26"/>
+        <Setter Property="CornerRadius" Value="7"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Style.Resources>
+            <Style TargetType="Path">
+                <Setter Property="Fill" Value="White"/>
+                <Setter Property="Width" Value="15"/>
+                <Setter Property="Height" Value="15"/>
+                <Setter Property="Stretch" Value="Uniform"/>
+            </Style>
+        </Style.Resources>
+    </Style>
+    <!-- "Yeni" etiketi -->
+    <Style x:Key="NewBadge" TargetType="Border">
+        <Setter Property="Background" Value="{DynamicResource Accent}"/>
+        <Setter Property="CornerRadius" Value="8"/>
+        <Setter Property="Padding" Value="7,0,7,1"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Style.Resources>
+            <Style TargetType="TextBlock">
+                <Setter Property="Foreground" Value="{DynamicResource AccentFg}"/>
+                <Setter Property="FontSize" Value="11"/>
+                <Setter Property="FontWeight" Value="SemiBold"/>
+            </Style>
+        </Style.Resources>
+    </Style>
+    <!-- Yan yana seçenek: birkaç kısa seçenekte açılır liste yerine, hepsi göz önünde -->
+    <Style x:Key="Segment" TargetType="RadioButton">
+        <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
+        <Setter Property="FontSize" Value="13.5"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="FocusVisualStyle" Value="{DynamicResource ItemFocusRing}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RadioButton">
+                    <Border x:Name="Bd" Background="{DynamicResource BgField}" BorderBrush="{DynamicResource Border}" BorderThickness="1" CornerRadius="{DynamicResource ControlCornerRadius}" Padding="15,7">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BgHover}"/>
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BgSelected}"/>
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource Accent}"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <!-- Kaydırıcı: ince çizgi, dolu kısmı vurgu renginde, yuvarlak tutamak -->
+    <Style TargetType="Slider">
+        <Setter Property="Height" Value="26"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="IsMoveToPointEnabled" Value="True"/>
+        <Setter Property="FocusVisualStyle" Value="{DynamicResource ItemFocusRing}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Slider">
+                    <Grid Background="Transparent">
+                        <Border Height="4" CornerRadius="2" Background="{DynamicResource BgHover}" Margin="2,0"/>
+                        <Track x:Name="PART_Track">
+                            <Track.DecreaseRepeatButton>
+                                <RepeatButton Command="Slider.DecreaseLarge" Focusable="False">
+                                    <RepeatButton.Template>
+                                        <ControlTemplate TargetType="RepeatButton"><Grid Background="Transparent"><Border Height="4" CornerRadius="2" Background="{DynamicResource Accent}" Margin="2,0,-2,0"/></Grid></ControlTemplate>
+                                    </RepeatButton.Template>
+                                </RepeatButton>
+                            </Track.DecreaseRepeatButton>
+                            <Track.IncreaseRepeatButton>
+                                <RepeatButton Command="Slider.IncreaseLarge" Focusable="False">
+                                    <RepeatButton.Template>
+                                        <ControlTemplate TargetType="RepeatButton"><Border Background="Transparent"/></ControlTemplate>
+                                    </RepeatButton.Template>
+                                </RepeatButton>
+                            </Track.IncreaseRepeatButton>
+                            <Track.Thumb>
+                                <Thumb>
+                                    <Thumb.Template>
+                                        <ControlTemplate TargetType="Thumb"><Ellipse Width="18" Height="18" Fill="{DynamicResource Accent}" Stroke="{DynamicResource BgToolbar}" StrokeThickness="3"/></ControlTemplate>
+                                    </Thumb.Template>
+                                </Thumb>
+                            </Track.Thumb>
+                        </Track>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <!-- Görünümü içeriğinden gelen düğme (resimli kartlar) -->
+    <Style x:Key="BareButton" TargetType="Button">
+        <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="FocusVisualStyle" Value="{DynamicResource ItemFocusRing}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button"><ContentPresenter/></ControlTemplate>
+            </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True"><Setter Property="Opacity" Value="0.88"/></Trigger>
+        </Style.Triggers>
+    </Style>
+
     <!-- Ayar satırı: solda başlık + açıklama, sağda kontrol (anahtar, liste, düğme) -->
     <Style TargetType="local:SettingRow">
         <Setter Property="Padding" Value="18,14"/>
@@ -127,13 +249,19 @@
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
                         <StackPanel VerticalAlignment="Center" Margin="0,0,18,0">
-                            <TextBlock Text="{TemplateBinding Title}" FontSize="14" Foreground="{DynamicResource Fg}" TextWrapping="Wrap"/>
+                            <DockPanel LastChildFill="False">
+                                <TextBlock Text="{TemplateBinding Title}" FontSize="14" Foreground="{DynamicResource Fg}" TextWrapping="Wrap"/>
+                                <Border x:Name="New" Style="{StaticResource NewBadge}" Margin="8,0,0,0"><TextBlock Text="{TemplateBinding Badge}"/></Border>
+                            </DockPanel>
                             <TextBlock x:Name="Desc" Text="{TemplateBinding Description}" FontSize="12.5"
                                        Foreground="{DynamicResource FgMuted}" TextWrapping="Wrap" Margin="0,3,0,0"/>
                         </StackPanel>
                         <ContentPresenter Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Right"/>
                     </Grid>
                     <ControlTemplate.Triggers>
+                        <Trigger Property="Badge" Value="">
+                            <Setter TargetName="New" Property="Visibility" Value="Collapsed"/>
+                        </Trigger>
                         <Trigger Property="Description" Value="">
                             <Setter TargetName="Desc" Property="Visibility" Value="Collapsed"/>
                         </Trigger>
@@ -195,14 +323,14 @@
 
     <!-- Kenar çubuğu gezinti öğesi (RadioButton): simge + etiket, seçiliyken vurgulu -->
     <Style x:Key="NavItem" TargetType="RadioButton">
-        <Setter Property="Foreground" Value="{DynamicResource FgMuted}"/>
+        <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
         <Setter Property="Cursor" Value="Hand"/>
         <Setter Property="FocusVisualStyle" Value="{StaticResource ItemFocusRing}"/>
-        <Setter Property="Margin" Value="0,2"/>
+        <Setter Property="Margin" Value="0,1"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="RadioButton">
-                    <Border x:Name="Bd" Background="Transparent" CornerRadius="8" Padding="14,10">
+                    <Border x:Name="Bd" Background="Transparent" CornerRadius="9" Padding="9,5">
                         <ContentPresenter VerticalAlignment="Center"/>
                     </Border>
                     <ControlTemplate.Triggers>
@@ -212,7 +340,7 @@
                         </Trigger>
                         <Trigger Property="IsChecked" Value="True">
                             <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BgSelected}"/>
-                            <Setter Property="Foreground" Value="{DynamicResource Accent}"/>
+                            <Setter Property="FontWeight" Value="SemiBold"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>

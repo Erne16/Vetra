@@ -6,14 +6,15 @@ namespace Vetra;
 /// <summary>Ana sayfaya kısayol eklemek için küçük bir pencere: site adresi ve (isteğe bağlı) ad.</summary>
 public static class SiteDialog
 {
-    public static SiteShortcut? Ask(Window? owner)
+    /// <param name="edit">Verilirse o kısayol değiştirilir; yoksa yenisi eklenir.</param>
+    public static SiteShortcut? Ask(Window? owner, SiteShortcut? edit = null)
     {
-        var url = new TextBox { Margin = new Thickness(0, 6, 0, 12) };
-        var title = new TextBox { Margin = new Thickness(0, 6, 0, 0) };
+        var url = new TextBox { Margin = new Thickness(0, 6, 0, 12), Text = edit?.Url ?? "" };
+        var title = new TextBox { Margin = new Thickness(0, 6, 0, 0), Text = edit?.Title ?? "" };
         System.Windows.Automation.AutomationProperties.SetName(url, "Site adresi");
         System.Windows.Automation.AutomationProperties.SetName(title, "Kısayol adı");
         var error = new TextBlock { Foreground = (System.Windows.Media.Brush)Application.Current.FindResource("Danger"), Margin = new Thickness(0, 8, 0, 0), Visibility = Visibility.Collapsed };
-        var ok = new Button { Content = Loc.T("Ekle"), IsDefault = true, Padding = new Thickness(22, 8, 22, 8), Margin = new Thickness(0, 16, 8, 0) };
+        var ok = new Button { Content = Loc.T(edit is null ? "Ekle" : "Kaydet"), IsDefault = true, Padding = new Thickness(22, 8, 22, 8), Margin = new Thickness(0, 16, 8, 0) };
         var cancel = new Button { Content = Loc.T("Vazgeç"), IsCancel = true, Padding = new Thickness(22, 8, 22, 8), Margin = new Thickness(0, 16, 0, 0) };
         var buttons = new StackPanel { Orientation = Orientation.Horizontal };
         buttons.Children.Add(ok);
@@ -30,7 +31,7 @@ public static class SiteDialog
 
         var window = new Window
         {
-            Title = Loc.T("Siteyi ana sayfaya ekle"), Content = panel, Width = 420, SizeToContent = SizeToContent.Height, ResizeMode = ResizeMode.NoResize,
+            Title = Loc.T(edit is null ? "Siteyi ana sayfaya ekle" : "Kısayolu düzenle"), Content = panel, Width = 420, SizeToContent = SizeToContent.Height, ResizeMode = ResizeMode.NoResize,
             Owner = owner, WindowStartupLocation = owner is null ? WindowStartupLocation.CenterScreen : WindowStartupLocation.CenterOwner,
             ShowInTaskbar = false, Style = (Style)Application.Current.FindResource("AppWindow"),
         };
@@ -45,7 +46,7 @@ public static class SiteDialog
             result = new SiteShortcut { Title = name.Length > 40 ? name[..40] : name, Url = address };
             window.DialogResult = true;
         };
-        window.Loaded += (_, _) => url.Focus();
+        window.Loaded += (_, _) => { var first = edit is null ? url : title; first.Focus(); first.SelectAll(); };
         window.ShowDialog();
         return result;
     }

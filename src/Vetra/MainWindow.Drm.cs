@@ -18,7 +18,7 @@ public partial class MainWindow
         tab.DrmNotice = site;
         if (site is null) return;
 
-        var text = Loc.Fmt("{0} korumalı yayın kullanıyor, Vetra'da açılmayabilir. Verdiğimiz rahatsızlık için özür dileriz. Lütfen başka bir tarayıcıdan ya da kendi uygulamasından açın.", site);
+        var text = Loc.Fmt("{0} videolarını yalnızca izin verdiği tarayıcılarda oynatıyor, Vetra'da açılmayabilir. Açılmazsa başka bir tarayıcıdan ya da kendi uygulamasından izleyin.", site);
         // Gizli pencerede adres başka tarayıcının geçmişine düşmesin diye düğme gösterilmez.
         if (_isPrivate) ShowInfoBar(text, null, null, "Tamam", HideInfoBar, "IconInfo");
         else ShowInfoBar(text, "Edge'de aç", () => { HideInfoBar(); OpenInEdge(url!); }, "Tamam", HideInfoBar, "IconInfo");

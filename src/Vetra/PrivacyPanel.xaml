@@ -49,7 +49,7 @@
             <Border Grid.Column="2" Style="{StaticResource StatTile}">
                 <StackPanel>
                     <TextBlock x:Name="SessionCount" Text="0" FontSize="24" FontWeight="SemiBold" Foreground="{DynamicResource Fg}"/>
-                    <TextBlock Text="Bu oturumda engellenen" Style="{StaticResource Muted}" Margin="0,2,0,0"/>
+                    <TextBlock Text="Vetra açıldığından beri engellenen" Style="{StaticResource Muted}" Margin="0,2,0,0"/>
                 </StackPanel>
             </Border>
         </Grid>
@@ -63,8 +63,8 @@
                     <CheckBox x:Name="SiteBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Bu sitede korumayı kapat"/>
                 </local:SettingRow>
                 <Border Style="{StaticResource CardSeparator}" Margin="16,0"/>
-                <local:SettingRow x:Name="SiteJsRow" Title="Bu sitede JavaScript'i kapat" Padding="16,12">
-                    <CheckBox x:Name="SiteJsBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Bu sitede JavaScript'i kapat"/>
+                <local:SettingRow x:Name="SiteJsRow" Title="Bu sitenin kodlarını durdur" Description="Yazılar görünür ama düğmelerin çoğu çalışmaz." Padding="16,12">
+                    <CheckBox x:Name="SiteJsBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Bu sitenin kodlarını durdur"/>
                 </local:SettingRow>
                 <Border Style="{StaticResource CardSeparator}" Margin="16,0"/>
                 <local:SettingRow x:Name="SitePopupRow" Title="Bu sitede açılır pencerelere izin ver" Padding="16,12">
@@ -113,27 +113,27 @@
                     <CheckBox x:Name="HttpsBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Her zaman güvenli bağlantı"/>
                 </local:SettingRow>
                 <Border Style="{StaticResource CardSeparator}" Margin="16,0"/>
-                <local:SettingRow Title="İzleme parametrelerini temizle" Description="Adreslerden utm_, fbclid, gclid gibi parametreler silinir." Padding="16,12">
-                    <CheckBox x:Name="ParamsBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="İzleme parametrelerini temizle"/>
+                <local:SettingRow Title="Bağlantılardaki izleme eklerini temizle" Description="Bağlantıların sonuna sizi izlemek için eklenen kodları siler." Padding="16,12">
+                    <CheckBox x:Name="ParamsBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Bağlantılardaki izleme eklerini temizle"/>
                 </local:SettingRow>
                 <Border Style="{StaticResource CardSeparator}" Margin="16,0"/>
-                <local:SettingRow Title="Daha sıkı izleyici engelleme" Description="Bilinen izleyicilerin çerez ve depolaması engellenir." Padding="16,12">
+                <local:SettingRow Title="Daha sıkı izleyici engelleme" Description="Sizi bir siteden öbürüne izlemek için bırakılan kayıtlar engellenir." Padding="16,12">
                     <CheckBox x:Name="StrictBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Daha sıkı izleyici engelleme"/>
                 </local:SettingRow>
                 <Border Style="{StaticResource CardSeparator}" Margin="16,0"/>
-                <local:SettingRow Title="Cihazınızın tanınmasını zorlaştır" Description="Sitelerin cihazınızı tanımasını zorlaştırır." Padding="16,12">
+                <local:SettingRow Title="Cihazınızın tanınmasını zorlaştır" Description="Sitelerin sizi ekran kartınız ve yazı tipleriniz gibi bilgilerden tanıması zorlaşır." Padding="16,12">
                     <CheckBox x:Name="FpBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Cihazınızın tanınmasını zorlaştır"/>
                 </local:SettingRow>
             </StackPanel>
         </Border>
 
         <!-- En çok engellenenler -->
-        <TextBlock Text="En çok engellenen alanlar" Foreground="{DynamicResource FgMuted}" FontSize="12.5" Margin="4,16,0,6"/>
+        <TextBlock Text="En çok engellenen adresler" Foreground="{DynamicResource FgMuted}" FontSize="12.5" Margin="4,16,0,6"/>
         <Border Style="{StaticResource Card}" Padding="16,12">
             <TextBlock x:Name="TopList" Style="{StaticResource Muted}" Foreground="{DynamicResource Fg}"/>
         </Border>
 
-        <Button x:Name="CookiesBtn" Content="Çerezler ve depolama…" Click="Cookies_Click" Margin="0,16,0,0" HorizontalAlignment="Left"/>
+        <Button x:Name="CookiesBtn" Content="Bu sitenin kayıtları (çerezler)…" Click="Cookies_Click" Margin="0,16,0,0" HorizontalAlignment="Left"/>
         <TextBlock x:Name="Stats" Style="{StaticResource Muted}" Foreground="{DynamicResource FgDim}" Margin="0,12,0,0"/>
     </StackPanel>
     </ScrollViewer>

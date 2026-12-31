@@ -119,6 +119,14 @@
                                 <TextBlock Text="Yedek parolanız yok, ekleyin" VerticalAlignment="Center" TextWrapping="Wrap"/>
                             </DockPanel>
                         </Button>
+                        <!-- Simgesi olmayan site varsa; basınca yalnızca o sitelere bağlanılır -->
+                        <Button x:Name="IconsBtn" Style="{StaticResource RowButton}" Padding="12,9" Margin="0,0,0,8" Click="Icons_Click" Visibility="Collapsed" AutomationProperties.Name="Site simgelerini getir"
+                                ToolTip="Her siteye bağlanıp yalnızca simgesi istenir. Simgeler şifrelerinizle birlikte kilitli durur.">
+                            <DockPanel>
+                                <Path Data="{StaticResource IconGlobe}" Fill="{DynamicResource Accent}" Width="16" Height="16" Stretch="Uniform" Margin="0,0,12,0"/>
+                                <TextBlock x:Name="IconsText" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                            </DockPanel>
+                        </Button>
                         <!-- Yalnızca şifreler hâlâ zayıf yolla açılıyorsa ve bu bilgisayarda PIN kuruluysa görünür -->
                         <Button x:Name="PinUpgradeBtn" Style="{StaticResource RowButton}" Padding="12,9" Margin="0,0,0,8" Click="PinUpgrade_Click" Visibility="Collapsed" AutomationProperties.Name="PIN'e geç">
                             <DockPanel>
@@ -252,7 +260,7 @@
                         </StackPanel>
                     </Border>
 
-                    <TextBlock Style="{StaticResource Hint}" Margin="18,10,18,0" Text="Kopyaladığınız şifre 20 saniye sonra panodan silinir."/>
+                    <TextBlock Style="{StaticResource Hint}" Margin="18,10,18,0" Text="Kopyaladığınız şifre 20 saniye sonra unutulur, o süre içinde yapıştırın."/>
                     <Button Style="{StaticResource TextButton}" Foreground="{DynamicResource Danger}" Content="Bu şifreyi sil" HorizontalAlignment="Left" Margin="8,16,0,0" Click="Delete_Click" AutomationProperties.Name="Bu şifreyi sil"/>
                 </StackPanel>
             </ScrollViewer>

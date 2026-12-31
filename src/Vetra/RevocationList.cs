@@ -50,7 +50,7 @@ public static class RevocationList
 
     public static async Task UpdateAsync(string cacheRoot, bool userInitiated)
     {
-        using var http = AppNet.CreateClient("İptal edilen sertifikalar listesi (Google)", userInitiated, TimeSpan.FromSeconds(30));
+        using var http = AppNet.CreateClient("Güvenilmeyen siteler listesi (Google)", userInitiated, TimeSpan.FromSeconds(30));
         http.MaxResponseContentBufferSize = MaxSize;
         var package = await http.GetByteArrayAsync(Url).ConfigureAwait(false);
         await Task.Run(() => Install(package, cacheRoot, SignerSha256)).ConfigureAwait(false);

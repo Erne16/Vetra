@@ -136,10 +136,11 @@ public static class VaultPopup
             header.Children.Add(lockBtn);
             root.Children.Add(header);
 
-            Button Line(string icon, string text, string sub, Action action)
+            Button Line(string icon, string text, string sub, Action action, FrameworkElement? picture = null)
             {
                 var content = new DockPanel();
-                content.Children.Add(new System.Windows.Shapes.Path { Data = (Geometry)Application.Current.FindResource(icon), Fill = Res("FgMuted"), Width = 16, Height = 16, Stretch = Stretch.Uniform, Margin = new Thickness(0, 0, 14, 0), VerticalAlignment = VerticalAlignment.Center });
+                if (picture is not null) { picture.Margin = new Thickness(-4, 0, 10, 0); content.Children.Add(picture); }
+                else content.Children.Add(new System.Windows.Shapes.Path { Data = (Geometry)Application.Current.FindResource(icon), Fill = Res("FgMuted"), Width = 16, Height = 16, Stretch = Stretch.Uniform, Margin = new Thickness(0, 0, 14, 0), VerticalAlignment = VerticalAlignment.Center });
                 var texts = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
                 texts.Children.Add(new TextBlock { Text = text, Foreground = Res("Fg"), FontSize = 13, TextTrimming = TextTrimming.CharacterEllipsis });
                 if (sub.Length > 0) texts.Children.Add(new TextBlock { Text = sub, Foreground = Res("FgMuted"), FontSize = 12, Margin = new Thickness(0, 1, 0, 0) });
@@ -159,7 +160,8 @@ public static class VaultPopup
             {
                 var e = entry;
                 var row = new StackPanel();
-                row.Children.Add(Line("IconKey", e.Username.Length > 0 ? e.Username : Loc.T("(kullanıcı adı yok)"), Loc.T("Bu sayfaya yaz"), () => { popup?.CloseOnce(); fill(e); }));
+                row.Children.Add(Line("IconKey", e.Username.Length > 0 ? e.Username : Loc.T("(kullanıcı adı yok)"), Loc.T("Bu sayfaya yaz"), () => { popup?.CloseOnce(); fill(e); },
+                    AppState.VaultIcons.ImageFor(e.Origin) is { } siteIcon ? SiteAvatar.Create(e.Origin, e.Title, 24, siteIcon) : null));
                 Button Copy(string label, Action copy)
                 {
                     var b = new Button { Style = (Style)Application.Current.FindResource("TextButton"), Content = Loc.T(label), FontSize = 12.5, Padding = new Thickness(8, 4, 8, 4) };

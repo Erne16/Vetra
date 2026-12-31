@@ -359,6 +359,41 @@ public sealed class Prefs
     public bool StartShowTopSites { get; set; } = true;
     public bool StartShowFooter { get; set; } = true;
 
+    // Ana sayfa kutuları: sayfa sade kalsın diye hepsi baştan kapalı.
+    public bool StartShowTodo { get; set; }
+    public bool StartShowNotes { get; set; }
+    public bool StartShowCalendar { get; set; }
+    public bool StartShowCountdown { get; set; }
+    public bool StartShowFocus { get; set; }
+    public bool StartShowClosed { get; set; }
+    public bool StartShowReading { get; set; }
+    /// <summary>Kutuların soldan sağa sırası (kutu kimlikleri); eksik olanlar sona eklenir.</summary>
+    public List<string> StartBoxOrder { get; set; } = new();
+    /// <summary>Geri sayılan günün adı ve tarihi ("yyyy-MM-dd").</summary>
+    public string StartCountdownName { get; set; } = "";
+    public string StartCountdownDate { get; set; } = "";
+
+    /// <summary>"Günaydın, ..." satırı ve isteğe bağlı ad; ad yalnızca bu bilgisayarda durur.</summary>
+    public bool StartShowGreeting { get; set; }
+    public string StartName { get; set; } = "";
+    /// <summary>Ana sayfanın vurgu rengi arka plandaki fotoğraftan seçilsin (Vetra'nın kalanı kendi renginde kalır).</summary>
+    public bool StartAutoAccent { get; set; }
+    /// <summary>Kutuların zemini: "glass", "solid", "outline" ya da "clear".</summary>
+    public string StartBoxLook { get; set; } = "glass";
+    /// <summary>Kısayol simgelerinin biçimi: "soft", "round" ya da "square".</summary>
+    public string StartTileShape { get; set; } = "soft";
+    public bool StartTileLabels { get; set; } = true;
+    /// <summary>"Benim düzenim": kişinin sakladığı ana sayfa; saklanmadıysa null.</summary>
+    public StartLayout? StartMine { get; set; }
+    /// <summary>"Yeni" etiketleri: yeniliğin ilk görüldüğü an; kullanıldıysa en küçük tarih.</summary>
+    public Dictionary<string, DateTime> StartNewSeen { get; set; } = new();
+    /// <summary>Ana sayfadakilerin boyutu: "s", "m" ya da "l".</summary>
+    public string StartSize { get; set; } = "m";
+    /// <summary>Hazır manzaralar her gün sırayla değişsin (StartBackground == "wallpaper" iken).</summary>
+    public bool StartWallpaperDaily { get; set; }
+    /// <summary>Şehir Open-Meteo'ya gider; yalnızca kullanıcı basınca bağlanılır.</summary>
+    public bool StartShowWeather { get; set; }
+
     /// <summary>Kullanıcının eklediği kısayollar (ana sayfadaki kutucuklar).</summary>
     public List<SiteShortcut> StartShortcuts { get; set; } = new();
 
@@ -548,6 +583,22 @@ public sealed class Prefs
         => host is not null && SiteZoom.TryGetValue(host, out var z) && z is >= 0.25 and <= 5.0
             ? z
             : EffectiveDefaultZoom();
+}
+
+/// <summary>Ana sayfanın saklanan bir hâli ("Benim düzenim"): görünenler, arka plan ve biçimler. Notlar, kısayollar gibi içerik saklanmaz.</summary>
+public sealed class StartLayout
+{
+    public List<string> On { get; set; } = new();
+    public string Background { get; set; } = "gradient";
+    public string Wallpaper { get; set; } = "";
+    public bool Daily { get; set; }
+    public bool AutoAccent { get; set; }
+    public string BoxLook { get; set; } = "glass";
+    public string TileShape { get; set; } = "soft";
+    public bool TileLabels { get; set; } = true;
+    public string ClockStyle { get; set; } = "thin";
+    public string Size { get; set; } = "m";
+    public List<string> BoxOrder { get; set; } = new();
 }
 
 /// <summary>Ana sayfadaki bir site kısayolu.</summary>

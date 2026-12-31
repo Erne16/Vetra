@@ -1,7 +1,6 @@
 # Vetra English strings: Turkish source text <TAB> English. \n = newline. Keep {0}-style placeholders.
 Ad (isteğe bağlı)	Name (optional)
 Adres çubuğuna yazdıklarınız öneri için arama motoruna gönderilir (Google, DuckDuckGo, Bing). Gizli pencerede hiç gönderilmez.	What you type in the address bar is sent to the search engine for suggestions (Google, DuckDuckGo, Bing). Never sent in a private window.
-Adres çubuğunda kullanılan arama motoru	Search engine used in the address bar
 Adres çubuğundaki yer imi ekleme düğmesi.	The add-bookmark button in the address bar.
 Adreslerden izleme parametrelerini temizle (utm_, fbclid, gclid …)	Strip tracking parameters from addresses (utm_, fbclid, gclid …)
 Alt yazı	Footer
@@ -23,41 +22,32 @@ Ana sayfa düğmesi	Home button
 Ana sayfada neler görünsün	What to show on the home page
 Animasyonlar	Animations
 Anlıyorum	I understand
-Aradığınız şeyi bu arama motoru görür.	This search engine sees what you search for.
 Arama kutusu	Search box
 Arama motoru	Search engine
 Arama önerileri	Search suggestions
 Aramanızla eşleşen bir ayar bulunamadı.	No setting matches your search.
-Araç çubuğunda görünenler	Shown in the toolbar
 Ara…	Search…
 Arka plan	Background
 Arka plan rengi seç	Pick a background color
 Ayarlar	Settings
 Ayarlarda ara	Search settings
-Ayarları varsayılana döndür	Reset settings to default
 Açıkken Vetra'nın kendi kodu yalnızca siz bir düğmeye bastığınızda dışarı bağlanır: filtre listesi güncelleme, ana sayfa simgeleri, adres çubuğu arama önerileri ve kendiliğinden çeviri durur. Gezdiğiniz siteler ve web motorunun (WebView2) kendi bağlantıları bu ayardan etkilenmez.	When on, Vetra's own code connects to the internet only when you press a button: filter list updates, home page icons, address bar search suggestions and automatic translation stop. The sites you visit and the web engine's (WebView2) own connections are not affected by this setting.
-Açıkken önceki oturum da (kaldığım yerden devam) kaydedilmez.	When on, the previous session (continue where I left off) is not saved either.
 Açıksa her indirmeden önce kaydetme penceresi çıkar.	When on, a save dialog appears before every download.
 Açılır pencerelerde ve geçişlerde yumuşak hareket. Kapatırsanız arayüz anında değişir.	Smooth motion in popups and transitions. If you turn it off, the interface changes instantly.
 Açılış davranışı	Startup behavior
-Açılışta sor	Ask at startup
-Ağ günlüğü	Network log
 Aşağıda eklediğiniz siteler ve “Site ekle” kutucuğu.	The sites you add below and the "Add site" tile.
-Bağlantılar ve şeffaflık	Connections and transparency
 Başlangıçta	On startup
 Beş dakikadır arka planda duran (ses çalmayan) sekmeler dondurulur ve belleği geri verir; sekmeye dönünce kaldığı yerden devam eder.	Tabs that have been in the background for five minutes (and are not playing audio) are frozen to free memory; they resume where they were when you return.
 Bildirim izni	Notification permission
 Bildirimler	Notifications
 Bir site bozuk görünüyorsa korumayı yalnızca o site için kapatabilirsiniz.	If a site looks broken you can turn protection off for that site only.
 Boş reklam kutularını gizle	Hide empty ad boxes
-Bu oturumda Vetra'nın kendi kodundan dışarı bir bağlantı kurulmadı.	Vetra's own code made no outside connection in this session.
-Bu oturumda indirilenler	Downloaded in this session
 Bu sayfayı çevir	Translate this page
 Bulmayı kapat	Close find
 Böyle bir site yok.	No such site.
 Büyüt	Maximize
 Chrome Web Mağazası bağlantısı	Chrome Web Store link
-Chrome Web Mağazası ya da Edge Eklentileri'nde uzantının sayfasını açın, adres çubuğundaki bağlantıyı kopyalayıp buraya yapıştırın ve “Ekle”ye basın. Paket yalnızca o an mağazadan indirilir.	Open the extension's page in the Chrome Web Store or Edge Add-ons, copy the link from the address bar, paste it here and press "Add". The package is downloaded from the store only at that moment.
+Chrome Web Mağazası ya da Edge Eklentileri'nde uzantının sayfasını açın, adres çubuğundaki bağlantıyı kopyalayıp buraya yapıştırın ve “Ekle”ye basın. Uzantı o anda mağazadan iner.	Open the extension's page in the Chrome Web Store or Edge Add-ons, copy the link from the address bar, paste it here and press "Add". The extension is downloaded from the store at that moment.
 Değiştir	Change
 Doldurmayı öner	Suggest autofill
 Dosyalar Windows'un varsayılan İndirilenler klasörüne iner.	Files go to Windows' default Downloads folder.
@@ -86,7 +76,6 @@ Fotoğrafı kaldır	Remove photo
 Genel	General
 Geri	Back
 Geri (Alt+←)	Back (Alt+←)
-Gezinti geçmişi	Browsing history
 Geçmiş	History
 Geçmiş (Ctrl+H)	History (Ctrl+H)
 Geçmiş düğmesi	History button
@@ -101,12 +90,10 @@ Görünüm ve ana sayfa	Appearance and home page
 Göster	Show
 Güncelle	Update
 Güçlü şifre üret	Generate a strong password
-Henüz istisna yok. Bir sitede menüden "Bu sitenin izinleri"ni seçerek ekleyebilirsiniz.	No exceptions yet. On a site, choose "Permissions for this site" from the menu to add one.
 Henüz kayıtlı şifre yok.\nBir sitede giriş yapınca kaydetmeyi teklif ederim, ya da Ekle / İçe aktar'ı kullanın.	No saved passwords yet.\nI will offer to save when you sign in to a site, or use Add / Import.
 Henüz kısayol eklemediniz.	You have not added any shortcuts yet.
 Her indirmede konum sor	Ask where to save every download
 Her indirmede nereye kaydedileceğini sor	Ask where to save every download
-Her satıra bir kural (EasyList söz dizimi): ||reklam.example^ ağ isteğini, ornek.com##.baslik bir öğeyi gizler. En çok 2000 satır.	One rule per line (EasyList syntax): ||ads.example^ blocks a network request, example.com##.title hides an element. Up to 2000 lines.
 Her zaman kendiliğinden çevrilen diller	Languages that are always translated automatically
 Kaldır	Remove
 Kaldığım yerden devam et seçeneği, kapanırken açık olan sekmeleri geri getirir. Yalnızca bu bilgisayarda tutulur.	The "continue where I left off" option restores the tabs that were open on exit. Kept only on this computer.
@@ -138,7 +125,6 @@ Koruma ayarlarındaki değişiklikler, açık sayfalarda yenileyince (F5) geçer
 Koruma düğmesi	Protection button
 Koruma düğmesi (kalkan)	Protection button (shield)
 Koruması kapalı siteler	Sites with protection off
-Koruması kapatılmış site yok.	No sites with protection turned off.
 Kullanıcı adı	Username
 Kullanılmayan sekmeleri uyut	Sleep unused tabs
 Kuralları uygula	Apply rules
@@ -168,7 +154,6 @@ Resim içinde resim (Alt+P)	Picture-in-picture (Alt+P)
 Resim içinde resim düğmesi	Picture-in-picture button
 Riskli indirmeler için uyar	Warn about risky downloads
 Sayfa içinde çalışan uzantılar (ör. Dark Reader, çeviri ve yardımcı araçlar) çalışır. Reklam engelleyici uzantılar (uBlock Origin Lite vb.) yüklenir ama WebView2 onların ağ engelleme kurallarını uygulamaz: reklam ve izleyici engellemesini Vetra'nın kendi koruması yapar (kalkan simgesi). Uzantı simgeleri araç çubuğunda görünmez; paneli olan uzantılar “Aç” ile sekmede açılır. Gizli pencerede uzantılar kapalıdır.	In-page extensions (e.g. Dark Reader, translation and helper tools) work. Ad-blocker extensions (uBlock Origin Lite etc.) load, but WebView2 does not apply their network-blocking rules: ad and tracker blocking is done by Vetra's own protection (shield icon). Extension icons are not shown in the toolbar; extensions with a panel open in a tab with "Open". Extensions are off in private windows.
-Sayfa seçtiğiniz dilden farklıysa adres çubuğunda çeviri simgesi çıkar; “her zaman çevrilsin” dediğiniz diller kendiliğinden çevrilir. Kapalıyken otomatik çeviri dahil hiçbir şey olmaz. Çeviri Google Çeviri ile yapılır.	If the page is in a different language than the one you choose, a translate icon appears in the address bar; languages you mark "always translate" are translated automatically. When off, nothing happens, including automatic translation. Translation is done with Google Translate.
 Sayfada bul	Find in page
 Sayfayı çevir	Translate page
 Sekmeler	Tabs
@@ -179,16 +164,12 @@ Sekmeyi kapat (Ctrl+W)	Close tab (Ctrl+W)
 Sesi kapat / aç	Mute / unmute
 Seçileni kaldır	Remove selected
 Seçileni sil (Del)	Delete selected (Del)
-Seçili istisnayı kaldır	Remove selected exception
-Seçili sekme, düğmeler ve vurgular bu rengi kullanır.	The selected tab, buttons and highlights use this color.
 Seçince arka plan düz renge geçer.	When chosen, the background becomes a solid color.
-Seçtiklerinizi bu bilgisayardan siler. Geri alınamaz.	Deletes your selection from this computer. Cannot be undone.
 Sil	Delete
 Simge durumuna küçült	Minimize to taskbar
 Site adresi	Site address
 Site ekle	Add site
 Site ekle…	Add site…
-Site istisnaları	Site exceptions
 Site izin istisnaları	Site permission exceptions
 Site izinleri	Site permissions
 Site kısayolları	Site shortcuts
@@ -206,15 +187,12 @@ Sıfırla	Reset
 Sıfırla…	Reset…
 Sıkı izleme koruması (bilinen izleyicilerin çerez ve depolaması engellenir)	Strict tracking protection (cookies and storage of known trackers are blocked)
 TOTP sırrı	TOTP secret
-Tarama verilerini temizle	Clear browsing data
 Tarayıcının koyu, siyah ya da açık görünmesi.	Whether the browser looks dark, black or light.
 Tema	Theme
 Temizle	Clear
-Temizle…	Clear…
 Tüm ayarlar ilk kurulumdaki değerlere döner. Geçmişiniz, yer imleriniz ve verileriniz silinmez.	All settings return to their initial values. Your history, bookmarks and data are not deleted.
 Tümünü temizle	Clear all
 Türkçe reklam listesi	Turkish ad list
-Türkçe site reklam listesi	Turkish site ad list
 Uzantı ekle	Add extension
 Uzantılar	Extensions
 Varsayılan tarayıcı	Default browser
@@ -228,11 +206,8 @@ Vetra açıldığında	When Vetra opens
 Vetra hakkında	About Vetra
 Vetra logosu	Vetra logo
 Vetra menüsü	Vetra menu
-Vetra varsayılan tarayıcı değilse açılışta bir kez sorar.	If Vetra is not the default browser, asks once at startup.
 Vetra'dan çıkarken sil	Delete when exiting Vetra
-Videolarda resim içinde resim düğmesi	Picture-in-picture button on videos
 Videonun üzerine gelince “Küçült” düğmesi çıkar; video küçük bir pencerede diğer pencerelerin üstünde oynar. Kısayol: Alt+P. Yeni açılan sayfalarda geçerli olur.	A "Shrink" button appears over the video; the video plays in a small window above other windows. Shortcut: Alt+P. Applies to newly opened pages.
-Vurgu rengi	Accent color
 Web motoru	Web engine
 Windows PIN ile aç	Unlock with Windows PIN
 Windows PIN ile açmayı aç veya kapat	Turn unlocking with Windows PIN on or off
@@ -259,11 +234,9 @@ Yer imleri (Ctrl+Shift+O)	Bookmarks (Ctrl+Shift+O)
 Yer imleri düğmesi	Bookmarks button
 Yüklü uzantılar	Installed extensions
 http(s) ile başlamalı ve aranacak yeri {0} ile göstermeli. Örnek: https://ornek.com/ara?q={0}	Must start with http(s) and mark the search term with {0}. Example: https://example.com/search?q={0}
-Çalıştırılabilir dosyalar (.exe, .msi, .ps1 …) ve şifresiz (http) kaynaklardan inenler için indirmeden önce sorar.	Asks before downloading executable files (.exe, .msi, .ps1 …) and files from unencrypted (http) sources.
 Çerez bildirimi listesi	Cookie notice list
 Çerez kasası	Cookie vault
 Çerezler diskte yalnızca kasa anahtarıyla şifreli bir dosyada durur; dosya çalınsa bile içindeki oturumlar okunamaz. Tarayıcı açıkken profil yalnızca bellekte tutulur. SINIR: yalnızca ÇEREZLER saklanır. localStorage, IndexedDB, önbellek ve site izinleri her açılışta sıfırlanır; bunlara dayanan oturumlarda tekrar giriş gerekebilir. Açılışta kasanın kilidi istenir; açmazsanız çerezler o oturumda geri yüklenmez (kasayı sonradan açarsanız yüklenir, mevcut dosya silinmez). Açtığınızda mevcut çerezler kasaya taşınır ve eski şifresiz profil silinir. Bilgisayar aniden kapanırsa son yarım dakikanın çerez değişiklikleri kaybolabilir.	Cookies are kept on disk only in a file encrypted with the vault key; even if the file is stolen, the sessions inside cannot be read. While the browser is open, the profile is kept in memory only. LIMIT: only COOKIES are stored. localStorage, IndexedDB, cache and site permissions are reset at every start; sessions that depend on them may need a new sign-in. The vault is unlocked at startup; if you do not unlock it, cookies are not restored in that session (if you unlock it later they are restored, and the existing file is not deleted). When you turn this on, existing cookies are moved into the vault and the old unencrypted profile is deleted. If the computer shuts down suddenly, cookie changes from the last half minute may be lost.
-Çerezler ve site verileri	Cookies and site data
 Çerezleri şifreli sakla	Store cookies encrypted
 Çeviri	Translation
 Çeviri düğmesi	Translate button
@@ -273,11 +246,9 @@ http(s) ile başlamalı ve aranacak yeri {0} ile göstermeli. Örnek: https://or
 Çıkarken geçmişi sil	Delete history on exit
 Çıkarken çerezleri sil	Delete cookies on exit
 Çıkarken önbelleği sil	Delete cache on exit
-Önbellek	Cache
 Önceki (Shift+Enter)	Previous (Shift+Enter)
 Önceki eşleşme	Previous match
 Önerilmeyecek dil	Language not to offer
-Örnek: 127.0.0.1:8080 ya da socks5://127.0.0.1:1080. Kullanıcı adı/parola içeren adresler kabul edilmez. Boş bırakırsanız kullanılmaz. Yeniden başlatınca geçerli olur.	Example: 127.0.0.1:8080 or socks5://127.0.0.1:1080. Addresses containing a username/password are not accepted. If left empty it is not used. Applies after restart.
 Özel arama adresi	Custom search address
 Özel renk seç	Pick a custom color
 Özel renk…	Custom color…
@@ -290,8 +261,6 @@ http(s) ile başlamalı ve aranacak yeri {0} ile göstermeli. Örnek: https://or
 İndirmeler (Ctrl+J)	Downloads (Ctrl+J)
 İndirmeler (her zaman görünsün)	Downloads (always visible)
 İndirmeler düğmesi	Downloads button
-İzleme parametrelerini temizle	Strip tracking parameters
-İçe aktar	Import
 Şifre	Password
 Şifre (görünür)	Password (visible)
 Şifre düğmesi	Password button
@@ -307,7 +276,6 @@ http(s) ile başlamalı ve aranacak yeri {0} ile göstermeli. Örnek: https://or
 Şifreleriniz yalnızca bu bilgisayarda şifrelenerek saklanır; sunucu ve hesap yoktur. Kasayı Windows PIN'inizle açarsınız.	Your passwords are stored encrypted on this computer only; there is no server or account. You open the vault with your Windows PIN.
 Şifresi hiç kaydedilmeyecek siteler	Sites whose passwords are never saved
 Şifresi kaydedilmeyecek siteler	Sites whose passwords are not saved
-Şimdi temizle	Clear now
 Şimdiki ana parola	Current master password
   (en az 12 karakter önerilir)	  (at least 12 characters recommended)
  (dikkat: bağlantı şifreli değil)	(warning: connection is not encrypted)
@@ -336,7 +304,6 @@ Açık	Light
 Bağlantıda uzantı kimliği bulunamadı. Chrome Web Mağazası ya da Edge Eklentileri'nde uzantının sayfasını açıp adres çubuğundaki bağlantının tamamını yapıştırın.	No extension ID found in the link. Open the extension's page in the Chrome Web Store or Edge Add-ons and paste the whole link from the address bar.
 Başka bir sitede de aynı şifre kullanılıyor	The same password is used on another site
 Başka hesap ▾	Other account ▾
-Beklenmeyen bir hata oldu, ancak tarayıcı çalışmaya devam ediyor.\n\n	An unexpected error occurred, but the browser keeps running.\n\n
 Bilinmeyen paket sürümü: 	Unknown package version: 
 Bu CSV dosyası şifrelerinizi düz metin olarak içeriyor; bilgisayarınızda kalması güvenli değil.\n	This CSV file contains your passwords as plain text; it is not safe to leave it on your computer.\n
 Bu bir Chrome uzantı paketi değil (mağaza bağlantısı doğru mu?).	This is not a Chrome extension package (is the store link correct?).
@@ -344,16 +311,11 @@ Bu dosya türü bilgisayarınızda çalıştırılabilir ve zarar verebilir.	Thi
 Bu kasa Windows PIN'inizle açılır.	This vault opens with your Windows PIN.
 Bu kasa yalnızca Windows ile açılır, ama Windows kaydı bulunamadı.	This vault opens only with Windows, but the Windows record was not found.
 Bu kasa yalnızca Windows ile açılır, ama bu bilgisayarda Windows kaydı bulunamadı.	This vault opens only with Windows, but no Windows record was found on this computer.
-Bu oturumda henüz engellenen bir şey yok.	Nothing has been blocked in this session yet.
-Bu oturumda indirme yok.	No downloads in this session.
 Bu resim kullanılamadı.	This image could not be used.
 Bu sayfa başka alan adlarına istek atmadı (ya da sayfa henüz yüklenmedi).	This page made no requests to other domains (or the page has not loaded yet).
-Bu sayfa kimlere istek attı (gizlilik röntgeni)	Who this page contacted (privacy x-ray)
-Bu sayfa kimlere istek attı…	Who this page contacted…
 Bu sayfada doldurulacak bir giriş alanı bulunamadı.	No login field to fill was found on this page.
 Bu sayfada kullanılacak hesap yok.	No account to use on this page.
 Bu sayfada küçültülecek bir video yok.	There is no video to shrink on this page.
-Bu sayfada okunabilir bir makale bulunamadı.	No readable article was found on this page.
 Bu sayfayı yer imi yap / kaldır	Bookmark / unbookmark this page
 Bu site için	For this site
 Bu site için hatırlanır (Ctrl +, Ctrl −, Ctrl 0).	Remembered for this site (Ctrl +, Ctrl −, Ctrl 0).
@@ -362,10 +324,8 @@ Bu site için kayıtlı hesap yok.	No saved account for this site.
 Bu sitede korumayı kapat	Turn off protection on this site
 Bu sitenin izinleri	Permissions for this site
 Bu sitenin izinleri…	Permissions for this site…
-Bu sitenin çerez ve verilerini temizle	Clear this site's cookies and data
 Bu siteye özel ayar, genel ayarın önüne geçer. "Genel ayar" seçeneği istisnayı kaldırır.	A site-specific setting overrides the general one. The "General setting" option removes the exception.
 Bu siteyi ana sayfada gösterme	Do not show this site on the home page
-Bu tarayıcı kendi başına hiçbir yere bağlanmaz: telemetri, hesap ve analiz yok.\n\n	This browser does not connect anywhere on its own: no telemetry, accounts or analytics.\n\n
 Bu uzantı Vetra'da zaten yüklü.	This extension is already installed in Vetra.
 CSV dosyaları (*.csv)|*.csv	CSV files (*.csv)|*.csv
 CSV dosyaları (*.csv)|*.csv|Tüm dosyalar (*.*)|*.*	CSV files (*.csv)|*.csv|All files (*.*)|*.*
@@ -385,7 +345,6 @@ Dosya silinemedi: 	Could not delete the file:
 Dosya çok büyük.	The file is too large.
 Dosya şifrelenmemiş (http) bağlantıdan iniyor; yolda değiştirilmiş olabilir.	The file is downloading over an unencrypted (http) connection; it may have been altered on the way.
 Dosya şimdi silinsin mi?	Delete the file now?
-Dosyada geçerli yer imi bulunamadı.	No valid bookmarks found in the file.
 Doğrulama kodu sırrı geçersiz. Base32 anahtarı (harfler ve 2-7 rakamları) ya da otpauth://totp/... bağlantısı olmalı.	The verification code secret is invalid. It must be a Base32 key (letters and digits 2-7) or an otpauth://totp/... link.
 Düz metin CSV (güvensiz)…	Plain-text CSV (unsafe)…
 Düz metin CSV olarak kaydet	Save as plain-text CSV
@@ -404,7 +363,6 @@ Etkinleştirilemedi	Could not enable
 Favoriler Çubuğu	Favorites Bar
 Favoriler çubuğu	Favorites bar
 Fotoğraf kullanılamadı: 	Could not use the photo: 
-Geliştirici araçları	Developer tools
 Geçerli bir site adresi girin (ör. ornek.com ya da https://ornek.com).	Enter a valid site address (e.g. example.com or https://example.com).
 Geçerli bir site adresi yazın (ör. youtube.com).	Type a valid site address (e.g. youtube.com).
 Geçersiz adres, kaydedilmedi. http:// veya https:// ile başlamalı ve {0} içermeli.	Invalid address, not saved. It must start with http:// or https:// and contain {0}.
@@ -414,10 +372,8 @@ Gizli pencere aç	Open private window
 Gizli pencerede oran hatırlanmaz.	The zoom level is not remembered in a private window.
 Gizlilik odaklı tarayıcı	Privacy-focused browser
 Gizlilik odaklı, açık kaynaklı tarayıcı	Privacy-focused, open-source browser
-Gizlilik röntgeni	Privacy x-ray
 Güncelleme başarısız: 	Update failed: 
 Güncelleme denetimi (GitHub)	Update check (GitHub)
-Güncelleme denetlenemedi: 	Could not check for updates: 
 Güncelleme reddedildi	Update rejected
 Güncelleme var	Update available
 Güncellemeler denetleniyor…	Checking for updates…
@@ -442,7 +398,6 @@ Kayıt bulunamadı.	Entry not found.
 Kayıtlı şifreleri kullan	Use saved passwords
 Kendi fotoğrafım	My own photo
 Kendi kurallarınız uygulandı.	Your own rules have been applied.
-Kimlik doğrulanamadı.	Identity could not be verified.
 Kimlik: 	ID: 
 Klasör adı	Folder name
 Klasörde göster	Show in folder
@@ -480,9 +435,7 @@ Resim seç…	Choose image…
 Sabitlemeyi kaldır	Unpin tab
 Sarı	Yellow
 Sayfa kaydedilemedi: 	Could not save the page: 
-Sayfa kaynağını göster	View page source
 Sayfa çevirisi (Google Çeviri)	Page translation (Google Translate)
-Sayfalara erişebilen uzantılar sayfadaki formları ve doldurulan verileri okuyabilir. Yüklemek istiyor musunuz?	Extensions that can access pages can read forms and the data you enter on them. Do you want to install it?
 Sayfayı kaydet	Save page
 Sayfayı kaydet…	Save page…
 Sağdaki sekmeleri kapat	Close tabs to the right
@@ -500,8 +453,6 @@ Sitenin sesini aç	Unmute the site
 Sitenin sesini kapat	Mute the site
 Siteyi ana sayfaya ekle	Add site to home page
 Sürdür	Resume
-Sürüm bilgisi okunamadı ya da dosyalar eksik (imza dahil).	Release information could not be read or files are missing (including the signature).
-Sürümün imzası doğrulanamadı. Güvenlik için güncelleme yapılmadı.	The release signature could not be verified. No update was made, for safety.
 Tam ekran	Full screen
 Tamam: bundan sonra kasa Windows PIN'inizle açılır.	Done: from now on the vault opens with your Windows PIN.
 Tamamlandı	Completed
@@ -531,7 +482,6 @@ Vetra'ya ekle	Add to Vetra
 Vetra: şifreleri düz metin olarak dışa aktarmak için kimliğinizi doğrulayın.	Vetra: verify your identity to export passwords as plain text.
 Videonun üzerine gelince çıkan "Küçült" düğmesine basın ya da Alt+P'ye basın.	Press the "Shrink" button that appears over the video, or press Alt+P.
 Web motoru (WebView2) başlatılamadı:\n\n	The web engine (WebView2) could not start:\n\n
-Web motoru beklenmedik şekilde kapandı. Bu pencere kapatılacak; tarayıcıyı yeniden açabilirsiniz.	The web engine closed unexpectedly. This window will be closed; you can reopen the browser.
 Windows Hello yeniden etkinleştirilemedi; Ayarlar > Şifreler'den tekrar açabilirsiniz.	Windows Hello could not be re-enabled; you can turn it on again in Settings > Passwords.
 Windows PIN'inizle ya da ana parolanızla açın.	Unlock with your Windows PIN or your master password.
 Windows PIN'iyle açmayı aç	Turn on unlocking with Windows PIN
@@ -543,10 +493,7 @@ Windows'un “Varsayılan uygulamalar” sayfası açıldı. Orada Vetra'yı se�
 Yakınlaştır	Zoom in
 Yakınlaştırmayı sıfırla	Reset zoom
 Yalnızca başka bir tarayıcıya geçmek için gerekiyorsa dışa aktarın ve işiniz bitince dosyayı hemen silin.\n\nDevam edilsin mi?	Export only if you need it to move to another browser, and delete the file as soon as you are done.\n\nContinue?
-Yalnızca güvendiğiniz bir kaynaktan indirdiyseniz çalıştırın. Devam edilsin mi?	Run it only if you downloaded it from a source you trust. Continue?
-Yalnızca sizin yaptığınız şeylerde bağlantı kurulur:\n	A connection is made only for things you do yourself:\n
 Yarıda kaldı	Interrupted
-Yatay sekmelere dön	Back to horizontal tabs
 Yazdır	Print
 Yazdır…	Print…
 Yedek alınamadı: 	Could not make the backup: 
@@ -561,7 +508,6 @@ Yeni klasör…	New folder…
 Yeni pencere	New window
 Yeni sekme sayfasını aç	Open the new tab page
 Yeni sekmede aç	Open in new tab
-Yeni tek kullanımlık sekme	New disposable tab
 Yeniden yükle	Reload
 Yer imi dosyası (*.html)|*.html	Bookmarks file (*.html)|*.html
 Yer imi dosyası (*.html;*.htm)|*.html;*.htm	Bookmarks file (*.html;*.htm)|*.html;*.htm
@@ -573,7 +519,6 @@ Yer imleri kaydedildi.	Bookmarks saved.
 Yer imleri çubuğu	Bookmarks bar
 Yer imleri çubuğunu gizle	Hide bookmarks bar
 Yer imleri çubuğunu göster	Show bookmarks bar
-Yer imlerini dışa aktar	Export bookmarks
 Yer İmleri Çubuğu	Bookmarks Bar
 Yer İşaretleri Araç Çubuğu	Bookmarks Toolbar
 Yeşil	Green
@@ -599,10 +544,7 @@ sekmeye git	go to tab
 sizin isteğiniz	your request
 tarayıcıda açıldı	opened in the browser
 ya da ana parola:	or master password:
-Çerez dosyası bozuktu ve yedek de okunamadı; çerezler sıfırdan başlıyor. Bozuk dosya kenara alındı.	The cookie file was corrupt and the backup could not be read either; cookies start from scratch. The corrupt file was set aside.
-Çerez dosyası bozuktu; önceki yedekten geri yüklendi. Bozuk dosya kenara alındı.	The cookie file was corrupt; it was restored from the previous backup. The corrupt file was set aside.
 Çerez dosyası okunamadığı için eski profil taşınmadı ve silinmedi.	The old profile was neither moved nor deleted because the cookie file could not be read.
-Çerez dosyası şu an okunamadı. Üzerine yazılmayacak; çerezler bu oturumda kaydedilmeyecek.	The cookie file could not be read right now. It will not be overwritten; cookies will not be saved in this session.
 Çerez kasası için önce bir şifre kasası (ana parola) oluşturun.	To use the cookie vault, first create a password vault (master password).
 Çerez ve site verilerini temizle…	Clear cookies and site data…
 Çeviri ayarları: Ayarlar > Çeviri	Translation settings: Settings > Translation
@@ -613,7 +555,6 @@ ya da ana parola:	or master password:
 çok fazla deneme	too many attempts
 özel arama	custom search
 İki ana parola aynı değil.	The two master passwords do not match.
-İmzalı özet listesinde kurulum dosyası yok.	The installer is not in the signed checksum list.
 İndirilemedi (internet bağlantısı?): 	Could not download (internet connection?): 
 İndirilen dosyanın özeti imzalı listeyle uyuşmuyor. Kurulum yapılmadı.	The downloaded file's checksum does not match the signed list. Nothing was installed.
 İndiriliyor ve yükleniyor…	Downloading and installing…
@@ -626,7 +567,6 @@ ya da ana parola:	or master password:
 İyi	Good
 İzin ver	Allow
 İçe aktarma tamamlandı	Import complete
-İçe aktarılamadı: 	Could not import: 
 Şifre boş olamaz.	The password cannot be empty.
 Şifre dosyasını seçin (Chrome, Edge, Brave veya Firefox'tan dışa aktarılan CSV)	Choose the password file (a CSV exported from Chrome, Edge, Brave or Firefox)
 Şifre kasası kilitli	Password vault is locked
@@ -641,28 +581,12 @@ ya da ana parola:	or master password:
 Şimdi değil	Not now
 Şimdiki ana parola yanlış.	The current master password is wrong.
 • Ek izin bildirilmemiş.	• No additional permissions declared.
-• Gezdiğiniz siteler.\n	• The sites you visit.\n
-• Seçtiğiniz arama motoru, bir şey aradığınızda (sorgunuzu o motor görür).\n	• The search engine you chose, when you search for something (that engine sees your query).\n
-• easylist.to, filters.adtidy.org, secure.fanboy.co.nz ve phishing.army: reklam, izleyici ve oltalama listeleri için ilk açılışta ve haftada bir (Gizlilik ayarlarından kapatılabilir), bir de kalkanda "Şimdi güncelle"ye bastığınızda.\n	• easylist.to, filters.adtidy.org, secure.fanboy.co.nz and phishing.army: for ad, tracker and phishing lists at first start and weekly (can be turned off in Privacy settings), and when you press "Update now" in the shield.\n
-• api.pwnedpasswords.com: yalnızca siz sızan şifre kontrolünü başlatınca. Şifreniz değil, özetinin ilk 5 karakteri gider.\n	• api.pwnedpasswords.com: only when you start the leaked-password check. Not your password, just the first 5 characters of its hash is sent.\n
-• Arama önerileri açıksa seçtiğiniz arama motoru (yazdıklarınızı görür); ana sayfa kısayollarının simgeleri için o sitenin kendisi; Google Çeviri, yalnızca siz kullanınca.\n• Uzantı mağazaları (Google, Microsoft): uzantı eklerken ve mağazadan yüklediğiniz uzantı varsa günde bir kez; hangi uzantıların yüklü olduğunu görürler. Ayarlar > Uzantılar'dan kapatılabilir.\n• Konuma izin verdiğiniz sitede Windows'un konum hizmeti (Microsoft) kullanılır.\n\n	• If search suggestions are on, your chosen search engine (it sees what you type); for start-page shortcut icons, the site itself; Google Translate, only when you use it.\n• The extension stores (Google, Microsoft): when you add an extension, and once a day if you have extensions from a store; they see which ones are installed. Can be turned off in Settings > Extensions.\n• On sites you allow to see your location, the Windows location service (Microsoft) is used.\n\n
-“{0}” çalıştırılabilir bir dosya. Çalıştırırsanız bilgisayarınızda istediğini yapabilir.\n\n	“{0}” is an executable file. If you run it, it can do anything it wants on your computer.\n\n
-“{0}” uzantısı aşağıdaki izinleri istiyor:\n\n{1}\n\n	The extension “{0}” is asking for these permissions:\n\n{1}\n\n
 {0} kayıt	{0} entries
 {0} / {1} kayıt	{0} / {1} entries
-{0}: geçerli bir filtre listesi değil	{0}: not a valid filter list
-{0}/{1} liste güncellendi. Etkin kural sayısı: {2:N0} (ağ) + {3:N0} (kozmetik).	{0}/{1} lists updated. Active rules: {2:N0} (network) + {3:N0} (cosmetic).
-Bu sayfa {0} farklı üçüncü tarafa istek attı. Engellenenler kırmızıyla işaretli.	This page contacted {0} different third parties. Blocked ones are marked in red.
-{0} için çerezler, yerel depolama ve önbellek silinsin mi? Bu sitede oturumunuz kapanır.	Delete cookies, local storage and cache for {0}? You will be signed out of this site.
-Temizlendi ({0} çerez)	Cleared ({0} cookies)
-{0} istek · {1} engellendi	{0} requests · {1} blocked
-{0} istek	{0} requests
 {0} yer imi eklendi	{0} bookmarks added
 , {0} tanesi zaten vardı.	, {0} already existed.
 “{0}” eklendi. Sayfalarda tam çalışması için Vetra'yı yeniden başlatın.	“{0}” was added. Restart Vetra for it to work fully on pages.
 Sayfayı {0} diline çevir (Google Çeviri)	Translate page into {0} (Google Translate)
-Dosya: {0}\nKaynak: {1}\n\n{2}\n\nİndirilsin mi?	File: {0}\nSource: {1}\n\n{2}\n\nDownload it?
-Bu sayfa {0} istek yaptı, {1} tanesi engellendi. Gizlilik ve koruma ayarları için tıklayın.	This page made {0} requests, {1} were blocked. Click for privacy and protection settings.
 “{0}” metnini {1} diline çevir	Translate “{0}” into {1}
 Sayfayı {0} diline çevir	Translate page into {0}
 Sayfa {0} diline çevrildi (Google Çeviri).	The page was translated into {0} (Google Translate).
@@ -677,7 +601,6 @@ Bu site için {0} kayıtlı hesabınız var: {1} ve diğerleri{2}	You have {0} s
 {0} için kayıtlı şifre ({1}) güncellensin mi?	Update the saved password for {0} ({1})?
 Bu sitede korumayı kapat ({0})	Turn off protection on this site ({0})
 Bu sekmede engellenen: {0}   •   Bu oturumda engellenen: {1}\n	Blocked in this tab: {0}   •   Blocked in this session: {1}\n
-Etkin kural sayısı: {0:N0} (ağ) + {1:N0} (kozmetik)	Active rules: {0:N0} (network) + {1:N0} (cosmetic)
 “{0}” yüklendi. Sayfalarda tam çalışması için Vetra'yı kapatıp yeniden açın.	“{0}” was loaded. Close and reopen Vetra for it to work fully on pages.
 Çok fazla yanlış deneme. {0} saniye bekleyin.	Too many wrong attempts. Wait {0} seconds.
 {0} şifre	{0} passwords
@@ -731,34 +654,14 @@ pencere açılamadı (	could not open the window (
 LSA bağlanamadı	could not connect to LSA
 girdi okunamadı (	could not read the input (
 Konteyner sekmesi…	Container tab…
-Konteyner sekmesi: 	Container tab: 
-kalıcı ayrı profil	persistent separate profile
-Yeni konteyner…	New container…
-Yeni konteyner	New container
-Konteyner adı	Container name
-Konteyneri sil	Delete container
-Konteyner silindi.	Container deleted.
-Bu adda bir konteyner var ya da en çok 12 konteyner açılabilir.	A container with this name exists, or at most 12 containers can be created.
-“{0}” konteyneri ve içindeki tüm çerez ve site verileri silinsin mi? Bu işlem geri alınamaz.	Delete the container “{0}” and all cookies and site data in it? This cannot be undone.
 Dikkat kalkanı	Attention shield
 Kendiliğinden başlayan video/ses oynatmayı ve ekranı kaplayan bülten, çerez, bildirim ve uygulama indirme pencerelerini engeller. Bazı sitelerde yanlışlıkla işe yarar bir pencereyi kaldırabilir; bu yüzden varsayılan kapalıdır. Yeni açılan sayfalarda geçerli olur.	Blocks videos/audio that start by themselves and full-screen newsletter, cookie, notification and app-download popups. On some sites it may wrongly remove a useful popup, so it is off by default. Applies to newly opened pages.
-Bölünmüş ekranı kapat	Close split screen
-Bölünmüş ekran (yan yana sekme)	Split screen (tab side by side)
 Site bilgisi	Site information
-Verilen	Issued to
-Veren	Issued by
-Geçerlilik	Valid
-Parmak izi	Fingerprint
-Sertifika ayrıntısı okunamadı.	Certificate details could not be read.
-Kimlere istek attı	Who it contacted
 Vetra'ya hoş geldiniz	Welcome to Vetra
 Başla	Get started
-Bağlantıyı tek kullanımlık sekmede aç	Open link in a disposable tab
-Sekme kapanınca bu sitenin verilerini sil	Delete this site's data when its tab closes
 
 Sekmeler ve görünüm	Tabs and view
 Sayfa araçları	Page tools
-Komut paleti	Command palette
 Son kapatılan sekmeler	Recently closed tabs
 Son kapatılanı aç	Reopen last closed
 Gruba ekle	Add to group
@@ -773,21 +676,16 @@ Mor	Purple
 Turuncu	Orange
 Pembe	Pink
 Bağlantıyı gizli pencerede aç	Open link in private window
-Tek kullanımlık sekmeler başka pencereye taşınamaz.	Disposable tabs cannot be moved to another window.
 Duraklat	Pause
 Aç	Open
 Tamam	OK
-Komut ara	Search commands
-Konteyner sekmesi	Container tab
 TARAYICI	BROWSER
 GİZLİLİK VE VERİ	PRIVACY & DATA
 ARAÇLAR	TOOLS
 DİĞER	OTHER
 Vetra'da aç	Open in Vetra
 Okuma listesi	Reading list
-Okuma listesine ekle (çevrimdışı)	Add to reading list (offline)
 Yalnızca okunmamışlar	Unread only
-Okuma listesi boş. İstediğiniz sayfayı hamburger menü veya Ctrl+K ile ekleyebilirsiniz.	Reading list is empty. You can add any page from the menu or Ctrl+K.
 Çevrimdışı aç	Open offline
 Okunmadı yap	Mark unread
 Okundu	Mark read
@@ -823,12 +721,10 @@ Temizlendi.	Cleared.
 Eşitleme tamamlandı: +{0} şifre, {1} güncellendi, +{2} yer imi.	Sync complete: +{0} password(s), {1} updated, +{2} bookmark(s).
 Ad	Name
 Dil	Language
-Arayüz dili. Yeniden başlatınca geçerli olur.	Interface language. Applies after restart.
 Otomatik (Windows dili)	Automatic (Windows language)
 Siteyi unut	Forget site
 Adres kopyalandı.	Address copied.
 Siteye git	Go to site
-Çevrimdışı kopya bulunamadı.	Offline copy not found.
 Önce Ayarlar > Şifreler bölümünden iletişim bilgilerinizi girin.	Enter your contact info under Settings > Passwords first.
 Uygulama kısayolu oluşturulamadı: 	Could not create app shortcut: 
 Vetra (Gizli)	Vetra (Private)
@@ -840,7 +736,6 @@ Bu hafta	This week
 Daha önce	Earlier
 Aramayı temizle	Clear search
 Kasa	Vault
-Bilgi çalan zararlıların taradığı Chrome, Edge, Brave, Vivaldi ve Opera yollarına, o tarayıcı bilgisayarınızda kurulu değilse, içinde gerçek veri olmayan sahte dosyalar konur. Biri bu dosyaları değiştirir, siler ya da yeniden adlandırırsa uyarılırsınız. Sınır: yalnızca Vetra açıkken çalışır; dosyanın salt okunması ya da kopyalanması görülmez ve hangi programın yaptığı bilinmez. Kapatınca dosyalar silinir.	If Chrome, Edge, Brave, Vivaldi or Opera is not installed on your computer, fake files with no real data are placed in the paths that information-stealing malware scans. You are warned if someone modifies, deletes or renames them. Limits: it only works while Vetra is open; merely reading or copying a file is not detected, and which program did it is unknown. The files are deleted when you turn this off.
 Tuzak dosya {0}: {1}. Bunu bir program yaptı; hangisi olduğunu Windows söylemiyor. Virüs taraması yapmanız önerilir.	Decoy file {0}: {1}. A program did this; Windows does not say which one. A virus scan is recommended.
 Windows Güvenlik'i aç	Open Windows Security
 değiştirildi	was modified
@@ -872,11 +767,7 @@ Profili sil	Delete profile
 {0}, “{1}” uygulamasını açmak istiyor.	{0} wants to open “{1}”.
 Her zaman izin ver	Always allow
 Bu sekmede engellenen	Blocked in this tab
-Bu oturumda engellenen	Blocked this session
-Adreslerden utm_, fbclid, gclid gibi parametreler silinir.	Parameters such as utm_, fbclid and gclid are removed from addresses.
-Bilinen izleyicilerin çerez ve depolaması engellenir.	Cookies and storage of known trackers are blocked.
 Bu site	This site
-En çok engellenen alanlar	Most blocked domains
 Açık bir site yok	No site open
 Duraklatıldı · {0}	Paused · {0}
 {0}/sn	{0}/s
@@ -949,12 +840,10 @@ Sunucu isteği reddetti; bağlantının süresi dolmuş olabilir.	The server ref
 Sunucu parçalı indirmeyi desteklemiyor ya da dosya değişmiş.	The server does not support split downloads, or the file changed.
 Sunucu beklenmeyen bir parça gönderdi.	The server sent an unexpected part.
 Dosya taşınamadı.	Could not move the file.
-Diskte yeterli boş yer yok.	Not enough free disk space.
 Yarım kalan indirme dosyası bulunamadı.	The partial download file was not found.
 Hızlı indirme	Fast downloads
 Eksik simgeleri indir ({0})	Download missing icons ({0})
 Geçmişten sil	Remove from history
-Her siteden yalnızca kendi simgesi istenir (Ayarlar > Ağ günlüğü'nde görünür).	Only each site's own icon is requested (shown in Settings > Network log).
 Şifre sağlığı	Password health
 {0} şifre incelendi. Bu inceleme yalnızca bu bilgisayarda yapılır.	{0} passwords checked. This check runs only on this computer.
 Aynı şifreyi kullananlar ({0} grup)	Reused passwords ({0} groups)
@@ -982,15 +871,9 @@ Reklam engellemeyi aç / kapat	Toggle ad blocking
 Bu sayfa çevrilemez.	This page cannot be translated.
 Verilerimi satmayın sinyali	Do-not-sell signal
 Koyu moda zorla	Force dark mode
-Koyu moda zorla (bu site)	Force dark mode (this site)
-Zorla koyu modu kapat (bu site)	Disable force dark mode (this site)
-{0} için koyu mod açıldı.	Force dark mode enabled for {0}.
-{0} için koyu mod kapatıldı.	Force dark mode disabled for {0}.
 Bu sayfanın QR kodu	QR code for this page
 QR kod	QR code
 Telefonla tarayıp bu sayfayı anında açın.	Scan with your phone to open this page instantly.
-Metin QR kod için çok uzun.	Text is too long for a QR code.
-PNG kaydet	Save PNG
 QR kod kaydedildi.	QR code saved.
 Uyutuldu	Sleeping
 Ses	Audio
@@ -998,40 +881,22 @@ Açık sekmeye geç	Switch to tab
 Klasör	Folder
 Yer imi	Bookmark
 Oynat	Play
-Gizlemek istediğiniz öğeye tıklayın (iptal: Esc).	Click the element you want to hide (Esc to cancel).
-Bu öğe için güvenli kural oluşturulamadı.	Could not create a safe rule for this element.
 Öğe gizlendi (kural kaydedildi).	Element hidden (rule saved).
 Çerezler	Cookies
-Çerezler okunamadı.	Could not read cookies.
 {0} — Çerezler	{0} — Cookies
 Çerezlerde ara	Search cookies
 {0} çerez	{0} cookies
-Bu sitede çerez yok.	No cookies for this site.
 Oturum	Session
-Henüz kullanıcı betiği yok.	No userscripts yet.
-Betik adı	Script name
-Site deseni (ör. *.youtube.com ya da *)	Site pattern (e.g. *.youtube.com or *)
 JavaScript kodu	JavaScript code
-Kullanıcı betiği	Userscript
 Klavye kısayolları	Keyboard shortcuts
 Klavye kısayolları…	Keyboard shortcuts…
 Ata	Assign
 Tuşlara basın…	Press keys…
 Tam sayfa ekran görüntüsü al	Capture full-page screenshot
 Tam sayfa ekran görüntüsü kaydedildi: 	Full-page screenshot saved: 
-Bağlantıyı bölünmüş ekranda aç	Open link in split view
-Etkin sekmeyle yan yana böl	Split side by side with active tab
-Öğe seç ve gizle (Zapper)	Pick and hide element (Zapper)
-Bu sitenin çerezleri	Cookies for this site
-Bu sitenin çerezleri…	Cookies for this site…
 İndirme hız sınırı	Download speed limit
 Sınırsız	Unlimited
 Geri al	Undo
-Öğe gizlendi ({0}).	Element hidden ({0}).
-Gizlenen öğe geri alındı.	Hidden element restored.
-Bu sitedeki gizlenenleri geri al	Restore hidden elements on this site
-{0} için {1} gizleme kuralı kaldırıldı.	Removed {1} hide rule(s) for {0}.
-Bu sitede gizlenmiş öğe yok.	No hidden elements on this site.
 Şifreler ve doldurma	Passwords & autofill
 Ağ ve bağlantı	Network & proxy
 KİTAPLIK	LIBRARY
@@ -1041,11 +906,9 @@ Tarayıcı kısayol tuşlarını özelleştirin.	Customize browser keyboard shor
 Düzenle…	Edit…
 Yönet…	Manage…
 Gelişmiş güvenlik	Advanced security
-Filtre listeleri ve kurallar	Filter lists & rules
 Pencere düzeni	Window layout
 Sekmeleri üst şerit yerine sol kenar çubuğunda gösterir.	Shows tabs in a left sidebar instead of the top strip.
 Adres çubuğunun altında yer imleri çubuğunu sürekli görünür tutar.	Keeps the bookmarks bar always visible below the address bar.
-Adres çubuğu ve araç çubuğundaki kısayol düğmelerini seçin.	Choose shortcut buttons in the address bar and toolbar.
 Logo, arama kutusu, site kısayolları, en çok gezilenler ve alt yazı.	Logo, search box, site shortcuts, top sites, and footer.
 Yeni sekme sayfasında sabitlenen hızlı erişim kutucukları.	Quick-access tiles pinned on the new tab page.
 Bağlantı ve gizlilik	Connection & privacy
@@ -1068,30 +931,17 @@ Hazır temalar	Preset themes
 Tek tıkla çerçeve, araç çubuğu ve uyumlu vurgu rengini değiştirin.	Change the frame, toolbar, and matching accent color in one click.
 Pencere düzeni ve biçim	Window layout & shape
 Yüzen sayfa çerçevesi	Floating page frame
-Web sayfasını kenarlıklı ve yuvarlatılmış bir çerçeve içine alır.	Frames the web page inside a bordered, rounded container.
 Sekme biçimi	Tab shape
-Sekmelerin köşe ve oturuş tarzı.	Corner and fit style for tabs.
 Adres çubuğu biçimi	Address bar shape
-Adres kutusunun köşe yuvarlaklığı.	Corner roundness of the address box.
 Arayüz yoğunluğu	UI density
-Sekme şeridi ve araç çubuğunun yüksekliği.	Height of the tab strip and toolbar.
 Arayüz yazı tipi	UI font
-Ayarlar, menüler ve başlangıç sayfasında kullanılan yazı tipi.	Font used in settings, menus, and the start page.
 Arka plan deseni	Background pattern
 Renk geçişi seçiliyken kullanılan çevrimdışı arka plan dokusu.	Offline background texture used when gradient is selected.
 Fotoğraf karartma	Photo dim
 Fotoğraf üzerindeki yazıların okunaklı kalması için karartma düzeyi.	Darkening level to keep text legible over your photo.
 Fotoğraf bulanıklığı	Photo blur
-Arka plan görselini yumuşatır.	Softens the background image.
 Saat, logo, arama kutusu, site kısayolları, en çok gezilenler ve alt yazı.	Clock, logo, search box, site shortcuts, top sites, and footer.
 Dijital saat	Digital clock
-Görünüm yedeği	Appearance backup
-Görünümü paylaş veya yedekle	Share or back up appearance
-Tema, düzen ve yeni sekme ayarlarını tek bir dosya olarak kaydedin ya da yükleyin.	Save or load your theme, layout, and new tab settings as a single file.
-Dışa aktar…	Export…
-İçe aktar…	Import…
-Sistem (Otomatik)	System (Auto)
-Gece (AMOLED)	Night (AMOLED)
 Nord	Nord
 Gece Moru	Midnight Purple
 Neon	Neon
@@ -1102,36 +952,22 @@ Okyanus	Ocean
 Kağıt (Sepya)	Paper (Sepia)
 Sakura	Sakura
 Standart	Standard
-Üstte sekmeler, yumuşak yuvarlatılmış çubuk.	Top tabs with a softly rounded toolbar.
 Stüdyo	Studio
-Sol kenar çubuğu, kapsül sekmeler ve yüzen çerçeve.	Left sidebar, pill tabs, and floating page frame.
 Kompakt	Compact
-Daha alçak üst çubuk, sayfaya maksimum alan.	Slimmer top chrome for maximum page area.
 Keskin	Sharp
-Düz çizgiler, köşeli düğmeler ve belirgin kenarlık.	Crisp lines, sharp corners, and clear borders.
 Yuvarlak	Rounded
 Kapsül	Pill
 Yuvarlatılmış	Slightly rounded
 Köşeli	Square
 Normal	Normal
 Rahat	Comfortable
-Varsayılan (Segoe UI)	Default (Segoe UI)
-Geometrik (Bahnschrift)	Geometric (Bahnschrift)
-Eş aralıklı (Cascadia Mono)	Monospace (Cascadia Mono)
-Serif (Georgia)	Serif (Georgia)
-Temaya uyumlu	Match theme
 Kuzey ışıkları	Aurora
 Gün batımı	Sunset
 Yumuşak ağ	Soft mesh
 Teknik ızgara	Technical grid
 Camgöbeği	Cyan
 Özelleştir	Customize
-Görünümü dışa aktar	Export appearance
-Görünüm dışa aktarıldı.	Appearance exported.
-Görünüm içe aktar	Import appearance
-Geçersiz tema dosyası.	Invalid theme file.
 Görünüm uygulandı.	Appearance applied.
-Görünüm varsayılana döndürüldü.	Appearance reset to defaults.
 Koyu	Dark
 Dracula	Dracula
 Mocha	Mocha
@@ -1151,13 +987,8 @@ Nane	Mint
 Gökyüzü	Sky
 Kum	Sand
 Zen	Zen
-Dar simge şeridi, ortalı adres ve çerçeveli sayfa.	Slim icon rail, centered address bar, and framed page.
 Yüzen	Floating
-Üst sekmeler, ortalı adres çubuğu ve yüzen çerçeve.	Top tabs, centered address bar, and floating frame.
 Oyuncu	Gamer
-Vurgu çerçeveli kenarlıklar ve geometrik yazı tipi.	Accent-bordered chrome and geometric typography.
-Editoryal	Editorial
-Serif başlıklar, ferah boşluk ve çerçeveli okuma.	Serif headings, spacious layout, and framed reading.
 Nokta matrisi	Dot matrix
 Dalga ufku	Horizon glow
 Siber parıltı	Cyber glow
@@ -1167,11 +998,8 @@ Limon	Lime
 Gümüş	Silver
 Siz tıklamadan sitelerin kendiliğinden açtığı pencereleri engeller ve üst çubukta sorar.	Blocks pop-up windows opened without your click and asks in the top bar.
 Açılır pencereleri engelle	Block pop-ups
-Bu sitede JavaScript'i kapat	Disable JavaScript on this site
 Bu sitede açılır pencerelere izin ver	Allow pop-ups on this site
 Tehlikeli site engellendi	Dangerous site blocked
-{0} adresi yerel oltalama ve zararlı site listesinde yer alıyor.	{0} is on the local phishing and malicious site list.
-Bu sayfa parolalarınızı veya kişisel bilgilerinizi çalmaya çalışıyor olabilir. Bu siteye devam etmemeniz önerilir.	This page may be trying to steal your passwords or personal information. Continuing to this site is not recommended.
 Güvenli yere dön	Back to safety
 Riski biliyorum, yine de aç	I understand the risk, open anyway
 {0} sitesinde bir açılır pencere engellendi.	A pop-up window was blocked on {0}.
@@ -1184,7 +1012,6 @@ Bu sayfayı ekle	Add this page
 Çalışma alanları	Workspaces
 Çalışma alanları (Ctrl+Alt+1..9)	Workspaces (Ctrl+Alt+1..9)
 Fare hareketleri	Mouse gestures
-Henüz not yok. Sayfalardan hızlı alıntılar veya kendi notlarınızı burada saklayın.	No notes yet. Keep quick snippets from pages or your own notes here.
 Hızlı notlar	Quick notes
 Hızlı notlar (kenar çubuğu)	Quick notes (sidebar)
 Hızlı notlara ve WhatsApp, Spotify gibi web panellerine tek tıkla ulaşım sağlar.	One-click access to quick notes and web panels like WhatsApp and Spotify.
@@ -1226,8 +1053,6 @@ Tüm web siteleri için başlangıç yakınlaştırma oranı. Siteye özel yakı
 %150	150%
 {0} not	{0} notes
 {0} site gizli	{0} hidden sites
-Açılan web paneli ve hızlı notlar çekmecesinin genişliği.	Width of the expandable web panel and quick notes drawer.
-Açılır pencere istisnası yok.	No pop-up exceptions.
 Açılır pencereye izin verilecek site	Site to allow pop-ups on
 Açılır pencereye izin verilen siteler	Sites allowed to open pop-ups
 Aşağı taşı	Move down
@@ -1236,47 +1061,27 @@ Aşağı taşı	Move down
 Dar (320 px)	Narrow (320 px)
 Daraltılmış dikey sekme çubuğu	Compact vertical tab bar
 Dikey sekme çubuğu	Vertical tab bar
-Dikey sekme çubuğu genişliği	Vertical tab bar width
 Dikey sekmeler açıkken yalnızca site simgelerini gösterir.	Shows only site icons when vertical tabs are enabled.
 Etkin çalışma alanı	Active workspace
 Geniş (460 px)	Wide (460 px)
-Gizlenen en çok gezilen siteler	Hidden top sites
 Gizlenen site yok	No hidden sites
 Gizlenenleri geri getir	Restore hidden
-Hızlı notlara ve sabitlenen web panellerine pencerenin sağ kenarından tek tıkla ulaşım sağlar.	One-click access to quick notes and pinned web panels from the right edge of the window.
 Hızlı notları temizle	Clear quick notes
-JavaScript kapatılacak site	Site to disable JavaScript on
-JavaScript kapatılmış site yok.	No sites with JavaScript disabled.
-Kapanınca verisi silinen site yok.	No sites configured to clear data on close.
 Kapanınca verisi silinen siteler	Sites cleared on close
-Kayıtlı çalışma alanları	Saved workspaces
 Kayıtlı hızlı notlar	Saved quick notes
 Kayıtlı not yok	No saved notes
 Kenar çubuğu ve notlar	Sidebar and notes
-Kenar çubuğunda listelenen siteleri sıralayın, yeni site ekleyin veya kaldırın.	Reorder, add, or remove web panels listed on the right sidebar.
 Kenar paneli genişliği	Side panel width
 Koyu moda zorlanacak site	Site to force dark mode on
-Koyu moda zorlanan site yok.	No sites with force dark mode enabled.
 Normal (380 px)	Normal (380 px)
 Özel yakınlaştırma uygulanan siteler	Sites with custom zoom
-Renk noktasını tıklayarak rengi değiştirebilir, yeni alan ekleyebilir veya özel alanları silebilirsiniz.	Click a color dot to cycle colors, add a new workspace, or delete custom ones.
 Sağ kenar çubuğu	Right sidebar
 Sağ kenar çubuğu, web panelleri ve hızlı notlar	Right sidebar, web panels, and quick notes
-Sekme çubuğunda çalışma alanı düğmesini göster	Show workspace switcher in tab bar
 Sekmeler ve çalışma alanları	Tabs and workspaces
-Siteye özel yakınlaştırma kaydı yok.	No per-site zoom overrides saved.
-Son sekmesi kapanınca çerez ve yerel verileri silinen siteler.	Sites whose cookies and local storage are cleared when their last tab closes.
 Tüm hızlı notlar kalıcı olarak silinsin mi? Bu işlem geri alınamaz.	Permanently delete all quick notes? This cannot be undone.
 Tüm notları sil	Delete all notes
 Tümünü sıfırla	Reset all
-Üst sol köşede çalışma alanları arasında geçiş düğmesini gösterir (Ctrl+Alt+1..9).	Shows the workspace switcher button in the top-left corner (Ctrl+Alt+1..9).
-Varsayılan panelleri geri yükle	Restore default panels
-Varsayılanları geri yükle	Restore defaults
 Verisi silinecek site	Site to clear on close
-Web paneli ekle…	Add web panel…
-Web panelleri	Web panels
-Yeni açılan sekmelerin ekleneceği etkin çalışma alanı.	Active workspace where newly opened tabs will be placed.
-Yeni konteyner adı	New container name
 Yukarı taşı	Move up
 Zorla koyu mod açılan siteler	Sites with Force Dark mode
 Hazır fotoğraf	Built-in photo
@@ -1292,9 +1097,6 @@ Okyanus Günbatımı	Ocean Sunset
 Çöl Günbatımı	Desert Sunset
 Cloudflare (önerilen)	Cloudflare (recommended)
 Quad9	Quad9
-Sayfa içinde çalışan uzantılar (ör. Dark Reader, çeviri ve yardımcı araçlar) çalışır. Reklam ve izleyici engellemesini Vetra'nın kendi ağ koruma motoru doğrudan yapar (kalkan simgesi). Uzantılar açılırken yüklenir ve ayarlardan yönetilebilir. Gizli pencerede uzantılar kapalıdır.	Extensions that run inside pages (e.g. Dark Reader, translators, and utilities) work. Ad and tracker blocking is handled directly by Vetra's built-in network protection engine (shield icon). Extensions are loaded at startup and can be managed in Settings. Extensions are disabled in private windows.
-Web motoru bağımsız Chromium'dur (CEF); arka plan ağ bağlantıları ve güncelleme/telemetri servisleri kapalıdır.\n\n	The web engine is independent Chromium (CEF); background network connections and telemetry/update services are disabled.\n\n
-DNS-over-HTTPS (DoH) Ağ ve bağlantı ayarlarından doğrudan yapılandırılabilir.	DNS-over-HTTPS (DoH) can be configured directly in Network & connections settings.
 Şimdi yeniden başlat	Restart now
 Uzantı değişikliği yeniden başlatınca geçerli olur.	Extension changes take effect after restart.
 Uzantı değişikliği kaydedildi. Geçerli olması için Vetra'yı yeniden başlatın.	Extension change saved. Restart Vetra for it to take effect.
@@ -1315,9 +1117,7 @@ panoya kopyaladıklarınızı okumak	to read what you have copied to the clipboa
 Ekranı paylaş	Share screen
 Paylaşma	Don't share
 Engelle	Block
-{0} sitesinin güvenlik sertifikası geçersiz ({1}).\n\nBağlantı güvenli olmayabilir; parolalarınız ve kişisel bilgileriniz ele geçirilebilir. Yine de devam edilsin mi?	The security certificate of {0} is not valid ({1}).\n\nThe connection may not be safe; your passwords and personal information could be intercepted. Continue anyway?
 Güvenlik uyarısı	Security warning
-{0} {1}:{2} kimlik bilgisi istiyor.	{0} {1}:{2} is asking for credentials.
 Giriş gerekli	Sign in required
 Ara sunucu (proxy)	Proxy server
 Site	Site
@@ -1327,7 +1127,6 @@ Giriş yap	Sign in
 Klasör seç	Select folder
 Tüm dosyalar	All files
 Desteklenen dosyalar	Supported files
-Bu sayfa tekrar tekrar çöktü. Yenilemek için F5'e basın.	This page keeps crashing. Press F5 to reload.
 {0} sitesi şunu diyor	{0} says
 Sayfa şunu diyor	This page says
 Bu sayfadan ayrılmak istiyor musunuz?\nYaptığınız değişiklikler kaydedilmeyebilir.	Do you want to leave this page?\nChanges you made may not be saved.
@@ -1336,16 +1135,11 @@ Sayfadan ayrıl	Leave page
 Özel tema	Custom theme
 Özel tema oluştur	Create a custom theme
 Arka plan rengi	Background color
-Pencere çerçevesinin ve sayfa kenarlarının rengi. Açık mı koyu mu olduğu bu renkten anlaşılır.	Color of the window frame and page edges. Whether the theme is light or dark is decided from this color.
-Araç çubuğu rengi	Toolbar color
-Sekme şeridi, adres çubuğu ve yan panellerin yüzey rengi.	Surface color of the tab strip, address bar and side panels.
 Yazı rengi	Text color
-Diğer tonlar (alanlar, kenarlıklar, soluk yazılar) bu üç renkten otomatik üretilir. Vurgu rengini yukarıdan seçin.	Other tones (fields, borders, dim text) are generated from these three colors. Pick the accent color above.
 Arka plan rengini seç	Pick background color
 Araç çubuğu rengini seç	Pick toolbar color
 Yazı rengini seç	Pick text color
 Özel temayı kullan	Use the custom theme
-Üç rengi seçtikçe tema kendiliğinden uygulanır. Dışa aktarma ile arkadaşlarınızla paylaşabilirsiniz.	The theme applies as you pick the three colors. Use export to share it with friends.
 Özel temayı uygula	Apply custom theme
 Arayüz ölçeği	Interface scale
 Vetra'nın kendi arayüzünü (menüler, sekmeler, ayarlar) büyütür ya da küçültür. Sayfa içeriği etkilenmez; sayfaları büyütmek için Ctrl ve + kullanın.	Enlarges or shrinks Vetra's own interface (menus, tabs, settings). Page content is not affected; use Ctrl and + to zoom pages.
@@ -1361,7 +1155,6 @@ Kalın	Bold
 Daktilo	Typewriter
 Parlak	Glow
 Saat ve tarih	Time and date
-Analog	Analog
 Ana sayfa saati	Home page clock
 Saati göster	Show the clock
 Ana sayfanın ortasında büyük bir saat gösterir.	Shows a large clock in the middle of the home page.
@@ -1369,13 +1162,10 @@ Birine tıklayın, ana sayfada hemen değişir.	Click one; the home page changes
 24 saat biçimi	24-hour format
 Saniyeyi göster	Show seconds
 Tarihi göster	Show the date
-Saatin altına gün ve ay yazılır (analog saatte yoktur).	Day and month are written under the clock (not on the analog clock).
 Cumartesi 17 Aralık	Saturday, December 17
 saat ana sayfa saati tasarım dijital analog 24 saat 12 saat saniye tarih	clock home page clock style digital analog 24 hour 12 hour seconds date
 Güncellemeler	Updates
 Otomatik güncellemeler	Automatic updates
-Otomatik indir ve hazırla	Download and prepare automatically
-Yalnızca bildir	Notify only
 Yeni sürüm var: Vetra {0}.	A new version is available: Vetra {0}.
 Vetra {0} hazır.	Vetra {0} is ready.
 Yeniden başlat ve güncelle	Restart and update
@@ -1383,7 +1173,6 @@ Sonra	Later
 Bu sürümü atla	Skip this version
 Güncelleme başlatılamadı.	Could not start the update.
 güncelleme otomatik güncellemeler yeni sürüm indir bildir kapalı sürüm denetimi	update automatic updates new version download notify off version check
-• GitHub (Erne16/vetra): Otomatik güncellemeler açıksa en az 12 saatte bir yeni sürüm sorulur. Mutlak Sessizlik Modu'nda ve gizli pencerede sorulmaz; Ayarlar'dan kapatılabilir.\n	• GitHub (Erne16/vetra): when automatic updates are on, a new version is asked about at most every 12 hours. Not asked in Absolute Silent Mode or private windows; can be turned off in Settings.\n
 
 Tek dosya web sayfası (MHTML) (*.mhtml)|*.mhtml|Yalnızca HTML (*.html)|*.html	Single-file web page (MHTML) (*.mhtml)|*.mhtml|HTML only (*.html)|*.html
 Sayfa kaydedildi: {0}	Page saved: {0}
@@ -1394,13 +1183,7 @@ Eşitlenen yer imleri	Synced bookmarks
 Tarayıcıdan yer imi al	Import bookmarks from browser
 Bulunan profillerden almak istediklerinizi seçin. Yalnızca yer imleri okunur; şifrelere ve çerezlere dokunulmaz.	Select the detected profiles to import from. Only bookmarks are read; passwords and cookies are never touched.
 {0} ({1}) — {2} yer imi	{0} ({1}) — {2} bookmarks
-{0} — Çerezler ve depolama	{0} — Cookies & storage
-Site depolama (localStorage)	Site storage (localStorage)
-Çerezlerde ve depolamada ara	Search cookies and storage
-{0} anahtar	{0} keys
-Bu sitede localStorage kaydı yok.	No localStorage entries for this site.
 {0} karakter	{0} chars
-Çerezler ve depolama…	Cookies & storage…
 Hesaplanan SHA-256 özeti	Computed SHA-256 hash
 Hesaplanıyor…	Computing…
 Hesaplanamadı: {0}	Could not compute: {0}
@@ -1408,16 +1191,13 @@ Hesaplanamadı: {0}	Could not compute: {0}
 Sayfayı yenile	Reload page
 Uygulandı. Açık sayfalarda geçerli olması için sayfayı yenileyin.	Applied. Reload open pages for it to take effect there.
 “{0}” yüklendi. Açık sayfalarda çalışması için sayfayı yenileyin.	“{0}” was installed. Reload open pages for it to work on them.
-İçe aktarılacak başka tarayıcı bulunamadı.	No other browser was found to import from.
 Başka tarayıcıdan al	Import from another browser
-Nelerin, hangi profillerden alınacağını seçin. Her şey bu bilgisayarda kalır; şifrelere ve çerezlere dokunulmaz.	Choose what to import and from which profiles. Everything stays on this computer; passwords and cookies are not touched.
 Alınıyor…	Importing…
 {0} yer imi eklendi.	{0} bookmarks added.
 {0} geçmiş kaydı eklendi.	{0} history entries added.
 Okunamayan: {0}. O tarayıcıyı kapatıp yeniden deneyin.	Could not read: {0}. Close that browser and try again.
 Başka tarayıcıdan yer imi ve geçmiş al…	Import bookmarks and history from another browser…
 Koruma bu sitede kapalı. Açmak için tıklayın.	Protection is off on this site. Click to turn it on.
-Kalkan bu sitede tamamen kapalı. Site yine de uyarı gösteriyorsa bunu kendi verilerinde saklıyor olabilir: aşağıdaki Çerezler ve depolama düğmesinden silin.	The shield is completely off on this site. If the site still shows a warning, it may have stored it in its own data: delete it with the Cookies and storage button below.
 Yeniden indir	Download again
 Diğer işlemler	More actions
 Dosyayı doğrula (SHA-256)	Verify file (SHA-256)
@@ -1432,21 +1212,14 @@ Yeniden indirmek için açık bir sekme gerekli.	An open tab is needed to downlo
 İndirme başlamadı: site yanıt vermiyor ya da bağlantının süresi dolmuş.	Download did not start: the site is not responding or the link has expired.
 Sustur	Mute
 Tümünü sil	Delete all
-Varsayılana sıfırla	Reset to defaults
 Doldur	Fill
-Okuma listesine ve çevrimdışı arşive eklendi.	Added to the reading list and offline archive.
 Ekran görüntüsü alınamadı.	Could not take the screenshot.
 İndirilen pakette Vetra.exe bulunamadı.	Vetra.exe was not found in the downloaded package.
-Web motoru (CEF) başlatılamadı:\n\n	The web engine (CEF) could not start:\n\n
 İndiriliyor: {0}	Downloading: {0}
 Dosya silinemedi: başka bir program kullanıyor olabilir.	The file could not be deleted: another program may be using it.
 Okuma listesine eklendi.	Added to the reading list.
 Bir daha sorma	Don't ask again
 Ara ya da adres yaz	Search or type an address
-İptal edilen sertifikalar listesi: {0}	Revoked certificates list: {0}
-{0} sitesinin güvenlik sertifikası iptal edilmiş. Karşınızdaki, sitenin kendisi olmayabilir; Vetra bu bağlantıyı açmadı.	The security certificate of {0} has been revoked. You may not be talking to the real site; Vetra did not open this connection.
-• clients2.google.com ve yönlendirdiği Google indirme sunucuları: yalnızca iptal edilmiş güvenlik sertifikalarının listesi için günde bir (aynı ayardan kapatılabilir).\n	• clients2.google.com and the Google download servers it redirects to: only for the list of revoked security certificates, once a day (can be turned off with the same setting).\n
-• accounts.google.com: yalnızca Google hesabınız açıkken, motor oturum anahtarını yenilemek için (Vetra açık kaldıkça, Google sekmesi olmasa da).\n	• accounts.google.com: only while you are signed in to Google, when the engine renews the session key (as long as Vetra is open, even without a Google tab).\n
 2 saat	2 hours
 4 saat	4 hours
 Seçilen süre boyunca arka planda duran (ses çalmayan) sekmeler kapatılıp belleği geri verilir; dönünce sayfa yeniden yüklenir ve kaldığınız yere kaydırılır. Yazısı gönderilmemiş ya da videosu yarıda kalan sekme uyutulmaz.	Tabs left in the background for the selected time (with no audio playing) are closed to free memory; when you return, the page reloads and scrolls to where you were. Tabs with unsent text or a half-watched video are never put to sleep.
@@ -1469,8 +1242,6 @@ Vetra {0} indi, kuruluma hazırlanıyor…	Vetra {0} is downloaded, preparing to
 Vetra {0} hazır. Şimdi yeniden başlatın ya da Vetra'yı kapatınca kendiliğinden kurulsun.	Vetra {0} is ready. Restart now, or let it install by itself when you close Vetra.
 Güncelleme yapılamadı: {0}	Could not update: {0}
 Yeniden başlat ve kur	Restart and install
-Yeni sürüm: {0} (şu an {1}). İmza doğrulandı.{2}\n\nŞimdi indirilsin mi? İnerken Vetra'yı kullanabilirsiniz; bitince yeniden başlatmanız yeter.	New version: {0} (you have {1}). Signature verified.{2}\n\nDownload it now? You can keep using Vetra while it downloads; then just restart.
-Yeni sürüm: {0} (şu an {1}). İmza doğrulandı.{2}\n\nŞimdi indirilsin mi? Bitince Vetra kapanır ve kurulum penceresi açılır.	New version: {0} (you have {1}). Signature verified.{2}\n\nDownload it now? When it finishes, Vetra closes and the setup window opens.
 Güncelleme indirme ilerlemesi	Update download progress
 Bağlantı yanıt vermiyor.	The connection is not responding.
 İndirme yarıda kesildi.	The download was interrupted.
@@ -1489,7 +1260,6 @@ Ekran kartını devre dışı bırak	Turn off the graphics card
 Yalnızca sayfalarda siyah ekran ya da titreme görüyorsanız açın. Açıkken bazı videolar oynamaz. Vetra yeniden başlayınca geçerli olur.	Turn on only if pages flicker or go black. Some videos won't play while this is on. Takes effect after a restart.
 Korumalı video ve müzik	Protected video and music
 Bazı film ve müzik siteleri için gereken Google parçasını indirir (yaklaşık 23 MB). Netflix gibi siteler yine açılmayabilir, çünkü yalnızca Google'ın onayladığı tarayıcılarda çalışırlar. Kapatınca parça silinir.	Downloads the Google component some film and music sites need (about 23 MB). Sites like Netflix may still not work, because they only run in browsers approved by Google. Turning this off deletes the component.
-{0} korumalı yayın kullanıyor, Vetra'da açılmayabilir. Verdiğimiz rahatsızlık için özür dileriz. Lütfen başka bir tarayıcıdan ya da kendi uygulamasından açın.	{0} uses protected streaming and may not play in Vetra. We're sorry for the inconvenience. Please open it in another browser or in its own app.
 Kısayollar ve ek kodlar	Shortcuts and custom code
 Kendi kodlarınız	Your own code
 Kendi kodlarınız…	Your own code…
@@ -1514,21 +1284,13 @@ Bağlantılardaki izleme eklerini temizle	Remove tracking tags from links
 Bağlantıların sonuna sizi izlemek için eklenen kodları siler.	Removes the codes added to links to track you.
 Sitelere "verilerimi satma" de	Tell sites "don't sell my data"
 Her siteye verilerinizin satılmasını istemediğiniz bildirilir. Bazı ülkelerde siteler buna uymak zorundadır.	Every site is told that you don't want your data sold. In some countries they must respect it.
-Açık oturumlarımı koru	Protect my signed-in sessions
-Giriş yaptığınız sitelerin bilgileri Vetra kapanınca kilitli bir dosyada saklanır; dosyayı çalan biri hesaplarınıza giremez. Siz yine giriş yapmış kalırsınız. Google hesabının bilgisi bilgisayarınızın kendi korumasında kalabilir. Vetra yeniden başlayınca geçerli olur.	When Vetra closes, the details of the sites you are signed in to are kept in a locked file; someone who steals it can't get into your accounts. You stay signed in. Google account details may stay under your computer's own protection. Takes effect after a restart.
 Hırsız yazılımlara tuzak kur	Set a trap for data-stealing software
 Hangi reklamların engelleneceğini belirleyen listeler.	The lists that decide which ads are blocked.
-Reklam listeleri haftada bir easylist.to adresinden, güvenilmeyen sitelerin listesi günde bir Google'dan indirilir. Kapatırsanız yalnızca aşağıdaki düğmeyle güncellenirler.	Ad lists are downloaded weekly from easylist.to, and the list of sites that are no longer trusted daily from Google. If you turn this off, they are only updated with the button below.
-Türkiye'deki sitelerin reklamlarını engeller. Listeyi indirmek için bir kez "Güncelle"ye basın.	Blocks ads on Turkish sites. Press "Update" once to download the list.
-"Çerezleri kabul edin" pencerelerini gizler. Bazı sitelerde sayfa düzenini bozabilir.	Hides "accept cookies" windows. May break the layout of some sites.
 Bu sitelerde reklamlar engellenmez.	Ads are not blocked on these sites.
 Kodları çalıştırılmayan siteler	Sites whose code doesn't run
-Bu sitelerin kodları (JavaScript) çalıştırılmaz; sayfaların bir kısmı çalışmayabilir.	The code (JavaScript) of these sites is not run; parts of the pages may not work.
 Bu siteler açık renkli olsa da koyu gösterilir.	These sites are shown dark even if they are light.
 Mutlak sessizlik modu	Absolute silence mode
 Açıkken Vetra siz bir düğmeye basmadıkça internete kendiliğinden bağlanmaz. Reklam listeleri, uzantılar ve Vetra güncellenmez; arama önerileri ve kendiliğinden çeviri durur. Gezdiğiniz siteler etkilenmez.	While on, Vetra never connects to the internet by itself; only when you press a button. Ad lists, extensions and Vetra are not updated, and search suggestions and automatic translation stop. The sites you visit are not affected.
-Girdiğim siteleri sağlayıcımdan gizle	Hide the sites I visit from my provider
-Site adları şifreli sorulur; internet sağlayıcınızın hangi sitelere girdiğinizi görmesi zorlaşır. Vetra yeniden başlayınca geçerli olur.	Site names are looked up in encrypted form, which makes it harder for your internet provider to see where you go. Takes effect after a restart.
 Adres geçersiz. Örnek: https://dns.quad9.net/dns-query	Invalid address. Example: https://dns.quad9.net/dns-query
 Adresleri soracak hizmet	Service that looks up addresses
 Kendi hizmet adresim	My own service address
@@ -1545,9 +1307,7 @@ Başka bilgisayarla eşitle	Sync with another computer
 Eşitlemek için önce şifrelerin kilidini açın.	Unlock your passwords first to sync.
 Öbür bilgisayarda da açılabilmesi için önce bir ana parola ekleyin.	Add a master password first so it can be opened on the other computer.
 Bu klasördeki şifreler başka bir ana parolayla kaydedilmiş. İki bilgisayarda aynı şifreleri kullanmak için birinde yedek alıp öbüründe açın.	The passwords in this folder were saved with a different master password. To use the same passwords on both computers, make a backup on one and open it on the other.
-Kısa açıklama ve bilmeniz gereken sınırlar.	A short explanation and the limits you should know.
 Şifreleriniz yalnızca bu bilgisayarda, kilitli bir dosyada durur; hiçbir sunucuya gönderilmez. Dosya çalınsa bile kilidi açılmadan okunamaz.\n\nSınır: bilgisayarınıza zararlı bir program girerse, kilit açıkken şifrelerinizi okuyabilir. İşiniz bitince kilitleyin; kırık program, hile ya da şüpheli dosya çalıştırmayın.\n\nMeraklısına: dosya AES-256-GCM ile şifrelenir, anahtar ana paroladan Argon2id ile üretilir.	Your passwords are kept only on this computer, in a locked file; they are never sent to a server. Even if the file is stolen it can't be read without unlocking it.\n\nLimit: if a harmful program gets into your computer, it could read your passwords while they are unlocked. Lock them when you are done, and don't run cracked programs, cheats or suspicious files.\n\nFor the curious: the file is encrypted with AES-256-GCM, and the key is derived from the master password with Argon2id.
-Büyüklüğünü sizin değiştirdiğiniz siteler.	Sites whose size you have changed.
 Program açabilen siteler	Sites that can open programs
 Bu siteler sormadan bilgisayarınızdaki bir programı açabilir.	These sites can open a program on your computer without asking.
 Büyük dosyalar parçalara bölünüp aynı anda indirilir. Yarım kalan indirme sonra kaldığı yerden sürer.	Large files are split and downloaded at the same time. Interrupted downloads continue where they stopped.
@@ -1559,14 +1319,11 @@ Saniyede 1 MB	1 MB per second
 Saniyede 2 MB	2 MB per second
 Saniyede 5 MB	5 MB per second
 Saniyede 10 MB	10 MB per second
-Otomatik: yeni sürüm arka planda iner, siz onaylayınca ya da Vetra kapanırken kurulur. Yalnızca bildir: indirmeden haber verir. Kapalı: hiç bakılmaz. Mutlak sessizlik modunda da bakılmaz.	Automatic: the new version downloads in the background and is installed when you agree or when Vetra closes. Notify only: tells you without downloading. Off: never checks. It also doesn't check in absolute silence mode.
 Sayfaları açan parça.	The part that displays pages.
-Web motoru başlatılamadı.	The web engine could not start.
 Ayrı hesap sekmeleri	Separate account tabs
 Ayrı hesaplar	Separate accounts
 Aynı sitede iki ayrı hesabı aynı anda açık tutmanızı sağlar. Yeni sekme düğmesine sağ tıklayınca açılır.	Lets you stay signed in to two accounts on the same site. Right-click the new tab button to open one.
 Notlar yalnızca bu bilgisayarda durur.	Notes are kept only on this computer.
-Kapalıysa öğleden önce ve sonra ayrı gösterilir.	If off, morning and afternoon are shown separately.
 Sürükleyerek değiştirdiğiniz genişliği ilk hâline döndürür.	Returns the width you changed by dragging to its original size.
 Reklam engelleme, veri temizleme ve listeler	Ad blocking, clearing data and lists
 Kayıtlı şifreler, adres bilgileri ve eşitleme	Saved passwords, address details and sync
@@ -1576,7 +1333,6 @@ Henüz kurulmadı.	Not set up yet.
 Kilitli.	Locked.
 Bunu kapatırsanız şifrelerinize giremezsiniz, çünkü ana parolanız yok. Önce Şifreler sayfasındaki Seçenekler'den ana parola ekleyin.	If you turn this off you can't get into your passwords, because you have no master password. Add one first under Options on the Passwords page.
 Önce ana parolanızla şifrelerin kilidini açın, sonra bu ayarı yeniden deneyin.	Unlock your passwords with the master password first, then try this setting again.
-Oturum bilgilerinizin durduğu dosya açılamadı. Dosyaya dokunulmadı; bu sefer girdiğiniz hesaplar kaydedilmeyecek.	The file with your signed-in sessions couldn't be opened. It was left untouched; sign-ins from this session won't be saved.
 Verilerimi de sil (geçmiş, yer imleri, ayarlar ve kayıtlı şifreler). Geri alınamaz.	Also delete my data (history, bookmarks, settings and saved passwords). This can't be undone.
 Şifreleri kilitle	Lock passwords
 Şifreler kilitlendi.	Passwords locked.
@@ -1604,7 +1360,6 @@ Dikkat: bağlantı güvenli değil	Careful: connection is not secure
 {0} güvenli bağlantıyla açılamadı. Site bunu desteklemiyor ya da o an erişilemiyor olabilir.	{0} could not be opened securely. The site may not support it or may be unreachable.
 Güvenli olmadan devam ederseniz, bu sayfada yazdıklarınızı aynı ağdaki başkaları okuyabilir ya da değiştirebilir.	If you continue without security, others on the same network can read or change what you type on this page.
 Yine de devam et	Continue anyway
-Sitelerin cihazınızı tanımasını zorlaştırır.	Makes it harder for sites to recognise your device.
 Ev ağındaki adresimi gizle	Hide my home network address
 Uzantı klasörünü seçin	Choose the extension folder
 Seçtiğiniz klasörde bir uzantı yok.	The folder you chose doesn't contain an extension.
@@ -1616,7 +1371,6 @@ Aradığınız hesap bulunamadı.	No matching account.
 Kullanıcı adını kopyala	Copy username
 Doğrulama kodu	Sign-in code
 Siteyi aç	Open site
-Kopyaladığınız şifre 20 saniye sonra panodan silinir.	A copied password is cleared from the clipboard after 20 seconds.
 Bu şifreyi sil	Delete this password
 Henüz kayıtlı şifre yok	No saved passwords yet
 Bir siteye giriş yaptığınızda Vetra şifreyi kaydetmeyi önerir. Şifreleriniz başka bir tarayıcıdaysa buraya taşıyabilirsiniz.	Vetra offers to save the password when you sign in to a site. If your passwords are in another browser, you can move them here.
@@ -1660,8 +1414,6 @@ Yedeği açarken yazacağınız bir parola belirleyin (en az 8 karakter). Bu par
 Yedek kaydedildi. Açmak için ana parolanız gerekir.	Backup saved. You need your master password to open it.
 Yedek kaydedildi. Açmak için az önce belirlediğiniz parola gerekir.	Backup saved. You need the password you just set to open it.
 Başka tarayıcıların okuyabilmesi için şifreleriniz korumasız bir dosyaya yazılır. Bu dosyayı açan herkes hepsini görür.\n\n	Your passwords are written to an unprotected file so other browsers can read it. Anyone who opens this file sees them all.\n\n
-Dosyayı diğer tarayıcıya aktardıktan sonra hemen silin.\n\nDevam edilsin mi?	Delete the file right after moving it to the other browser.\n\nContinue?
-Başka tarayıcıya aktar	Move to another browser
 Şifrelerinizi dosyaya yazmak için ana parolanız gerekir.	Your master password is needed to write your passwords to a file.
 Vetra: şifrelerinizi dosyaya yazmak için PIN'inizi girin.	Vetra: enter your PIN to write your passwords to a file.
 Şifre dosyasını kaydet	Save password file
@@ -1846,7 +1598,469 @@ Bitwarden gibi başka bir şifre uygulamanız varsa kapatın, ikisi karışmaz. 
 Vetra'nın şifrelerini kullanma…	Stop using Vetra's passwords…
 Vetra'nın şifrelerini kullanma	Stop using Vetra's passwords
 Vetra'nın şifrelerini yeniden kullan	Use Vetra's passwords again
-Vetra artık şifre kaydetmeyi ve doldurmayı önermez, anahtar düğmesi gizlenir. Kayıtlı şifreleriniz silinmez. Ayarlar > Şifreler ve doldurma'dan yeniden açabilirsiniz.\n\nKapatılsın mı?	Vetra will no longer offer to save or fill passwords, and the key button is hidden. Your saved passwords are not deleted. You can turn it back on in Settings > Passwords & autofill.\n\nTurn it off?
+Vetra artık şifre kaydetmeyi ve doldurmayı önermez, anahtar düğmesi gizlenir. Kayıtlı şifreleriniz silinmez. Ayarlar > Şifreler'den yeniden açabilirsiniz.\n\nKapatılsın mı?	Vetra will no longer offer to save or fill passwords, and the key button is hidden. Your saved passwords are not deleted. You can turn it back on in Settings > Passwords.\n\nTurn it off?
 Vetra'nın şifrelerini kullanmak istemiyorum	I don't want to use Vetra's passwords
 Bitwarden gibi başka bir uygulamanız varsa işaretleyin, ikisi karışmaz. Sonra Ayarlar'dan açabilirsiniz.	Tick this if you use another app such as Bitwarden, so the two don't get in each other's way. You can turn it on later in Settings.
-Vetra şifrelerinize karışmaz. Fikriniz değişirse Ayarlar > Şifreler ve doldurma'dan açabilirsiniz.	Vetra stays out of your passwords. If you change your mind, turn it on in Settings > Passwords & autofill.
+Vetra şifrelerinize karışmaz. Fikriniz değişirse Ayarlar > Şifreler'den açabilirsiniz.	Vetra stays out of your passwords. If you change your mind, turn it on in Settings > Passwords.
+Ana sayfa kutuları	New tab boxes
+Yapılacaklar	To-do
+Notlarım	My notes
+Takvim	Calendar
+Hava durumu	Weather
+İşaretleyip bitirdiğiniz kısa bir liste.	A short list you tick off as you go.
+Hızlı notlarınızın sonuncuları.	Your latest quick notes.
+Bu ayın günleri.	The days of this month.
+Yazdığınız şehir Open-Meteo adlı hizmete gönderilir. Yalnızca siz basınca yenilenir.	The city you type is sent to a service called Open-Meteo. It updates only when you press the button.
+Yeni iş ekle	Add a task
+Bitenleri sil	Remove finished
+Henüz notunuz yok.	You have no notes yet.
+Hepsi	All
+Şehir ya da ilçe	City or town
+Bakılıyor…	Checking…
+Yazdığınız yer Open-Meteo adlı hizmete gönderilir. Yalnızca siz basınca bağlanılır.	The place you type is sent to a service called Open-Meteo. Vetra connects only when you press the button.
+Bilgi eski. Yenile'ye basın.	This is out of date. Press Reload.
+Şehri değiştir	Change city
+Veri: Open-Meteo.com	Weather data by Open-Meteo.com
+Açık hava	Clear
+Parçalı bulutlu	Partly cloudy
+Bulutlu	Cloudy
+Sisli	Foggy
+Çiseleyen yağmur	Drizzle
+Yağmurlu	Rain
+Karlı	Snow
+Sağanak yağmur	Rain showers
+Kar sağanağı	Snow showers
+Gök gürültülü	Thunderstorm
+Bilinmiyor	Unknown
+Bu adda bir yer bulunamadı.	No place with that name was found.
+Hava durumu okunamadı. Biraz sonra yeniden deneyin.	The weather could not be read. Try again in a little while.
+Liste dolu. Önce bitenleri silin.	The list is full. Remove the finished ones first.
+Karşılama	Greeting
+Saat	Clock
+Geri sayım	Countdown
+Odak süresi	Focus time
+Son kapatılanlar	Recently closed
+Sade	Simple
+Günlük	Daily
+Odak	Focus
+Yalnızca arama	Search only
+Günün özeti	Your day
+İş ve süre	Tasks and time
+Hazır düzenler	Ready layouts
+Önceki düzene dön	Back to previous layout
+Temanın rengi	Theme color
+Her gün başka bir manzara	A new view every day
+Kendi fotoğrafımı kullan	Use my own photo
+Sayfada görünsün	Show on the page
+Size nasıl seslenelim?	What should we call you?
+Adınız (isteğe bağlı)	Your name (optional)
+Kutular	Boxes
+Kutuları başlığından, kısayolları üstünden tutup sürükleyerek sıralayabilirsiniz.	Drag boxes by their title, and shortcuts themselves, to put them in order.
+Boyut	Size
+Küçük	Small
+Orta	Medium
+Büyük	Large
+Bütün ayarlar	All settings
+Bu pencerede kapattığınız sekmeler burada durur.	Tabs you close in this window appear here.
+Okuma listeniz boş.	Your reading list is empty.
+Neyi bekliyorsunuz?	What are you waiting for?
+Tarih	Date
+gün kaldı	days left
+gün geçti	days ago
+Durdur	Stop
+25 dakika çalış	Work for 25 minutes
+50 dakika çalış	Work for 50 minutes
+5 dakika mola	Take a 5 minute break
+Süre doldu. Biraz dinlenin.	Time is up. Take a short rest.
+Seçtiğiniz güne kaç gün kaldığı.	How many days are left until the day you choose.
+Seçtiğiniz süre bitince Vetra haber verir.	Vetra tells you when the time you chose is up.
+Yanlışlıkla kapattığınız sekmeyi geri açın.	Reopen a tab you closed by mistake.
+Sonra okumak için ayırdığınız sayfalar.	Pages you saved to read later.
+Ana sayfa için fotoğraf seçin	Choose a photo for the new tab page
+Adını değiştir…	Rename…
+Ana sayfada sabitle	Pin to this page
+Kısayolu düzenle	Edit shortcut
+{0} sitenin simgesini getir	Get icons for {0} sites
+Simgeler geliyor: {0} / {1}	Getting icons: {0} / {1}
+Eksik site simgelerini getir	Get missing site icons
+Site simgelerini getir	Get site icons
+Her siteye bağlanıp yalnızca simgesi istenir. Simgeler şifrelerinizle birlikte kilitli durur.	Vetra connects to each site and asks only for its icon. The icons stay locked together with your passwords.
+Örnek: Tatil	For example: Holiday
+Başlat	Start
+Süre doldu.	Time is up.
+Bugün ne yapacaksınız?	What will you do today?
+Yazıp Enter'a basın	Type and press Enter
+Yeni	New
+Düzen	Layout
+Benim düzenim	My layout
+Şu an bunu kullanıyorsunuz	You are using it now
+Sakladığınız hâle geçin	Switch to what you saved
+Sayfayı beğendiğiniz hâle getirip saklayın, sonra tek dokunuşla dönün.	Set the page up the way you like and save it, then come back with one click.
+Şimdiki hâli onun yerine sakla	Save the current page instead
+Şimdiki hâli sakla	Save the current page
+Rengi fotoğraftan al	Take the color from the photo
+Bu renk Vetra'nın her yerinde kullanılır.	This color is used everywhere in Vetra.
+Salı	Tuesday
+Kısayollar	Shortcuts
+Adları görünsün	Show names
+Görünecek kutular	Boxes to show
+Kutuların görünümü	Box style
+Sonucu görmek için yukarıdan bir kutu açın.	Turn on a box above to see the result.
+Buzlu cam	Frosted glass
+Düz	Solid
+Çerçeve	Outline
+Saydam	Clear
+Yumuşak	Soft
+Gizlilik	Privacy
+Bağlantı	Connection
+Kenar çubuğu	Sidebar
+Hakkında	About
+Açılış	Startup
+Gezinme	Browsing
+Video ve müzik	Video and music
+Reklamlar ve izleyiciler	Ads and trackers
+Siteler sizi tanımasın	Keep sites from recognizing you
+Güvenli gezinme	Safe browsing
+Hesaplarınızı koruyun	Protect your accounts
+Siteye özel seçimler	Choices for single sites
+Ayrıntılar	Details
+Kendi temanızı yapın	Make your own theme
+Üç renk seçin, geri kalan tonlar kendiliğinden bulunur.	Pick three colors; the other shades are found for you.
+Sekme çubuğu	Tab bar
+Kullanılmayan sekmeler	Unused tabs
+Karşılama ve saat	Greeting and clock
+Sayfanın kalanı	The rest of the page
+Vetra nasıl açılsın, nerede arasın, nasıl gezilsin	How Vetra starts, searches and browses
+Reklamlar, izleyiciler ve sildikleriniz	Ads, trackers and what gets deleted
+Siteler kameranızı, konumunuzu ve bildirimleri ne zaman kullanabilsin	When sites may use your camera, location and notifications
+Dosyalar nereye insin, ne kadar hızlı insin	Where files are saved and how fast they download
+Sürüm, güncellemeler ve Vetra'nın kurduğu bağlantılar	Version, updates and the connections Vetra makes
+Hesaplarınız, adres bilgileriniz ve eşitleme	Your accounts, address details and sync
+Vetra'nın renkleri, düzeni ve düğmeleri	Vetra's colors, layout and buttons
+Vetra'ya eklediğiniz küçük programlar	Small programs you add to Vetra
+Yabancı dildeki sayfalar	Pages in other languages
+Vetra internete ne zaman ve nasıl bağlansın	When and how Vetra connects to the internet
+Sekmelerin duruşu, uyuması ve grupları	How tabs look, sleep and group
+Sağdaki çubuk, yan sayfalar ve hızlı notlar	The right bar, side pages and quick notes
+Yeni sekme açınca gördüğünüz sayfa	The page you see when you open a new tab
+Kapattığınız sekmelerle devam edebilir ya da boş bir sayfayla başlayabilirsiniz.	Continue with the tabs you closed, or start with an empty page.
+Sayfalar bu boyda açılır. Bir sitede değiştirirseniz o site kendi boyunu hatırlar.	Pages open at this size. If you change it on a site, that site remembers its own size.
+Alt tuşuyla bir bağlantıya tıklayınca sayfa küçük bir pencerede açılır.	Hold Alt and click a link to open the page in a small window.
+Sağ tuşla sürükleyin: sola geri, sağa ileri, aşağı yeni sekme.	Drag with the right button: left goes back, right goes forward, down opens a new tab.
+Hangi tuşun ne yapacağını seçin.	Choose what each key does.
+Bazı film ve müzik siteleri için Google'ın bir parçasını indirir (yaklaşık 23 MB). Netflix gibi siteler yine açılmayabilir.	Downloads a Google component that some film and music sites need (about 23 MB). Sites like Netflix may still not work.
+Sayfalardaki reklamları ve sizi izleyen kodları durdurur.	Stops ads on pages and the code that tracks you.
+Açık sayfalarda, sayfayı yenileyince geçerli olur.	On open pages, this takes effect when you reload the page.
+Başka siteler hangi sayfada olduğunuzu öğrenemez. Bazı sitelerde resim ya da video açılmayabilir.	Other sites cannot learn which page you are on. Pictures or videos may not open on some sites.
+Bazı ülkelerde siteler buna uymak zorundadır.	In some countries sites must respect this.
+Siz tıklamadan açılan pencereler durdurulur, isterseniz izin verirsiniz.	Windows that open without your click are stopped; you can allow them if you want.
+Birine tıklayın, Vetra hemen o renklere bürünür.	Click one and Vetra takes on those colors right away.
+Adres çubuğunun altında hep görünür.	Always visible under the address bar.
+Menüleri, sekmeleri ve ayarları büyütür ya da küçültür. Sayfalar etkilenmez.	Makes menus, tabs and settings larger or smaller. Pages are not affected.
+Pencereler ve geçişler yumuşak hareket eder.	Windows and transitions move smoothly.
+Sekmeler üstte değil, solda alt alta durur.	Tabs are stacked on the left instead of the top.
+Bir sekme en çok bu kadar genişler.	A tab grows no wider than this.
+Bu kadar süre bakılmayan sekme uyur.	A tab sleeps after this long without being looked at.
+Müzik ya da mesajlaşma gibi hep açık kalsın istedikleriniz.	Sites you want to keep open, like music or messaging.
+Temanızın renkleriyle çizilir.	Drawn in your theme's colors.
+Yazılar daha rahat okunur.	Makes text easier to read.
+Bilgisayarınkine uy	Match my computer
+Gece	Night
+Daha az göster	Show fewer
+Bütün temaları göster ({0})	Show all themes ({0})
+Ana sayfanın önizlemesi	Preview of the new tab page
+{0} ile ara ya da adres yaz	Search with {0} or type an address
+Sayfa boş. Aşağıdan bir şeyler açın.	The page is empty. Turn something on below.
+İyi geceler	Good night
+Günaydın	Good morning
+İyi günler	Good afternoon
+İyi akşamlar	Good evening
+Ana sayfayı aç	Open the page
+Sakladığınız hâl	The page you saved
+Şimdiki hâli “Benim düzenim” olarak sakla	Save the current page as “My layout”
+Her gün başka	New every day
+Düğmeler ve takvimdeki gün, arka plandaki fotoğrafın rengine bürünür.	Buttons and the day in the calendar take the color of the background photo.
+İsteğe bağlı. Adınız yalnızca bu bilgisayarda durur.	Optional. Your name stays on this computer only.
+Fotoğraf üstünde en rahat okunan buzlu camdır.	Frosted glass is the easiest to read on a photo.
+Simgelerin biçimi	Icon shape
+Kapalıyken yalnızca simgeler görünür.	When off, only the icons are shown.
+Ana sayfadaki her şeyin büyüklüğü.	The size of everything on the page.
+Seçili	Selected
+Saate göre “Günaydın” der, özel günleri kutlar.	Says “Good morning” by the time of day and marks special days.
+Sayfanın ortasında büyük bir saat.	A large clock in the middle of the page.
+Eklediğiniz siteler ve “Site ekle” kutucuğu.	The sites you added and the “Add site” tile.
+Bu bilgisayardaki geçmişten bulunur. Gizli pencerede görünmez.	Found from the history on this computer. Not shown in private windows.
+Gizlilik notu ve engellenen reklam sayısı.	The privacy note and the number of blocked ads.
+Bugün ve bu ayın günleri.	Today and the days of this month.
+Yalnızca siz basınca yenilenir. Şehriniz Open-Meteo'ya gider.	Updates only when you press the button. Your city is sent to Open-Meteo.
+Seçtiğiniz süre bitince haber verir.	Tells you when the time you chose is up.
+Kapattığınız sekmeyi geri açın.	Reopen a tab you closed.
+Sonra okumak için ayırdıklarınız.	What you saved to read later.
+Vetra'nın dili. Vetra yeniden açılınca değişir.	Vetra's language. Changes when Vetra is reopened.
+Varsayılan değilse hatırlat	Remind me if it isn't the default
+Bağlantılar başka bir tarayıcıda açılıyorsa Vetra açılışta bir kez sorar.	If links open in another browser, Vetra asks once when it starts.
+Arama motorunuz	Your search engine
+Adres çubuğuna yazdığınız sözcükler burada aranır.	Words you type in the address bar are searched here.
+Sayfaların büyüklüğü	Page size
+Videoyu küçük pencerede izleme	Watch videos in a small window
+Videoların üstünde bir düğme çıkar. Basınca video küçük bir pencerede, öbür programların üstünde oynar. Kısayolu Alt ve P.	A button appears on videos. Press it to play the video in a small window on top of other programs. Shortcut: Alt and P.
+Sorun giderme ve uzman ayarları	Troubleshooting and expert settings
+Siyah ekranı ve titremeyi gider	Fix black screens and flickering
+Sayfalar siyah görünüyor ya da titriyorsa açın. Vetra ekran kartını kullanmaz, biraz yavaşlayabilir. Vetra yeniden açılınca geçerli olur.	Turn this on if pages look black or flicker. Vetra stops using the graphics card and may be a little slower. Takes effect when Vetra is reopened.
+Sizi bir siteden öbürüne izlemek için bırakılan kayıtlar engellenir.	Blocks records left behind to follow you from one site to another.
+Reklam engelleme listeleri	Ad blocking lists
+Reklam listeleri haftada bir, güvenilmeyen sitelerin listesi günde bir Google'dan indirilir. Kapatırsanız yalnızca siz aşağıdaki düğmeye basınca yenilenirler.	Ad lists are downloaded once a week, and the list of untrusted sites once a day from Google. If you turn this off, they are updated only when you press the button below.
+Türkçe sitelerin reklamları	Ads on Turkish sites
+Türkiye'deki sitelerin reklamlarını da engeller. Listenin inmesi için bir kez "Güncelle"ye basın.	Also blocks ads on sites in Türkiye. Press "Update" once to download the list.
+Çerez sorularını gizle	Hide cookie questions
+Sitelerin "Çerezleri kabul edin" pencerelerini gizler. Bazı sitelerde sayfanın görünüşü bozulabilir.	Hides "Accept cookies" windows. Some pages may look wrong.
+Bilenler içindir. Her satıra bir kural yazılır: ||reklam.example^ bir adresi engeller, ornek.com##.baslik sayfanın bir parçasını gizler. En çok 2000 satır.	For people who know how. One rule per line: ||reklam.example^ blocks an address, ornek.com##.baslik hides a part of a page. At most 2000 lines.
+Sitelerin sizi ekran kartınız ve yazı tipleriniz gibi bilgilerden tanıması zorlaşır.	Makes it harder for sites to recognize you from details like your graphics card and fonts.
+Siteler bilgisayarınızın evdeki ağ adresini öğrenemez. Görüntülü görüşmeler yine çalışır. Vetra yeniden açılınca geçerli olur.	Sites cannot learn your computer's address on your home network. Video calls still work. Takes effect when Vetra is reopened.
+Dikkat dağıtanları kapat	Close distractions
+Kendiliğinden başlayan videoları ve "Bültenimize katılın" gibi ekranı kaplayan pencereleri kapatır. Bazen işe yarar bir pencere de kapanabilir.	Closes videos that start on their own and windows like "Join our newsletter" that cover the screen. A useful window may sometimes close too.
+Giriş yaptığım siteleri koru	Protect the sites I'm signed in to
+Vetra kapanınca giriş bilgileriniz kilitli bir dosyada durur; dosyayı çalan biri hesaplarınıza giremez. Siz giriş yapmış kalırsınız. Google hesabınızınki bu dosyanın dışında, bilgisayarınızın kendi korumasında kalabilir. Vetra yeniden açılınca geçerli olur.	When Vetra closes, your sign-in details are kept in a locked file; someone who steals it can't get into your accounts. You stay signed in. Your Google account's details may stay outside this file, under your computer's own protection. Takes effect when Vetra is reopened.
+Zararlı programlar şifreleri tarayıcıların klasörlerinde arar. Bilgisayarınızda olmayan Chrome, Edge, Brave, Vivaldi ve Opera'nın yerine sahte dosyalar konur; bir program onları değiştirir ya da silerse uyarılırsınız. Dosyaya yalnızca bakan ya da onu kopyalayan program fark edilmez. Vetra açıkken çalışır; kapatınca sahte dosyalar silinir.	Harmful programs look for passwords in browser folders. Fake files are placed where Chrome, Edge, Brave, Vivaldi and Opera would be if you don't have them; you are warned if a program changes or deletes them. A program that only looks at or copies a file is not noticed. Works while Vetra is open; turning this off deletes the fake files.
+Kayıtlarınızı silin	Delete your records
+Şimdi sil	Delete now
+Seçtikleriniz bu bilgisayardan silinir, geri alınamaz. Giriş bilgilerini silerseniz sitelerden çıkış yapılır.	What you choose is deleted from this computer and cannot be brought back. Deleting sign-in details signs you out of sites.
+Sil…	Delete…
+Giriş bilgileri ve site kayıtları (çerezler)	Sign-in details and site records (cookies)
+Geçici dosyalar	Temporary files
+Gezdiğiniz sayfalar (geçmiş)	Pages you visited (history)
+Açık sekmeleriniz de saklanmaz; Vetra bir sonraki sefer kaldığı yerden açılamaz.	Your open tabs aren't kept either; next time Vetra cannot continue where you left off.
+Bu sitelerin kodları (JavaScript) durdurulur. Yazılar görünür ama düğmelerin çoğu çalışmaz.	Code (JavaScript) on these sites is stopped. Text is shown, but most buttons won't work.
+Kapatınca unutulan siteler	Sites forgotten when closed
+Sitenin son sekmesini kapatınca oradan çıkış yapılır ve bıraktığı kayıtlar silinir.	When you close a site's last tab, you are signed out and the records it left are deleted.
+Hep koyu gösterilen siteler	Sites always shown dark
+Vetra'nın rengi	Vetra's color
+Düğmeler, seçili sekme ve açık ayarlar bu renkte görünür.	Buttons, the selected tab and settings that are on use this color.
+Pencerenin ve sayfa kenarlarının rengi. Temanız koyu mu açık mı, bu renk belirler.	The color of the window and page edges. It decides whether your theme is dark or light.
+Üst çubuğun rengi	Top bar color
+Sekmelerin, adres çubuğunun ve yan panellerin rengi.	The color of the tabs, address bar and side panels.
+Geri kalan tonlar bu üç renkten bulunur. Düğmelerin rengini yukarıdan seçin.	The other shades are found from these three colors. Choose the button color above.
+Renk seçtikçe temanız hemen görünür. Bu sayfanın en altından dosyaya kaydedip arkadaşınıza gönderebilirsiniz.	Your theme appears as you pick colors. You can save it to a file at the bottom of this page and send it to a friend.
+Sayfayı çerçeve içinde göster	Show the page in a frame
+Sayfanın çevresinde boşluk kalır, köşeleri yuvarlak olur.	Leaves space around the page and rounds its corners.
+Adres çubuğunun köşeleri nasıl dursun?	How should the corners of the address bar look?
+Üst çubuğun yüksekliği	Top bar height
+Alçak seçerseniz sayfaya daha çok yer kalır.	A low bar leaves more room for the page.
+Vetra'nın yazı ve düğme büyüklüğü	Size of Vetra's text and buttons
+Yazı tipi	Font
+Menülerde, ayarlarda ve ana sayfada kullanılır.	Used in menus, settings and the new tab page.
+Hareketli geçişler	Smooth motion
+Üst çubuktaki düğmeler	Buttons in the top bar
+Adres çubuğunun yanında hangi düğmeler dursun?	Which buttons should be next to the address bar?
+Görünümü saklama	Saving the look
+Görünümü dosyaya kaydet	Save the look to a file
+Renkler, düzen ve ana sayfa tek bir dosyada durur. Başka bir bilgisayarda açıp aynı görünümü kullanabilirsiniz.	Colors, layout and the new tab page are kept in one file. Open it on another computer to use the same look.
+Kaydet…	Save…
+Dosyadan aç…	Open from file…
+Fotoğraf yumuşar, yazılar öne çıkar.	Softens the photo so the text stands out.
+Saatin altına gün ve ay yazılır (kollu saatte yoktur).	Shows the day and month under the clock (not on the clock with hands).
+Açıkken 15:30, kapalıyken 3:30 PM yazar.	On shows 15:30, off shows 3:30 PM.
+Gizlediğiniz siteler	Sites you hid
+Reklam engelleyici eklemeniz gerekmez, Vetra reklamları kendisi engeller. Gizli pencerede uzantılar kapalıdır.	You don't need to add an ad blocker; Vetra blocks ads itself. Extensions are off in private windows.
+Sayfa başka bir dildeyse adres çubuğunda çeviri simgesi çıkar. Çevirince sayfadaki yazılar Google Çeviri'ye gider. “Her zaman çevrilsin” dediğiniz diller kendiliğinden çevrilir.	If a page is in another language, a translate icon appears in the address bar. When you translate, the text on the page is sent to Google Translate. Languages you set to “always translate” are translated on their own.
+Girdiğim siteleri internet şirketimden gizle	Hide the sites I visit from my internet company
+Site adları şifreli sorulur; internet şirketinizin hangi sitelere girdiğinizi görmesi zorlaşır. Vetra yeniden açılınca geçerli olur.	Site names are looked up encrypted, so it is harder for your internet company to see which sites you visit. Takes effect when Vetra is reopened.
+Çoğu kişi boş bırakır. İş yeriniz ya da okulunuz bir adres verdiyse buraya yazın. Örnek: 127.0.0.1:8080 ya da socks5://127.0.0.1:1080. Kullanıcı adı ve parola içeren adresler kabul edilmez. Vetra yeniden açılınca geçerli olur.	Most people leave this empty. If your workplace or school gave you an address, type it here. Example: 127.0.0.1:8080 or socks5://127.0.0.1:1080. Addresses with a user name and password are not accepted. Takes effect when Vetra is reopened.
+Vetra açıldığından beri kendisi hiçbir yere bağlanmadı.	Vetra has not connected anywhere by itself since it was opened.
+Tek tek seçtiğiniz siteler	Sites you chose one by one
+Henüz böyle bir site yok. Bir sitedeyken menüden "Bu sitenin izinleri"ni seçerek ekleyebilirsiniz.	No such site yet. While on a site, choose "This site's permissions" in the menu to add it.
+Büyüklüğünü değiştirdiğiniz siteler	Sites whose size you changed
+Bu siteler seçtiğiniz boyda açılır.	These sites open at the size you chose.
+Bilgisayarınızda program çalıştırabilen dosyaları (.exe gibi) ve güvensiz bağlantıdan gelenleri indirmeden önce sorar.	Asks before downloading files that can run programs on your computer (like .exe) and files from insecure connections.
+Vetra açıldığından beri inenler	Downloaded since Vetra was opened
+Henüz bir şey indirmediniz.	You haven't downloaded anything yet.
+"Kendiliğinden güncelle": yeni sürüm iner, siz onaylayınca ya da Vetra kapanırken kurulur. "Yalnızca haber ver": indirmez, size söyler. Mutlak sessizlik modunda hiç bakılmaz.	"Update by itself": the new version is downloaded and installed when you agree or when Vetra closes. "Only tell me": tells you without downloading. In absolute silence mode Vetra never checks.
+Kendiliğinden güncelle	Update by itself
+Yalnızca haber ver	Only tell me
+Vetra nerelere bağlanır?	Where does Vetra connect?
+Ayarları ilk hâline döndür	Return settings to how they were
+Sekmeleri solda göster	Show tabs on the left
+Soldaki sekmeleri daralt	Narrow the tabs on the left
+Site adları gizlenir, yalnızca simgeleri kalır.	Site names are hidden; only their icons stay.
+Soldaki sekmelerin genişliği	Width of the tabs on the left
+Sekmelerin köşeleri nasıl dursun?	How should the corners of tabs look?
+Uzun süre bakmadığınız sekmeler durur, bilgisayarınız rahatlar. Dönünce sayfa yeniden açılır. Yarım kalan yazınız ya da videonuz varsa uyutulmaz.	Tabs you haven't looked at for a while are paused, which eases the load on your computer. The page reopens when you return. Tabs with unsent text or an unfinished video are not put to sleep.
+Çalışma alanları sekmelerinizi iş, oyun gibi ayrı gruplarda tutar. Sol üstteki düğmeyle ya da Ctrl, Alt ve bir rakamla birinden öbürüne geçersiniz.	Workspaces keep your tabs in separate groups, like work and games. Switch with the button at the top left or with Ctrl, Alt and a number.
+Şu anki çalışma alanı	Current workspace
+Yeni sekmeler burada açılır.	New tabs open here.
+Çalışma alanlarınız	Your workspaces
+Rengini değiştirmek için renkli noktaya tıklayın.	Click the colored dot to change its color.
+İlk hâline döndür	Return to how it was
+Notlarınız ve eklediğiniz siteler pencerenin sağında durur, tek tıkla açılır.	Your notes and the sites you add stay at the right of the window and open with one click.
+Açılan panelin genişliği	Width of the open panel
+Kenar çubuğundan açılan sitelerin ve notların genişliği.	The width of sites and notes opened from the sidebar.
+Kenar çubuğundaki siteler	Sites in the sidebar
+Sitelerin sırasını değiştirin, yenisini ekleyin ya da kaldırın.	Change the order of the sites, add new ones or remove them.
+Sekmeler üstte, köşeler yumuşak.	Tabs on top, soft corners.
+Sekmeler solda, sayfa çerçeve içinde.	Tabs on the left, the page in a frame.
+Solda yalnızca simgeler, adres ortada.	Only icons on the left, the address in the middle.
+Sekmeler üstte, sayfa çerçeve içinde.	Tabs on top, the page in a frame.
+Üst çubuk alçak, sayfaya daha çok yer kalır.	A low top bar leaves more room for the page.
+Düz çizgiler, köşeli düğmeler.	Straight lines, square buttons.
+Renkli kenarlar, köşeli yazılar.	Colored edges, angular text.
+Kitap gibi yazılar, bol boşluk.	Text like in a book, with plenty of space.
+Dergi	Magazine
+Normal (Segoe UI)	Normal (Segoe UI)
+Köşeli (Bahnschrift)	Angular (Bahnschrift)
+Daktilo (Cascadia Mono)	Typewriter (Cascadia Mono)
+Kitap (Georgia)	Book (Georgia)
+Kollu	With hands
+Görünüm kaydedildi.	Look saved.
+Görünüm dosyası aç	Open a look file
+Görünümü kaydet	Save the look
+Görünüm ilk hâline döndü.	The look is back to how it was.
+Bu dosya bir Vetra görünümü değil.	This file is not a Vetra look.
+Nasıl saklandığı ve neye karşı korumadığı.	How they are kept, and what they are not protected against.
+Vetra kullanım bilgilerinizi toplamaz ve hesap istemez.\n\n	Vetra does not collect usage data or ask for an account.\n\n
+Kendiliğinden bağlandığı yerler:\n	Places it connects to by itself:\n
+• GitHub: yeni Vetra sürümü var mı diye, en az 12 saatte bir.\n	• GitHub: to check for a new Vetra version, every 12 hours or more.\n
+• easylist.to, filters.adtidy.org, secure.fanboy.co.nz ve phishing.army: reklam ve sahte site listeleri için haftada bir.\n	• easylist.to, filters.adtidy.org, secure.fanboy.co.nz and phishing.army: for ad and fake site lists, once a week.\n
+• clients2.google.com ve Google'ın indirme sunucuları: güvenilmeyen sitelerin listesi için günde bir.\n	• clients2.google.com and Google's download servers: for the list of untrusted sites, once a day.\n
+• Uzantı mağazaları (Google, Microsoft): mağazadan eklediğiniz uzantı varsa günde bir. Hangi uzantıları kullandığınızı görürler.\n	• Extension stores (Google, Microsoft): once a day if you added extensions from a store. They can see which extensions you use.\n
+• accounts.google.com: Google hesabınız açıksa, hesabınız kapanmasın diye.\n	• accounts.google.com: if you are signed in to Google, to keep you signed in.\n
+Mutlak sessizlik modu güncellemelerin hepsini durdurur.\n\n	Absolute silence mode stops all of the updates.\n\n
+Yalnızca siz bir şey yapınca bağlandığı yerler:\n	Places it connects to only when you do something:\n
+• Gezdiğiniz siteler ve seçtiğiniz arama motoru. Arama önerileri açıksa, siz yazarken yazdıklarınızı da görür.\n	• The sites you visit and the search engine you chose. If search suggestions are on, it also sees what you type as you type.\n
+• Site adlarını soran hizmet: Ayarlar > Bağlantı'da hangisini seçtiyseniz o.\n	• The service that looks up site names: the one you chose in Settings > Connection.\n
+• Google Çeviri: bir sayfa çevrilince.\n	• Google Translate: when a page is translated.\n
+• Simgeler: ana sayfadaki kısayollar ve şifre listesi için, her simge kendi sitesinden.\n	• Icons: for shortcuts on the new tab page and the password list, each from its own site.\n
+• Open-Meteo: hava durumunu yenilediğinizde. Yazdığınız şehri görür.\n	• Open-Meteo: when you update the weather. It sees the city you typed.\n
+• api.pwnedpasswords.com: şifreleriniz sızmış mı diye baktığınızda. Şifreniz gitmez; ondan üretilen kodun ilk 5 karakteri gider.\n	• api.pwnedpasswords.com: when you check whether your passwords have leaked. Your password is not sent; only the first 5 characters of a code made from it are.\n
+• Windows'un konum hizmeti (Microsoft): konumunuza izin verdiğiniz sitelerde.\n\n	• The Windows location service (Microsoft): on sites you allowed to see your location.\n\n
+Sayfaları açan parçanın (Chromium) Google'a kullanım bilgisi gönderen bölümleri kapalıdır.	The parts of the page engine (Chromium) that send usage data to Google are turned off.
+Sekmeleri üstte göster	Show tabs on top
+Videoyu küçük pencerede oynat	Play the video in a small window
+Videoyu küçük pencerede oynat (Alt+P)	Play the video in a small window (Alt+P)
+Bu sayfadaki video küçük pencerede oynatılamıyor.	The video on this page cannot play in a small window.
+Vetra kapanınca bütün sitelerden çıkış yapılır; sonraki açılışta yeniden giriş yaparsınız.	When Vetra closes you are signed out of every site; you sign in again next time.
+Siteler daha hızlı açılsın diye saklanan resimler ve parçalar.	Pictures and parts kept so sites open faster.
+En çok gezilenler arasından kaldırdıklarınız.	Sites you removed from the most visited ones.
+Her siteden yalnızca kendi simgesi istenir (Ayarlar > Bağlantı'da görebilirsiniz).	Each site is asked only for its own icon (you can see this in Settings > Connection).
+Bu siteyi koyu göster	Show this site dark
+Bu siteyi koyu göstermeyi bırak	Stop showing this site dark
+{0} artık koyu gösterilecek.	{0} will be shown dark.
+{0} artık kendi renkleriyle gösterilecek.	{0} will be shown in its own colors.
+Vetra açıldığından beri engellenen	Blocked since Vetra was opened
+Henüz engellenen bir şey yok.	Nothing has been blocked yet.
+Bu sitenin kodlarını durdur	Stop this site's code
+En çok engellenen adresler	Most blocked addresses
+Bu sitenin kayıtları (çerezler)…	This site's records (cookies)…
+Kopyaladığınız şifre 20 saniye sonra unutulur, o süre içinde yapıştırın.	The password you copied is forgotten after 20 seconds; paste it before then.
+Vetra'nın sayfaları açan parçası çalışmadı.	The part of Vetra that opens pages did not start.
+Vetra'nın sayfaları açan parçası çalışmadı:\n\n	The part of Vetra that opens pages did not start:\n\n
+Bir hata oldu ama Vetra çalışmaya devam ediyor.\n\n	Something went wrong, but Vetra is still running.\n\n
+Giriş bilgilerinizin dosyası bozulmuştu, yedeğinden geri getirildi. Bazı sitelere yeniden giriş yapmanız gerekebilir.	The file with your sign-in details was damaged and was brought back from its backup. You may need to sign in to some sites again.
+Giriş bilgilerinizin dosyası bozulmuş, yedeği de okunamadı. Sitelere yeniden giriş yapmanız gerekecek.	The file with your sign-in details was damaged and its backup could not be read. You will need to sign in to sites again.
+Giriş bilgilerinizin dosyası açılamadı, dosyaya dokunulmadı. Vetra kapanınca bu sefer yaptığınız girişler unutulur.	The file with your sign-in details could not be opened and was left as it is. Sign-ins you make this time are forgotten when Vetra closes.
+Giriş bilgilerinizin dosyası şu an okunamadı, dosyaya dokunulmayacak. Vetra kapanınca bu sefer yaptığınız girişler unutulur.	The file with your sign-in details cannot be read right now and will not be touched. Sign-ins you make this time are forgotten when Vetra closes.
+“{0}” bir program. Açarsanız bilgisayarınızda istediğini yapabilir.\n\n	“{0}” is a program. If you open it, it can do anything on your computer.\n\n
+Yalnızca güvendiğiniz bir siteden indirdiyseniz açın. Açılsın mı?	Open it only if you downloaded it from a site you trust. Open it?
+Sayfalara erişebilen bir uzantı, o sayfalara yazdıklarınızı da okuyabilir. Yalnızca güveniyorsanız ekleyin. Eklensin mi?	An extension that can access pages can also read what you type on them. Add it only if you trust it. Add it?
+“{0}” uzantısı şunları yapabilmek istiyor:\n\n{1}\n\n	The “{0}” extension wants to be able to:\n\n{1}\n\n
+{0}: gelen dosya bir reklam listesi değil	{0}: the file received is not an ad list
+Güvenilmeyen siteler listesi: {0}	List of untrusted sites: {0}
+{1} listeden {0} tanesi güncellendi. Toplam kural: {2:N0} + {3:N0}.	{0} of {1} lists updated. Total rules: {2:N0} + {3:N0}.
+Toplam kural: {0:N0} + {1:N0}	Total rules: {0:N0} + {1:N0}
+Bu sayfa nerelere bağlandı?	Where did this page connect?
+Bu sayfa {0} başka siteye bağlanmak istedi. Kırmızı olanları Vetra durdurdu.	This page tried to connect to {0} other sites. Vetra stopped the ones in red.
+Bu sitenin kayıtlarını sil	Delete this site's records
+{0} sitesinin bu bilgisayardaki bütün kayıtları silinsin mi? Siteden çıkış yapılır.	Delete all records {0} left on this computer? You will be signed out of the site.
+Silindi ({0} kayıt)	Deleted ({0} records)
+Sekmesi kapanınca bu siteyi unut	Forget this site when its tab closes
+{0} bağlantı, {1} tanesi durduruldu	{0} connections, {1} stopped
+Buradaki seçim yalnızca bu site için geçerlidir. "Genel ayar" derseniz bütün sitelerdeki gibi davranır.	What you choose here applies only to this site. With "General setting" it behaves like every other site.
+Bu bilgisayarda yer imi alınabilecek başka bir tarayıcı bulunamadı.	No other browser with bookmarks was found on this computer.
+Neyi, hangi tarayıcıdan alacağınızı seçin. Her şey bu bilgisayarda kalır; şifreleriniz ve girişleriniz alınmaz.	Choose what to bring and from which browser. Everything stays on this computer; your passwords and sign-ins are not brought over.
+Al	Import
+Alınamadı: 	Could not import: 
+Bu dosyada yer imi bulunamadı.	No bookmarks were found in this file.
+Yer imlerini dosyaya kaydet	Save bookmarks to a file
+Hesabın adı (örneğin İş)	Name of the account (for example Work)
+Yeni ayrı hesap	New separate account
+Yeni ayrı hesap…	New separate account…
+Bu ad kullanılıyor ya da en çok 12 olan ayrı hesap sayısı doldu.	This name is in use, or you already have the maximum of 12 separate accounts.
+“{0}” ayrı hesabı silinsin mi? Orada giriş yaptığınız bütün sitelerden çıkış yapılır. Bu geri alınamaz.	Delete the separate account “{0}”? You will be signed out of every site you signed in to there. This cannot be undone.
+Ayrı hesap silindi.	Separate account deleted.
+Ayrı hesap: 	Separate account: 
+kendi girişleriyle açılır	opens with its own sign-ins
+{0} videolarını yalnızca izin verdiği tarayıcılarda oynatıyor, Vetra'da açılmayabilir. Açılmazsa başka bir tarayıcıdan ya da kendi uygulamasından izleyin.	{0} plays its videos only in browsers it approves, so they may not open in Vetra. If they don't, watch in another browser or in its own app.
+Bu sayfanın adresi karekod için çok uzun.	This page's address is too long for a QR code.
+Resim olarak kaydet	Save as a picture
+İz bırakmayan yeni sekme	New tab that leaves no trace
+İz bırakmayan sekmeler başka pencereye taşınamaz.	Tabs that leave no trace cannot be moved to another window.
+Bağlantıyı iz bırakmayan sekmede aç	Open link in a tab that leaves no trace
+İki sekmeyi yan yana göster	Show two tabs side by side
+Yan yana göstermeyi bitir	Stop showing side by side
+Bağlantıyı yan yana aç	Open link side by side
+Şu anki sekmeyle yan yana göster	Show side by side with the current tab
+Okuma listesine ekle (internetsiz de okunur)	Add to reading list (readable without internet)
+Okuma listesine eklendi, internetsiz de okuyabilirsiniz.	Added to the reading list; you can read it without internet too.
+Bu sayfanın saklanan kopyası bulunamadı.	The saved copy of this page was not found.
+Okuma listesi boş. Bir sayfadayken menüden "Okuma listesine ekle"yi seçin.	The reading list is empty. While on a page, choose "Add to reading list" in the menu.
+Bu sayfa nerelere bağlandı…	Where did this page connect…
+Bu sayfa nerelere bağlandı	Where did this page connect
+Bu sitenin kayıtları (çerezler)	This site's records (cookies)
+Her şeyi ara	Search everything
+Ne yapmak istiyorsunuz?	What do you want to do?
+Sayfadan bir şeyi gizle	Hide something on the page
+Bu sitede gizlediklerimi geri getir	Bring back what I hid on this site
+Gizlemek istediğiniz şeye tıklayın. Vazgeçmek için Esc'ye basın.	Click what you want to hide. Press Esc to cancel.
+Bu parça gizlenemedi: başka şeyler de kaybolabilirdi.	This part could not be hidden: other things might have disappeared too.
+Gizlendi ({0}).	Hidden ({0}).
+Geri getirildi.	Brought back.
+Bu sitede gizlediğiniz bir şey yok.	You haven't hidden anything on this site.
+{0} sitesinde gizlediğiniz {1} şey geri geldi.	{1} things you hid on {0} are back.
+Bu sitenin kayıtları okunamadı.	This site's records could not be read.
+{0} sitesinin kayıtları	Records of {0}
+Öbür kayıtlar	Other records
+Kayıtlarda ara	Search records
+Bu sitenin çerezi yok.	This site has no cookies.
+Bu sitenin başka kaydı yok.	This site has no other records.
+Henüz kod eklemediniz.	You haven't added any code yet.
+Kodun adı	Name of the code
+Hangi sitelerde çalışsın? (örneğin *.youtube.com, hepsi için *)	Which sites should it run on? (for example *.youtube.com, or * for all)
+Kendi kodunuz	Your own code
+Geliştirici araçları (site yapanlar için)	Developer tools (for people who build sites)
+Sayfanın kodunu göster	Show the page's code
+Bu sayfa birkaç kez kapandı. Yeniden denemek için F5'e basın.	This page closed several times. Press F5 to try again.
+Vetra'nın sayfaları açan parçası durdu. Bu pencere kapanacak, sonra Vetra'yı yeniden açabilirsiniz.	The part of Vetra that opens pages stopped. This window will close; you can then open Vetra again.
+Bilgisayarınızda yeterli boş yer yok.	There is not enough free space on your computer.
+Dosya: {0}\nGeldiği yer: {1}\n\n{2}\n\nİndirilsin mi?	File: {0}\nFrom: {1}\n\n{2}\n\nDownload it?
+{0}, bilinen sahte ve zararlı siteler arasında.	{0} is among the known fake and harmful sites.
+Bu sayfa şifrelerinizi ya da kişisel bilgilerinizi çalmaya çalışabilir. Girmemenizi öneririz.	This page may try to steal your passwords or personal information. We recommend not opening it.
+Bu sayfanın {0} bağlantısından {1} tanesi durduruldu. Koruma ayarları için tıklayın.	{1} of this page's {0} connections were stopped. Click for protection settings.
+Bu sayfada okuma modunda gösterilecek bir yazı yok.	There is no article on this page to show in reading mode.
+Henüz not yok. Aklınıza geleni ya da sayfada beğendiğiniz bir yazıyı buraya koyun.	No notes yet. Put your thoughts or text you like from a page here.
+Sitenin kimliği okunamadı.	The site's identity could not be read.
+Yeni sürümün bilgisi okunamadı. Biraz sonra yeniden deneyin.	Information about the new version could not be read. Try again a little later.
+İnen dosyanın gerçekten Vetra'dan geldiği doğrulanamadı. Güvenliğiniz için kurulmadı.	It could not be confirmed that the file really came from Vetra. For your safety it was not installed.
+Yeni sürümün kurulum dosyası bulunamadı. Güvenliğiniz için kurulmadı.	The installer of the new version was not found. For your safety it was not installed.
+Yeni sürüm: {0} (sizdeki {1}). Vetra'dan geldiği doğrulandı.{2}\n\nŞimdi indirilsin mi? İnerken Vetra'yı kullanabilirsiniz; bitince yeniden başlatmanız yeter.	New version: {0} (you have {1}). Confirmed to come from Vetra.{2}\n\nDownload now? You can keep using Vetra while it downloads; just restart it when it is done.
+Yeni sürüm: {0} (sizdeki {1}). Vetra'dan geldiği doğrulandı.{2}\n\nŞimdi indirilsin mi? Bitince Vetra kapanır ve kurulum penceresi açılır.	New version: {0} (you have {1}). Confirmed to come from Vetra.{2}\n\nDownload now? When it is done Vetra closes and the installer opens.
+Güncellemeye bakılamadı: 	Could not check for updates: 
+Siz olduğunuz doğrulanamadı.	It could not be confirmed that it's you.
+Başka tarayıcıya taşı	Move to another browser
+Öbür tarayıcıya aldıktan sonra dosyayı hemen silin.\n\nDevam edilsin mi?	Delete the file as soon as the other browser has read it.\n\nContinue?
+Kalkan bu sitede tamamen kapalı. Site yine de uyarı gösteriyorsa aşağıdan sitenin kayıtlarını silip yeniden deneyin.	The shield is completely off on this site. If the site still shows a warning, delete its records below and try again.
+{0} {1}:{2} kullanıcı adı ve parola istiyor.	{0} {1}:{2} asks for a user name and password.
+{0} sitesine artık güvenilmiyor: kimliği iptal edilmiş. Karşınızdaki, sitenin kendisi olmayabilir. Güvenliğiniz için açılmadı.	{0} is no longer trusted: its identity was cancelled. This may not be the real site. For your safety it was not opened.
+{0} sitesinin gerçekten o site olduğu doğrulanamadı.\n\nBuraya yazacağınız şifreleri ve kişisel bilgileri başkası görebilir. Emin değilseniz girmeyin. Yine de girilsin mi?\n\n(Hata adı: {1})	It could not be confirmed that {0} is really that site.\n\nSomeone else may see passwords and personal information you type here. If you are not sure, don't go in. Go in anyway?\n\n(Error name: {1})
+Kime ait	Belongs to
+Onaylayan	Confirmed by
+Geçerli olduğu günler	Valid on
+Kimlik numarası	Identity number
+Nerelere bağlandı	Where it connected
+Ayrı hesabı sil	Delete separate account
+Ayrı hesapla yeni sekme	New tab with a separate account
+Yeni ayrı hesabın adı	Name of the new separate account
+Kodları durdurulacak site	Site whose code will be stopped
+"{0}" profili silinsin mi? Yer imleri, geçmişi, ayarları ve girişleri de silinir. Bu geri alınamaz.	Delete the "{0}" profile? Its bookmarks, history, settings and sign-ins are deleted too. This cannot be undone.
+Güvenilmeyen siteler listesi (Google)	List of untrusted sites (Google)
+Vetra kapanınca silinir	Deleted when Vetra closes
+Bu sitenin kayıtları	This site's records
+Yazılar görünür ama düğmelerin çoğu çalışmaz.	Text is shown, but most buttons won't work.

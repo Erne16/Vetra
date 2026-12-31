@@ -51,7 +51,7 @@ public partial class MainWindow
             var raw = await core.ExecuteScriptAsync(
                 "(function(){try{if(typeof Readability==='undefined')return null;var a=new Readability(document.cloneNode(true)).parse();" +
                 "return a&&a.content?JSON.stringify({t:a.title||'',b:a.byline||'',h:a.content,l:a.lang||''}):null}catch(e){return null}})()");
-            if (raw is null or "null") { ShowToast("Bu sayfada okunabilir bir makale bulunamadı."); return; }
+            if (raw is null or "null") { ShowToast("Bu sayfada okuma modunda gösterilecek bir yazı yok."); return; }
             var json = JsonSerializer.Deserialize<string>(raw);
             using var doc = JsonDocument.Parse(json!);
             var title = doc.RootElement.GetProperty("t").GetString() ?? "";

@@ -2,6 +2,20 @@
 
 ## [Yayımlanmadı]
 
+## [1.6.0]
+
+### Eklenenler
+- **Yenilenen Ayarlar:** Kısa adlı, renkli simgeli bir menü; aynı işe yarayan ayarlar bir arada. Yazılar bilgisayar bilmeyen birinin de anlayacağı sözlerle yeniden yazıldı ("Önbellek" yerine "Geçici dosyalar" gibi) ve her ayar açılınca ne olacağını söyler. Menüler, kalkan, şifreler, indirmeler ve uyarı pencereleri de aynı dille yazıldı: "Konteyner" artık "Ayrı hesap", "Bölünmüş ekran" artık "İki sekmeyi yan yana göster". Sekmelerle ilgili her şey "Sekmeler"de, renk ve düzen "Görünüm"de durur. Temaların ilk iki sırası görünür, gerisi istenince açılır.
+- **Ayarlar'da ana sayfa:** Ana sayfadaki "Özelleştir" panelinde ne varsa artık Ayarlar > Ana sayfa'da da var: düzenler, arka plan, kutular, saat, kısayollar ve boyut. En üstteki canlı önizleme her seçimi hemen gösterir.
+- **Ana sayfayı yerinde özelleştirme:** "Özelleştir" artık sayfanın yanında bir panel açar ve her seçim o anda görünür. Tek dokunuşluk üç düzen (Sade, Günlük, Odak), hazır manzaralar, her gün başka bir manzara, adınızla karşılama ve boyut seçimi. Vurgu rengi fotoğraftan alınabilir; kutuların görünümü, kısayolların biçimi, saat ve renk de oradan seçilir. Beğendiğiniz hâli "Benim düzenim" olarak saklayabilirsiniz. Yeni gelen seçeneklerin yanında bir süre "Yeni" yazar.
+- **Ana sayfa kutuları:** Yapılacaklar, Notlarım, Takvim, Hava durumu, Geri sayım, Odak süresi, Son kapatılanlar ve Okuma listesi. Hepsi baştan kapalıdır ve bilgisayarınızda kalır; gizli pencerede kişisel olanlar görünmez. Hava durumu için yazdığınız şehir Open-Meteo'ya gider ve yalnızca siz basınca yenilenir.
+- **Sürükleyip sıralama:** Ana sayfadaki kutular ve kısayollar tutup sürükleyerek sıralanır. Kısayola sağ tıklayıp adını değiştirebilir, sık gezdiğiniz siteyi sabitleyebilirsiniz.
+- **Şifrelerde site simgeleri:** Simgeler şifre listesinde, giriş kutusundaki öneride ve anahtar panelinde görünür. Eksikler yalnızca siz basınca sitenin kendisinden istenir ve şifrelerinizle birlikte kilitli saklanır.
+
+### Düzeltilenler
+- **Vetra nerelere bağlanır:** Hakkında sayfasındaki metin "hiçbir yere bağlanmaz" diye başlıyor, sonra kendiliğinden bağlandığı yerleri sayıyordu. Artık kendiliğinden ve siz isteyince bağlandığı yerler ayrı ayrı yazar.
+- **Başka siteden gömülen videolar:** Sayfanın içindeki oynatıcının istekleri, oynatıcının değil dıştaki sayfanın adıyla gidiyordu; bunu denetleyen video sunucuları isteği reddediyor, oynatıcı "232011" hatası veriyordu. Artık isteği yapan sayfanın adı gider. Sayfanın tam adresi yine başka sitelere gönderilmez.
+
 ## [1.5.5]
 
 ### Eklenenler

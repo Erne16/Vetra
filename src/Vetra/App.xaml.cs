@@ -90,7 +90,7 @@ public partial class App : Application
         if (!cefOk)
         {
             Msg.Show(
-                Loc.T("Web motoru başlatılamadı."),
+                Loc.T("Vetra'nın sayfaları açan parçası çalışmadı."),
                 Loc.T("Vetra"), MessageBoxButton.OK, MessageBoxImage.Error);
             Shutdown(1);
             return;
@@ -137,7 +137,7 @@ public partial class App : Application
         LogCrash(e.Exception);
         e.Handled = true; // sekmeleriniz açık kalsın
         Msg.Show(
-            Loc.T("Beklenmeyen bir hata oldu, ancak tarayıcı çalışmaya devam ediyor.\n\n") +
+            Loc.T("Bir hata oldu ama Vetra çalışmaya devam ediyor.\n\n") +
             e.Exception.Message + "\n\nAyrıntılar şu dosyaya yazıldı (hiçbir yere gönderilmez):\n" + CrashLogPath,
             Loc.T("Vetra"), MessageBoxButton.OK, MessageBoxImage.Warning);
     }

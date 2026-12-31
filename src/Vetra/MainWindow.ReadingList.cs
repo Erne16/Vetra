@@ -36,7 +36,7 @@ public partial class MainWindow
             }
             catch { /* çevrimdışı kopya çıkarılamasa bile bağlantı kaydedildi */ }
         }
-        ShowToast(item.HasOfflineCopy ? "Okuma listesine ve çevrimdışı arşive eklendi." : "Okuma listesine eklendi.");
+        ShowToast(item.HasOfflineCopy ? "Okuma listesine eklendi, internetsiz de okuyabilirsiniz." : "Okuma listesine eklendi.");
     }
 
     private void ShowReadingList()
@@ -83,7 +83,7 @@ public partial class MainWindow
             {
                 listPanel.Children.Add(new TextBlock
                 {
-                    Text = Loc.T("Okuma listesi boş. İstediğiniz sayfayı hamburger menü veya Ctrl+K ile ekleyebilirsiniz."),
+                    Text = Loc.T("Okuma listesi boş. Bir sayfadayken menüden \"Okuma listesine ekle\"yi seçin."),
                     Foreground = Res("FgMuted"),
                     FontSize = 14,
                     Margin = new Thickness(0, 16, 0, 0),
@@ -119,7 +119,7 @@ public partial class MainWindow
                     btns.Children.Add(Btn("Çevrimdışı aç", async () =>
                     {
                         var html = AppState.ReadingList.ReadOfflineHtml(item);
-                        if (html is null) { ShowToast("Çevrimdışı kopya bulunamadı."); return; }
+                        if (html is null) { ShowToast("Bu sayfanın saklanan kopyası bulunamadı."); return; }
                         await AddTabAsync(null);
                         if (CurrentCore is { } c && Current is { } t)
                         {

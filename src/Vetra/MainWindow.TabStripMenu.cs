@@ -54,7 +54,7 @@ public partial class MainWindow
         Item("IconRefresh", "Kapatılan sekmeyi yeniden aç", ReopenClosedTab, _closedTabs.Count > 0);
         menu.Items.Add(new Separator { Margin = new Thickness(0, 4, 0, 4) });
         Item("IconStar", "Tüm sekmeleri yer imlerine ekle", BookmarkAllTabs, _tabs.Any(t => IsWebAddress(t.View.CoreWebView2?.Source)));
-        Item("IconSidebar", _prefs.VerticalTabs ? "Yatay sekmelere geç" : "Dikey sekmelere geç", ToggleVerticalTabs);
+        Item("IconSidebar", _prefs.VerticalTabs ? "Sekmeleri üstte göster" : "Sekmeleri solda göster", ToggleVerticalTabs);
         Item("IconBookmarks", _prefs.ShowBookmarksBar ? "Yer imleri çubuğunu gizle" : "Yer imleri çubuğunu göster", ToggleBookmarksBar);
         menu.Opened += (_, _) => Anim.FadeIn(menu, -4, 140);
         menu.IsOpen = true;

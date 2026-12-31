@@ -91,11 +91,11 @@ public partial class MainWindow
 
             if (!_isPrivate)
             {
-                var split = _env.CreateContextMenuItem(Loc.T("Bağlantıyı bölünmüş ekranda aç"), null, VetraContextMenuItemKind.Command);
+                var split = _env.CreateContextMenuItem(Loc.T("Bağlantıyı yan yana aç"), null, VetraContextMenuItemKind.Command);
                 split.CustomItemSelected += (_, _) => Dispatcher.BeginInvoke(() => _ = OpenUrlInSplitAsync(link));
                 e.MenuItems.Insert(0, split);
 
-                var disp = _env.CreateContextMenuItem(Loc.T("Bağlantıyı tek kullanımlık sekmede aç"), null, VetraContextMenuItemKind.Command);
+                var disp = _env.CreateContextMenuItem(Loc.T("Bağlantıyı iz bırakmayan sekmede aç"), null, VetraContextMenuItemKind.Command);
                 disp.CustomItemSelected += (_, _) => Dispatcher.BeginInvoke(() => _ = AddTabAsync(link, disposable: true));
                 e.MenuItems.Insert(0, disp);
             }

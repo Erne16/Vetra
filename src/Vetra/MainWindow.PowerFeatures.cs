@@ -100,7 +100,7 @@ public partial class MainWindow
         try
         {
             await core.ExecuteScriptAsync(PickerScript.Replace("__T__", tab.Token));
-            ShowToast("Gizlemek istediğiniz öğeye tıklayın (iptal: Esc).");
+            ShowToast("Gizlemek istediğiniz şeye tıklayın. Vazgeçmek için Esc'ye basın.");
         }
         catch { }
     }
@@ -112,7 +112,7 @@ public partial class MainWindow
         var host = HostOf(core.Source);
         if (host is null || !CosmeticFilter.IsSafeSelector(selector))
         {
-            ShowToast("Bu öğe için güvenli kural oluşturulamadı.");
+            ShowToast("Bu parça gizlenemedi: başka şeyler de kaybolabilirdi.");
             return;
         }
 
@@ -131,7 +131,7 @@ public partial class MainWindow
 
             var css = selector + " { display: none !important; }";
             await core.ExecuteScriptAsync(CosmeticScript.Replace("__CSS__", JsonSerializer.Serialize(css)));
-            ShowInfoBar(Loc.Fmt("Öğe gizlendi ({0}).", host), "Geri al", () => UndoZapRule(rule),
+            ShowInfoBar(Loc.Fmt("Gizlendi ({0}).", host), "Geri al", () => UndoZapRule(rule),
                 "Kendi kurallarım", () => { ShowSettings(); if (_tabs.FirstOrDefault(t => t.InternalKey == "ayarlar")?.Page is SettingsPage sp) sp.OpenCustomRules(); }, "IconShield");
         }
         catch { }
@@ -158,7 +158,7 @@ public partial class MainWindow
             _cachedCss = null;
             HideInfoBar();
             CurrentCore?.Reload();
-            ShowToast("Gizlenen öğe geri alındı.");
+            ShowToast("Geri getirildi.");
         }
         catch { }
     }
@@ -173,13 +173,13 @@ public partial class MainWindow
             var lines = ListUpdater.LoadCustom().Replace("\r", "").Split('\n')
                 .Where(l => !string.IsNullOrWhiteSpace(l)).ToList();
             var removed = lines.RemoveAll(l => l.TrimStart().StartsWith(prefix, StringComparison.OrdinalIgnoreCase));
-            if (removed == 0) { ShowToast("Bu sitede gizlenmiş öğe yok."); return; }
+            if (removed == 0) { ShowToast("Bu sitede gizlediğiniz bir şey yok."); return; }
             ListUpdater.SaveCustom(lines.Count == 0 ? "" : string.Join("\n", lines) + "\n");
             ListUpdater.LoadInto(AppState.Filters, AppState.Cosmetic);
             _cachedCss = null;
             HideInfoBar();
             CurrentCore?.Reload();
-            ShowToast(Loc.Fmt("{0} için {1} gizleme kuralı kaldırıldı.", host, removed));
+            ShowToast(Loc.Fmt("{0} sitesinde gizlediğiniz {1} şey geri geldi.", host, removed));
         }
         catch { }
     }
@@ -204,7 +204,7 @@ public partial class MainWindow
         }
         catch
         {
-            ShowToast("Çerezler okunamadı.");
+            ShowToast("Bu sitenin kayıtları okunamadı.");
             return;
         }
 
@@ -233,7 +233,7 @@ public partial class MainWindow
 
         var win = new Window
         {
-            Title = Loc.Fmt("{0} — Çerezler ve depolama", reg),
+            Title = Loc.Fmt("{0} sitesinin kayıtları", reg),
             Width = 560, Height = 580, Owner = this,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
             ShowInTaskbar = false, Style = (Style)FindResource("AppWindow"),
@@ -252,13 +252,13 @@ public partial class MainWindow
         var mode = "cookies";
         var tabs = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 10, 0, 0) };
         var cookiesTab = new RadioButton { Content = Loc.T("Çerezler"), GroupName = "SiteDataTab", IsChecked = true, Style = (Style)FindResource("FilterPill") };
-        var storageTab = new RadioButton { Content = Loc.T("Site depolama (localStorage)"), GroupName = "SiteDataTab", Style = (Style)FindResource("FilterPill") };
+        var storageTab = new RadioButton { Content = Loc.T("Öbür kayıtlar"), GroupName = "SiteDataTab", Style = (Style)FindResource("FilterPill") };
         tabs.Children.Add(cookiesTab);
         tabs.Children.Add(storageTab);
         head.Children.Add(tabs);
 
         var search = new TextBox { Padding = new Thickness(10, 7, 10, 7), Margin = new Thickness(0, 10, 0, 10) };
-        System.Windows.Automation.AutomationProperties.SetName(search, Loc.T("Çerezlerde ve depolamada ara"));
+        System.Windows.Automation.AutomationProperties.SetName(search, Loc.T("Kayıtlarda ara"));
         head.Children.Add(search);
         root.Children.Add(head);
 
@@ -289,7 +289,7 @@ public partial class MainWindow
 
                 if (shown.Count == 0)
                 {
-                    list.Children.Add(new TextBlock { Text = Loc.T("Bu sitede çerez yok."), Foreground = Res("FgMuted"), Margin = new Thickness(4, 18, 4, 18), HorizontalAlignment = HorizontalAlignment.Center });
+                    list.Children.Add(new TextBlock { Text = Loc.T("Bu sitenin çerezi yok."), Foreground = Res("FgMuted"), Margin = new Thickness(4, 18, 4, 18), HorizontalAlignment = HorizontalAlignment.Center });
                     return;
                 }
                 foreach (var c in shown)
@@ -303,9 +303,7 @@ public partial class MainWindow
                     var info = new StackPanel();
                     info.Children.Add(new TextBlock { Text = cookie.Name, FontWeight = FontWeights.SemiBold, Foreground = Res("Fg"), TextTrimming = TextTrimming.CharacterEllipsis });
                     var flags = new List<string> { cookie.Domain + cookie.Path };
-                    if (cookie.IsHttpOnly) flags.Add("HttpOnly");
-                    if (cookie.IsSecure) flags.Add("Secure");
-                    if (cookie.IsSession) flags.Add(Loc.T("Oturum"));
+                    if (cookie.IsSession) flags.Add(Loc.T("Vetra kapanınca silinir"));
                     info.Children.Add(new TextBlock { Text = string.Join(" · ", flags), FontSize = 11.5, Foreground = Res("FgMuted"), TextTrimming = TextTrimming.CharacterEllipsis });
                     grid.Children.Add(info);
 
@@ -327,12 +325,12 @@ public partial class MainWindow
             else
             {
                 var shown = localItems.Where(i => q.Length == 0 || i.Key.Contains(q, StringComparison.OrdinalIgnoreCase)).ToList();
-                countText.Text = Loc.Fmt("{0} anahtar", localItems.Count);
+                countText.Text = Loc.Fmt("{0} kayıt", localItems.Count);
                 delAll.IsEnabled = localItems.Count > 0;
 
                 if (shown.Count == 0)
                 {
-                    list.Children.Add(new TextBlock { Text = Loc.T("Bu sitede localStorage kaydı yok."), Foreground = Res("FgMuted"), Margin = new Thickness(4, 18, 4, 18), HorizontalAlignment = HorizontalAlignment.Center });
+                    list.Children.Add(new TextBlock { Text = Loc.T("Bu sitenin başka kaydı yok."), Foreground = Res("FgMuted"), Margin = new Thickness(4, 18, 4, 18), HorizontalAlignment = HorizontalAlignment.Center });
                     return;
                 }
                 foreach (var entry in shown)
@@ -429,7 +427,7 @@ public partial class MainWindow
             list.Children.Clear();
             if (scripts.Count == 0)
             {
-                list.Children.Add(new TextBlock { Text = Loc.T("Henüz kullanıcı betiği yok."), Foreground = Res("FgMuted"), Margin = new Thickness(4, 24, 4, 24), HorizontalAlignment = HorizontalAlignment.Center });
+                list.Children.Add(new TextBlock { Text = Loc.T("Henüz kod eklemediniz."), Foreground = Res("FgMuted"), Margin = new Thickness(4, 24, 4, 24), HorizontalAlignment = HorizontalAlignment.Center });
                 return;
             }
             foreach (var item in scripts)
@@ -504,9 +502,9 @@ public partial class MainWindow
         btns.Children.Add(save); btns.Children.Add(cancel);
 
         var panel = new StackPanel { Margin = new Thickness(22) };
-        panel.Children.Add(new TextBlock { Text = Loc.T("Betik adı"), Foreground = Res("FgMuted"), FontSize = 12 });
+        panel.Children.Add(new TextBlock { Text = Loc.T("Kodun adı"), Foreground = Res("FgMuted"), FontSize = 12 });
         panel.Children.Add(nameBox);
-        panel.Children.Add(new TextBlock { Text = Loc.T("Site deseni (ör. *.youtube.com ya da *)"), Foreground = Res("FgMuted"), FontSize = 12 });
+        panel.Children.Add(new TextBlock { Text = Loc.T("Hangi sitelerde çalışsın? (örneğin *.youtube.com, hepsi için *)"), Foreground = Res("FgMuted"), FontSize = 12 });
         panel.Children.Add(matchBox);
         panel.Children.Add(new TextBlock { Text = Loc.T("JavaScript kodu"), Foreground = Res("FgMuted"), FontSize = 12 });
         panel.Children.Add(codeBox);
@@ -514,7 +512,7 @@ public partial class MainWindow
 
         var w = new Window
         {
-            Title = Loc.T("Kullanıcı betiği"), Content = panel, Width = 500, SizeToContent = SizeToContent.Height,
+            Title = Loc.T("Kendi kodunuz"), Content = panel, Width = 500, SizeToContent = SizeToContent.Height,
             ResizeMode = ResizeMode.NoResize, Owner = owner, WindowStartupLocation = WindowStartupLocation.CenterOwner,
             ShowInTaskbar = false, Style = (Style)FindResource("AppWindow"),
         };
@@ -545,7 +543,7 @@ public partial class MainWindow
         var root = new DockPanel { Margin = new Thickness(22) };
         var footer = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 12, 0, 0) };
         DockPanel.SetDock(footer, Dock.Bottom);
-        var resetAll = new Button { Content = Loc.T("Varsayılana sıfırla"), Padding = new Thickness(14, 7, 14, 7), Margin = new Thickness(0, 0, 8, 0) };
+        var resetAll = new Button { Content = Loc.T("İlk hâline döndür"), Padding = new Thickness(14, 7, 14, 7), Margin = new Thickness(0, 0, 8, 0) };
         var closeBtn = new Button { Content = Loc.T("Kapat"), IsCancel = true, Padding = new Thickness(14, 7, 14, 7) };
         closeBtn.Click += (_, _) => win.Close();
         footer.Children.Add(resetAll); footer.Children.Add(closeBtn);

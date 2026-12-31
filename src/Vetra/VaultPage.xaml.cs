@@ -22,7 +22,7 @@ public sealed class VaultRow : INotifyPropertyChanged
     public Visibility TotpVisibility => Totp.Parse(Entry.TotpSecret) is null ? Visibility.Collapsed : Visibility.Visible;
     public string Username => Entry.Username;
     public string UsernameDisplay => Entry.Username.Length > 0 ? Entry.Username : Loc.T("(kullanıcı adı yok)");
-    public System.Windows.Media.ImageSource? SiteImage => SiteIcons.ImageFor(Entry.Origin);
+    public System.Windows.Media.ImageSource? SiteImage => AppState.VaultIcons.ImageFor(Entry.Origin);
     public Visibility SiteImageVisibility => SiteImage is null ? Visibility.Collapsed : Visibility.Visible;
     /// <summary>Açık şifrede l, I ve 1 ayırt edilsin; noktalarda sayfanın kendi yazı tipi.</summary>
     public System.Windows.Media.FontFamily PasswordFont => new(_revealed ? "Consolas" : "Segoe UI Variable Text, Segoe UI");
@@ -57,6 +57,7 @@ public sealed class VaultRow : INotifyPropertyChanged
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
+    public void IconChanged() { Raise(nameof(SiteImage)); Raise(nameof(SiteImageVisibility)); }
     private void Raise(string name) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
 }
 
@@ -335,6 +336,7 @@ public partial class VaultPage : UserControl
         StatsText.Text = Loc.Fmt("{0} hesap", entries.Count);
         StatsText.ToolTip = ProtectionModeLabel();
         NoBackupBtn.Visibility = _vault.HasPassword ? Visibility.Collapsed : Visibility.Visible;
+        ShowMissingIcons();
         HealthBtn.Visibility = attention > 0 ? Visibility.Visible : Visibility.Collapsed;
         HealthText.Text = Loc.Fmt("{0} şifreyi değiştirmeniz önerilir", attention);
         NoMatchText.Visibility = entries.Count > 0 && _rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -549,6 +551,7 @@ public partial class VaultPage : UserControl
         Item("Başka tarayıcıya aktar…", (_, _) => ExportCsv());
         menu.Items.Add(new Separator());
         Item("Şifrelerimi denetle", Health_Click);
+        if (AppState.VaultIcons.Missing(_vault.Entries.Select(x => x.Origin), again: true).Count > 0) Item("Eksik site simgelerini getir", (_, _) => _ = FetchIconsAsync(again: true));
         Item("PIN ve ana parola nedir?", (_, _) => new WelcomeTour(Window.GetWindow(this), AppState.Settings, move => { if (move) StartMove(); }, step: WelcomeTour.PasswordStep).Show());
         Item(_vault.HasPassword ? "Ana parolayı değiştir" : "Ana parola ekle", ChangeMaster_Click);
         menu.Items.Add(new Separator());
@@ -560,10 +563,50 @@ public partial class VaultPage : UserControl
     /// <summary>Başka bir şifre uygulaması kullanan kişi için: Vetra'nınki kenara çekilir, kayıtlar kalır.</summary>
     private void TurnOff()
     {
-        if (Msg.Show(Window.GetWindow(this), "Vetra artık şifre kaydetmeyi ve doldurmayı önermez, anahtar düğmesi gizlenir. Kayıtlı şifreleriniz silinmez. Ayarlar > Şifreler ve doldurma'dan yeniden açabilirsiniz.\n\nKapatılsın mı?",
+        if (Msg.Show(Window.GetWindow(this), "Vetra artık şifre kaydetmeyi ve doldurmayı önermez, anahtar düğmesi gizlenir. Kayıtlı şifreleriniz silinmez. Ayarlar > Şifreler'den yeniden açabilirsiniz.\n\nKapatılsın mı?",
                 "Vetra'nın şifrelerini kullanma", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
         MainWindow.SetUsePasswords(false);
         CloseRequested?.Invoke();
+    }
+
+    // ------------------------------------------------------------------ Site simgeleri
+
+    private bool _iconsBusy;
+
+    private void ShowMissingIcons()
+    {
+        if (_iconsBusy) return;
+        var missing = AppState.VaultIcons.Missing(_vault.Entries.Select(x => x.Origin)).Count;
+        IconsBtn.Visibility = missing > 0 ? Visibility.Visible : Visibility.Collapsed;
+        IconsText.Text = Loc.Fmt("{0} sitenin simgesini getir", missing);
+    }
+
+    private void Icons_Click(object sender, RoutedEventArgs e) => _ = FetchIconsAsync(again: false);
+
+    /// <summary>Yalnızca basınca: her siteden yalnızca kendi simgesi istenir.</summary>
+    private async Task FetchIconsAsync(bool again)
+    {
+        if (_iconsBusy || !_vault.IsUnlocked) return;
+        _iconsBusy = true;
+        AppState.TouchVault();
+        try
+        {
+            var sites = AppState.VaultIcons.Missing(_vault.Entries.Select(x => x.Origin), again);
+            IconsBtn.Visibility = Visibility.Visible;
+            IconsBtn.IsEnabled = false;
+            IconsText.Text = Loc.Fmt("Simgeler geliyor: {0} / {1}", 0, sites.Count);
+            await AppState.VaultIcons.FetchAsync(sites, SiteIcons.DownloadForVaultAsync, done => Dispatcher.BeginInvoke(() =>
+            {
+                if (_iconsBusy) IconsText.Text = Loc.Fmt("Simgeler geliyor: {0} / {1}", done, sites.Count);
+                foreach (var row in _rows) row.IconChanged();
+            }));
+        }
+        finally
+        {
+            _iconsBusy = false;
+            IconsBtn.IsEnabled = true;
+            if (_vault.IsUnlocked) { foreach (var row in _rows) row.IconChanged(); ShowMissingIcons(); }
+        }
     }
 
     private void Add_Click(object sender, RoutedEventArgs e)
@@ -638,8 +681,8 @@ public partial class VaultPage : UserControl
     {
         var warning = Msg.Show(Window.GetWindow(this),
             Loc.T("Başka tarayıcıların okuyabilmesi için şifreleriniz korumasız bir dosyaya yazılır. Bu dosyayı açan herkes hepsini görür.\n\n") +
-            Loc.T("Dosyayı diğer tarayıcıya aktardıktan sonra hemen silin.\n\nDevam edilsin mi?"),
-            Loc.T("Başka tarayıcıya aktar"), MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
+            Loc.T("Öbür tarayıcıya aldıktan sonra dosyayı hemen silin.\n\nDevam edilsin mi?"),
+            Loc.T("Başka tarayıcıya taşı"), MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
         if (warning != MessageBoxResult.Yes) return;
 
         bool ok;
@@ -652,7 +695,7 @@ public partial class VaultPage : UserControl
         else ok = await QuickUnlock.VerifyUserAsync(Loc.T("Vetra: şifrelerinizi dosyaya yazmak için PIN'inizi girin."));
         if (!ok)
         {
-            Msg.Show(Window.GetWindow(this), "Kimlik doğrulanamadı.", "Vetra", MessageBoxButton.OK, MessageBoxImage.Error);
+            Msg.Show(Window.GetWindow(this), "Siz olduğunuz doğrulanamadı.", "Vetra", MessageBoxButton.OK, MessageBoxImage.Error);
             return;
         }
 
@@ -666,7 +709,7 @@ public partial class VaultPage : UserControl
         try
         {
             _vault.ExportCsv(dialog.FileName);
-            Msg.Show(Window.GetWindow(this), "Dosya kaydedildi. İşiniz bitince bu dosyayı silmeyi unutmayın.", "Başka tarayıcıya aktar", MessageBoxButton.OK, MessageBoxImage.Information);
+            Msg.Show(Window.GetWindow(this), "Dosya kaydedildi. İşiniz bitince bu dosyayı silmeyi unutmayın.", "Başka tarayıcıya taşı", MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex)
         {

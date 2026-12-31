@@ -56,7 +56,7 @@ public partial class PrivacyPanel : UserControl
         Loaded += (_, _) => { UpdateCenter.Changed += ShowUpdates; ShowUpdates(); };
         Unloaded += (_, _) => UpdateCenter.Changed -= ShowUpdates;
         TopList.Text = topBlocked.Count == 0
-            ? Loc.T("Bu oturumda henüz engellenen bir şey yok.")
+            ? Loc.T("Henüz engellenen bir şey yok.")
             : string.Join("\n", topBlocked.Select(kv => $"{kv.Key}  ·  {kv.Value}"));
     }
 
@@ -83,7 +83,7 @@ public partial class PrivacyPanel : UserControl
     }
 
     private void ShowSiteNote() => SiteRow.Description = SiteBox.IsChecked == true
-        ? Loc.T("Kalkan bu sitede tamamen kapalı. Site yine de uyarı gösteriyorsa bunu kendi verilerinde saklıyor olabilir: aşağıdaki Çerezler ve depolama düğmesinden silin.")
+        ? Loc.T("Kalkan bu sitede tamamen kapalı. Site yine de uyarı gösteriyorsa aşağıdan sitenin kayıtlarını silip yeniden deneyin.")
         : Loc.T("Bir site bozuk görünüyorsa korumayı yalnızca o site için kapatabilirsiniz.");
 
     // ------------------------------------------------------------------ Güncellemeler
@@ -100,7 +100,7 @@ public partial class PrivacyPanel : UserControl
         ExtensionBtn.Visibility = UpdateCenter.AsksForMore.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         DrmPart.Visibility = _prefs.DrmEnabled ? Visibility.Visible : Visibility.Collapsed;
         DrmRow.Description = UpdateCenter.DrmText;
-        Stats.Text = Loc.Fmt("Etkin kural sayısı: {0:N0} (ağ) + {1:N0} (kozmetik)", _engine.RuleCount, AppState.Cosmetic.RuleCount);
+        Stats.Text = Loc.Fmt("Toplam kural: {0:N0} + {1:N0}", _engine.RuleCount, AppState.Cosmetic.RuleCount);
     }
 
     private void Update_Click(object sender, RoutedEventArgs e) => _ = UpdateCenter.CheckAllAsync();

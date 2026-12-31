@@ -339,7 +339,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             Msg.Show(
-                Loc.T("Web motoru (CEF) başlatılamadı:\n\n") + ex.Message,
+                Loc.T("Vetra'nın sayfaları açan parçası çalışmadı:\n\n") + ex.Message,
                 Loc.T("Vetra"), MessageBoxButton.OK, MessageBoxImage.Error);
             _exitCleanupDone = true;
             Close();

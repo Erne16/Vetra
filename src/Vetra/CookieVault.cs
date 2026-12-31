@@ -238,19 +238,19 @@ public static class CookieVault
                 Quarantine(path);
                 if (backup.Status == CookieLoadStatus.Ok)
                     return new(true, DropExpired(backup.Cookies!, DateTimeOffset.UtcNow),
-                               Loc.T("Çerez dosyası bozuktu; önceki yedekten geri yüklendi. Bozuk dosya kenara alındı."),
+                               Loc.T("Giriş bilgilerinizin dosyası bozulmuştu, yedeğinden geri getirildi. Bazı sitelere yeniden giriş yapmanız gerekebilir."),
                                backup.SavedAt); // yedek bir önceki kayıttır: profilde daha yenisi varsa o geçerlidir (Closed taşınmaz)
                 return new(true, new List<StoredCookie>(),
-                           Loc.T("Çerez dosyası bozuktu ve yedek de okunamadı; çerezler sıfırdan başlıyor. Bozuk dosya kenara alındı."));
+                           Loc.T("Giriş bilgilerinizin dosyası bozulmuş, yedeği de okunamadı. Sitelere yeniden giriş yapmanız gerekecek."));
             }
 
             case CookieLoadStatus.WrongKey:
                 return new(false, new List<StoredCookie>(),
-                           Loc.T("Oturum bilgilerinizin durduğu dosya açılamadı. Dosyaya dokunulmadı; bu sefer girdiğiniz hesaplar kaydedilmeyecek."));
+                           Loc.T("Giriş bilgilerinizin dosyası açılamadı, dosyaya dokunulmadı. Vetra kapanınca bu sefer yaptığınız girişler unutulur."));
 
             default:
                 return new(false, new List<StoredCookie>(),
-                           Loc.T("Çerez dosyası şu an okunamadı. Üzerine yazılmayacak; çerezler bu oturumda kaydedilmeyecek."));
+                           Loc.T("Giriş bilgilerinizin dosyası şu an okunamadı, dosyaya dokunulmayacak. Vetra kapanınca bu sefer yaptığınız girişler unutulur."));
         }
     }
 

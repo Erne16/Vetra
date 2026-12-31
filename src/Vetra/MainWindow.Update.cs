@@ -41,26 +41,26 @@ public partial class MainWindow
 
             var release = Updater.ParseRelease(json);
             var current = typeof(MainWindow).Assembly.GetName().Version ?? new Version(0, 0);
-            if (release is null) { ShowToast("Sürüm bilgisi okunamadı ya da dosyalar eksik (imza dahil)."); return; }
+            if (release is null) { ShowToast("Yeni sürümün bilgisi okunamadı. Biraz sonra yeniden deneyin."); return; }
             if (!Updater.IsNewer(release.Version, new Version(current.Major, current.Minor, Math.Max(0, current.Build)))) { ShowToast("Vetra güncel."); return; }
 
             var sums = await DownloadLimitedAsync(http, release.SumsUrl, Updater.MaxSmallFileBytes);
             var sig = await DownloadLimitedAsync(http, release.SigUrl, Updater.MaxSmallFileBytes);
             if (!Updater.VerifySignature(sums, sig))
             {
-                Msg.Show(this, "Sürümün imzası doğrulanamadı. Güvenlik için güncelleme yapılmadı.", "Güncelleme reddedildi", MessageBoxButton.OK, MessageBoxImage.Warning);
+                Msg.Show(this, "İnen dosyanın gerçekten Vetra'dan geldiği doğrulanamadı. Güvenliğiniz için kurulmadı.", "Güncelleme reddedildi", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
             var expected = Updater.ExpectedHash(System.Text.Encoding.ASCII.GetString(sums), release.InstallerName);
-            if (expected is null) { ShowToast("İmzalı özet listesinde kurulum dosyası yok."); return; }
+            if (expected is null) { ShowToast("Yeni sürümün kurulum dosyası bulunamadı. Güvenliğiniz için kurulmadı."); return; }
 
             // Kurulu Vetra kendini günceller; taşınabilir kopya kurulu sürümün üstüne yazmaz, kurulum penceresini açar.
             var self = CanApplySilently && release.InstallerName.EndsWith(".zip", StringComparison.OrdinalIgnoreCase);
             var notes = release.Notes.Trim().Length > 0 ? "\n\n" + (release.Notes.Length > 600 ? release.Notes[..600] + "…" : release.Notes) : "";
             var currentText = $"{current.Major}.{current.Minor}.{Math.Max(0, current.Build)}";
             var question = self
-                ? Loc.Fmt("Yeni sürüm: {0} (şu an {1}). İmza doğrulandı.{2}\n\nŞimdi indirilsin mi? İnerken Vetra'yı kullanabilirsiniz; bitince yeniden başlatmanız yeter.", release.Version, currentText, notes)
-                : Loc.Fmt("Yeni sürüm: {0} (şu an {1}). İmza doğrulandı.{2}\n\nŞimdi indirilsin mi? Bitince Vetra kapanır ve kurulum penceresi açılır.", release.Version, currentText, notes);
+                ? Loc.Fmt("Yeni sürüm: {0} (sizdeki {1}). Vetra'dan geldiği doğrulandı.{2}\n\nŞimdi indirilsin mi? İnerken Vetra'yı kullanabilirsiniz; bitince yeniden başlatmanız yeter.", release.Version, currentText, notes)
+                : Loc.Fmt("Yeni sürüm: {0} (sizdeki {1}). Vetra'dan geldiği doğrulandı.{2}\n\nŞimdi indirilsin mi? Bitince Vetra kapanır ve kurulum penceresi açılır.", release.Version, currentText, notes);
             if (Msg.Show(this, question, Loc.T("Güncelleme var"), MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.Yes) != MessageBoxResult.Yes) return;
 
             HideInfoBar();
@@ -77,7 +77,7 @@ public partial class MainWindow
             catch (Exception ex) { UpdateState.Set(UpdatePhase.Failed, version, Loc.T(ex.Message)); }
             finally { UpdateState.Cancel = null; }
         }
-        catch (Exception ex) { ShowToast("Güncelleme denetlenemedi: " + ex.Message); }
+        catch (Exception ex) { ShowToast("Güncellemeye bakılamadı: " + ex.Message); }
         finally { _updateBusy = false; }
     }
 

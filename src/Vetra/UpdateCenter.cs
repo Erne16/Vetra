@@ -86,7 +86,7 @@ internal static class UpdateCenter
         {
             using var http = AppNet.CreateClient("Güncelleme denetimi (GitHub)", userInitiated: true, TimeSpan.FromSeconds(30), "Vetra-UpdateCheck/1.0");
             var release = Updater.ParseRelease(await http.GetStringAsync($"https://api.github.com/repos/{Updater.Repo}/releases/latest"));
-            if (release is null) { _vetraNote = Loc.T("Sürüm bilgisi okunamadı ya da dosyalar eksik (imza dahil)."); return; }
+            if (release is null) { _vetraNote = Loc.T("Yeni sürümün bilgisi okunamadı. Biraz sonra yeniden deneyin."); return; }
             NewVersion = Updater.IsNewer(release.Version, Current) ? release.Version : null;
             Prefs.LastUpdateAnswerUtc = DateTime.UtcNow;
             if (NewVersion is null) { Prefs.LastUpdateCheckUtc = DateTime.UtcNow; _vetraNote = Loc.T("Güncel."); }

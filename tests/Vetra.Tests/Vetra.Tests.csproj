@@ -66,6 +66,11 @@
     <Compile Include="..\..\src\Vetra\Shortcuts.cs" Link="Src\Shortcuts.cs" />
     <Compile Include="..\..\src\Vetra\PhishingShield.cs" Link="Src\PhishingShield.cs" />
     <Compile Include="..\..\src\Vetra\NotesStore.cs" Link="Src\NotesStore.cs" />
+    <Compile Include="..\..\src\Vetra\TodoStore.cs" Link="Src\TodoStore.cs" />
+    <Compile Include="..\..\src\Vetra\Weather.cs" Link="Src\Weather.cs" />
+    <Compile Include="..\..\src\Vetra\StartWidgets.cs" Link="Src\StartWidgets.cs" />
+    <Compile Include="..\..\src\Vetra\StartCustomize.cs" Link="Src\StartCustomize.cs" />
+    <Compile Include="..\..\src\Vetra\VaultIcons.cs" Link="Src\VaultIcons.cs" />
     <Compile Include="..\..\src\Vetra\HelperApartment.cs" Link="Src\HelperApartment.cs" />
     <Compile Include="..\..\src\Vetra\ShellIcons.cs" Link="Src\ShellIcons.cs" />
   </ItemGroup>

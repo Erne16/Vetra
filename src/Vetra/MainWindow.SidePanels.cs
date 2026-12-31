@@ -169,7 +169,7 @@ public partial class MainWindow
         {
             SideNotesList.Children.Add(new TextBlock
             {
-                Text = Loc.T("Henüz not yok. Sayfalardan hızlı alıntılar veya kendi notlarınızı burada saklayın."),
+                Text = Loc.T("Henüz not yok. Aklınıza geleni ya da sayfada beğendiğiniz bir yazıyı buraya koyun."),
                 Foreground = Res("FgMuted"),
                 FontSize = 12,
                 TextWrapping = TextWrapping.Wrap,

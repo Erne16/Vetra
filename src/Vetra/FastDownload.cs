@@ -166,7 +166,7 @@ public sealed class SegmentedDownload : ILiveDownload
         {
             var root = Path.GetPathRoot(Path.GetFullPath(path));
             if (root is not null && new DriveInfo(root).AvailableFreeSpace < total + (64L << 20))
-                throw new IOException("Diskte yeterli boş yer yok.");
+                throw new IOException("Bilgisayarınızda yeterli boş yer yok.");
         }
         catch (IOException) { throw; }
         catch { /* sürücü bilgisi okunamadıysa denemeye devam */ }

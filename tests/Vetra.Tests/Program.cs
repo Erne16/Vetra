@@ -2112,6 +2112,168 @@ Test("güncellemeler: son denetimin zamanı takvim gününe göre yazılır, bil
     True(UpdateTimes.Last(now.AddDays(2), now) is null);              // saat geri alınmış
 });
 
+Test("gelinen sayfa bilgisi: gömülü oynatıcının isteği oynatıcının adıyla gider, yol ve sorgu başka siteye sızmaz", () =>
+{
+    const string player = "https://oynatici.example/embed/12?anahtar=1", site = "https://www.film.example/film/ornek?u=1";
+    Eq(ThirdParties.ShortReferer(player, "cdn.video.net", false), "https://oynatici.example/"); // dış sayfanın adı değil
+    True(ThirdParties.ShortReferer("https://oynatici.example/", "cdn.video.net", false) is null); // zaten kısa
+    True(ThirdParties.ShortReferer(player, "api.oynatici.example", false) is null);               // kendi sitesine tam gider
+    True(ThirdParties.ShortReferer(player, "api.oynatici.example", true) is null);
+    Eq(ThirdParties.ShortReferer(site, "cdn.video.net", false), "https://www.film.example/");
+    Eq(ThirdParties.ShortReferer(site, "cdn.video.net", true), "");
+    True(ThirdParties.ShortReferer(null, "cdn.video.net", true) is null); True(ThirdParties.ShortReferer("", "a.com", false) is null);
+});
+
+Test("ana sayfa kutuları: baştan kapalı, gizli pencerede kişisel olan görünmez, yazılan metin sayfaya kod olarak girmez", () =>
+{
+    var p = new Prefs(); var now = new DateTime(2026, 12, 31, 9, 0, 0, DateTimeKind.Utc);
+    var todos = new List<TodoItem> { new() { Id = "a", Text = "<img src=x onerror=alert(1)>", Done = true }, new() { Id = "b", Text = "Ekmek al" } };
+    var notes = new List<NoteItem> { new() { Id = "zz\"><b>", Title = "<script>1</script>", Body = "\n  ilk satır \nikinci" } };
+    var report = new WeatherReport { Place = "<i>Ankara", Temperature = -0.4, Code = 0, FetchedUtc = now.AddMinutes(-5), Days = { new() { Date = now.Date.AddDays(1), Code = 71, Min = -2.5, Max = 6.5 } } };
+    string Html(bool isPrivate) => StartWidgets.Section(p, isPrivate, new(todos, notes, report, new(), new[] { new StartWidgets.Link("<u>kapalı", "https://ornek.com/a") }, Array.Empty<StartWidgets.Link>(), new()), now);
+    Eq(Html(false), ""); // hiçbiri açılmadı
+    foreach (var box in StartCustomize.Boxes) box.Set(p, true);
+    p.StartCountdownName = "<s>Tatil"; p.StartCountdownDate = "2027-01-10";
+    var html = Html(false);
+    foreach (var bad in new[] { "<img", "<script", "<i>Ankara", "zz\"><b>", "<u>", "<s>" }) False(html.Contains(bad));
+    True(html.IndexOf("Ekmek al") < html.IndexOf("onerror")); // bitenler altta
+    True(html.Contains("ilk satır") && !html.Contains("ikinci"));
+    True(html.Contains("<b>10</b><span>g") && html.Contains("data-cz=\"toggle\"") && html.Contains("closed-open"));
+    True(html.Contains("<b>0°</b>") && html.Contains("Karlı") && html.Contains(Weather.SourceUrl));
+    var hidden = Html(true);
+    True(hidden.Contains("w-calendar")); False(hidden.Contains("w-todo") || hidden.Contains("w-notes") || hidden.Contains("w-weather") || hidden.Contains("w-closed") || hidden.Contains("w-countdown"));
+    False(StartWidgets.WeatherBody(report, new(), now.AddHours(25)).Contains("0°")); // eski hava "şimdi" diye gösterilmez
+});
+
+Test("özelleştir paneli: düzen, sıra ve manzara işler; sayfadan gelen tanınmayan değer hiçbir ayarı değiştirmez", () =>
+{
+    var p = new Prefs { StartShortcuts = { new() { Title = "A", Url = "https://a.com/" }, new() { Title = "B", Url = "https://b.com/" } } };
+    var before = StartCustomize.Snapshot(p);
+    True(StartCustomize.Apply(p, "preset", "daily"));
+    True(p.StartShowTodo && p.StartShowGreeting && !p.StartShowLogo && !p.StartShowFocus);
+    StartCustomize.Restore(p, before);
+    True(p.StartShowLogo && !p.StartShowTodo && !p.StartShowGreeting); // "Önceki düzene dön"
+    True(StartCustomize.Apply(p, "toggle", "focus")); True(p.StartShowFocus);
+
+    True(StartCustomize.Apply(p, "boxes", "focus,bilinmeyen,todo,focus"));
+    Eq(string.Join(",", StartCustomize.BoxOrder(p).Take(3)), "focus,todo,notes"); Eq(StartCustomize.BoxOrder(p).Count, StartCustomize.Boxes.Length);
+    True(StartCustomize.Apply(p, "tiles", "[\"https://b.com/\",\"https://kotu.example/\",\"https://a.com/\"]"));
+    Eq(string.Join(",", p.StartShortcuts.Select(s => s.Title)), "B,A"); // yalnızca sıra değişir, dışarıdan adres eklenemez
+
+    True(StartCustomize.Apply(p, "daily", "")); True(p.StartWallpaperDaily && p.StartBackground == "wallpaper");
+    var day = new DateTime(2026, 12, 31); var seen = Enumerable.Range(0, 8).Select(i => StartPage.WallpaperFor(p, day.AddDays(i))).ToHashSet();
+    Eq(seen.Count, 8); Eq(StartPage.WallpaperFor(p, day.AddHours(3)), StartPage.WallpaperFor(p, day.AddHours(22))); // gün içinde değişmez
+    True(StartCustomize.Apply(p, "bg", "forest-mist")); False(p.StartWallpaperDaily); Eq(StartPage.WallpaperFor(p, day), "forest-mist");
+    True(StartCustomize.Apply(p, "name", "  Eren   \"><img> ")); Eq(p.StartName, "Eren \"><img>");
+    p.StartShowGreeting = true;
+    var page = StartPage.Build("t", "Google", Array.Empty<(string, string)>(), 0, p, isPrivate: false);
+    False(page.Contains("\"><img>")); True(page.Contains("data-name=\"Eren"));
+    True(StartPage.Build("t", "Google", Array.Empty<(string, string)>(), 0, p, isPrivate: true).Contains("data-name=\"\"")); // ad gizli pencerede görünmez
+    True(StartPage.Build("t", "Google", Array.Empty<(string, string)>(), 0, p, knownPhoto: StartPage.PhotoKey(p)).Contains("data-keep"));
+
+    var json = System.Text.Json.JsonSerializer.Serialize(p);
+    foreach (var (action, value) in new[] { ("toggle", "SilentMode"), ("preset", "x"), ("size", "9"), ("bg", "../a"), ("tiles", "{bozuk"), ("boxes", "x"), ("countdown", "yarın|a"), ("countdown", "a"), ("SilentMode", "true"), ("accent", "#123456"), ("accent", "red;}"), ("clock", "x"), ("look", "x"), ("shape", "x"), ("mine", "") })
+        False(StartCustomize.Apply(p, action, value));
+    Eq(System.Text.Json.JsonSerializer.Serialize(p), json);
+    var panel = StartCustomize.Panel(p, canUndo: true, hasPhoto: false, DateTime.UtcNow);
+    True(panel.Contains("data-cz=\"undo\"") && panel.Contains("data:image/jpeg")); False(panel.Contains("\"><img>"));
+});
+
+Test("özelleştir: paneldeki her seçenek Ayarlar > Ana sayfa'da da var", () =>
+{
+    string? dir = AppContext.BaseDirectory; while (dir != null && !File.Exists(Path.Combine(dir, "src", "Vetra", "SettingsPage.Home.cs"))) dir = Path.GetDirectoryName(dir);
+    var settings = File.ReadAllText(Path.Combine(dir!, "src", "Vetra", "SettingsPage.Home.cs")) + File.ReadAllText(Path.Combine(dir!, "src", "Vetra", "SettingsPage.xaml.cs"));
+    var p = new Prefs { StartBackground = "wallpaper", StartShowGreeting = true, StartShowTodo = true, StartMine = new StartLayout() };
+    var actions = System.Text.RegularExpressions.Regex.Matches(StartCustomize.Panel(p, true, true, DateTime.UtcNow), "data-cz=\"([a-z-]+)\"").Select(m => m.Groups[1].Value).Distinct().ToList();
+    True(actions.Count > 14);
+    // "all" bu sayfanın kendisini açar; "undo" ve "photo" düğmeleri kendi yordamlarıyla çalışır.
+    foreach (var action in actions.Where(a => a != "all"))
+        True(settings.Contains(action switch { "undo" => "HomeUndo_Click", "photo" => "PickPhoto_Click", _ => $"\"{action}\"" }));
+    // Düzene dönüş kutuları, biçimi ve arka planı da geri getirir.
+    var before = StartCustomize.Capture(p); True(StartCustomize.Apply(p, "preset", "focus") || StartCustomize.Apply(p, "preset", StartCustomize.Presets[2].Id)); StartCustomize.Use(p, before);
+    Eq(System.Text.Json.JsonSerializer.Serialize(StartCustomize.Capture(p)), System.Text.Json.JsonSerializer.Serialize(before));
+});
+
+Test("özelleştir: \"Yeni\" etiketi kullanınca ya da bir haftada kalkar, ilk kez kurana hiç çıkmaz; benim düzenim aynen geri gelir", () =>
+{
+    var now = new DateTime(2026, 12, 31, 10, 0, 0, DateTimeKind.Utc); var p = new Prefs();
+    bool Labelled(DateTime at) => StartCustomize.Panel(p, false, false, at).Contains("class=\"new\"");
+    True(StartCustomize.ButtonBadge(p).Length > 0); True(Labelled(now));
+    StartCustomize.MarkShown(p, now);
+    Eq(StartCustomize.ButtonBadge(p), ""); True(Labelled(now.AddDays(6))); False(Labelled(now.AddDays(8)));
+    True(StartCustomize.IsNew(p, "look", now)); True(StartCustomize.Apply(p, "look", "outline")); False(StartCustomize.IsNew(p, "look", now)); // kullanıldı
+    True(StartCustomize.IsNew(p, "boxes", now)); True(StartCustomize.Apply(p, "toggle", "logo")); True(StartCustomize.IsNew(p, "boxes", now));
+    True(StartCustomize.Apply(p, "toggle", "todo")); False(StartCustomize.IsNew(p, "boxes", now));
+    var fresh = new Prefs(); StartCustomize.HideNew(fresh); Eq(StartCustomize.ButtonBadge(fresh), ""); False(StartCustomize.IsNew(fresh, "look", now));
+
+    True(StartCustomize.Apply(p, "bg", "forest-mist")); True(StartCustomize.Apply(p, "shape", "round")); True(StartCustomize.Apply(p, "mine-save", ""));
+    var mine = System.Text.Json.JsonSerializer.Serialize(StartCustomize.Capture(p));
+    p = System.Text.Json.JsonSerializer.Deserialize<Prefs>(System.Text.Json.JsonSerializer.Serialize(p))!; // ayar dosyasından geçince de korunur
+    foreach (var (a, v) in new[] { ("preset", "plain"), ("bg", "gradient"), ("shape", "square"), ("look", "clear"), ("clock", "neon"), ("labels", ""), ("size", "l") }) True(StartCustomize.Apply(p, a, v));
+    False(System.Text.Json.JsonSerializer.Serialize(StartCustomize.Capture(p)) == mine);
+    True(StartCustomize.Apply(p, "mine", "")); Eq(System.Text.Json.JsonSerializer.Serialize(StartCustomize.Capture(p)), mine);
+});
+
+Test("fotoğraftan renk: manzaranın baskın rengi bulunur ve koyu zeminde okunur, renksiz fotoğrafta uydurulmaz", () =>
+{
+    static double Hue(System.Windows.Media.Color c) { double max = Math.Max(c.R, Math.Max(c.G, c.B)), min = Math.Min(c.R, Math.Min(c.G, c.B)), d = max - min; return ((max == c.R ? (c.G - c.B) / d : max == c.G ? 2 + (c.B - c.R) / d : 4 + (c.R - c.G) / d) * 60 + 360) % 360; }
+    var desert = ThemeManager.DominantAccent(StartPage.BuiltinWallpaperBytes("desert-dunes")!)!.Value; True(Hue(desert) is > 15 and < 55, "çöl turuncu olmalı: " + desert);
+    var aurora = ThemeManager.DominantAccent(StartPage.BuiltinWallpaperBytes("aurora-alaska")!)!.Value; True(Hue(aurora) is > 90 and < 185, "kuzey ışıkları yeşil olmalı: " + aurora); // geniş ama karanlık mavi gökyüzü değil
+    foreach (var (id, _) in StartPage.BuiltinWallpapers)
+        if (ThemeManager.DominantAccent(StartPage.BuiltinWallpaperBytes(id)!) is { } c) True(ThemeManager.Contrast(c, System.Windows.Media.Color.FromRgb(0x1C, 0x1E, 0x24)) > 4.5, id + " okunmuyor: " + c);
+
+    var gray = new System.Windows.Media.Imaging.WriteableBitmap(8, 8, 96, 96, System.Windows.Media.PixelFormats.Bgra32, null);
+    gray.WritePixels(new System.Windows.Int32Rect(0, 0, 8, 8), Enumerable.Repeat((byte)150, 8 * 8 * 4).ToArray(), 32, 0);
+    var png = new System.Windows.Media.Imaging.PngBitmapEncoder(); png.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(gray));
+    using var file = new MemoryStream(); png.Save(file);
+    True(ThemeManager.DominantAccent(file.ToArray()) is null); True(ThemeManager.DominantAccent(new byte[20]) is null); // bozuk dosya da hata vermez
+
+    var p = new Prefs { AccentColor = "#FF2A5F", StartAutoAccent = true };
+    True(ThemeManager.StartCss(p, false).Contains("#FF2A5F", StringComparison.OrdinalIgnoreCase)); // fotoğraf yoksa Vetra'nın rengi
+    p.StartBackground = "wallpaper"; p.StartWallpaper = "desert-dunes"; False(ThemeManager.StartCss(p, true).Contains("#FF2A5F", StringComparison.OrdinalIgnoreCase));
+});
+
+Test("şifre simgeleri: kilitli dosyada durur, site adları okunmaz, kilitlenince bellekten silinir", () =>
+{
+    Eq(string.Join(" ", SiteIcons.SameSite("accounts.google.com")), "accounts.google.com www.accounts.google.com google.com www.google.com");
+    Eq(string.Join(" ", SiteIcons.SameSite("ali.github.io")), "ali.github.io"); // ortak alan adı başkasınındır
+
+    var dir = Path.Combine(Path.GetTempPath(), "vetra-simge-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(dir);
+    try
+    {
+        var path = Path.Combine(dir, "vault.icons");
+        var vault = new PasswordVault(Path.Combine(dir, "vault.vetra")); vault.Create("deneme parolasi 1");
+        var icons = new VaultIcons(vault, path);
+        var png = StartPage.BuiltinWallpaperBytes("forest-mist")!; // herhangi bir resim
+        var sites = new[] { "https://gizli-banka.example", "https://gizli-banka.example", "https://simgesiz.example", "https://kapali.example" };
+        Eq(icons.Missing(sites).Count, 3);
+        icons.FetchAsync(icons.Missing(sites), o => o.Contains("banka") ? Task.FromResult<byte[]?>(png) : o.Contains("kapali") ? throw new System.Net.Http.HttpRequestException() : Task.FromResult<byte[]?>(null)).GetAwaiter().GetResult();
+        True(icons.ImageFor(sites[0]) is not null); True(icons.ImageFor(sites[2]) is null);
+        Eq(string.Join(" ", icons.Missing(sites)), "https://kapali.example"); // bulunamayan yeniden sorulmaz, ulaşılamayan sorulur
+        Eq(icons.Missing(sites, again: true).Count, 2);
+        False(System.Text.Encoding.Latin1.GetString(File.ReadAllBytes(path)).Contains("banka"));
+        vault.Lock();
+        True(icons.ImageFor(sites[0]) is null); Eq(icons.Missing(sites).Count, 0);
+        True(vault.TryUnlock("deneme parolasi 1")); True(new VaultIcons(vault, path).ImageFor(sites[0]) is not null); // yeniden açılınca okunur
+        File.WriteAllBytes(path, new byte[5]); True(new VaultIcons(vault, path).ImageFor(sites[0]) is null); // bozuk dosya hata vermez
+    }
+    finally { Directory.Delete(dir, true); }
+});
+
+Test("hava durumu: şehir adı güvenle gider, konum yuvarlanır, yanıt okunur, bulunamayan yer hata sayılmaz", () =>
+{
+    True(Weather.PlaceUrl(" Şile&x=1 ").EndsWith("&name=%C5%9Eile%26x%3D1"));
+    True(Weather.ForecastUrl(39.91987, 32.85427).Contains("latitude=39.92&longitude=32.85&")); // virgül değil nokta, yaklaşık 1 km
+    var place = Weather.ParsePlace("""{"results":[{"name":"Çankaya","latitude":39.9,"longitude":32.8,"country_code":"TR","country":"Türkiye Cumhuriyeti","admin1":"Ankara"}]}""");
+    Eq(place!.Value.Name, "Çankaya, Ankara");
+    Eq(Weather.ParsePlace("""{"results":[{"name":"Ankara","latitude":39.9,"longitude":32.8,"country_code":"TR","admin1":"Ankara"}]}""")!.Value.Name, "Ankara");
+    Eq(Weather.ParsePlace("""{"results":[{"name":"Paris","latitude":48.8,"longitude":2.3,"country_code":"FR","country":"Fransa","admin1":"Ile"}]}""")!.Value.Name, "Paris, Fransa");
+    True(Weather.ParsePlace("""{"generationtime_ms":0.07}""") is null);
+    var r = Weather.ParseForecast("""{"current":{"time":"2026-12-31T11:15","temperature_2m":1.2,"weather_code":3},"daily":{"time":["2026-12-31","2027-01-01"],"weather_code":[2,95],"temperature_2m_max":[4.8,6.5],"temperature_2m_min":[-2.6,-2.3]}}""", "Ankara", 39.9, 32.8, DateTime.UtcNow);
+    Eq(r.Code, 3); Eq(r.Days.Count, 2); Eq(r.Days[1].Date, new DateTime(2027, 1, 1)); Eq(r.Days[1].Max, 6.5);
+    Eq(Weather.Describe(95), "Gök gürültülü"); Eq(Weather.Describe(12), "Bilinmiyor");
+});
+
 Test("adres çubuğu: dosya yolu açılır, ağ yolu açılmaz ve hiçbiri arama motoruna gitmez", () =>
 {
     Eq(Omnibox.ResolveTyped(@"C:\Belgeler\not 1.pdf"), "file:///C:/Belgeler/not%201.pdf");
@@ -2563,7 +2725,7 @@ Test("tema özelleştirme: 31 tema (özel dahil), 8 düzen stili, 10 desen ve d�
 
     var html = StartPage.Build("tokt", "Google", Array.Empty<(string, string)>(), 0, target);
     True(html.Contains("id=\"clk\"", StringComparison.Ordinal));
-    True(html.Contains("|customize", StringComparison.Ordinal));
+    True(html.Contains("|cz|", StringComparison.Ordinal));
     target.StartGradientStyle = "grid";
     var gridHtml = StartPage.Build("tokt", "Google", Array.Empty<(string, string)>(), 0, target);
     True(gridHtml.Contains("background-size:auto,32px 32px", StringComparison.Ordinal));

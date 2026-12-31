@@ -20,9 +20,12 @@ public static class AppState
     public static readonly HistoryStore History = new();
     public static readonly ReadingListStore ReadingList = new();
     public static readonly NotesStore Notes = new();
+    public static readonly TodoStore Todos = new();
 
     /// <summary>Şifre kasası: ana parola olmadan açılamayan, yalnızca bu bilgisayardaki tek dosya.</summary>
     public static readonly PasswordVault Vault = new(Path.Combine(AppData.Folder, "vault.vetra"));
+    /// <summary>Şifre listesindeki site simgeleri; şifrelerle birlikte kilitlenir.</summary>
+    public static readonly VaultIcons VaultIcons = new(Vault, Path.Combine(AppData.Folder, "vault.icons"));
 
     // ------------------------------------------------------------------ Tuzak dosyalar
 
@@ -205,6 +208,7 @@ public static class AppState
         AskingSilence = false;
         if (silent is { } value) Settings.SilentMode = value;
         Settings.FirstRunDone = true;
+        if (waiting) StartCustomize.HideNew(Settings); // ilk kez kullanan kişi için her şey yenidir: "Yeni" etiketi anlamsız olur
         try { Settings.Save(); } catch { }
         ApplySilence();
         if (waiting && _filtersStarted) _ = Task.Run(UpdateInBackgroundAsync);

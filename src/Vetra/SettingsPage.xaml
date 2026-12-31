@@ -7,8 +7,8 @@
         PreviewKeyDown="Window_PreviewKeyDown">
     <UserControl.Resources>
         <Style x:Key="SectionHead" TargetType="TextBlock">
-            <Setter Property="Foreground" Value="{DynamicResource FgMuted}"/>
-            <Setter Property="FontSize" Value="13.5"/>
+            <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
+            <Setter Property="FontSize" Value="15"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Margin" Value="4,0,0,10"/>
         </Style>
@@ -18,15 +18,9 @@
             <Setter Property="TextWrapping" Value="Wrap"/>
         </Style>
         <Style x:Key="NavText" TargetType="TextBlock">
-            <Setter Property="Margin" Value="14,0,0,0"/>
+            <Setter Property="Margin" Value="12,0,0,0"/>
             <Setter Property="FontSize" Value="14"/>
             <Setter Property="VerticalAlignment" Value="Center"/>
-        </Style>
-        <Style x:Key="NavGroup" TargetType="TextBlock">
-            <Setter Property="Foreground" Value="{DynamicResource FgDim}"/>
-            <Setter Property="FontSize" Value="11"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Margin" Value="12,16,0,5"/>
         </Style>
     </UserControl.Resources>
 
@@ -38,7 +32,7 @@
 
         <!-- Kenar çubuğu: ayar arama kutusu ve kategoriler -->
         <Border Grid.Column="0" Background="{DynamicResource BgToolbar}" BorderBrush="{DynamicResource Border}" BorderThickness="0,0,1,0">
-            <DockPanel Margin="16,22,12,16">
+            <DockPanel Margin="14,20,8,10">
                 <TextBlock DockPanel.Dock="Top" Text="Ayarlar" FontSize="22" FontWeight="SemiBold" Margin="10,0,0,16"/>
 
                 <Border DockPanel.Dock="Top" Background="{DynamicResource BgField}" BorderBrush="{DynamicResource Border}" BorderThickness="1"
@@ -70,111 +64,98 @@
 
                 <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,14,0,0">
                     <StackPanel x:Name="NavPanel">
-                        <TextBlock Text="TARAYICI" Style="{StaticResource NavGroup}" Margin="12,2,0,5"/>
-                        <RadioButton x:Name="NavGeneral" Style="{StaticResource NavItem}" GroupName="Nav" IsChecked="True" Tag="0"
-                                     Checked="Nav_Checked" AutomationProperties.Name="Genel">
+                        <RadioButton x:Name="NavGeneral" Style="{StaticResource NavItem}" GroupName="Nav" IsChecked="True" Tag="0" Checked="Nav_Checked" AutomationProperties.Name="Genel">
                             <StackPanel Orientation="Horizontal">
-                                <Path Style="{StaticResource Icon}" Data="{StaticResource IconHome}" Width="18" Height="18"/>
+                                <Border Style="{StaticResource IconTile}" Background="{StaticResource TintSlate}"><Path Data="{StaticResource IconSettings}"/></Border>
                                 <TextBlock Text="Genel" Style="{StaticResource NavText}"/>
                             </StackPanel>
                         </RadioButton>
-                        <RadioButton x:Name="NavAppearance" Style="{StaticResource NavItem}" GroupName="Nav" Tag="6"
-                                     Checked="Nav_Checked" AutomationProperties.Name="Görünüm ve ana sayfa">
+                        <RadioButton x:Name="NavAppearance" Style="{StaticResource NavItem}" GroupName="Nav" Tag="6" Checked="Nav_Checked" AutomationProperties.Name="Görünüm">
                             <StackPanel Orientation="Horizontal">
-                                <Path Style="{StaticResource Icon}" Data="{StaticResource IconWindow}" Width="18" Height="18"/>
-                                <TextBlock Text="Görünüm ve ana sayfa" Style="{StaticResource NavText}"/>
+                                <Border Style="{StaticResource IconTile}" Background="{StaticResource TintPurple}"><Path Data="{StaticResource IconPalette}"/></Border>
+                                <TextBlock Text="Görünüm" Style="{StaticResource NavText}"/>
                             </StackPanel>
                         </RadioButton>
-                        <RadioButton x:Name="NavWorkspaces" Style="{StaticResource NavItem}" GroupName="Nav" Tag="12"
-                                     Checked="Nav_Checked" AutomationProperties.Name="Sekmeler ve çalışma alanları">
+                        <RadioButton x:Name="NavHome" Style="{StaticResource NavItem}" GroupName="Nav" Tag="14" Checked="Nav_Checked" AutomationProperties.Name="Ana sayfa">
                             <StackPanel Orientation="Horizontal">
-                                <Path Style="{StaticResource Icon}" Data="{StaticResource IconGroup}" Width="18" Height="18"/>
-                                <TextBlock Text="Sekmeler ve çalışma alanları" Style="{StaticResource NavText}"/>
+                                <Border Style="{StaticResource IconTile}" Background="{StaticResource TintBlue}"><Path Data="{StaticResource IconHome}"/></Border>
+                                <TextBlock Text="Ana sayfa" Style="{StaticResource NavText}"/>
+                                <Border x:Name="NavHomeNew" Style="{StaticResource NewBadge}" Margin="10,0,0,0"><TextBlock Text="Yeni"/></Border>
                             </StackPanel>
                         </RadioButton>
-                        <RadioButton x:Name="NavSidebar" Style="{StaticResource NavItem}" GroupName="Nav" Tag="13"
-                                     Checked="Nav_Checked" AutomationProperties.Name="Kenar çubuğu ve notlar">
+                        <RadioButton x:Name="NavWorkspaces" Style="{StaticResource NavItem}" GroupName="Nav" Tag="12" Checked="Nav_Checked" AutomationProperties.Name="Sekmeler">
                             <StackPanel Orientation="Horizontal">
-                                <Path Style="{StaticResource Icon}" Data="{StaticResource IconSidebar}" Width="18" Height="18"/>
-                                <TextBlock Text="Kenar çubuğu ve notlar" Style="{StaticResource NavText}"/>
+                                <Border Style="{StaticResource IconTile}" Background="{StaticResource TintTeal}"><Path Data="{StaticResource IconGroup}"/></Border>
+                                <TextBlock Text="Sekmeler" Style="{StaticResource NavText}"/>
                             </StackPanel>
                         </RadioButton>
-
-                        <TextBlock Text="GİZLİLİK VE VERİ" Style="{StaticResource NavGroup}"/>
-                        <RadioButton x:Name="NavPrivacy" Style="{StaticResource NavItem}" GroupName="Nav" Tag="1"
-                                     Checked="Nav_Checked" AutomationProperties.Name="Gizlilik ve güvenlik">
+                        <RadioButton x:Name="NavSidebar" Style="{StaticResource NavItem}" GroupName="Nav" Tag="13" Checked="Nav_Checked" AutomationProperties.Name="Kenar çubuğu">
                             <StackPanel Orientation="Horizontal">
-                                <Path Style="{StaticResource Icon}" Data="{StaticResource IconShield}" Width="18" Height="18"/>
-                                <TextBlock Text="Gizlilik ve güvenlik" Style="{StaticResource NavText}"/>
+                                <Border Style="{StaticResource IconTile}" Background="{StaticResource TintSlate}"><Path Data="{StaticResource IconSidebar}"/></Border>
+                                <TextBlock Text="Kenar çubuğu" Style="{StaticResource NavText}"/>
                             </StackPanel>
                         </RadioButton>
-                        <RadioButton x:Name="NavPasswords" Style="{StaticResource NavItem}" GroupName="Nav" Tag="5"
-                                     Checked="Nav_Checked" AutomationProperties.Name="Şifreler ve doldurma">
+                        <Border Height="1" Margin="12,8" Background="{DynamicResource Border}"/>
+                        <RadioButton x:Name="NavPrivacy" Style="{StaticResource NavItem}" GroupName="Nav" Tag="1" Checked="Nav_Checked" AutomationProperties.Name="Gizlilik">
                             <StackPanel Orientation="Horizontal">
-                                <Path Style="{StaticResource Icon}" Data="{StaticResource IconKey}" Width="18" Height="18"/>
-                                <TextBlock Text="Şifreler ve doldurma" Style="{StaticResource NavText}"/>
+                                <Border Style="{StaticResource IconTile}" Background="{StaticResource TintGreen}"><Path Data="{StaticResource IconShield}"/></Border>
+                                <TextBlock Text="Gizlilik" Style="{StaticResource NavText}"/>
                             </StackPanel>
                         </RadioButton>
-                        <RadioButton x:Name="NavPermissions" Style="{StaticResource NavItem}" GroupName="Nav" Tag="2"
-                                     Checked="Nav_Checked" AutomationProperties.Name="Site izinleri">
+                        <RadioButton x:Name="NavPasswords" Style="{StaticResource NavItem}" GroupName="Nav" Tag="5" Checked="Nav_Checked" AutomationProperties.Name="Şifreler">
                             <StackPanel Orientation="Horizontal">
-                                <Path Style="{StaticResource Icon}" Data="{StaticResource IconLock}" Width="18" Height="18"/>
+                                <Border Style="{StaticResource IconTile}" Background="{StaticResource TintOrange}"><Path Data="{StaticResource IconKey}"/></Border>
+                                <TextBlock Text="Şifreler" Style="{StaticResource NavText}"/>
+                            </StackPanel>
+                        </RadioButton>
+                        <RadioButton x:Name="NavPermissions" Style="{StaticResource NavItem}" GroupName="Nav" Tag="2" Checked="Nav_Checked" AutomationProperties.Name="Site izinleri">
+                            <StackPanel Orientation="Horizontal">
+                                <Border Style="{StaticResource IconTile}" Background="{StaticResource TintRed}"><Path Data="{StaticResource IconLock}"/></Border>
                                 <TextBlock Text="Site izinleri" Style="{StaticResource NavText}"/>
                             </StackPanel>
                         </RadioButton>
-                        <RadioButton x:Name="NavNetwork" Style="{StaticResource NavItem}" GroupName="Nav" Tag="11"
-                                     Checked="Nav_Checked" AutomationProperties.Name="Ağ ve bağlantı">
+                        <RadioButton x:Name="NavNetwork" Style="{StaticResource NavItem}" GroupName="Nav" Tag="11" Checked="Nav_Checked" AutomationProperties.Name="Bağlantı">
                             <StackPanel Orientation="Horizontal">
-                                <Path Style="{StaticResource Icon}" Data="{StaticResource IconGlobe}" Width="18" Height="18"/>
-                                <TextBlock Text="Ağ ve bağlantı" Style="{StaticResource NavText}"/>
+                                <Border Style="{StaticResource IconTile}" Background="{StaticResource TintBlue}"><Path Data="{StaticResource IconGlobe}"/></Border>
+                                <TextBlock Text="Bağlantı" Style="{StaticResource NavText}"/>
                             </StackPanel>
                         </RadioButton>
-
-                        <TextBlock Text="ARAÇLAR" Style="{StaticResource NavGroup}"/>
-                        <RadioButton x:Name="NavDownloads" Style="{StaticResource NavItem}" GroupName="Nav" Tag="3"
-                                     Checked="Nav_Checked" AutomationProperties.Name="İndirmeler">
+                        <Border Height="1" Margin="12,8" Background="{DynamicResource Border}"/>
+                        <RadioButton x:Name="NavDownloads" Style="{StaticResource NavItem}" GroupName="Nav" Tag="3" Checked="Nav_Checked" AutomationProperties.Name="İndirmeler">
                             <StackPanel Orientation="Horizontal">
-                                <Path Style="{StaticResource Icon}" Data="{StaticResource IconDownload}" Width="18" Height="18"/>
+                                <Border Style="{StaticResource IconTile}" Background="{StaticResource TintTeal}"><Path Data="{StaticResource IconDownload}"/></Border>
                                 <TextBlock Text="İndirmeler" Style="{StaticResource NavText}"/>
                             </StackPanel>
                         </RadioButton>
-                        <RadioButton x:Name="NavExtensions" Style="{StaticResource NavItem}" GroupName="Nav" Tag="7"
-                                     Checked="Nav_Checked" AutomationProperties.Name="Uzantılar">
+                        <RadioButton x:Name="NavExtensions" Style="{StaticResource NavItem}" GroupName="Nav" Tag="7" Checked="Nav_Checked" AutomationProperties.Name="Uzantılar">
                             <StackPanel Orientation="Horizontal">
-                                <Path Style="{StaticResource Icon}" Data="{StaticResource IconPuzzle}" Width="18" Height="18"/>
+                                <Border Style="{StaticResource IconTile}" Background="{StaticResource TintPurple}"><Path Data="{StaticResource IconPuzzle}"/></Border>
                                 <TextBlock Text="Uzantılar" Style="{StaticResource NavText}"/>
                             </StackPanel>
                         </RadioButton>
-                        <RadioButton x:Name="NavTranslate" Style="{StaticResource NavItem}" GroupName="Nav" Tag="8"
-                                     Checked="Nav_Checked" AutomationProperties.Name="Çeviri">
+                        <RadioButton x:Name="NavTranslate" Style="{StaticResource NavItem}" GroupName="Nav" Tag="8" Checked="Nav_Checked" AutomationProperties.Name="Çeviri">
                             <StackPanel Orientation="Horizontal">
-                                <Path Style="{StaticResource Icon}" Data="{StaticResource IconTranslate}" Width="18" Height="18"/>
+                                <Border Style="{StaticResource IconTile}" Background="{StaticResource TintBlue}"><Path Data="{StaticResource IconTranslate}"/></Border>
                                 <TextBlock Text="Çeviri" Style="{StaticResource NavText}"/>
                             </StackPanel>
                         </RadioButton>
-
-                        <TextBlock Text="KİTAPLIK" Style="{StaticResource NavGroup}"/>
-                        <RadioButton x:Name="NavHistory" Style="{StaticResource NavItem}" GroupName="Nav" Tag="9"
-                                     Checked="Nav_Checked" AutomationProperties.Name="Geçmiş">
+                        <Border Height="1" Margin="12,8" Background="{DynamicResource Border}"/>
+                        <RadioButton x:Name="NavHistory" Style="{StaticResource NavItem}" GroupName="Nav" Tag="9" Checked="Nav_Checked" AutomationProperties.Name="Geçmiş">
                             <StackPanel Orientation="Horizontal">
-                                <Path Style="{StaticResource Icon}" Data="{StaticResource IconHistory}" Width="18" Height="18"/>
+                                <Border Style="{StaticResource IconTile}" Background="{StaticResource TintOrange}"><Path Data="{StaticResource IconHistory}"/></Border>
                                 <TextBlock Text="Geçmiş" Style="{StaticResource NavText}"/>
                             </StackPanel>
                         </RadioButton>
-                        <RadioButton x:Name="NavBookmarks" Style="{StaticResource NavItem}" GroupName="Nav" Tag="10"
-                                     Checked="Nav_Checked" AutomationProperties.Name="Yer imleri">
+                        <RadioButton x:Name="NavBookmarks" Style="{StaticResource NavItem}" GroupName="Nav" Tag="10" Checked="Nav_Checked" AutomationProperties.Name="Yer imleri">
                             <StackPanel Orientation="Horizontal">
-                                <Path Style="{StaticResource Icon}" Data="{StaticResource IconBookmarks}" Width="18" Height="18"/>
+                                <Border Style="{StaticResource IconTile}" Background="{StaticResource TintPink}"><Path Data="{StaticResource IconBookmarks}"/></Border>
                                 <TextBlock Text="Yer imleri" Style="{StaticResource NavText}"/>
                             </StackPanel>
                         </RadioButton>
-
-                        <TextBlock Text="DİĞER" Style="{StaticResource NavGroup}"/>
-                        <RadioButton x:Name="NavAbout" Style="{StaticResource NavItem}" GroupName="Nav" Tag="4"
-                                     Checked="Nav_Checked" AutomationProperties.Name="Vetra hakkında">
+                        <RadioButton x:Name="NavAbout" Style="{StaticResource NavItem}" GroupName="Nav" Tag="4" Checked="Nav_Checked" AutomationProperties.Name="Hakkında">
                             <StackPanel Orientation="Horizontal">
-                                <Path Style="{StaticResource Icon}" Data="{StaticResource IconInfo}" Width="18" Height="18"/>
-                                <TextBlock Text="Vetra hakkında" Style="{StaticResource NavText}"/>
+                                <Border Style="{StaticResource IconTile}" Background="{StaticResource TintSlate}"><Path Data="{StaticResource IconInfo}"/></Border>
+                                <TextBlock Text="Hakkında" Style="{StaticResource NavText}"/>
                             </StackPanel>
                         </RadioButton>
                     </StackPanel>
@@ -185,31 +166,38 @@
         <!-- Sayfa içeriği -->
         <ScrollViewer Grid.Column="1" x:Name="Scroller" VerticalScrollBarVisibility="Auto">
             <StackPanel MaxWidth="820" HorizontalAlignment="Stretch" Margin="36,28,36,44">
-                <TextBlock x:Name="PageTitle" FontSize="22" FontWeight="SemiBold" Margin="0,0,0,4"/>
-                <TextBlock x:Name="PageSubtitle" Style="{StaticResource Hint}" Margin="0,0,0,22"/>
+                <DockPanel Margin="0,0,0,24">
+                    <Border x:Name="PageIconTile" Width="46" Height="46" CornerRadius="13" Margin="0,0,16,0" VerticalAlignment="Center">
+                        <Path x:Name="PageIcon" Fill="White" Width="24" Height="24" Stretch="Uniform"/>
+                    </Border>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock x:Name="PageTitle" FontSize="26" FontWeight="SemiBold"/>
+                        <TextBlock x:Name="PageSubtitle" Style="{StaticResource Hint}" FontSize="13.5" Margin="0,1,0,0"/>
+                    </StackPanel>
+                </DockPanel>
                 <TextBlock x:Name="NoResults" Style="{StaticResource Hint}" Visibility="Collapsed" FontSize="14"
                            Text="Aramanızla eşleşen bir ayar bulunamadı."/>
 
                 <!-- ============ 0: Genel ============ -->
                 <StackPanel x:Name="Page0">
                     <StackPanel Tag="başlangıç açılış önceki oturum sekmeleri geri yükle kaldığım yerden devam dil türkçe ingilizce varsayılan tarayıcı" Margin="0,0,0,26">
-                        <TextBlock Text="Başlangıç ve dil" Style="{StaticResource SectionHead}"/>
+                        <TextBlock Text="Açılış" Style="{StaticResource SectionHead}"/>
                         <Border Style="{StaticResource Card}">
                             <StackPanel>
-                                <local:SettingRow Title="Dil" Description="Arayüz dili. Yeniden başlatınca geçerli olur.">
-                                    <ComboBox x:Name="LangCombo" Width="210" AutomationProperties.Name="Dil"/>
+                                <local:SettingRow Title="Vetra açıldığında"
+                                                  Description="Kapattığınız sekmelerle devam edebilir ya da boş bir sayfayla başlayabilirsiniz.">
+                                    <ComboBox x:Name="StartupCombo" Width="210" AutomationProperties.Name="Açılış davranışı"/>
                                 </local:SettingRow>
                                 <Border Style="{StaticResource CardSeparator}"/>
-                                <local:SettingRow Title="Vetra açıldığında"
-                                                  Description="Kaldığım yerden devam et seçeneği, kapanırken açık olan sekmeleri geri getirir. Yalnızca bu bilgisayarda tutulur.">
-                                    <ComboBox x:Name="StartupCombo" Width="210" AutomationProperties.Name="Açılış davranışı"/>
+                                <local:SettingRow Title="Dil" Description="Vetra'nın dili. Vetra yeniden açılınca değişir.">
+                                    <ComboBox x:Name="LangCombo" Width="210" AutomationProperties.Name="Dil"/>
                                 </local:SettingRow>
                                 <Border Style="{StaticResource CardSeparator}"/>
                                 <local:SettingRow x:Name="DefaultRow" Title="Varsayılan tarayıcı">
                                     <Button x:Name="MakeDefaultBtn" Content="Varsayılan yap" Padding="18,8" Click="MakeDefault_Click"/>
                                 </local:SettingRow>
                                 <Border Style="{StaticResource CardSeparator}"/>
-                                <local:SettingRow Title="Açılışta sor" Description="Vetra varsayılan tarayıcı değilse açılışta bir kez sorar.">
+                                <local:SettingRow Title="Varsayılan değilse hatırlat" Description="Bağlantılar başka bir tarayıcıda açılıyorsa Vetra açılışta bir kez sorar.">
                                     <CheckBox x:Name="AskDefaultBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Varsayılan tarayıcı için sor"/>
                                 </local:SettingRow>
                             </StackPanel>
@@ -220,8 +208,8 @@
                         <TextBlock Text="Arama motoru" Style="{StaticResource SectionHead}"/>
                         <Border Style="{StaticResource Card}">
                             <StackPanel>
-                                <local:SettingRow Title="Adres çubuğunda kullanılan arama motoru"
-                                                  Description="Aradığınız şeyi bu arama motoru görür.">
+                                <local:SettingRow Title="Arama motorunuz"
+                                                  Description="Adres çubuğuna yazdığınız sözcükler burada aranır.">
                                     <ComboBox x:Name="SearchCombo" Width="210" AutomationProperties.Name="Arama motoru"/>
                                 </local:SettingRow>
                                 <Border Style="{StaticResource CardSeparator}"/>
@@ -244,72 +232,60 @@
                         </Border>
                     </StackPanel>
 
-                    <StackPanel Tag="drm widevine netflix spotify korumalı içerik performans bellek ram uyuyan sekmeler hız video pip resim içinde resim medya yakınlaştırma zoom süre uyutma istisna glance önizleme fare hareketleri" Margin="0,0,0,26">
-                        <TextBlock Text="Performans ve medya" Style="{StaticResource SectionHead}"/>
+                    <StackPanel Tag="yakınlaştırma zoom glance önizleme fare hareketleri klavye kısayolları tuş" Margin="0,0,0,26">
+                        <TextBlock Text="Gezinme" Style="{StaticResource SectionHead}"/>
                         <Border Style="{StaticResource Card}">
                             <StackPanel>
-                                <local:SettingRow Title="Ekran kartını devre dışı bırak" Description="Yalnızca sayfalarda siyah ekran ya da titreme görüyorsanız açın. Açıkken bazı videolar oynamaz. Vetra yeniden başlayınca geçerli olur.">
-                                    <CheckBox x:Name="DisableGpuBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Ekran kartını devre dışı bırak"/>
+                                <local:SettingRow Title="Sayfaların büyüklüğü"
+                                                  Description="Sayfalar bu boyda açılır. Bir sitede değiştirirseniz o site kendi boyunu hatırlar.">
+                                    <ComboBox x:Name="DefaultZoomCombo" Width="170" AutomationProperties.Name="Sayfaların büyüklüğü"/>
+                                </local:SettingRow>
+                                <Border Style="{StaticResource CardSeparator}"/>
+                                <local:SettingRow Title="Hızlı önizleme"
+                                                  Description="Alt tuşuyla bir bağlantıya tıklayınca sayfa küçük bir pencerede açılır.">
+                                    <CheckBox x:Name="GlanceBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Hızlı önizleme"/>
+                                </local:SettingRow>
+                                <Border Style="{StaticResource CardSeparator}"/>
+                                <local:SettingRow Title="Fare hareketleri"
+                                                  Description="Sağ tuşla sürükleyin: sola geri, sağa ileri, aşağı yeni sekme.">
+                                    <CheckBox x:Name="MouseGesturesBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Fare hareketleri"/>
+                                </local:SettingRow>
+                                <Border Style="{StaticResource CardSeparator}"/>
+                                <local:SettingRow Title="Klavye kısayolları"
+                                                  Description="Hangi tuşun ne yapacağını seçin.">
+                                    <Button Content="Düzenle…" Padding="16,7" Click="OpenShortcuts_Click" AutomationProperties.Name="Klavye kısayolları"/>
+                                </local:SettingRow>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+
+                    <StackPanel Tag="drm widevine netflix spotify korumalı içerik video pip resim içinde resim medya" Margin="0,0,0,26">
+                        <TextBlock Text="Video ve müzik" Style="{StaticResource SectionHead}"/>
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <local:SettingRow Title="Videoyu küçük pencerede izleme"
+                                                  Description="Videoların üstünde bir düğme çıkar. Basınca video küçük bir pencerede, öbür programların üstünde oynar. Kısayolu Alt ve P.">
+                                    <CheckBox x:Name="PipBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Videoyu küçük pencerede izleme"/>
                                 </local:SettingRow>
                                 <Border Style="{StaticResource CardSeparator}"/>
                                 <local:SettingRow Title="Korumalı video ve müzik"
-                                                  Description="Bazı film ve müzik siteleri için gereken Google parçasını indirir (yaklaşık 23 MB). Netflix gibi siteler yine açılmayabilir, çünkü yalnızca Google'ın onayladığı tarayıcılarda çalışırlar. Kapatınca parça silinir.">
+                                                  Description="Bazı film ve müzik siteleri için Google'ın bir parçasını indirir (yaklaşık 23 MB). Netflix gibi siteler yine açılmayabilir.">
                                     <CheckBox x:Name="DrmBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Korumalı video ve müzik"/>
                                 </local:SettingRow>
                                 <DockPanel x:Name="DrmBar" Margin="18,0,18,14" Visibility="Collapsed">
                                     <Button x:Name="DrmRestartBtn" DockPanel.Dock="Right" Content="Yeniden başlat" Padding="16,7" Click="DrmRestart_Click" Visibility="Collapsed"/>
                                     <TextBlock x:Name="DrmStatus" Style="{StaticResource Hint}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,12,0"/>
                                 </DockPanel>
-                                <Border Style="{StaticResource CardSeparator}"/>
-                                <local:SettingRow Title="Kullanılmayan sekmeleri uyut"
-                                                  Description="Seçilen süre boyunca arka planda duran (ses çalmayan) sekmeler kapatılıp belleği geri verilir; dönünce sayfa yeniden yüklenir ve kaldığınız yere kaydırılır. Yazısı gönderilmemiş ya da videosu yarıda kalan sekme uyutulmaz.">
-                                    <CheckBox x:Name="SleepTabsBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Sekmeleri uyut"/>
-                                </local:SettingRow>
-                                <Border Style="{StaticResource CardSeparator}"/>
-                                <local:SettingRow Title="Sekme uyutma süresi"
-                                                  Description="Arka planda hareketsiz kalan sekmelerin ne kadar sonra uyutulacağı.">
-                                    <ComboBox x:Name="SleepTimeoutCombo" Width="170" AutomationProperties.Name="Sekme uyutma süresi"/>
-                                </local:SettingRow>
-                                <Border Style="{StaticResource CardSeparator}"/>
-                                <local:SettingRow Title="Hiç uyutulmayacak siteler"
-                                                  Description="Müzik, sohbet veya canlı paneller gibi arka planda her zaman açık kalmasını istediğiniz siteler.">
-                                    <StackPanel Orientation="Horizontal">
-                                        <TextBox x:Name="SleepExcludeBox" Width="190" KeyDown="SleepExcludeBox_KeyDown" AutomationProperties.Name="Uyutulmayacak site adresi"/>
-                                        <Button Content="Ekle" Click="AddSleepExclude_Click" Padding="12,5" Margin="6,0,0,0"/>
-                                    </StackPanel>
-                                </local:SettingRow>
-                                <WrapPanel x:Name="SleepExcludeList" Margin="16,0,16,12" Visibility="Collapsed"/>
-                                <Border Style="{StaticResource CardSeparator}"/>
-                                <local:SettingRow Title="Varsayılan sayfa yakınlaştırması"
-                                                  Description="Tüm web siteleri için başlangıç yakınlaştırma oranı. Siteye özel yakınlaştırmalar önceliklidir.">
-                                    <ComboBox x:Name="DefaultZoomCombo" Width="170" AutomationProperties.Name="Varsayılan sayfa yakınlaştırması"/>
-                                </local:SettingRow>
-                                <Border Style="{StaticResource CardSeparator}"/>
-                                <local:SettingRow Title="Videolarda resim içinde resim düğmesi"
-                                                  Description="Videonun üzerine gelince “Küçült” düğmesi çıkar; video küçük bir pencerede diğer pencerelerin üstünde oynar. Kısayol: Alt+P. Yeni açılan sayfalarda geçerli olur.">
-                                    <CheckBox x:Name="PipBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Resim içinde resim düğmesi"/>
-                                </local:SettingRow>
-                                <Border Style="{StaticResource CardSeparator}"/>
-                                <local:SettingRow Title="Hızlı önizleme"
-                                                  Description="Alt tuşuna basılı tutup bir bağlantıya tıklayınca sayfa, sekmeniz değişmeden küçük bir pencerede açılır.">
-                                    <CheckBox x:Name="GlanceBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Hızlı önizleme"/>
-                                </local:SettingRow>
-                                <Border Style="{StaticResource CardSeparator}"/>
-                                <local:SettingRow Title="Fare hareketleri"
-                                                  Description="Sağ tıkla sürükleyerek geri (sol), ileri (sağ), yeni sekme (aşağı), kapatma (aşağı-sağ) ve yukarı çıkma (yukarı) komutlarını çalıştırır.">
-                                    <CheckBox x:Name="MouseGesturesBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Fare hareketleri"/>
-                                </local:SettingRow>
                             </StackPanel>
                         </Border>
                     </StackPanel>
 
-                    <StackPanel Tag="klavye kısayolları tuş kullanıcı betikleri userscript javascript" Margin="0,0,0,26">
-                        <TextBlock Text="Kısayollar ve ek kodlar" Style="{StaticResource SectionHead}"/>
+                    <StackPanel Tag="ekran kartı gpu siyah ekran titreme performans kullanıcı betikleri userscript javascript" Margin="0,0,0,26">
+                        <TextBlock Text="Sorun giderme ve uzman ayarları" Style="{StaticResource SectionHead}"/>
                         <Border Style="{StaticResource Card}">
                             <StackPanel>
-                                <local:SettingRow Title="Klavye kısayolları"
-                                                  Description="Tarayıcı kısayol tuşlarını özelleştirin.">
-                                    <Button Content="Düzenle…" Padding="16,7" Click="OpenShortcuts_Click" AutomationProperties.Name="Klavye kısayolları"/>
+                                <local:SettingRow Title="Siyah ekranı ve titremeyi gider" Description="Sayfalar siyah görünüyor ya da titriyorsa açın. Vetra ekran kartını kullanmaz, biraz yavaşlayabilir. Vetra yeniden açılınca geçerli olur.">
+                                    <CheckBox x:Name="DisableGpuBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Siyah ekranı ve titremeyi gider"/>
                                 </local:SettingRow>
                                 <Border Style="{StaticResource CardSeparator}"/>
                                 <local:SettingRow Title="Kendi kodlarınız"
@@ -323,11 +299,11 @@
 
                 <!-- ============ 1: Gizlilik ve güvenlik ============ -->
                 <StackPanel x:Name="Page1">
-                    <StackPanel Tag="koruma reklam izleyici engelleme kozmetik https yükselt izleme parametre utm fbclid sıkı dikkat kalkanı parmak izi fingerprinting oltalama phishing popup açılır pencere" Margin="0,0,0,26">
-                        <TextBlock Text="Koruma" Style="{StaticResource SectionHead}"/>
+                    <StackPanel Tag="koruma reklam izleyici engelleme kozmetik izleme parametre utm fbclid sıkı" Margin="0,0,0,10">
+                        <TextBlock Text="Reklamlar ve izleyiciler" Style="{StaticResource SectionHead}"/>
                         <Border Style="{StaticResource Card}">
                             <StackPanel>
-                                <local:SettingRow Title="Reklam ve izleyici engelleme" Description="Filtre listelerine göre reklam ve izleyici isteklerini engeller.">
+                                <local:SettingRow Title="Reklam ve izleyici engelleme" Description="Sayfalardaki reklamları ve sizi izleyen kodları durdurur.">
                                     <CheckBox x:Name="AdsBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Reklam ve izleyici engelleme"/>
                                 </local:SettingRow>
                                 <Border Style="{StaticResource CardSeparator}"/>
@@ -335,132 +311,45 @@
                                     <CheckBox x:Name="CosmeticBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Boş reklam kutularını gizle"/>
                                 </local:SettingRow>
                                 <Border Style="{StaticResource CardSeparator}"/>
-                                <local:SettingRow Title="Daha sıkı izleyici engelleme" Description="Sizi siteden siteye izleyen şirketlerin bilgisayarınıza kayıt bırakmasını engeller.">
+                                <local:SettingRow Title="Daha sıkı izleyici engelleme" Description="Sizi bir siteden öbürüne izlemek için bırakılan kayıtlar engellenir.">
                                     <CheckBox x:Name="StrictBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Daha sıkı izleyici engelleme"/>
                                 </local:SettingRow>
                                 <Border Style="{StaticResource CardSeparator}"/>
-                                <local:SettingRow Title="Cihazınızın tanınmasını zorlaştır" Description="Siteler çerez olmadan da sizi ekran kartı, ses ve yazı tipi bilgilerinden tanıyabilir. Vetra bu bilgileri bulanıklaştırır.">
-                                    <CheckBox x:Name="FpBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Cihazınızın tanınmasını zorlaştır"/>
-                                </local:SettingRow>
-                                <Border Style="{StaticResource CardSeparator}"/>
-                                <local:SettingRow Title="Ev ağınızdaki adresinizi gizle" Description="Siteler bilgisayarınızın ev ağındaki adresini göremez. Görüntülü görüşmeler çalışmaya devam eder. Vetra yeniden başlayınca geçerli olur.">
-                                    <CheckBox x:Name="WebRtcBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Ev ağındaki adresimi gizle"/>
-                                </local:SettingRow>
-                                <Border Style="{StaticResource CardSeparator}"/>
-                                <local:SettingRow Title="Hangi sayfadan geldiğinizi gizle" Description="Bir sayfa başka sitelerden resim ya da kod yüklerken, o sitelere hangi sitede olduğunuz söylenmez. Bazı sitelerde resimler görünmeyebilir.">
-                                    <CheckBox x:Name="StrictRefBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Hangi sayfadan geldiğinizi gizle"/>
-                                </local:SettingRow>
-                                <Border Style="{StaticResource CardSeparator}"/>
-                                <local:SettingRow Title="Sahte ve zararlı sitelere karşı koruma" Description="Banka ya da mağaza taklidi yapan bilinen siteleri açmaz. Gezdiğiniz adresler dışarı gönderilmez.">
-                                    <CheckBox x:Name="PhishingBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Sahte ve zararlı sitelere karşı koruma"/>
-                                </local:SettingRow>
-                                <Border Style="{StaticResource CardSeparator}"/>
-                                <local:SettingRow Title="İstenmeyen açılır pencereleri engelle" Description="Siz tıklamadan sitelerin kendiliğinden açtığı pencereleri engeller ve üst çubukta sorar.">
-                                    <CheckBox x:Name="PopupsBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Açılır pencereleri engelle"/>
-                                </local:SettingRow>
-                                <Border Style="{StaticResource CardSeparator}"/>
-                                <local:SettingRow Title="Her zaman güvenli bağlantı kullan" Description="Site güvenli bağlantıyı desteklemiyorsa açmadan önce sizi uyarır.">
-                                    <CheckBox x:Name="HttpsBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Her zaman güvenli bağlantı"/>
-                                </local:SettingRow>
-                                <Border Style="{StaticResource CardSeparator}"/>
                                 <local:SettingRow Title="Bağlantılardaki izleme eklerini temizle" Description="Bağlantıların sonuna sizi izlemek için eklenen kodları siler.">
-                                    <CheckBox x:Name="ParamsBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="İzleme parametrelerini temizle"/>
-                                </local:SettingRow>
-                                <Border Style="{StaticResource CardSeparator}"/>
-                                <local:SettingRow Title="Sitelere &quot;verilerimi satma&quot; de" Description="Her siteye verilerinizin satılmasını istemediğiniz bildirilir. Bazı ülkelerde siteler buna uymak zorundadır.">
-                                    <CheckBox x:Name="GpcBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Verilerimi satmayın sinyali"/>
-                                </local:SettingRow>
-                                <Border Style="{StaticResource CardSeparator}"/>
-                                <local:SettingRow Title="Dikkat kalkanı"
-                                                  Description="Kendiliğinden başlayan video/ses oynatmayı ve ekranı kaplayan bülten, çerez, bildirim ve uygulama indirme pencerelerini engeller. Bazı sitelerde yanlışlıkla işe yarar bir pencereyi kaldırabilir; bu yüzden varsayılan kapalıdır. Yeni açılan sayfalarda geçerli olur.">
-                                    <CheckBox x:Name="AttentionBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Dikkat kalkanı"/>
+                                    <CheckBox x:Name="ParamsBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Bağlantılardaki izleme eklerini temizle"/>
                                 </local:SettingRow>
                             </StackPanel>
                         </Border>
-                        <TextBlock Style="{StaticResource Hint}" Margin="4,8,0,0"
-                                   Text="Koruma ayarlarındaki değişiklikler, açık sayfalarda yenileyince (F5) geçerli olur."/>
-                    </StackPanel>
-
-                    <StackPanel Tag="çerez kasası şifreli tuzak dosyalar gelişmiş güvenlik oturum hırsızlığı" Margin="0,0,0,26">
-                        <TextBlock Text="Gelişmiş güvenlik" Style="{StaticResource SectionHead}"/>
-                        <Border Style="{StaticResource Card}">
-                            <StackPanel>
-                                <local:SettingRow Title="Açık oturumlarımı koru"
-                                                  Description="Giriş yaptığınız sitelerin bilgileri Vetra kapanınca kilitli bir dosyada saklanır; dosyayı çalan biri hesaplarınıza giremez. Siz yine giriş yapmış kalırsınız. Google hesabının bilgisi bilgisayarınızın kendi korumasında kalabilir. Vetra yeniden başlayınca geçerli olur.">
-                                    <CheckBox x:Name="EncryptCookiesBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Çerezleri şifreli sakla"/>
-                                </local:SettingRow>
-                                <Border Style="{StaticResource CardSeparator}"/>
-                                <local:SettingRow Title="Hırsız yazılımlara tuzak kur"
-                                                  Description="Bilgi çalan zararlıların taradığı Chrome, Edge, Brave, Vivaldi ve Opera yollarına, o tarayıcı bilgisayarınızda kurulu değilse, içinde gerçek veri olmayan sahte dosyalar konur. Biri bu dosyaları değiştirir, siler ya da yeniden adlandırırsa uyarılırsınız. Sınır: yalnızca Vetra açıkken çalışır; dosyanın salt okunması ya da kopyalanması görülmez ve hangi programın yaptığı bilinmez. Kapatınca dosyalar silinir.">
-                                    <CheckBox x:Name="DecoyBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Hırsız yazılımlara tuzak kur"/>
-                                </local:SettingRow>
-                            </StackPanel>
-                        </Border>
-                    </StackPanel>
-
-                    <StackPanel Tag="tarama verilerini temizle geçmiş çerez önbellek site verileri sil" Margin="0,0,0,26">
-                        <TextBlock Text="Tarama verilerini temizle" Style="{StaticResource SectionHead}"/>
-                        <Border Style="{StaticResource Card}">
-                            <StackPanel>
-                                <local:SettingRow Title="Şimdi temizle" Description="Seçtiklerinizi bu bilgisayardan siler. Geri alınamaz.">
-                                    <Button x:Name="ClearNowBtn" Content="Temizle…" Padding="18,8" Click="ClearNow_Click"/>
-                                </local:SettingRow>
-                                <WrapPanel Margin="18,0,18,16">
-                                    <CheckBox x:Name="ClearNowCookies" Content="Çerezler ve site verileri" IsChecked="True" Margin="0,0,26,0"/>
-                                    <CheckBox x:Name="ClearNowCache" Content="Önbellek" IsChecked="True" Margin="0,0,26,0"/>
-                                    <CheckBox x:Name="ClearNowHistory" Content="Gezinti geçmişi" IsChecked="True"/>
-                                </WrapPanel>
-                                <TextBlock x:Name="ClearStatus" Style="{StaticResource Hint}" Margin="18,0,18,14" Visibility="Collapsed"/>
-                            </StackPanel>
-                        </Border>
-                    </StackPanel>
-
-                    <StackPanel Tag="çıkarken sil kapatınca temizle otomatik çerez önbellek geçmiş" Margin="0,0,0,26">
-                        <TextBlock Text="Vetra'dan çıkarken sil" Style="{StaticResource SectionHead}"/>
-                        <Border Style="{StaticResource Card}">
-                            <StackPanel>
-                                <local:SettingRow Title="Çerezler ve site verileri">
-                                    <CheckBox x:Name="ExitCookiesBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Çıkarken çerezleri sil"/>
-                                </local:SettingRow>
-                                <Border Style="{StaticResource CardSeparator}"/>
-                                <local:SettingRow Title="Önbellek">
-                                    <CheckBox x:Name="ExitCacheBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Çıkarken önbelleği sil"/>
-                                </local:SettingRow>
-                                <Border Style="{StaticResource CardSeparator}"/>
-                                <local:SettingRow Title="Gezinti geçmişi" Description="Açıkken önceki oturum da (kaldığım yerden devam) kaydedilmez.">
-                                    <CheckBox x:Name="ExitHistoryBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Çıkarken geçmişi sil"/>
-                                </local:SettingRow>
-                            </StackPanel>
-                        </Border>
+                        <TextBlock Style="{StaticResource Hint}" Margin="4,8,0,0" Text="Açık sayfalarda, sayfayı yenileyince geçerli olur."/>
                     </StackPanel>
 
                     <StackPanel Tag="filtre listeleri easylist easyprivacy güncelle kendi kurallarım özel kural türkçe çerez bildirimi" Margin="0,0,0,26">
                         <Expander x:Name="FilterListsExpander" Style="{StaticResource CardExpander}" IsExpanded="False">
                             <Expander.Header>
                                 <StackPanel>
-                                    <TextBlock Text="Filtre listeleri ve kurallar" FontSize="14" Foreground="{DynamicResource Fg}"/>
+                                    <TextBlock Text="Reklam engelleme listeleri" FontSize="14" Foreground="{DynamicResource Fg}"/>
                                     <TextBlock Text="Hangi reklamların engelleneceğini belirleyen listeler." Style="{StaticResource Hint}" Margin="0,3,0,0"/>
                                 </StackPanel>
                             </Expander.Header>
                             <StackPanel>
                                 <local:SettingRow Title="Listeleri kendiliğinden güncelle"
-                                                  Description="Reklam listeleri haftada bir easylist.to adresinden, güvenilmeyen sitelerin listesi günde bir Google'dan indirilir. Kapatırsanız yalnızca aşağıdaki düğmeyle güncellenirler.">
+                                                  Description="Reklam listeleri haftada bir, güvenilmeyen sitelerin listesi günde bir Google'dan indirilir. Kapatırsanız yalnızca siz aşağıdaki düğmeye basınca yenilenirler.">
                                     <CheckBox x:Name="AutoListsBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Listeleri kendiliğinden güncelle"/>
                                 </local:SettingRow>
                                 <Border Style="{StaticResource CardSeparator}"/>
-                                <local:SettingRow Title="Türkçe site reklam listesi"
-                                                  Description="Türkiye'deki sitelerin reklamlarını engeller. Listeyi indirmek için bir kez &quot;Güncelle&quot;ye basın.">
+                                <local:SettingRow Title="Türkçe sitelerin reklamları"
+                                                  Description="Türkiye'deki sitelerin reklamlarını da engeller. Listenin inmesi için bir kez &quot;Güncelle&quot;ye basın.">
                                     <CheckBox x:Name="TurkishListBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Türkçe reklam listesi"/>
                                 </local:SettingRow>
                                 <Border Style="{StaticResource CardSeparator}"/>
-                                <local:SettingRow Title="Çerez bildirimi listesi"
-                                                  Description="&quot;Çerezleri kabul edin&quot; pencerelerini gizler. Bazı sitelerde sayfa düzenini bozabilir.">
-                                    <CheckBox x:Name="CookieListBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Çerez bildirimi listesi"/>
+                                <local:SettingRow Title="Çerez sorularını gizle"
+                                                  Description="Sitelerin &quot;Çerezleri kabul edin&quot; pencerelerini gizler. Bazı sitelerde sayfanın görünüşü bozulabilir.">
+                                    <CheckBox x:Name="CookieListBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Çerez sorularını gizle"/>
                                 </local:SettingRow>
                                 <Border Style="{StaticResource CardSeparator}"/>
                                 <StackPanel Margin="18,14,18,16">
                                     <TextBlock Text="Kendi kurallarım" FontSize="14" Foreground="{DynamicResource Fg}"/>
-                                    <TextBlock Style="{StaticResource Hint}" Margin="0,3,0,8" Text="Her satıra bir kural (EasyList söz dizimi): ||reklam.example^ ağ isteğini, ornek.com##.baslik bir öğeyi gizler. En çok 2000 satır."/>
+                                    <TextBlock Style="{StaticResource Hint}" Margin="0,3,0,8" Text="Bilenler içindir. Her satıra bir kural yazılır: ||reklam.example^ bir adresi engeller, ornek.com##.baslik sayfanın bir parçasını gizler. En çok 2000 satır."/>
                                     <TextBox x:Name="CustomRulesBox" Height="110" AcceptsReturn="True" TextWrapping="NoWrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" FontFamily="Consolas" AutomationProperties.Name="Kendi filtre kurallarım"/>
                                     <Button Content="Kuralları uygula" Padding="16,7" Margin="0,10,0,0" HorizontalAlignment="Left" Click="ApplyCustomRules_Click"/>
                                 </StackPanel>
@@ -473,119 +362,211 @@
                         </Expander>
                     </StackPanel>
 
-                    <StackPanel Tag="koruması kapalı siteler istisna" Margin="0,0,0,26">
-                        <Expander x:Name="ExceptionsExpander" Style="{StaticResource CardExpander}" IsExpanded="False">
-                            <Expander.Header>
-                                <StackPanel>
-                                    <TextBlock Text="Koruması kapalı siteler" FontSize="14" Foreground="{DynamicResource Fg}"/>
-                                    <TextBlock Text="Bu sitelerde reklamlar engellenmez." Style="{StaticResource Hint}" Margin="0,3,0,0"/>
-                                </StackPanel>
-                            </Expander.Header>
-                            <StackPanel Margin="18,14">
-                                <TextBlock x:Name="ExceptionEmpty" Style="{StaticResource Hint}" Text="Koruması kapatılmış site yok."/>
-                                <ListBox x:Name="ExceptionList" MaxHeight="170" AutomationProperties.Name="Koruması kapalı siteler"/>
-                                <Button x:Name="RemoveExceptionBtn" Content="Seçileni kaldır" Margin="0,10,0,0" Padding="16,7"
-                                        HorizontalAlignment="Left" Click="RemoveException_Click"/>
+                    <StackPanel Tag="parmak izi fingerprinting webrtc referer gpc cihaz tanıma kimlik satma" Margin="0,0,0,26">
+                        <TextBlock Text="Siteler sizi tanımasın" Style="{StaticResource SectionHead}"/>
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <local:SettingRow Title="Cihazınızın tanınmasını zorlaştır" Description="Sitelerin sizi ekran kartınız ve yazı tipleriniz gibi bilgilerden tanıması zorlaşır.">
+                                    <CheckBox x:Name="FpBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Cihazınızın tanınmasını zorlaştır"/>
+                                </local:SettingRow>
+                                <Border Style="{StaticResource CardSeparator}"/>
+                                <local:SettingRow Title="Ev ağınızdaki adresinizi gizle" Description="Siteler bilgisayarınızın evdeki ağ adresini öğrenemez. Görüntülü görüşmeler yine çalışır. Vetra yeniden açılınca geçerli olur.">
+                                    <CheckBox x:Name="WebRtcBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Ev ağındaki adresimi gizle"/>
+                                </local:SettingRow>
+                                <Border Style="{StaticResource CardSeparator}"/>
+                                <local:SettingRow Title="Hangi sayfadan geldiğinizi gizle" Description="Başka siteler hangi sayfada olduğunuzu öğrenemez. Bazı sitelerde resim ya da video açılmayabilir.">
+                                    <CheckBox x:Name="StrictRefBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Hangi sayfadan geldiğinizi gizle"/>
+                                </local:SettingRow>
+                                <Border Style="{StaticResource CardSeparator}"/>
+                                <local:SettingRow Title="Sitelere &quot;verilerimi satma&quot; de" Description="Bazı ülkelerde siteler buna uymak zorundadır.">
+                                    <CheckBox x:Name="GpcBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Verilerimi satmayın sinyali"/>
+                                </local:SettingRow>
                             </StackPanel>
-                        </Expander>
+                        </Border>
                     </StackPanel>
 
-                    <StackPanel Tag="javascript js kapalı siteler betik istisna" Margin="0,0,0,26">
-                        <Expander x:Name="JsDisabledExpander" Style="{StaticResource CardExpander}" IsExpanded="False">
-                            <Expander.Header>
-                                <StackPanel>
-                                    <TextBlock Text="Kodları çalıştırılmayan siteler" FontSize="14" Foreground="{DynamicResource Fg}"/>
-                                    <TextBlock Text="Bu sitelerin kodları (JavaScript) çalıştırılmaz; sayfaların bir kısmı çalışmayabilir." Style="{StaticResource Hint}" Margin="0,3,0,0"/>
-                                </StackPanel>
-                            </Expander.Header>
-                            <StackPanel Margin="18,14">
-                                <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
-                                    <TextBox x:Name="JsHostBox" Width="220" KeyDown="JsHostBox_KeyDown" AutomationProperties.Name="JavaScript kapatılacak site"/>
-                                    <Button Content="Ekle" Click="AddJsDisabled_Click" Padding="14,6" Margin="6,0,0,0"/>
-                                </StackPanel>
-                                <TextBlock x:Name="JsDisabledEmpty" Style="{StaticResource Hint}" Text="JavaScript kapatılmış site yok."/>
-                                <ListBox x:Name="JsDisabledList" MaxHeight="170" AutomationProperties.Name="Kodları çalıştırılmayan siteler"/>
-                                <Button x:Name="RemoveJsDisabledBtn" Content="Seçileni kaldır" Margin="0,10,0,0" Padding="16,7"
-                                        HorizontalAlignment="Left" Click="RemoveJsDisabled_Click"/>
+                    <StackPanel Tag="oltalama phishing popup açılır pencere https yükselt dikkat kalkanı sahte zararlı" Margin="0,0,0,26">
+                        <TextBlock Text="Güvenli gezinme" Style="{StaticResource SectionHead}"/>
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <local:SettingRow Title="Sahte ve zararlı sitelere karşı koruma" Description="Banka ya da mağaza taklidi yapan bilinen siteleri açmaz. Gezdiğiniz adresler dışarı gönderilmez.">
+                                    <CheckBox x:Name="PhishingBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Sahte ve zararlı sitelere karşı koruma"/>
+                                </local:SettingRow>
+                                <Border Style="{StaticResource CardSeparator}"/>
+                                <local:SettingRow Title="Her zaman güvenli bağlantı kullan" Description="Site güvenli bağlantıyı desteklemiyorsa açmadan önce sizi uyarır.">
+                                    <CheckBox x:Name="HttpsBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Her zaman güvenli bağlantı"/>
+                                </local:SettingRow>
+                                <Border Style="{StaticResource CardSeparator}"/>
+                                <local:SettingRow Title="İstenmeyen açılır pencereleri engelle" Description="Siz tıklamadan açılan pencereler durdurulur, isterseniz izin verirsiniz.">
+                                    <CheckBox x:Name="PopupsBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Açılır pencereleri engelle"/>
+                                </local:SettingRow>
+                                <Border Style="{StaticResource CardSeparator}"/>
+                                <local:SettingRow Title="Dikkat dağıtanları kapat"
+                                                  Description="Kendiliğinden başlayan videoları ve &quot;Bültenimize katılın&quot; gibi ekranı kaplayan pencereleri kapatır. Bazen işe yarar bir pencere de kapanabilir.">
+                                    <CheckBox x:Name="AttentionBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Dikkat dağıtanları kapat"/>
+                                </local:SettingRow>
                             </StackPanel>
-                        </Expander>
+                        </Border>
                     </StackPanel>
 
-                    <StackPanel Tag="açılır pencere popup izin verilen siteler" Margin="0,0,0,26">
-                        <Expander x:Name="PopupAllowedExpander" Style="{StaticResource CardExpander}" IsExpanded="False">
-                            <Expander.Header>
-                                <StackPanel>
-                                    <TextBlock Text="Açılır pencereye izin verilen siteler" FontSize="14" Foreground="{DynamicResource Fg}"/>
-                                    <TextBlock Text="Bu siteler kendiliğinden pencere açabilir." Style="{StaticResource Hint}" Margin="0,3,0,0"/>
-                                </StackPanel>
-                            </Expander.Header>
-                            <StackPanel Margin="18,14">
-                                <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
-                                    <TextBox x:Name="PopupHostBox" Width="220" KeyDown="PopupHostBox_KeyDown" AutomationProperties.Name="Açılır pencereye izin verilecek site"/>
-                                    <Button Content="Ekle" Click="AddPopupAllowed_Click" Padding="14,6" Margin="6,0,0,0"/>
-                                </StackPanel>
-                                <TextBlock x:Name="PopupAllowedEmpty" Style="{StaticResource Hint}" Text="Açılır pencere istisnası yok."/>
-                                <ListBox x:Name="PopupAllowedList" MaxHeight="170" AutomationProperties.Name="Açılır pencereye izin verilen siteler"/>
-                                <Button x:Name="RemovePopupAllowedBtn" Content="Seçileni kaldır" Margin="0,10,0,0" Padding="16,7"
-                                        HorizontalAlignment="Left" Click="RemovePopupAllowed_Click"/>
+                    <StackPanel Tag="çerez kasası şifreli tuzak dosyalar gelişmiş güvenlik oturum hırsızlığı" Margin="0,0,0,26">
+                        <TextBlock Text="Hesaplarınızı koruyun" Style="{StaticResource SectionHead}"/>
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <local:SettingRow Title="Giriş yaptığım siteleri koru"
+                                                  Description="Vetra kapanınca giriş bilgileriniz kilitli bir dosyada durur; dosyayı çalan biri hesaplarınıza giremez. Siz giriş yapmış kalırsınız. Google hesabınızınki bu dosyanın dışında, bilgisayarınızın kendi korumasında kalabilir. Vetra yeniden açılınca geçerli olur.">
+                                    <CheckBox x:Name="EncryptCookiesBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Çerezleri şifreli sakla"/>
+                                </local:SettingRow>
+                                <Border Style="{StaticResource CardSeparator}"/>
+                                <local:SettingRow Title="Hırsız yazılımlara tuzak kur"
+                                                  Description="Zararlı programlar şifreleri tarayıcıların klasörlerinde arar. Bilgisayarınızda olmayan Chrome, Edge, Brave, Vivaldi ve Opera'nın yerine sahte dosyalar konur; bir program onları değiştirir ya da silerse uyarılırsınız. Dosyaya yalnızca bakan ya da onu kopyalayan program fark edilmez. Vetra açıkken çalışır; kapatınca sahte dosyalar silinir.">
+                                    <CheckBox x:Name="DecoyBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Hırsız yazılımlara tuzak kur"/>
+                                </local:SettingRow>
                             </StackPanel>
-                        </Expander>
+                        </Border>
                     </StackPanel>
 
-                    <StackPanel Tag="kapanınca çerez site verisi silinen siteler otomatik temizle" Margin="0,0,0,26">
-                        <Expander x:Name="ClearOnCloseExpander" Style="{StaticResource CardExpander}" IsExpanded="False">
-                            <Expander.Header>
-                                <StackPanel>
-                                    <TextBlock Text="Kapanınca verisi silinen siteler" FontSize="14" Foreground="{DynamicResource Fg}"/>
-                                    <TextBlock Text="Son sekmesi kapanınca çerez ve yerel verileri silinen siteler." Style="{StaticResource Hint}" Margin="0,3,0,0"/>
-                                </StackPanel>
-                            </Expander.Header>
-                            <StackPanel Margin="18,14">
-                                <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
-                                    <TextBox x:Name="ClearCloseHostBox" Width="220" KeyDown="ClearCloseHostBox_KeyDown" AutomationProperties.Name="Verisi silinecek site"/>
-                                    <Button Content="Ekle" Click="AddClearOnClose_Click" Padding="14,6" Margin="6,0,0,0"/>
-                                </StackPanel>
-                                <TextBlock x:Name="ClearOnCloseEmpty" Style="{StaticResource Hint}" Text="Kapanınca verisi silinen site yok."/>
-                                <ListBox x:Name="ClearOnCloseList" MaxHeight="170" AutomationProperties.Name="Kapanınca verisi silinen siteler"/>
-                                <Button x:Name="RemoveClearOnCloseBtn" Content="Seçileni kaldır" Margin="0,10,0,0" Padding="16,7"
-                                        HorizontalAlignment="Left" Click="RemoveClearOnClose_Click"/>
+                    <StackPanel Tag="tarama verilerini temizle geçmiş çerez önbellek site verileri sil" Margin="0,0,0,26">
+                        <TextBlock Text="Kayıtlarınızı silin" Style="{StaticResource SectionHead}"/>
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <local:SettingRow Title="Şimdi sil" Description="Seçtikleriniz bu bilgisayardan silinir, geri alınamaz. Giriş bilgilerini silerseniz sitelerden çıkış yapılır.">
+                                    <Button x:Name="ClearNowBtn" Content="Sil…" Padding="18,8" Click="ClearNow_Click"/>
+                                </local:SettingRow>
+                                <WrapPanel Margin="18,0,18,16">
+                                    <CheckBox x:Name="ClearNowCookies" Content="Giriş bilgileri ve site kayıtları (çerezler)" IsChecked="True" Margin="0,0,26,0"/>
+                                    <CheckBox x:Name="ClearNowCache" Content="Geçici dosyalar" IsChecked="True" Margin="0,0,26,0"/>
+                                    <CheckBox x:Name="ClearNowHistory" Content="Gezdiğiniz sayfalar (geçmiş)" IsChecked="True"/>
+                                </WrapPanel>
+                                <TextBlock x:Name="ClearStatus" Style="{StaticResource Hint}" Margin="18,0,18,14" Visibility="Collapsed"/>
                             </StackPanel>
-                        </Expander>
+                        </Border>
                     </StackPanel>
 
-                    <StackPanel Tag="zorla koyu mod gece karanlık siteler" Margin="0,0,0,26">
-                        <Expander x:Name="ForceDarkExpander" Style="{StaticResource CardExpander}" IsExpanded="False">
-                            <Expander.Header>
-                                <StackPanel>
-                                    <TextBlock Text="Zorla koyu mod açılan siteler" FontSize="14" Foreground="{DynamicResource Fg}"/>
-                                    <TextBlock Text="Bu siteler açık renkli olsa da koyu gösterilir." Style="{StaticResource Hint}" Margin="0,3,0,0"/>
-                                </StackPanel>
-                            </Expander.Header>
-                            <StackPanel Margin="18,14">
-                                <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
-                                    <TextBox x:Name="ForceDarkHostBox" Width="220" KeyDown="ForceDarkHostBox_KeyDown" AutomationProperties.Name="Koyu moda zorlanacak site"/>
-                                    <Button Content="Ekle" Click="AddForceDark_Click" Padding="14,6" Margin="6,0,0,0"/>
-                                </StackPanel>
-                                <TextBlock x:Name="ForceDarkEmpty" Style="{StaticResource Hint}" Text="Koyu moda zorlanan site yok."/>
-                                <ListBox x:Name="ForceDarkList" MaxHeight="170" AutomationProperties.Name="Zorla koyu mod açılan siteler"/>
-                                <Button x:Name="RemoveForceDarkBtn" Content="Seçileni kaldır" Margin="0,10,0,0" Padding="16,7"
-                                        HorizontalAlignment="Left" Click="RemoveForceDark_Click"/>
+                    <StackPanel Tag="çıkarken sil kapatınca temizle otomatik çerez önbellek geçmiş" Margin="0,0,0,26">
+                        <TextBlock Text="Vetra'dan çıkarken sil" Style="{StaticResource SectionHead}"/>
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <local:SettingRow Title="Giriş bilgileri ve site kayıtları (çerezler)" Description="Vetra kapanınca bütün sitelerden çıkış yapılır; sonraki açılışta yeniden giriş yaparsınız.">
+                                    <CheckBox x:Name="ExitCookiesBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Çıkarken çerezleri sil"/>
+                                </local:SettingRow>
+                                <Border Style="{StaticResource CardSeparator}"/>
+                                <local:SettingRow Title="Geçici dosyalar" Description="Siteler daha hızlı açılsın diye saklanan resimler ve parçalar.">
+                                    <CheckBox x:Name="ExitCacheBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Çıkarken önbelleği sil"/>
+                                </local:SettingRow>
+                                <Border Style="{StaticResource CardSeparator}"/>
+                                <local:SettingRow Title="Gezdiğiniz sayfalar (geçmiş)" Description="Açık sekmeleriniz de saklanmaz; Vetra bir sonraki sefer kaldığı yerden açılamaz.">
+                                    <CheckBox x:Name="ExitHistoryBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Çıkarken geçmişi sil"/>
+                                </local:SettingRow>
                             </StackPanel>
-                        </Expander>
+                        </Border>
+                    </StackPanel>
+
+                    <StackPanel Tag="istisna siteler" Margin="0,0,0,26">
+                        <TextBlock Text="Siteye özel seçimler" Style="{StaticResource SectionHead}"/>
+                        <StackPanel Tag="koruması kapalı siteler istisna" Margin="0,0,0,8">
+                            <Expander x:Name="ExceptionsExpander" Style="{StaticResource CardExpander}" IsExpanded="False">
+                                <Expander.Header>
+                                    <StackPanel>
+                                        <TextBlock Text="Koruması kapalı siteler" FontSize="14" Foreground="{DynamicResource Fg}"/>
+                                        <TextBlock Text="Bu sitelerde reklamlar engellenmez." Style="{StaticResource Hint}" Margin="0,3,0,0"/>
+                                    </StackPanel>
+                                </Expander.Header>
+                                <StackPanel Margin="18,14">
+                                    <TextBlock x:Name="ExceptionEmpty" Style="{StaticResource Hint}" Text="Böyle bir site yok."/>
+                                    <ListBox x:Name="ExceptionList" MaxHeight="170" AutomationProperties.Name="Koruması kapalı siteler"/>
+                                    <Button x:Name="RemoveExceptionBtn" Content="Seçileni kaldır" Margin="0,10,0,0" Padding="16,7"
+                                            HorizontalAlignment="Left" Click="RemoveException_Click"/>
+                                </StackPanel>
+                            </Expander>
+                        </StackPanel>
+                        <StackPanel Tag="javascript js kapalı siteler betik istisna" Margin="0,0,0,8">
+                            <Expander x:Name="JsDisabledExpander" Style="{StaticResource CardExpander}" IsExpanded="False">
+                                <Expander.Header>
+                                    <StackPanel>
+                                        <TextBlock Text="Kodları çalıştırılmayan siteler" FontSize="14" Foreground="{DynamicResource Fg}"/>
+                                        <TextBlock Text="Bu sitelerin kodları (JavaScript) durdurulur. Yazılar görünür ama düğmelerin çoğu çalışmaz." Style="{StaticResource Hint}" Margin="0,3,0,0"/>
+                                    </StackPanel>
+                                </Expander.Header>
+                                <StackPanel Margin="18,14">
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                                        <TextBox x:Name="JsHostBox" Width="220" KeyDown="JsHostBox_KeyDown" AutomationProperties.Name="Kodları durdurulacak site"/>
+                                        <Button Content="Ekle" Click="AddJsDisabled_Click" Padding="14,6" Margin="6,0,0,0"/>
+                                    </StackPanel>
+                                    <TextBlock x:Name="JsDisabledEmpty" Style="{StaticResource Hint}" Text="Böyle bir site yok."/>
+                                    <ListBox x:Name="JsDisabledList" MaxHeight="170" AutomationProperties.Name="Kodları çalıştırılmayan siteler"/>
+                                    <Button x:Name="RemoveJsDisabledBtn" Content="Seçileni kaldır" Margin="0,10,0,0" Padding="16,7"
+                                            HorizontalAlignment="Left" Click="RemoveJsDisabled_Click"/>
+                                </StackPanel>
+                            </Expander>
+                        </StackPanel>
+                        <StackPanel Tag="açılır pencere popup izin verilen siteler" Margin="0,0,0,8">
+                            <Expander x:Name="PopupAllowedExpander" Style="{StaticResource CardExpander}" IsExpanded="False">
+                                <Expander.Header>
+                                    <StackPanel>
+                                        <TextBlock Text="Açılır pencereye izin verilen siteler" FontSize="14" Foreground="{DynamicResource Fg}"/>
+                                        <TextBlock Text="Bu siteler kendiliğinden pencere açabilir." Style="{StaticResource Hint}" Margin="0,3,0,0"/>
+                                    </StackPanel>
+                                </Expander.Header>
+                                <StackPanel Margin="18,14">
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                                        <TextBox x:Name="PopupHostBox" Width="220" KeyDown="PopupHostBox_KeyDown" AutomationProperties.Name="Açılır pencereye izin verilecek site"/>
+                                        <Button Content="Ekle" Click="AddPopupAllowed_Click" Padding="14,6" Margin="6,0,0,0"/>
+                                    </StackPanel>
+                                    <TextBlock x:Name="PopupAllowedEmpty" Style="{StaticResource Hint}" Text="Böyle bir site yok."/>
+                                    <ListBox x:Name="PopupAllowedList" MaxHeight="170" AutomationProperties.Name="Açılır pencereye izin verilen siteler"/>
+                                    <Button x:Name="RemovePopupAllowedBtn" Content="Seçileni kaldır" Margin="0,10,0,0" Padding="16,7"
+                                            HorizontalAlignment="Left" Click="RemovePopupAllowed_Click"/>
+                                </StackPanel>
+                            </Expander>
+                        </StackPanel>
+                        <StackPanel Tag="kapanınca çerez site verisi silinen siteler otomatik temizle" Margin="0,0,0,8">
+                            <Expander x:Name="ClearOnCloseExpander" Style="{StaticResource CardExpander}" IsExpanded="False">
+                                <Expander.Header>
+                                    <StackPanel>
+                                        <TextBlock Text="Kapatınca unutulan siteler" FontSize="14" Foreground="{DynamicResource Fg}"/>
+                                        <TextBlock Text="Sitenin son sekmesini kapatınca oradan çıkış yapılır ve bıraktığı kayıtlar silinir." Style="{StaticResource Hint}" Margin="0,3,0,0"/>
+                                    </StackPanel>
+                                </Expander.Header>
+                                <StackPanel Margin="18,14">
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                                        <TextBox x:Name="ClearCloseHostBox" Width="220" KeyDown="ClearCloseHostBox_KeyDown" AutomationProperties.Name="Verisi silinecek site"/>
+                                        <Button Content="Ekle" Click="AddClearOnClose_Click" Padding="14,6" Margin="6,0,0,0"/>
+                                    </StackPanel>
+                                    <TextBlock x:Name="ClearOnCloseEmpty" Style="{StaticResource Hint}" Text="Böyle bir site yok."/>
+                                    <ListBox x:Name="ClearOnCloseList" MaxHeight="170" AutomationProperties.Name="Kapatınca unutulan siteler"/>
+                                    <Button x:Name="RemoveClearOnCloseBtn" Content="Seçileni kaldır" Margin="0,10,0,0" Padding="16,7"
+                                            HorizontalAlignment="Left" Click="RemoveClearOnClose_Click"/>
+                                </StackPanel>
+                            </Expander>
+                        </StackPanel>
+                        <StackPanel Tag="zorla koyu mod gece karanlık siteler" Margin="0,0,0,8">
+                            <Expander x:Name="ForceDarkExpander" Style="{StaticResource CardExpander}" IsExpanded="False">
+                                <Expander.Header>
+                                    <StackPanel>
+                                        <TextBlock Text="Hep koyu gösterilen siteler" FontSize="14" Foreground="{DynamicResource Fg}"/>
+                                        <TextBlock Text="Bu siteler açık renkli olsa da koyu gösterilir." Style="{StaticResource Hint}" Margin="0,3,0,0"/>
+                                    </StackPanel>
+                                </Expander.Header>
+                                <StackPanel Margin="18,14">
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                                        <TextBox x:Name="ForceDarkHostBox" Width="220" KeyDown="ForceDarkHostBox_KeyDown" AutomationProperties.Name="Koyu moda zorlanacak site"/>
+                                        <Button Content="Ekle" Click="AddForceDark_Click" Padding="14,6" Margin="6,0,0,0"/>
+                                    </StackPanel>
+                                    <TextBlock x:Name="ForceDarkEmpty" Style="{StaticResource Hint}" Text="Böyle bir site yok."/>
+                                    <ListBox x:Name="ForceDarkList" MaxHeight="170" AutomationProperties.Name="Hep koyu gösterilen siteler"/>
+                                    <Button x:Name="RemoveForceDarkBtn" Content="Seçileni kaldır" Margin="0,10,0,0" Padding="16,7"
+                                            HorizontalAlignment="Left" Click="RemoveForceDark_Click"/>
+                                </StackPanel>
+                            </Expander>
+                        </StackPanel>
                     </StackPanel>
                 </StackPanel>
 
                 <!-- ============ 6: Görünüm ve ana sayfa ============ -->
                 <StackPanel x:Name="Page6">
-                    <StackPanel Tag="görünüm stili düzen standart stüdyo zen yüzen kompakt keskin oyuncu editoryal çerçeve" Margin="0,0,0,26">
-                        <TextBlock Text="Görünüm stili" Style="{StaticResource SectionHead}"/>
-                        <Border Style="{StaticResource Card}" Padding="14">
-                            <UniformGrid x:Name="UiStylePanel" Columns="4"/>
-                        </Border>
-                    </StackPanel>
-
                     <StackPanel Tag="tema renk koyu açık gece amoled nord dracula mocha tokyo gruvbox monokai onedark grafit espresso arduvaz karbon neon kızıl synthwave matris orman gül kehribar okyanus sepya sakura latte nane gökyüzü kum sistem vurgu animasyon" Margin="0,0,0,26">
-                        <TextBlock Text="Tema ve renkler" Style="{StaticResource SectionHead}"/>
+                        <TextBlock Text="Tema" Style="{StaticResource SectionHead}"/>
                         <Border Style="{StaticResource Card}">
                             <StackPanel>
                                 <StackPanel Margin="18,14,18,6">
@@ -597,15 +578,16 @@
                                         </StackPanel>
                                         <StackPanel>
                                             <TextBlock Text="Hazır temalar" FontSize="14" Foreground="{DynamicResource Fg}"/>
-                                            <TextBlock Text="Tek tıkla çerçeve, araç çubuğu ve uyumlu vurgu rengini değiştirin." Style="{StaticResource Hint}" Margin="0,3,0,0"/>
+                                            <TextBlock Text="Birine tıklayın, Vetra hemen o renklere bürünür." Style="{StaticResource Hint}" Margin="0,3,0,0"/>
                                         </StackPanel>
                                     </DockPanel>
-                                    <WrapPanel x:Name="ThemeGallery"/>
+                                    <UniformGrid x:Name="ThemeGallery" Columns="6" Margin="-5,0"/>
+                                    <Button x:Name="ThemeMoreBtn" Style="{StaticResource TextButton}" HorizontalAlignment="Left" Margin="-6,4,0,6" Click="ThemeMore_Click"/>
                                 </StackPanel>
                                 <Border Style="{StaticResource CardSeparator}"/>
-                                <local:SettingRow Title="Vurgu rengi" Description="Seçili sekme, düğmeler ve vurgular bu rengi kullanır.">
+                                <local:SettingRow Title="Vetra'nın rengi" Description="Düğmeler, seçili sekme ve açık ayarlar bu renkte görünür.">
                                     <StackPanel HorizontalAlignment="Right">
-                                        <WrapPanel x:Name="AccentPanel" Width="204" HorizontalAlignment="Right"/>
+                                        <WrapPanel x:Name="AccentPanel" Width="210" HorizontalAlignment="Right"/>
                                         <Button x:Name="AccentCustomBtn" Margin="0,2,0,0" Padding="12,6" HorizontalAlignment="Right" Click="AccentCustom_Click"
                                                 AutomationProperties.Name="Özel renk seç">
                                             <StackPanel Orientation="Horizontal">
@@ -615,19 +597,20 @@
                                         </Button>
                                     </StackPanel>
                                 </local:SettingRow>
-                                <Border Style="{StaticResource CardSeparator}"/>
-                                <local:SettingRow Title="Animasyonlar" Description="Açılır pencerelerde ve geçişlerde yumuşak hareket. Kapatırsanız arayüz anında değişir.">
-                                    <CheckBox x:Name="AnimationsBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Animasyonlar"/>
-                                </local:SettingRow>
                             </StackPanel>
                         </Border>
                     </StackPanel>
 
                     <StackPanel Tag="özel tema kendi renklerin arka plan araç çubuğu yazı rengi tema oluştur" Margin="0,0,0,26">
-                        <TextBlock Text="Özel tema oluştur" Style="{StaticResource SectionHead}"/>
-                        <Border Style="{StaticResource Card}">
+                        <Expander Style="{StaticResource CardExpander}" IsExpanded="False">
+                            <Expander.Header>
+                                <StackPanel>
+                                    <TextBlock Text="Kendi temanızı yapın" FontSize="14" Foreground="{DynamicResource Fg}"/>
+                                    <TextBlock Text="Üç renk seçin, geri kalan tonlar kendiliğinden bulunur." Style="{StaticResource Hint}" Margin="0,3,0,0"/>
+                                </StackPanel>
+                            </Expander.Header>
                             <StackPanel>
-                                <local:SettingRow Title="Arka plan rengi" Description="Pencere çerçevesinin ve sayfa kenarlarının rengi. Açık mı koyu mu olduğu bu renkten anlaşılır.">
+                                <local:SettingRow Title="Arka plan rengi" Description="Pencerenin ve sayfa kenarlarının rengi. Temanız koyu mu açık mı, bu renk belirler.">
                                     <Button x:Name="CustomBgBtn" Padding="12,6" HorizontalAlignment="Right" Click="CustomBg_Click" AutomationProperties.Name="Arka plan rengini seç">
                                         <StackPanel Orientation="Horizontal">
                                             <Border x:Name="CustomBgPreview" Width="16" Height="16" CornerRadius="8" Margin="0,0,8,0" BorderThickness="1" BorderBrush="{DynamicResource Border}"/>
@@ -636,7 +619,7 @@
                                     </Button>
                                 </local:SettingRow>
                                 <Border Style="{StaticResource CardSeparator}"/>
-                                <local:SettingRow Title="Araç çubuğu rengi" Description="Sekme şeridi, adres çubuğu ve yan panellerin yüzey rengi.">
+                                <local:SettingRow Title="Üst çubuğun rengi" Description="Sekmelerin, adres çubuğunun ve yan panellerin rengi.">
                                     <Button x:Name="CustomSurfaceBtn" Padding="12,6" HorizontalAlignment="Right" Click="CustomSurface_Click" AutomationProperties.Name="Araç çubuğu rengini seç">
                                         <StackPanel Orientation="Horizontal">
                                             <Border x:Name="CustomSurfacePreview" Width="16" Height="16" CornerRadius="8" Margin="0,0,8,0" BorderThickness="1" BorderBrush="{DynamicResource Border}"/>
@@ -645,7 +628,7 @@
                                     </Button>
                                 </local:SettingRow>
                                 <Border Style="{StaticResource CardSeparator}"/>
-                                <local:SettingRow Title="Yazı rengi" Description="Diğer tonlar (alanlar, kenarlıklar, soluk yazılar) bu üç renkten otomatik üretilir. Vurgu rengini yukarıdan seçin.">
+                                <local:SettingRow Title="Yazı rengi" Description="Geri kalan tonlar bu üç renkten bulunur. Düğmelerin rengini yukarıdan seçin.">
                                     <Button x:Name="CustomTextBtn" Padding="12,6" HorizontalAlignment="Right" Click="CustomText_Click" AutomationProperties.Name="Yazı rengini seç">
                                         <StackPanel Orientation="Horizontal">
                                             <Border x:Name="CustomTextPreview" Width="16" Height="16" CornerRadius="8" Margin="0,0,8,0" BorderThickness="1" BorderBrush="{DynamicResource Border}"/>
@@ -654,52 +637,51 @@
                                     </Button>
                                 </local:SettingRow>
                                 <Border Style="{StaticResource CardSeparator}"/>
-                                <local:SettingRow Title="Özel temayı kullan" Description="Üç rengi seçtikçe tema kendiliğinden uygulanır. Dışa aktarma ile arkadaşlarınızla paylaşabilirsiniz.">
+                                <local:SettingRow Title="Özel temayı kullan" Description="Renk seçtikçe temanız hemen görünür. Bu sayfanın en altından dosyaya kaydedip arkadaşınıza gönderebilirsiniz.">
                                     <Button x:Name="CustomApplyBtn" Padding="12,6" HorizontalAlignment="Right" Click="CustomApply_Click" Content="Özel temayı uygula"
                                             AutomationProperties.Name="Özel temayı uygula"/>
                                 </local:SettingRow>
                             </StackPanel>
+                        </Expander>
+                    </StackPanel>
+
+                    <StackPanel Tag="görünüm stili düzen standart stüdyo zen yüzen kompakt keskin oyuncu editoryal çerçeve" Margin="0,0,0,26">
+                        <TextBlock Text="Pencere düzeni" Style="{StaticResource SectionHead}"/>
+                        <Border Style="{StaticResource Card}" Padding="14">
+                            <UniformGrid x:Name="UiStylePanel" Columns="4"/>
                         </Border>
                     </StackPanel>
 
-                    <StackPanel Tag="dikey sekmeler yer imleri çubuğu düzen sekme biçimi kapsül keskin yuvarlak adres çubuğu yoğunluk yazı tipi çerçeve" Margin="0,0,0,26">
-                        <TextBlock Text="Pencere düzeni ve biçim" Style="{StaticResource SectionHead}"/>
+                    <StackPanel Tag="yer imleri çubuğu adres çubuğu yoğunluk yazı tipi çerçeve ölçek animasyon" Margin="0,0,0,26">
+                        <TextBlock Text="Ayrıntılar" Style="{StaticResource SectionHead}"/>
                         <Border Style="{StaticResource Card}">
                             <StackPanel>
-                                <local:SettingRow Title="Dikey sekmeler" Description="Sekmeleri üst şerit yerine sol kenar çubuğunda gösterir.">
-                                    <CheckBox x:Name="VerticalTabsBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Dikey sekmeler"/>
-                                </local:SettingRow>
-                                <Border Style="{StaticResource CardSeparator}"/>
-                                <local:SettingRow Title="Yer imleri çubuğunu göster" Description="Adres çubuğunun altında yer imleri çubuğunu sürekli görünür tutar.">
+                                <local:SettingRow Title="Yer imleri çubuğunu göster" Description="Adres çubuğunun altında hep görünür.">
                                     <CheckBox x:Name="BookmarksBarBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Yer imleri çubuğunu göster"/>
                                 </local:SettingRow>
                                 <Border Style="{StaticResource CardSeparator}"/>
-                                <local:SettingRow Title="Yüzen sayfa çerçevesi" Description="Web sayfasını kenarlıklı ve yuvarlatılmış bir çerçeve içine alır.">
-                                    <CheckBox x:Name="ContentFrameBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Yüzen sayfa çerçevesi"/>
+                                <local:SettingRow Title="Sayfayı çerçeve içinde göster" Description="Sayfanın çevresinde boşluk kalır, köşeleri yuvarlak olur.">
+                                    <CheckBox x:Name="ContentFrameBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Sayfayı çerçeve içinde göster"/>
                                 </local:SettingRow>
                                 <Border Style="{StaticResource CardSeparator}"/>
-                                <local:SettingRow Title="Sekme biçimi" Description="Sekmelerin köşe ve oturuş tarzı.">
-                                    <ComboBox x:Name="TabShapeCombo" Width="210" AutomationProperties.Name="Sekme biçimi"/>
-                                </local:SettingRow>
-                                <Border Style="{StaticResource CardSeparator}"/>
-                                <local:SettingRow Title="Adres çubuğu biçimi" Description="Adres kutusunun köşe yuvarlaklığı.">
+                                <local:SettingRow Title="Adres çubuğu biçimi" Description="Adres çubuğunun köşeleri nasıl dursun?">
                                     <ComboBox x:Name="AddressStyleCombo" Width="210" AutomationProperties.Name="Adres çubuğu biçimi"/>
                                 </local:SettingRow>
                                 <Border Style="{StaticResource CardSeparator}"/>
-                                <local:SettingRow Title="Arayüz yoğunluğu" Description="Sekme şeridi ve araç çubuğunun yüksekliği.">
-                                    <ComboBox x:Name="DensityCombo" Width="210" AutomationProperties.Name="Arayüz yoğunluğu"/>
+                                <local:SettingRow Title="Üst çubuğun yüksekliği" Description="Alçak seçerseniz sayfaya daha çok yer kalır.">
+                                    <ComboBox x:Name="DensityCombo" Width="210" AutomationProperties.Name="Üst çubuğun yüksekliği"/>
                                 </local:SettingRow>
                                 <Border Style="{StaticResource CardSeparator}"/>
-                                <local:SettingRow Title="Arayüz ölçeği" Description="Vetra'nın kendi arayüzünü (menüler, sekmeler, ayarlar) büyütür ya da küçültür. Sayfa içeriği etkilenmez; sayfaları büyütmek için Ctrl ve + kullanın.">
-                                    <ComboBox x:Name="UiScaleCombo" Width="210" AutomationProperties.Name="Arayüz ölçeği"/>
+                                <local:SettingRow Title="Vetra'nın yazı ve düğme büyüklüğü" Description="Menüleri, sekmeleri ve ayarları büyütür ya da küçültür. Sayfalar etkilenmez.">
+                                    <ComboBox x:Name="UiScaleCombo" Width="210" AutomationProperties.Name="Vetra'nın yazı ve düğme büyüklüğü"/>
                                 </local:SettingRow>
                                 <Border Style="{StaticResource CardSeparator}"/>
-                                <local:SettingRow Title="Sekme genişliği" Description="Yatay sekme şeridinde bir sekmenin en fazla ne kadar genişleyeceği.">
-                                    <ComboBox x:Name="TabWidthCombo" Width="210" AutomationProperties.Name="Sekme genişliği"/>
+                                <local:SettingRow Title="Yazı tipi" Description="Menülerde, ayarlarda ve ana sayfada kullanılır.">
+                                    <ComboBox x:Name="FontCombo" Width="210" AutomationProperties.Name="Yazı tipi"/>
                                 </local:SettingRow>
                                 <Border Style="{StaticResource CardSeparator}"/>
-                                <local:SettingRow Title="Arayüz yazı tipi" Description="Ayarlar, menüler ve başlangıç sayfasında kullanılan yazı tipi.">
-                                    <ComboBox x:Name="FontCombo" Width="210" AutomationProperties.Name="Arayüz yazı tipi"/>
+                                <local:SettingRow Title="Hareketli geçişler" Description="Pencereler ve geçişler yumuşak hareket eder.">
+                                    <CheckBox x:Name="AnimationsBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Hareketli geçişler"/>
                                 </local:SettingRow>
                             </StackPanel>
                         </Border>
@@ -709,8 +691,8 @@
                         <Expander x:Name="ToolbarButtonsExpander" Style="{StaticResource CardExpander}" IsExpanded="False">
                             <Expander.Header>
                                 <StackPanel>
-                                    <TextBlock Text="Araç çubuğunda görünenler" FontSize="14" Foreground="{DynamicResource Fg}"/>
-                                    <TextBlock Text="Adres çubuğu ve araç çubuğundaki kısayol düğmelerini seçin." Style="{StaticResource Hint}" Margin="0,3,0,0"/>
+                                    <TextBlock Text="Üst çubuktaki düğmeler" FontSize="14" Foreground="{DynamicResource Fg}"/>
+                                    <TextBlock Text="Adres çubuğunun yanında hangi düğmeler dursun?" Style="{StaticResource Hint}" Margin="0,3,0,0"/>
                                 </StackPanel>
                             </Expander.Header>
                             <UniformGrid Columns="2" Margin="18,12,18,14">
@@ -761,8 +743,8 @@
                                 </Grid>
                                 <Grid Margin="18,6,0,6">
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                    <TextBlock Text="Resim içinde resim" VerticalAlignment="Center" FontSize="13.5" Margin="0,0,12,0" TextWrapping="Wrap"/>
-                                    <CheckBox x:Name="ShowPipBox" Grid.Column="1" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Resim içinde resim düğmesi"/>
+                                    <TextBlock Text="Videoyu küçük pencerede oynat" VerticalAlignment="Center" FontSize="13.5" Margin="0,0,12,0" TextWrapping="Wrap"/>
+                                    <CheckBox x:Name="ShowPipBox" Grid.Column="1" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Videoyu küçük pencerede izleme"/>
                                 </Grid>
                                 <Grid Margin="0,6,18,6">
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
@@ -778,48 +760,51 @@
                         </Expander>
                     </StackPanel>
 
-                    <StackPanel Tag="ana sayfa yeni sekme arka plan fotoğraf resim duvar kağıdı düz renk desen bulanıklık karartma" Margin="0,0,0,26">
-                        <TextBlock Text="Ana sayfa (yeni sekme)" Style="{StaticResource SectionHead}"/>
+                    <StackPanel Tag="görünüm yedeği dışa aktar içe aktar tema paylaş sıfırla" Margin="0,0,0,26">
+                        <TextBlock Text="Görünümü saklama" Style="{StaticResource SectionHead}"/>
                         <Border Style="{StaticResource Card}">
                             <StackPanel>
-                                <local:SettingRow Title="Arka plan">
-                                    <ComboBox x:Name="StartBgCombo" Width="210" AutomationProperties.Name="Ana sayfa arka planı"/>
+                                <local:SettingRow Title="Görünümü dosyaya kaydet"
+                                                  Description="Renkler, düzen ve ana sayfa tek bir dosyada durur. Başka bir bilgisayarda açıp aynı görünümü kullanabilirsiniz.">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Button Content="Kaydet…" Padding="14,7" Click="ExportTheme_Click"/>
+                                        <Button Content="Dosyadan aç…" Padding="14,7" Margin="8,0,0,0" Click="ImportTheme_Click"/>
+                                        <Button Content="Sıfırla" Padding="14,7" Margin="8,0,0,0" Click="ResetAppearance_Click"/>
+                                    </StackPanel>
                                 </local:SettingRow>
+                                <TextBlock x:Name="ThemeIoStatus" Style="{StaticResource Hint}" Margin="18,0,18,14" Visibility="Collapsed"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- ============ 14: Ana sayfa ============ -->
+                <StackPanel x:Name="Page14" Visibility="Collapsed">
+                    <StackPanel Tag="ana sayfa yeni sekme önizleme" Margin="0,0,0,26">
+                        <Border x:Name="HomePreviewHost"/>
+                    </StackPanel>
+
+                    <StackPanel Tag="hazır düzen sade günlük odak benim düzenim sakla" Margin="0,0,0,26">
+                        <TextBlock Text="Hazır düzenler" Style="{StaticResource SectionHead}"/>
+                        <UniformGrid x:Name="HomePresets" Columns="4" Margin="-5,0"/>
+                        <StackPanel Orientation="Horizontal" Margin="-6,4,0,0">
+                            <Button x:Name="HomeUndoBtn" Style="{StaticResource TextButton}" Content="Önceki düzene dön" Click="HomeUndo_Click" Visibility="Collapsed"/>
+                            <Button x:Name="HomeMineBtn" Style="{StaticResource TextButton}" Click="HomeMine_Click"/>
+                        </StackPanel>
+                    </StackPanel>
+
+                    <StackPanel Tag="ana sayfa arka plan fotoğraf resim duvar kağıdı manzara düz renk desen bulanıklık karartma her gün renk" Margin="0,0,0,26">
+                        <TextBlock Text="Arka plan" Style="{StaticResource SectionHead}"/>
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <UniformGrid x:Name="HomeBackgrounds" Columns="4" Margin="13,13,13,8"/>
+                                <StackPanel x:Name="HomeAccentHost"/>
                                 <Border x:Name="StartGradientSep" Style="{StaticResource CardSeparator}"/>
-                                <local:SettingRow x:Name="StartGradientRow" Title="Arka plan deseni" Description="Renk geçişi seçiliyken kullanılan çevrimdışı arka plan dokusu.">
+                                <local:SettingRow x:Name="StartGradientRow" Title="Arka plan deseni" Description="Temanızın renkleriyle çizilir.">
                                     <ComboBox x:Name="StartGradientCombo" Width="210" AutomationProperties.Name="Arka plan deseni"/>
                                 </local:SettingRow>
-                                <Border Style="{StaticResource CardSeparator}"/>
-                                <StackPanel Margin="18,14,18,14">
-                                    <TextBlock Text="Hazır fotoğraflar" FontSize="14" Foreground="{DynamicResource Fg}"/>
-                                    <TextBlock Text="Yeni sekme arka planı için çevrimdışı yüksek çözünürlüklü duvar kağıtları. Birine tıklamanız yeter." Style="{StaticResource Hint}" Margin="0,3,0,10"/>
-                                    <UniformGrid x:Name="WallpaperGallery" Columns="4"/>
-                                </StackPanel>
-                                <Border Style="{StaticResource CardSeparator}"/>
-                                <local:SettingRow Title="Kendi fotoğrafınız" Description="Fotoğraf bu bilgisayarda küçültülüp saklanır, hiçbir yere gönderilmez.">
-                                    <StackPanel Orientation="Horizontal">
-                                        <Button x:Name="PickPhotoBtn" Content="Fotoğraf seç…" Padding="16,8" Click="PickPhoto_Click" AutomationProperties.Name="Fotoğraf seç"/>
-                                        <Button x:Name="ClearPhotoBtn" Content="Kaldır" Padding="16,8" Margin="8,0,0,0" Click="ClearPhoto_Click" AutomationProperties.Name="Fotoğrafı kaldır"/>
-                                    </StackPanel>
-                                </local:SettingRow>
-                                <Border x:Name="StartDimSep" Style="{StaticResource CardSeparator}"/>
-                                <local:SettingRow x:Name="StartDimRow" Title="Fotoğraf karartma" Description="Fotoğraf üzerindeki yazıların okunaklı kalması için karartma düzeyi.">
-                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                        <Slider x:Name="StartDimSlider" Width="150" Minimum="0" Maximum="70" IsSnapToTickEnabled="True" TickFrequency="2"
-                                                VerticalAlignment="Center" AutomationProperties.Name="Fotoğraf karartma"/>
-                                        <TextBlock x:Name="StartDimText" Width="42" TextAlignment="Right" Foreground="{DynamicResource FgMuted}" VerticalAlignment="Center" Margin="8,0,0,0"/>
-                                    </StackPanel>
-                                </local:SettingRow>
-                                <Border x:Name="StartBlurSep" Style="{StaticResource CardSeparator}"/>
-                                <local:SettingRow x:Name="StartBlurRow" Title="Fotoğraf bulanıklığı" Description="Arka plan görselini yumuşatır.">
-                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                        <Slider x:Name="StartBlurSlider" Width="150" Minimum="0" Maximum="20" IsSnapToTickEnabled="True" TickFrequency="1"
-                                                VerticalAlignment="Center" AutomationProperties.Name="Fotoğraf bulanıklığı"/>
-                                        <TextBlock x:Name="StartBlurText" Width="42" TextAlignment="Right" Foreground="{DynamicResource FgMuted}" VerticalAlignment="Center" Margin="8,0,0,0"/>
-                                    </StackPanel>
-                                </local:SettingRow>
-                                <Border Style="{StaticResource CardSeparator}"/>
-                                <local:SettingRow Title="Düz arka plan rengi" Description="Seçince arka plan düz renge geçer.">
+                                <Border x:Name="StartColorSep" Style="{StaticResource CardSeparator}"/>
+                                <local:SettingRow x:Name="StartColorRow" Title="Düz arka plan rengi" Description="Seçince arka plan düz renge geçer.">
                                     <Button x:Name="StartColorBtn" Padding="12,6" Click="StartColor_Click" AutomationProperties.Name="Arka plan rengi seç">
                                         <StackPanel Orientation="Horizontal">
                                             <Border x:Name="StartColorPreview" Width="16" Height="16" CornerRadius="8" Margin="0,0,8,0"
@@ -828,25 +813,45 @@
                                         </StackPanel>
                                     </Button>
                                 </local:SettingRow>
+                                <Border x:Name="StartPhotoSep" Style="{StaticResource CardSeparator}"/>
+                                <local:SettingRow x:Name="StartPhotoRow" Title="Kendi fotoğrafınız" Description="Fotoğraf bu bilgisayarda küçültülüp saklanır, hiçbir yere gönderilmez.">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Button x:Name="PickPhotoBtn" Content="Fotoğraf seç…" Padding="16,8" Click="PickPhoto_Click" AutomationProperties.Name="Fotoğraf seç"/>
+                                        <Button x:Name="ClearPhotoBtn" Content="Kaldır" Padding="16,8" Margin="8,0,0,0" Click="ClearPhoto_Click" AutomationProperties.Name="Fotoğrafı kaldır"/>
+                                    </StackPanel>
+                                </local:SettingRow>
+                                <Border x:Name="StartDimSep" Style="{StaticResource CardSeparator}"/>
+                                <local:SettingRow x:Name="StartDimRow" Title="Fotoğraf karartma" Description="Yazılar daha rahat okunur.">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Slider x:Name="StartDimSlider" Width="150" Minimum="0" Maximum="70" IsSnapToTickEnabled="True" TickFrequency="2"
+                                                VerticalAlignment="Center" AutomationProperties.Name="Fotoğraf karartma"/>
+                                        <TextBlock x:Name="StartDimText" Width="42" TextAlignment="Right" Foreground="{DynamicResource FgMuted}" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                                    </StackPanel>
+                                </local:SettingRow>
+                                <Border x:Name="StartBlurSep" Style="{StaticResource CardSeparator}"/>
+                                <local:SettingRow x:Name="StartBlurRow" Title="Fotoğraf bulanıklığı" Description="Fotoğraf yumuşar, yazılar öne çıkar.">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Slider x:Name="StartBlurSlider" Width="150" Minimum="0" Maximum="20" IsSnapToTickEnabled="True" TickFrequency="1"
+                                                VerticalAlignment="Center" AutomationProperties.Name="Fotoğraf bulanıklığı"/>
+                                        <TextBlock x:Name="StartBlurText" Width="42" TextAlignment="Right" Foreground="{DynamicResource FgMuted}" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                                    </StackPanel>
+                                </local:SettingRow>
                             </StackPanel>
                         </Border>
                     </StackPanel>
 
-                    <StackPanel Tag="saat ana sayfa saati tasarım dijital analog 24 saat 12 saat saniye tarih" Margin="0,0,0,26">
-                        <TextBlock Text="Ana sayfa saati" Style="{StaticResource SectionHead}"/>
+                    <StackPanel Tag="saat karşılama ad isim günaydın tasarım dijital analog 24 saat 12 saat saniye tarih" Margin="0,0,0,26">
+                        <TextBlock Text="Karşılama ve saat" Style="{StaticResource SectionHead}"/>
                         <Border Style="{StaticResource Card}">
                             <StackPanel>
+                                <StackPanel x:Name="HomeGreetingHost"/>
+                                <Border Style="{StaticResource CardSeparator}"/>
                                 <local:SettingRow Title="Saati göster" Description="Ana sayfanın ortasında büyük bir saat gösterir.">
                                     <CheckBox x:Name="StartClockBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Saati göster"/>
                                 </local:SettingRow>
+                                <WrapPanel x:Name="ClockStyleGallery" Margin="18,0,8,6"/>
                                 <Border Style="{StaticResource CardSeparator}"/>
-                                <StackPanel Margin="18,14,18,6">
-                                    <TextBlock Text="Saat tasarımı" FontSize="14" Foreground="{DynamicResource Fg}"/>
-                                    <TextBlock Text="Birine tıklayın, ana sayfada hemen değişir." Style="{StaticResource Hint}" Margin="0,3,0,12"/>
-                                    <WrapPanel x:Name="ClockStyleGallery"/>
-                                </StackPanel>
-                                <Border Style="{StaticResource CardSeparator}"/>
-                                <local:SettingRow Title="24 saat biçimi" Description="Kapalıysa öğleden önce ve sonra ayrı gösterilir.">
+                                <local:SettingRow Title="24 saat biçimi" Description="Açıkken 15:30, kapalıyken 3:30 PM yazar.">
                                     <CheckBox x:Name="StartClock24Box" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="24 saat biçimi"/>
                                 </local:SettingRow>
                                 <Border Style="{StaticResource CardSeparator}"/>
@@ -854,84 +859,51 @@
                                     <CheckBox x:Name="StartClockSecBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Saniyeyi göster"/>
                                 </local:SettingRow>
                                 <Border Style="{StaticResource CardSeparator}"/>
-                                <local:SettingRow Title="Tarihi göster" Description="Saatin altına gün ve ay yazılır (analog saatte yoktur).">
+                                <local:SettingRow Title="Tarihi göster" Description="Saatin altına gün ve ay yazılır (kollu saatte yoktur).">
                                     <CheckBox x:Name="StartClockDateBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Tarihi göster"/>
                                 </local:SettingRow>
                             </StackPanel>
                         </Border>
                     </StackPanel>
 
-                    <StackPanel Tag="ana sayfada görünenler logo arama kutusu kısayollar en çok gezilen alt yazı saat" Margin="0,0,0,26">
-                        <Expander x:Name="StartItemsExpander" Style="{StaticResource CardExpander}" IsExpanded="False">
-                            <Expander.Header>
-                                <StackPanel>
-                                    <TextBlock Text="Ana sayfada neler görünsün" FontSize="14" Foreground="{DynamicResource Fg}"/>
-                                    <TextBlock Text="Saat, logo, arama kutusu, site kısayolları, en çok gezilenler ve alt yazı." Style="{StaticResource Hint}" Margin="0,3,0,0"/>
-                                </StackPanel>
-                            </Expander.Header>
+                    <StackPanel x:Name="StartWidgetsSection" Tag="ana sayfa kutuları widget yapılacaklar notlar takvim hava durumu geri sayım odak süresi kapatılan okuma buzlu cam" Margin="0,0,0,26">
+                        <TextBlock Text="Kutular" Style="{StaticResource SectionHead}"/>
+                        <UniformGrid x:Name="HomeBoxes" Columns="2" Margin="-5,0"/>
+                        <Border Style="{StaticResource Card}" Margin="0,5,0,0">
+                            <StackPanel x:Name="HomeLookHost"/>
+                        </Border>
+                    </StackPanel>
+
+                    <StackPanel Tag="site kısayolları ekle sil hızlı erişim yuvarlak köşeli biçim adları" Margin="0,0,0,26">
+                        <TextBlock Text="Kısayollar" Style="{StaticResource SectionHead}"/>
+                        <Border Style="{StaticResource Card}">
                             <StackPanel>
-                                <local:SettingRow Title="Vetra logosu">
-                                    <CheckBox x:Name="StartLogoBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Logo"/>
-                                </local:SettingRow>
+                                <StackPanel x:Name="HomeShortcutHost"/>
                                 <Border Style="{StaticResource CardSeparator}"/>
-                                <local:SettingRow Title="Arama kutusu">
-                                    <CheckBox x:Name="StartSearchBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Arama kutusu"/>
-                                </local:SettingRow>
+                                <StackPanel Margin="18,14">
+                                    <TextBlock x:Name="ShortcutsEmpty" Style="{StaticResource Hint}" Text="Henüz kısayol eklemediniz."/>
+                                    <ListBox x:Name="ShortcutList" MaxHeight="190" AutomationProperties.Name="Site kısayolları listesi"/>
+                                    <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                        <Button x:Name="AddShortcutBtn" Content="Site ekle…" Padding="16,7" Click="AddShortcut_Click" AutomationProperties.Name="Site ekle"/>
+                                        <Button x:Name="RemoveShortcutBtn" Content="Seçileni kaldır" Padding="16,7" Margin="8,0,0,0" Click="RemoveShortcut_Click"/>
+                                    </StackPanel>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+
+                    <StackPanel Tag="ana sayfada görünenler logo arama kutusu kısayollar en çok gezilen alt yazı boyut" Margin="0,0,0,26">
+                        <TextBlock Text="Sayfanın kalanı" Style="{StaticResource SectionHead}"/>
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <StackPanel x:Name="HomePartsHost"/>
                                 <Border Style="{StaticResource CardSeparator}"/>
-                                <local:SettingRow Title="Site kısayolları" Description="Aşağıda eklediğiniz siteler ve “Site ekle” kutucuğu.">
-                                    <CheckBox x:Name="StartShortcutsBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Site kısayolları"/>
-                                </local:SettingRow>
-                                <Border Style="{StaticResource CardSeparator}"/>
-                                <local:SettingRow Title="En çok gezilen siteler" Description="Yalnızca bu bilgisayardaki geçmişten; gizli pencerede gösterilmez.">
-                                    <CheckBox x:Name="StartTopSitesBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="En çok gezilen siteler"/>
-                                </local:SettingRow>
-                                <Border Style="{StaticResource CardSeparator}"/>
-                                <local:SettingRow Title="Alt yazı (gizlilik notu ve engellenen sayısı)">
-                                    <CheckBox x:Name="StartFooterBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Alt yazı"/>
-                                </local:SettingRow>
-                                <Border Style="{StaticResource CardSeparator}"/>
-                                <local:SettingRow x:Name="StartHiddenRow" Title="Gizlenen en çok gezilen siteler">
+                                <local:SettingRow x:Name="StartHiddenRow" Title="Gizlediğiniz siteler" Description="En çok gezilenler arasından kaldırdıklarınız.">
                                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                         <TextBlock x:Name="StartHiddenStatus" Foreground="{DynamicResource FgMuted}" VerticalAlignment="Center" Margin="0,0,10,0"/>
                                         <Button x:Name="RestoreHiddenSitesBtn" Content="Gizlenenleri geri getir" Padding="14,6" Click="RestoreHiddenSites_Click"/>
                                     </StackPanel>
                                 </local:SettingRow>
-                            </StackPanel>
-                        </Expander>
-                    </StackPanel>
-
-                    <StackPanel Tag="site kısayolları ekle sil hızlı erişim" Margin="0,0,0,26">
-                        <Expander x:Name="StartShortcutsExpander" Style="{StaticResource CardExpander}" IsExpanded="False">
-                            <Expander.Header>
-                                <StackPanel>
-                                    <TextBlock Text="Eklediğim site kısayolları" FontSize="14" Foreground="{DynamicResource Fg}"/>
-                                    <TextBlock Text="Yeni sekme sayfasında sabitlenen hızlı erişim kutucukları." Style="{StaticResource Hint}" Margin="0,3,0,0"/>
-                                </StackPanel>
-                            </Expander.Header>
-                            <StackPanel Margin="18,14">
-                                <TextBlock x:Name="ShortcutsEmpty" Style="{StaticResource Hint}" Text="Henüz kısayol eklemediniz."/>
-                                <ListBox x:Name="ShortcutList" MaxHeight="190" AutomationProperties.Name="Site kısayolları listesi"/>
-                                <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-                                    <Button x:Name="AddShortcutBtn" Content="Site ekle…" Padding="16,7" Click="AddShortcut_Click" AutomationProperties.Name="Site ekle"/>
-                                    <Button x:Name="RemoveShortcutBtn" Content="Seçileni kaldır" Padding="16,7" Margin="8,0,0,0" Click="RemoveShortcut_Click"/>
-                                </StackPanel>
-                            </StackPanel>
-                        </Expander>
-                    </StackPanel>
-
-                    <StackPanel Tag="görünüm yedeği dışa aktar içe aktar tema paylaş sıfırla" Margin="0,0,0,26">
-                        <TextBlock Text="Görünüm yedeği" Style="{StaticResource SectionHead}"/>
-                        <Border Style="{StaticResource Card}">
-                            <StackPanel>
-                                <local:SettingRow Title="Görünümü paylaş veya yedekle"
-                                                  Description="Tema, düzen ve yeni sekme ayarlarını tek bir dosya olarak kaydedin ya da yükleyin.">
-                                    <StackPanel Orientation="Horizontal">
-                                        <Button Content="Dışa aktar…" Padding="14,7" Click="ExportTheme_Click"/>
-                                        <Button Content="İçe aktar…" Padding="14,7" Margin="8,0,0,0" Click="ImportTheme_Click"/>
-                                        <Button Content="Sıfırla" Padding="14,7" Margin="8,0,0,0" Click="ResetAppearance_Click"/>
-                                    </StackPanel>
-                                </local:SettingRow>
-                                <TextBlock x:Name="ThemeIoStatus" Style="{StaticResource Hint}" Margin="18,0,18,14" Visibility="Collapsed"/>
                             </StackPanel>
                         </Border>
                     </StackPanel>
@@ -944,7 +916,7 @@
                         <Border Style="{StaticResource Card}" Padding="18,16">
                             <StackPanel>
                                 <TextBlock Style="{StaticResource Hint}" FontSize="13"
-                                           Text="Chrome Web Mağazası ya da Edge Eklentileri'nde uzantının sayfasını açın, adres çubuğundaki bağlantıyı kopyalayıp buraya yapıştırın ve “Ekle”ye basın. Paket yalnızca o an mağazadan indirilir."/>
+                                           Text="Chrome Web Mağazası ya da Edge Eklentileri'nde uzantının sayfasını açın, adres çubuğundaki bağlantıyı kopyalayıp buraya yapıştırın ve “Ekle”ye basın. Uzantı o anda mağazadan iner."/>
                                 <Grid Margin="0,12,0,0">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*"/>
@@ -976,7 +948,7 @@
                             </local:SettingRow>
                         </Border>
                         <TextBlock Style="{StaticResource Hint}" Margin="4,10,0,0"
-                                   Text="Sayfa içinde çalışan uzantılar (ör. Dark Reader, çeviri ve yardımcı araçlar) çalışır. Reklam ve izleyici engellemesini Vetra'nın kendi ağ koruma motoru doğrudan yapar (kalkan simgesi). Uzantılar açılırken yüklenir ve ayarlardan yönetilebilir. Gizli pencerede uzantılar kapalıdır."/>
+                                   Text="Reklam engelleyici eklemeniz gerekmez, Vetra reklamları kendisi engeller. Gizli pencerede uzantılar kapalıdır."/>
                     </StackPanel>
                 </StackPanel>
 
@@ -987,7 +959,7 @@
                         <Border Style="{StaticResource Card}">
                             <StackPanel>
                                 <local:SettingRow Title="Çeviri"
-                                                  Description="Sayfa seçtiğiniz dilden farklıysa adres çubuğunda çeviri simgesi çıkar; “her zaman çevrilsin” dediğiniz diller kendiliğinden çevrilir. Kapalıyken otomatik çeviri dahil hiçbir şey olmaz. Çeviri Google Çeviri ile yapılır.">
+                                                  Description="Sayfa başka bir dildeyse adres çubuğunda çeviri simgesi çıkar. Çevirince sayfadaki yazılar Google Çeviri'ye gider. “Her zaman çevrilsin” dediğiniz diller kendiliğinden çevrilir.">
                                     <CheckBox x:Name="OfferTranslateBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Çevirmeyi öner"/>
                                 </local:SettingRow>
                                 <Border Style="{StaticResource CardSeparator}"/>
@@ -1043,8 +1015,8 @@
                                     <CheckBox x:Name="SilentBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Mutlak Sessizlik Modu"/>
                                 </local:SettingRow>
                                 <Border Style="{StaticResource CardSeparator}"/>
-                                <local:SettingRow Title="Girdiğim siteleri sağlayıcımdan gizle"
-                                                  Description="Site adları şifreli sorulur; internet sağlayıcınızın hangi sitelere girdiğinizi görmesi zorlaşır. Vetra yeniden başlayınca geçerli olur.">
+                                <local:SettingRow Title="Girdiğim siteleri internet şirketimden gizle"
+                                                  Description="Site adları şifreli sorulur; internet şirketinizin hangi sitelere girdiğinizi görmesi zorlaşır. Vetra yeniden açılınca geçerli olur.">
                                     <StackPanel Orientation="Horizontal">
                                         <ComboBox x:Name="DohCombo" Width="190" AutomationProperties.Name="Adresleri soracak hizmet"/>
                                         <TextBox x:Name="DohCustomBox" Width="220" Margin="8,0,0,0" Visibility="Collapsed"
@@ -1053,7 +1025,7 @@
                                 </local:SettingRow>
                                 <Border Style="{StaticResource CardSeparator}"/>
                                 <local:SettingRow Title="Ara sunucu (proxy)"
-                                                  Description="Örnek: 127.0.0.1:8080 ya da socks5://127.0.0.1:1080. Kullanıcı adı/parola içeren adresler kabul edilmez. Boş bırakırsanız kullanılmaz. Yeniden başlatınca geçerli olur.">
+                                                  Description="Çoğu kişi boş bırakır. İş yeriniz ya da okulunuz bir adres verdiyse buraya yazın. Örnek: 127.0.0.1:8080 ya da socks5://127.0.0.1:1080. Kullanıcı adı ve parola içeren adresler kabul edilmez. Vetra yeniden açılınca geçerli olur.">
                                     <TextBox x:Name="ProxyBox" Width="230" AutomationProperties.Name="Vekil sunucu adresi" LostFocus="ProxyBox_LostFocus"/>
                                 </local:SettingRow>
                             </StackPanel>
@@ -1065,8 +1037,8 @@
                             <StackPanel>
                                 <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,10"
                                            Text="Vetra'nın kendisinin nereye bağlandığını gösterir; gezdiğiniz siteler burada yer almaz. Liste Vetra kapanınca silinir."/>
-                                <TextBlock x:Name="NetEmpty" Style="{StaticResource Hint}" Text="Bu oturumda Vetra'nın kendi kodundan dışarı bir bağlantı kurulmadı."/>
-                                <ListBox x:Name="NetList" MaxHeight="380" FontFamily="Consolas" FontSize="12.5" AutomationProperties.Name="Ağ günlüğü"/>
+                                <TextBlock x:Name="NetEmpty" Style="{StaticResource Hint}" Text="Vetra açıldığından beri kendisi hiçbir yere bağlanmadı."/>
+                                <ListBox x:Name="NetList" MaxHeight="380" FontFamily="Consolas" FontSize="12.5" AutomationProperties.Name="Vetra'nın kendi bağlantıları"/>
                                 <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
                                     <Button Content="Yenile" Padding="16,7" Click="RefreshNet_Click"/>
                                     <Button Content="Temizle" Padding="16,7" Margin="8,0,0,0" Click="ClearNet_Click"/>
@@ -1214,7 +1186,7 @@
                             <Expander.Header>
                                 <StackPanel>
                                     <TextBlock Text="Şifreleriniz nasıl korunur" FontSize="14" Foreground="{DynamicResource Fg}"/>
-                                    <TextBlock Text="Kısa açıklama ve bilmeniz gereken sınırlar." Style="{StaticResource Hint}" Margin="0,3,0,0"/>
+                                    <TextBlock Text="Nasıl saklandığı ve neye karşı korumadığı." Style="{StaticResource Hint}" Margin="0,3,0,0"/>
                                 </StackPanel>
                             </Expander.Header>
                             <TextBlock Style="{StaticResource Hint}" FontSize="13" Margin="18,14"
@@ -1251,12 +1223,12 @@
                     </StackPanel>
 
                     <StackPanel Tag="site izin istisnaları özel izin" Margin="0,0,0,26">
-                        <TextBlock Text="Site istisnaları" Style="{StaticResource SectionHead}"/>
+                        <TextBlock Text="Tek tek seçtiğiniz siteler" Style="{StaticResource SectionHead}"/>
                         <Border Style="{StaticResource Card}" Padding="18,14">
                             <StackPanel>
-                                <TextBlock x:Name="SitePermEmpty" Style="{StaticResource Hint}" Text="Henüz istisna yok. Bir sitede menüden &quot;Bu sitenin izinleri&quot;ni seçerek ekleyebilirsiniz."/>
-                                <ListBox x:Name="SitePermList" MaxHeight="260" AutomationProperties.Name="Site izin istisnaları"/>
-                                <Button x:Name="SitePermRemove" Content="Seçili istisnayı kaldır" Click="SitePermRemove_Click" HorizontalAlignment="Left" Margin="0,10,0,0" Padding="14,6"/>
+                                <TextBlock x:Name="SitePermEmpty" Style="{StaticResource Hint}" Text="Henüz böyle bir site yok. Bir sitedeyken menüden &quot;Bu sitenin izinleri&quot;ni seçerek ekleyebilirsiniz."/>
+                                <ListBox x:Name="SitePermList" MaxHeight="260" AutomationProperties.Name="Tek tek seçtiğiniz siteler"/>
+                                <Button x:Name="SitePermRemove" Content="Seçileni kaldır" Click="SitePermRemove_Click" HorizontalAlignment="Left" Margin="0,10,0,0" Padding="14,6"/>
                             </StackPanel>
                         </Border>
                     </StackPanel>
@@ -1265,13 +1237,13 @@
                         <Expander x:Name="SiteZoomExpander" Style="{StaticResource CardExpander}" IsExpanded="False">
                             <Expander.Header>
                                 <StackPanel>
-                                    <TextBlock Text="Özel yakınlaştırma uygulanan siteler" FontSize="14" Foreground="{DynamicResource Fg}"/>
-                                    <TextBlock Text="Büyüklüğünü sizin değiştirdiğiniz siteler." Style="{StaticResource Hint}" Margin="0,3,0,0"/>
+                                    <TextBlock Text="Büyüklüğünü değiştirdiğiniz siteler" FontSize="14" Foreground="{DynamicResource Fg}"/>
+                                    <TextBlock Text="Bu siteler seçtiğiniz boyda açılır." Style="{StaticResource Hint}" Margin="0,3,0,0"/>
                                 </StackPanel>
                             </Expander.Header>
                             <StackPanel Margin="18,14">
-                                <TextBlock x:Name="SiteZoomEmpty" Style="{StaticResource Hint}" Text="Siteye özel yakınlaştırma kaydı yok."/>
-                                <ListBox x:Name="SiteZoomList" MaxHeight="170" AutomationProperties.Name="Özel yakınlaştırma uygulanan siteler"/>
+                                <TextBlock x:Name="SiteZoomEmpty" Style="{StaticResource Hint}" Text="Böyle bir site yok."/>
+                                <ListBox x:Name="SiteZoomList" MaxHeight="170" AutomationProperties.Name="Büyüklüğünü değiştirdiğiniz siteler"/>
                                 <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
                                     <Button x:Name="RemoveSiteZoomBtn" Content="Seçileni kaldır" Padding="16,7" Click="RemoveSiteZoom_Click"/>
                                     <Button x:Name="ResetAllSiteZoomBtn" Content="Tümünü sıfırla" Padding="16,7" Margin="8,0,0,0" Click="ResetAllSiteZoom_Click"/>
@@ -1318,7 +1290,7 @@
                                 </local:SettingRow>
                                 <Border Style="{StaticResource CardSeparator}"/>
                                 <local:SettingRow Title="Riskli indirmeler için uyar"
-                                                  Description="Çalıştırılabilir dosyalar (.exe, .msi, .ps1 …) ve şifresiz (http) kaynaklardan inenler için indirmeden önce sorar.">
+                                                  Description="Bilgisayarınızda program çalıştırabilen dosyaları (.exe gibi) ve güvensiz bağlantıdan gelenleri indirmeden önce sorar.">
                                     <CheckBox x:Name="WarnDownloadBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Riskli indirmeler için uyar"/>
                                 </local:SettingRow>
                             </StackPanel>
@@ -1359,7 +1331,7 @@
                     </StackPanel>
 
                     <StackPanel Tag="indirilen dosyalar bu oturum liste" Margin="0,0,0,26">
-                        <TextBlock Text="Bu oturumda indirilenler" Style="{StaticResource SectionHead}"/>
+                        <TextBlock Text="Vetra açıldığından beri inenler" Style="{StaticResource SectionHead}"/>
                         <Border Style="{StaticResource Card}">
                             <StackPanel x:Name="DownloadList"/>
                         </Border>
@@ -1371,7 +1343,7 @@
                     <StackPanel Tag="güncelleme otomatik güncellemeler yeni sürüm indir bildir kapalı sürüm denetimi" Margin="0,0,0,26">
                         <TextBlock Text="Güncellemeler" Style="{StaticResource SectionHead}"/>
                         <Border Style="{StaticResource Card}">
-                            <local:SettingRow Title="Otomatik güncellemeler" Description="Otomatik: yeni sürüm arka planda iner, siz onaylayınca ya da Vetra kapanırken kurulur. Yalnızca bildir: indirmeden haber verir. Kapalı: hiç bakılmaz. Mutlak sessizlik modunda da bakılmaz.">
+                            <local:SettingRow Title="Otomatik güncellemeler" Description="&quot;Kendiliğinden güncelle&quot;: yeni sürüm iner, siz onaylayınca ya da Vetra kapanırken kurulur. &quot;Yalnızca haber ver&quot;: indirmez, size söyler. Mutlak sessizlik modunda hiç bakılmaz.">
                                 <ComboBox x:Name="AutoUpdateCombo" Width="230" AutomationProperties.Name="Otomatik güncellemeler"/>
                             </local:SettingRow>
                         </Border>
@@ -1411,7 +1383,7 @@
                     </StackPanel>
 
                     <StackPanel Tag="bağlantılar şeffaflık telemetri dns https veri gönderme" Margin="0,0,0,26">
-                        <TextBlock Text="Bağlantılar ve şeffaflık" Style="{StaticResource SectionHead}"/>
+                        <TextBlock Text="Vetra nerelere bağlanır?" Style="{StaticResource SectionHead}"/>
                         <Border Style="{StaticResource Card}" Padding="18,16">
                             <TextBlock x:Name="Transparency" Style="{StaticResource Hint}" FontSize="13"/>
                         </Border>
@@ -1420,7 +1392,7 @@
                     <StackPanel Tag="sıfırla varsayılan ayarlar" Margin="0,0,0,26">
                         <TextBlock Text="Sıfırla" Style="{StaticResource SectionHead}"/>
                         <Border Style="{StaticResource Card}">
-                            <local:SettingRow Title="Ayarları varsayılana döndür"
+                            <local:SettingRow Title="Ayarları ilk hâline döndür"
                                               Description="Tüm ayarlar ilk kurulumdaki değerlere döner. Geçmişiniz, yer imleriniz ve verileriniz silinmez.">
                                 <Button Content="Sıfırla…" Padding="18,8" Click="Reset_Click"/>
                             </local:SettingRow>
@@ -1430,30 +1402,85 @@
 
                 <!-- ============ 12: Sekmeler ve çalışma alanları ============ -->
                 <StackPanel x:Name="Page12" Visibility="Collapsed">
+                    <StackPanel Tag="dikey sekmeler sekme biçimi kapsül keskin yuvarlak daralt genişlik" Margin="0,0,0,26">
+                        <TextBlock Text="Sekme çubuğu" Style="{StaticResource SectionHead}"/>
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <local:SettingRow Title="Sekmeleri solda göster" Description="Sekmeler üstte değil, solda alt alta durur.">
+                                    <CheckBox x:Name="VerticalTabsBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Sekmeleri solda göster"/>
+                                </local:SettingRow>
+                                <Border Style="{StaticResource CardSeparator}"/>
+                                <local:SettingRow Title="Soldaki sekmeleri daralt"
+                                                  Description="Site adları gizlenir, yalnızca simgeleri kalır.">
+                                    <CheckBox x:Name="VerticalTabsCompactBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Soldaki sekmeleri daralt"/>
+                                </local:SettingRow>
+                                <Border Style="{StaticResource CardSeparator}"/>
+                                <local:SettingRow Title="Soldaki sekmelerin genişliği"
+                                                  Description="Sürükleyerek değiştirdiğiniz genişliği ilk hâline döndürür.">
+                                    <Button Content="Sıfırla" Padding="16,7" Click="ResetVTabWidth_Click"/>
+                                </local:SettingRow>
+                                <Border Style="{StaticResource CardSeparator}"/>
+                                <local:SettingRow Title="Sekme biçimi" Description="Sekmelerin köşeleri nasıl dursun?">
+                                    <ComboBox x:Name="TabShapeCombo" Width="210" AutomationProperties.Name="Sekme biçimi"/>
+                                </local:SettingRow>
+                                <Border Style="{StaticResource CardSeparator}"/>
+                                <local:SettingRow Title="Sekme genişliği" Description="Bir sekme en çok bu kadar genişler.">
+                                    <ComboBox x:Name="TabWidthCombo" Width="210" AutomationProperties.Name="Sekme genişliği"/>
+                                </local:SettingRow>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+
+                    <StackPanel Tag="performans bellek ram uyuyan sekmeler hız süre uyutma istisna" Margin="0,0,0,26">
+                        <TextBlock Text="Kullanılmayan sekmeler" Style="{StaticResource SectionHead}"/>
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <local:SettingRow Title="Kullanılmayan sekmeleri uyut"
+                                                  Description="Uzun süre bakmadığınız sekmeler durur, bilgisayarınız rahatlar. Dönünce sayfa yeniden açılır. Yarım kalan yazınız ya da videonuz varsa uyutulmaz.">
+                                    <CheckBox x:Name="SleepTabsBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Sekmeleri uyut"/>
+                                </local:SettingRow>
+                                <Border Style="{StaticResource CardSeparator}"/>
+                                <local:SettingRow Title="Sekme uyutma süresi"
+                                                  Description="Bu kadar süre bakılmayan sekme uyur.">
+                                    <ComboBox x:Name="SleepTimeoutCombo" Width="170" AutomationProperties.Name="Sekme uyutma süresi"/>
+                                </local:SettingRow>
+                                <Border Style="{StaticResource CardSeparator}"/>
+                                <local:SettingRow Title="Hiç uyutulmayacak siteler"
+                                                  Description="Müzik ya da mesajlaşma gibi hep açık kalsın istedikleriniz.">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBox x:Name="SleepExcludeBox" Width="190" KeyDown="SleepExcludeBox_KeyDown" AutomationProperties.Name="Uyutulmayacak site adresi"/>
+                                        <Button Content="Ekle" Click="AddSleepExclude_Click" Padding="12,5" Margin="6,0,0,0"/>
+                                    </StackPanel>
+                                </local:SettingRow>
+                                <WrapPanel x:Name="SleepExcludeList" Margin="16,0,16,12" Visibility="Collapsed"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+
                     <StackPanel Tag="çalışma alanları workspaces sekme havuzu renk değiştir ekle sil" Margin="0,0,0,26">
                         <TextBlock Text="Çalışma alanları" Style="{StaticResource SectionHead}"/>
                         <Border Style="{StaticResource Card}">
                             <StackPanel>
-                                <local:SettingRow Title="Sekme çubuğunda çalışma alanı düğmesini göster"
-                                                  Description="Üst sol köşede çalışma alanları arasında geçiş düğmesini gösterir (Ctrl+Alt+1..9).">
+                                <local:SettingRow Title="Çalışma alanı düğmesini göster"
+                                                  Description="Çalışma alanları sekmelerinizi iş, oyun gibi ayrı gruplarda tutar. Sol üstteki düğmeyle ya da Ctrl, Alt ve bir rakamla birinden öbürüne geçersiniz.">
                                     <CheckBox x:Name="ShowWorkspacesBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Çalışma alanı düğmesini göster"/>
                                 </local:SettingRow>
                                 <Border Style="{StaticResource CardSeparator}"/>
-                                <local:SettingRow Title="Etkin çalışma alanı"
-                                                  Description="Yeni açılan sekmelerin ekleneceği etkin çalışma alanı.">
-                                    <ComboBox x:Name="ActiveWorkspaceCombo" Width="210" AutomationProperties.Name="Etkin çalışma alanı"/>
+                                <local:SettingRow Title="Şu anki çalışma alanı"
+                                                  Description="Yeni sekmeler burada açılır.">
+                                    <ComboBox x:Name="ActiveWorkspaceCombo" Width="210" AutomationProperties.Name="Şu anki çalışma alanı"/>
                                 </local:SettingRow>
                                 <Border Style="{StaticResource CardSeparator}"/>
                                 <StackPanel Margin="18,14,18,16">
-                                    <TextBlock Text="Kayıtlı çalışma alanları" FontSize="14" Foreground="{DynamicResource Fg}"/>
-                                    <TextBlock Text="Renk noktasını tıklayarak rengi değiştirebilir, yeni alan ekleyebilir veya özel alanları silebilirsiniz." Style="{StaticResource Hint}" Margin="0,3,0,10"/>
+                                    <TextBlock Text="Çalışma alanlarınız" FontSize="14" Foreground="{DynamicResource Fg}"/>
+                                    <TextBlock Text="Rengini değiştirmek için renkli noktaya tıklayın." Style="{StaticResource Hint}" Margin="0,3,0,10"/>
                                     <StackPanel x:Name="WorkspacesList" Margin="0,0,0,10"/>
                                     <WrapPanel>
                                         <Button x:Name="NewWsColorBtn" Style="{StaticResource IconButton}" Width="32" Height="32" Margin="0,0,6,0"
                                                 Click="CycleNewWorkspaceColor_Click" ToolTip="Renk değiştir" AutomationProperties.Name="Renk değiştir"/>
                                         <TextBox x:Name="NewWsNameBox" Width="200" Height="32" KeyDown="NewWsNameBox_KeyDown" AutomationProperties.Name="Yeni çalışma alanı adı"/>
                                         <Button Content="Ekle" Padding="14,6" Margin="6,0,0,0" Click="AddWorkspace_Click"/>
-                                        <Button Content="Varsayılanları geri yükle" Padding="14,6" Margin="10,0,0,0" Click="ResetWorkspaces_Click"/>
+                                        <Button Content="İlk hâline döndür" Padding="14,6" Margin="10,0,0,0" Click="ResetWorkspaces_Click"/>
                                     </WrapPanel>
                                 </StackPanel>
                             </StackPanel>
@@ -1467,28 +1494,11 @@
                                 <local:SettingRow Title="Ayrı hesaplar"
                                                   Description="Aynı sitede iki ayrı hesabı aynı anda açık tutmanızı sağlar. Yeni sekme düğmesine sağ tıklayınca açılır.">
                                     <StackPanel Orientation="Horizontal">
-                                        <TextBox x:Name="NewContainerBox" Width="190" KeyDown="NewContainerBox_KeyDown" AutomationProperties.Name="Yeni konteyner adı"/>
+                                        <TextBox x:Name="NewContainerBox" Width="190" KeyDown="NewContainerBox_KeyDown" AutomationProperties.Name="Yeni ayrı hesabın adı"/>
                                         <Button Content="Ekle" Padding="12,5" Margin="6,0,0,0" Click="AddContainer_Click"/>
                                     </StackPanel>
                                 </local:SettingRow>
                                 <WrapPanel x:Name="ContainersList" Margin="16,0,16,12" Visibility="Collapsed"/>
-                            </StackPanel>
-                        </Border>
-                    </StackPanel>
-
-                    <StackPanel Tag="dikey sekmeler kenar çubuğu daralt genişlik sıfırla" Margin="0,0,0,26">
-                        <TextBlock Text="Dikey sekme çubuğu" Style="{StaticResource SectionHead}"/>
-                        <Border Style="{StaticResource Card}">
-                            <StackPanel>
-                                <local:SettingRow Title="Daraltılmış dikey sekme çubuğu"
-                                                  Description="Dikey sekmeler açıkken yalnızca site simgelerini gösterir.">
-                                    <CheckBox x:Name="VerticalTabsCompactBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Daraltılmış dikey sekme çubuğu"/>
-                                </local:SettingRow>
-                                <Border Style="{StaticResource CardSeparator}"/>
-                                <local:SettingRow Title="Dikey sekme çubuğu genişliği"
-                                                  Description="Sürükleyerek değiştirdiğiniz genişliği ilk hâline döndürür.">
-                                    <Button Content="Sıfırla" Padding="16,7" Click="ResetVTabWidth_Click"/>
-                                </local:SettingRow>
                             </StackPanel>
                         </Border>
                     </StackPanel>
@@ -1501,27 +1511,27 @@
                         <Border Style="{StaticResource Card}">
                             <StackPanel>
                                 <local:SettingRow Title="Sağ kenar çubuğunu göster"
-                                                  Description="Hızlı notlara ve sabitlenen web panellerine pencerenin sağ kenarından tek tıkla ulaşım sağlar.">
+                                                  Description="Notlarınız ve eklediğiniz siteler pencerenin sağında durur, tek tıkla açılır.">
                                     <CheckBox x:Name="SideRailBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Sağ kenar çubuğunu göster"/>
                                 </local:SettingRow>
                                 <Border Style="{StaticResource CardSeparator}"/>
-                                <local:SettingRow Title="Kenar paneli genişliği"
-                                                  Description="Açılan web paneli ve hızlı notlar çekmecesinin genişliği.">
-                                    <ComboBox x:Name="SideDrawerWidthCombo" Width="190" AutomationProperties.Name="Kenar paneli genişliği"/>
+                                <local:SettingRow Title="Açılan panelin genişliği"
+                                                  Description="Kenar çubuğundan açılan sitelerin ve notların genişliği.">
+                                    <ComboBox x:Name="SideDrawerWidthCombo" Width="190" AutomationProperties.Name="Açılan panelin genişliği"/>
                                 </local:SettingRow>
                             </StackPanel>
                         </Border>
                     </StackPanel>
 
                     <StackPanel Tag="web panelleri whatsapp spotify telegram chatgpt kenar çubuğu site ekle" Margin="0,0,0,26">
-                        <TextBlock Text="Web panelleri" Style="{StaticResource SectionHead}"/>
+                        <TextBlock Text="Kenar çubuğundaki siteler" Style="{StaticResource SectionHead}"/>
                         <Border Style="{StaticResource Card}">
                             <StackPanel Margin="18,14,18,16">
-                                <TextBlock Text="Kenar çubuğunda listelenen siteleri sıralayın, yeni site ekleyin veya kaldırın." Style="{StaticResource Hint}" Margin="0,0,0,10"/>
+                                <TextBlock Text="Sitelerin sırasını değiştirin, yenisini ekleyin ya da kaldırın." Style="{StaticResource Hint}" Margin="0,0,0,10"/>
                                 <StackPanel x:Name="SidePanelsList" Margin="0,0,0,10"/>
                                 <WrapPanel>
-                                    <Button Content="Web paneli ekle…" Padding="14,6" Click="AddSidePanelFromSettings_Click"/>
-                                    <Button Content="Varsayılan panelleri geri yükle" Padding="14,6" Margin="8,0,0,0" Click="ResetSidePanels_Click"/>
+                                    <Button Content="Site ekle…" Padding="14,6" Click="AddSidePanelFromSettings_Click"/>
+                                    <Button Content="İlk hâline döndür" Padding="14,6" Margin="8,0,0,0" Click="ResetSidePanels_Click"/>
                                 </WrapPanel>
                             </StackPanel>
                         </Border>

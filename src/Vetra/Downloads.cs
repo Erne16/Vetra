@@ -305,8 +305,8 @@ public static class DownloadOpener
             if (SafePaths.IsRisky(path))
             {
                 var answer = Msg.Show(owner,
-                    Loc.Fmt("“{0}” çalıştırılabilir bir dosya. Çalıştırırsanız bilgisayarınızda istediğini yapabilir.\n\n", System.IO.Path.GetFileName(path)) +
-                    Loc.T("Yalnızca güvendiğiniz bir kaynaktan indirdiyseniz çalıştırın. Devam edilsin mi?"),
+                    Loc.Fmt("“{0}” bir program. Açarsanız bilgisayarınızda istediğini yapabilir.\n\n", System.IO.Path.GetFileName(path)) +
+                    Loc.T("Yalnızca güvendiğiniz bir siteden indirdiyseniz açın. Açılsın mı?"),
                     Loc.T("Dosya açılıyor"), MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
                 if (answer != MessageBoxResult.Yes) return;
             }

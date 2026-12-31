@@ -12,17 +12,17 @@ public static class ShortcutMap
         ("reopentab",      "Kapatılan sekmeyi yeniden aç",   "Ctrl+Shift+T"),
         ("newwindow",      "Yeni pencere",                   "Ctrl+N"),
         ("privatewindow",  "Yeni gizli pencere",             "Ctrl+Shift+N"),
-        ("palette",        "Komut paleti",                   "Ctrl+K"),
+        ("palette",        "Her şeyi ara",                   "Ctrl+K"),
         ("find",           "Sayfada bul",                    "Ctrl+F"),
         ("downloads",      "İndirmeler",                     "Ctrl+J"),
         ("history",        "Geçmiş",                         "Ctrl+H"),
         ("bookmarks",      "Yer imleri",                     "Ctrl+Shift+O"),
         ("bookmarksbar",   "Yer imleri çubuğunu göster",     "Ctrl+Shift+B"),
         ("fullscreen",     "Tam ekran",                      "F11"),
-        ("forcedark",      "Koyu moda zorla (bu site)",      ""),
+        ("forcedark",      "Bu siteyi koyu göster",      ""),
         ("qr",             "Bu sayfanın QR kodu",            ""),
         ("fullscreenshot", "Tam sayfa ekran görüntüsü al",   ""),
-        ("picker",         "Öğe seç ve gizle (Zapper)",      ""),
+        ("picker",         "Sayfadan bir şeyi gizle",      ""),
     };
 
     public static string? Format(Key key, bool ctrl, bool shift, bool alt)

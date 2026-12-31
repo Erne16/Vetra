@@ -1281,7 +1281,7 @@ Her zaman güvenli bağlantı kullan	Always use a secure connection
 Site güvenli bağlantıyı desteklemiyorsa açmadan önce sizi uyarır.	If a site doesn't support a secure connection, you are warned before it opens.
 Her zaman güvenli bağlantı	Always secure connection
 Bağlantılardaki izleme eklerini temizle	Remove tracking tags from links
-Bağlantıların sonuna sizi izlemek için eklenen kodları siler.	Removes the codes added to links to track you.
+Bağlantıların sonuna sizi izlemek için eklenen kodları siler. Yalnızca tıklamanızı kaydeden ara sayfaları atlayıp sizi doğrudan gideceğiniz siteye götürür.	Removes codes added to links to track you. Skips in-between pages that only record your click and takes you straight to the site.
 Sitelere "verilerimi satma" de	Tell sites "don't sell my data"
 Her siteye verilerinizin satılmasını istemediğiniz bildirilir. Bazı ülkelerde siteler buna uymak zorundadır.	Every site is told that you don't want your data sold. In some countries they must respect it.
 Hırsız yazılımlara tuzak kur	Set a trap for data-stealing software
@@ -1815,7 +1815,7 @@ Türkiye'deki sitelerin reklamlarını da engeller. Listenin inmesi için bir ke
 Çerez sorularını gizle	Hide cookie questions
 Sitelerin "Çerezleri kabul edin" pencerelerini gizler. Bazı sitelerde sayfanın görünüşü bozulabilir.	Hides "Accept cookies" windows. Some pages may look wrong.
 Bilenler içindir. Her satıra bir kural yazılır: ||reklam.example^ bir adresi engeller, ornek.com##.baslik sayfanın bir parçasını gizler. En çok 2000 satır.	For people who know how. One rule per line: ||reklam.example^ blocks an address, ornek.com##.baslik hides a part of a page. At most 2000 lines.
-Sitelerin sizi ekran kartınız ve yazı tipleriniz gibi bilgilerden tanıması zorlaşır.	Makes it harder for sites to recognize you from details like your graphics card and fonts.
+Sitelerin ekran kartınızı, ekran boyutunuzu ve sonradan yüklediğiniz yazı tiplerini öğrenmesi zorlaşır. Her siteye farklı bir iz verilir, böylece siteden siteye izlenmeniz de zorlaşır.	Makes it harder for sites to learn your graphics card, your screen size and the fonts you added. Each site gets a different trace, so following you from site to site is harder too.
 Siteler bilgisayarınızın evdeki ağ adresini öğrenemez. Görüntülü görüşmeler yine çalışır. Vetra yeniden açılınca geçerli olur.	Sites cannot learn your computer's address on your home network. Video calls still work. Takes effect when Vetra is reopened.
 Dikkat dağıtanları kapat	Close distractions
 Kendiliğinden başlayan videoları ve "Bültenimize katılın" gibi ekranı kaplayan pencereleri kapatır. Bazen işe yarar bir pencere de kapanabilir.	Closes videos that start on their own and windows like "Join our newsletter" that cover the screen. A useful window may sometimes close too.

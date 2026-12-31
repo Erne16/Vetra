@@ -12,7 +12,6 @@ public partial class MainWindow
     // ---------------------------------------------------------------- Koruma: engelleme, HTTPS, adres temizleme
 
     private readonly HashSet<string> _phishingAllowed = new(StringComparer.OrdinalIgnoreCase);
-    private static readonly int _fpSeed = System.Security.Cryptography.RandomNumberGenerator.GetInt32(1, 100_000);
 
     private static string? HostOf(string? url)
         => url is not null && Uri.TryCreate(url, UriKind.Absolute, out var u) && !string.IsNullOrEmpty(u.Host)
@@ -450,6 +449,7 @@ public partial class MainWindow
         await tab.ProtectionGate.WaitAsync(); // aynı anda iki kez eklenirse eski betik sekmede unutulur ve kapatılamazdı
         try
         {
+            core.WorkerScript = WorkerScript;
             var script = ProtectionScript();
             if (script == tab.ProtectionScript) return;
             var old = tab.ProtectionScriptId;
@@ -492,70 +492,17 @@ public partial class MainWindow
               host = (host || '').toLowerCase();
               for (var k = 0; k < off.length; k++) if (host === off[k] || host.endsWith('.' + off[k])) return;
               {{gpc}}
-              {{(_prefs.BlockFingerprinting ? FingerprintScript(_fpSeed) : "")}}
+              {{(_prefs.BlockFingerprinting ? FingerprintGuard.PageScript(InstalledFonts.Hidden) : "")}}
               {{(_prefs.AttentionShield ? AttentionScript() : "")}}
               {{(rules.Length > 0 ? "try{\n" + rules + "\n}catch(e){}" : "")}}
             })();
             """;
     }
 
-    private static string FingerprintScript(int seed) => $$"""
-        (function(){
-          if (window.__vetraFp) return; window.__vetraFp = true;
-          var seed = {{seed}} | 0;
-          // Aynı oturumda aynı piksel hep aynı sapmayı alır (iki çağrıyı karşılaştırarak gürültü anlaşılamasın), siteler arası fark yok.
-          function delta(i){ var x = (Math.imul(i + 1, 2654435761) ^ seed) >>> 0; return (x % 3) - 1; }
-          function clamp(v){ return v < 0 ? 0 : v > 255 ? 255 : v; }
-          function farble(img){ try { var d = img.data; for (var i = 0; i < d.length; i += 4 * 37) d[i] = clamp(d[i] + delta(i)); } catch(e){} return img; }
-          try {
-            var CTX = CanvasRenderingContext2D.prototype, gid = CTX.getImageData;
-            CTX.getImageData = function(){ return farble(gid.apply(this, arguments)); };
-            // Sayfanın kendi tuvaline dokunulmaz: gürültü yalnızca dışarı verilen kopyaya eklenir.
-            var copyOf = function(c){
-              var t = document.createElement('canvas'); t.width = c.width; t.height = c.height;
-              var x = t.getContext('2d'); x.drawImage(c, 0, 0);
-              x.putImageData(farble(gid.call(x, 0, 0, t.width, t.height)), 0, 0);
-              return t;
-            };
-            var gtd = HTMLCanvasElement.prototype.toDataURL;
-            HTMLCanvasElement.prototype.toDataURL = function(){
-              try { if (this.width * this.height > 0 && this.width * this.height <= 4194304) return gtd.apply(copyOf(this), arguments); } catch(e){}
-              return gtd.apply(this, arguments);
-            };
-            var gtb = HTMLCanvasElement.prototype.toBlob;
-            HTMLCanvasElement.prototype.toBlob = function(){
-              try { if (this.width * this.height > 0 && this.width * this.height <= 4194304) return gtb.apply(copyOf(this), arguments); } catch(e){}
-              return gtb.apply(this, arguments);
-            };
-          } catch(e){}
-          try {
-            var seen = new WeakSet(), gcd = AudioBuffer.prototype.getChannelData;
-            AudioBuffer.prototype.getChannelData = function(){
-              var a = gcd.apply(this, arguments);
-              try { if (a && a.length > 0 && !seen.has(a)) { seen.add(a); a[0] += ((seed % 7) - 3) * 1e-7; } } catch(e){}
-              return a;
-            };
-          } catch(e){}
-          try {
-            Object.defineProperty(Navigator.prototype, 'hardwareConcurrency', { get: function(){ return 4; }, configurable: true });
-            Object.defineProperty(Navigator.prototype, 'deviceMemory', { get: function(){ return 4; }, configurable: true });
-            if ('getBattery' in Navigator.prototype) Navigator.prototype.getBattery = function(){ return Promise.reject(new DOMException('Not allowed', 'NotAllowedError')); };
-          } catch(e){}
-          try {
-            var hookGl = function(P){
-              if (!P || !P.prototype || !P.prototype.getParameter) return;
-              var gp = P.prototype.getParameter;
-              P.prototype.getParameter = function(p){
-                if (p === 37445) return 'Generic';
-                if (p === 37446) return 'Generic Renderer';
-                return gp.apply(this, arguments);
-              };
-            };
-            hookGl(window.WebGLRenderingContext);
-            hookGl(window.WebGL2RenderingContext);
-          } catch(e){}
-        })();
-        """;
+    /// <summary>Sayfanın arka plan işçisine eklenecek betik. Motorun iş parçacığında çağrılır.</summary>
+    private string? WorkerScript(string? pageUrl, string workerUrl)
+        => _prefs.BlockFingerprinting && HostOf(pageUrl) is { } host && !_prefs.IsDisabledFor(host) && !FingerprintGuard.IsCaptcha(workerUrl)
+            ? FingerprintGuard.WorkerScript(host, InstalledFonts.Hidden) : null;
 
     /// <summary>Reklam ve izleyici engellemeyi tamamen açar / kapatır (ağ engeli, kozmetik gizleme, yerleşik kurallar) ve sayfayı yeniler.</summary>
     private void ToggleAdBlock()

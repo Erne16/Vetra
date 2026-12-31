@@ -23,6 +23,8 @@ internal sealed class FrameScripts : IDevToolsMessageObserver
     private IRegistration? _registration;
     private volatile IBrowserHost? _host;
     private volatile bool _disposed;
+    /// <summary>(Sayfanın adresi, işçinin adresi) → işçi başlamadan önce çalışacak betik ya da null.</summary>
+    public volatile Func<string?, string, string?>? WorkerScript;
     private int _lastId = 1_000_000_000; // CefSharp'ın kendi komut numaralarıyla çakışmasın
 
     /// <summary>Sekmenin motoru hazır olunca, ilk sayfadan önce bir kez çağrılır.</summary>
@@ -60,15 +62,18 @@ internal sealed class FrameScripts : IDevToolsMessageObserver
             using var doc = JsonDocument.Parse(message);
             var args = doc.RootElement.GetProperty("params");
             var session = args.GetProperty("sessionId").GetString()!;
-            var frame = args.GetProperty("targetInfo").GetProperty("type").GetString() == "iframe";
+            var info = args.GetProperty("targetInfo");
+            var type = info.GetProperty("type").GetString();
+            string? worker = null;
+            if (type == "worker") try { worker = WorkerScript?.Invoke(browser.MainFrame?.Url, info.GetProperty("url").GetString() ?? ""); } catch { /* korumasız başlasın, takılmasın */ }
             // Motor çerçeveyi bekletmeye bu ileti döndükten SONRA başlar: "devam et" hemen gönderilirse boşa gider ve çerçeve hiç açılmaz.
-            _ = CefSharp.Cef.UIThreadTaskFactory.StartNew(() => Prepare(session, frame));
+            _ = CefSharp.Cef.UIThreadTaskFactory.StartNew(() => Prepare(session, type == "iframe", worker));
         }
         catch { /* sekme bu arada kapandı */ }
         return true;
     }
 
-    private void Prepare(string session, bool frame)
+    private void Prepare(string session, bool frame, string? worker)
     {
         try
         {
@@ -79,6 +84,7 @@ internal sealed class FrameScripts : IDevToolsMessageObserver
                     Send(session, "\"method\":\"Page.enable\"");
                     foreach (var command in _commands) Send(session, command);
                 }
+                if (worker is not null) Send(session, "\"method\":\"Runtime.evaluate\",\"params\":{\"silent\":true,\"expression\":" + JsonSerializer.Serialize(worker) + "}");
                 Send(session, AutoAttach); // içindeki çerçeveler ve işçiler
             }
             finally { Send(session, "\"method\":\"Runtime.runIfWaitingForDebugger\""); } // ne olursa olsun çerçeve bekletilmesin

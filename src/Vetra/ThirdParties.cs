@@ -22,6 +22,9 @@ public static class ThirdParties
     };
 
     /// <summary>Birçok sitenin paylaştığı ortak uzantı mı ("com.tr", "co.uk", "github.io")?</summary>
+    /// <summary>Altındaki her ad ayrı bir site olan uzantılar ve barındırma alanları.</summary>
+    public static IEnumerable<string> SharedSuffixes => TwoPartSuffixes.Concat(HostingDomains);
+
     public static bool IsSharedSuffix(string domain) => TwoPartSuffixes.Contains(domain) || HostingDomains.Contains(domain);
 
     public static string Registrable(string? host)

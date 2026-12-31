@@ -546,6 +546,9 @@ public sealed class VetraWebCore : IDisposable
     }
 
     /// <param name="foreignFrames">Sayfaya gömülü başka sitelerde de çalışsın mı? Sekmenin gizli anahtarını taşıyan betiklere verilmez.</param>
+    /// <summary>Sayfanın arka plan işçileri (Worker) başlamadan önce çalışacak betiği verir: (sayfanın adresi, işçinin adresi) → betik ya da null.</summary>
+    public Func<string?, string, string?>? WorkerScript { set => _frameScripts.WorkerScript = value; }
+
     public async Task<string> AddScriptToExecuteOnDocumentCreatedAsync(string script, bool foreignFrames = false)
     {
         if (_devTools is null) return Guid.NewGuid().ToString("N");

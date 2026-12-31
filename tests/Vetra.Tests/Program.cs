@@ -443,6 +443,52 @@ Test("http(s) olmayan ve bozuk adresler dokunulmadan döner", () =>
         Eq(UrlCleaner.Clean(u), u == "https://a.com/p?utm_source" ? "https://a.com/p" : u);
 });
 
+Test("posta ve reklam ağlarının bütün izleme ekleri silinir", () =>
+{
+    foreach (var p in "__hsfp __hssc __hstc __s _hsenc _openstat dclid fbclid gclid hsCtaTracking mc_eid mkt_tok ml_subscriber ml_subscriber_hash msclkid oly_anon_id oly_enc_id rb_clickid s_cid vero_conv vero_id wickedid yclid".Split(' '))
+        Eq(UrlCleaner.Clean($"https://a.com/p?{p}=1&id=2"), "https://a.com/p?id=2");
+});
+Test("tıklamayı kaydeden ara sayfa atlanır, hedef de temizlenir", () =>
+{
+    const string want = "https://example.com/a?id=1", enc = "https%3A%2F%2Fexample.com%2Fa%3Fid%3D1%26fbclid%3Dz";
+    foreach (var u in new[] { "https://l.facebook.com/l.php?u=" + enc + "&h=AT0", "https://l.instagram.com/?u=" + enc + "&e=x", "https://www.youtube.com/redirect?event=d&q=" + enc,
+                 "https://out.reddit.com/t3_ab?url=" + enc + "&token=1", "https://duckduckgo.com/l/?uddg=" + enc + "&rut=1",
+                 "https://www.bing.com/ck/a?!&&p=1&u=a1aHR0cHM6Ly9leGFtcGxlLmNvbS9hP2lkPTE&ntb=1" })
+        Eq(UrlCleaner.Clean(u), want);
+});
+Test("ara sayfa: başka sayfalar, güvensiz ya da bozuk hedefler olduğu gibi kalır", () =>
+{
+    foreach (var u in new[] { "https://www.youtube.com/watch?v=1&q=https%3A%2F%2Fa.com", "https://l.facebook.com/l.php?u=javascript%3Aalert(1)", "https://l.facebook.com/l.php?h=1",
+                 "https://l.facebook.com.kotu.com/l.php?u=https%3A%2F%2Fa.com", "https://www.bing.com/ck/a?u=a1!!!", "https://www.bing.com/search?q=https%3A%2F%2Fa.com",
+                 "https://steamcommunity.com/linkfilter/?u=https%3A%2F%2Fa.com" })
+        Eq(UrlCleaner.Clean(u), u);
+});
+
+// ------------------------------------------------------------------ Cihazın tanınması
+Console.WriteLine("Cihazın tanınması");
+Test("yazı tipleri: Windows'unkiler açık kalır, sonradan yüklenenler gizlenir", () =>
+{
+    var extra = InstalledFonts.Extra(new[] { "Arial", "Segoe UI Semibold", "Sitka Text", "Yu Gothic UI", "@SimSun", "Algerian", "algerian", "Arial Narrow", "Benim Fontum", "" });
+    Eq(string.Join("|", extra), "Algerian|Arial Narrow|Benim Fontum");
+    True(InstalledFonts.Read().Contains("Arial"), "yüklü yazı tipleri okunamadı");
+});
+Test("robot doğrulamasının işçilerine dokunulmaz, sitenin kendi işçilerine dokunulur", () =>
+{
+    foreach (var u in new[] { "blob:https://challenges.cloudflare.com/1-2", "https://newassets.hcaptcha.com/w.js", "https://www.google.com/recaptcha/api2/webworker.js", "blob:https://www.google.com/1" })
+        True(FingerprintGuard.IsCaptcha(u), u);
+    foreach (var u in new[] { "https://a.com/w.js", "blob:https://a.com/1", "https://hcaptcha.com.kotu.com/w.js", "https://www.google.com/w.js", "blob:null/1", "", null })
+        False(FingerprintGuard.IsCaptcha(u));
+});
+Test("sayfa ve işçi betiği aynı anahtarı ve yazı tiplerini taşır, adlar betiği bozmaz", () =>
+{
+    var fonts = new[] { "Tuhaf \"Ad\" </script>" };
+    var page = FingerprintGuard.PageScript(fonts); var worker = FingerprintGuard.WorkerScript("a.com", fonts);
+    string Head(string s) => s.Split('\n').Single(l => l.Contains("var key = "));
+    Eq(Head(page), Head(worker));
+    False(page.Contains("</script>"));
+    True(worker.Contains("})(\"a.com\");") && !worker.Contains("window."), "işçide pencere yoktur");
+});
+
 // ------------------------------------------------------------------ Adres çubuğu
 Console.WriteLine("Adres çubuğu");
 Omnibox.SearchTemplate = "https://www.google.com/search?q={0}";

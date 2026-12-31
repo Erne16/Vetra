@@ -113,7 +113,7 @@
                     <CheckBox x:Name="HttpsBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Her zaman güvenli bağlantı"/>
                 </local:SettingRow>
                 <Border Style="{StaticResource CardSeparator}" Margin="16,0"/>
-                <local:SettingRow Title="Bağlantılardaki izleme eklerini temizle" Description="Bağlantıların sonuna sizi izlemek için eklenen kodları siler." Padding="16,12">
+                <local:SettingRow Title="Bağlantılardaki izleme eklerini temizle" Description="Bağlantıların sonuna sizi izlemek için eklenen kodları siler. Yalnızca tıklamanızı kaydeden ara sayfaları atlayıp sizi doğrudan gideceğiniz siteye götürür." Padding="16,12">
                     <CheckBox x:Name="ParamsBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Bağlantılardaki izleme eklerini temizle"/>
                 </local:SettingRow>
                 <Border Style="{StaticResource CardSeparator}" Margin="16,0"/>
@@ -121,7 +121,7 @@
                     <CheckBox x:Name="StrictBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Daha sıkı izleyici engelleme"/>
                 </local:SettingRow>
                 <Border Style="{StaticResource CardSeparator}" Margin="16,0"/>
-                <local:SettingRow Title="Cihazınızın tanınmasını zorlaştır" Description="Sitelerin sizi ekran kartınız ve yazı tipleriniz gibi bilgilerden tanıması zorlaşır." Padding="16,12">
+                <local:SettingRow Title="Cihazınızın tanınmasını zorlaştır" Description="Sitelerin ekran kartınızı, ekran boyutunuzu ve sonradan yüklediğiniz yazı tiplerini öğrenmesi zorlaşır. Her siteye farklı bir iz verilir, böylece siteden siteye izlenmeniz de zorlaşır." Padding="16,12">
                     <CheckBox x:Name="FpBox" Style="{StaticResource ToggleSwitch}" AutomationProperties.Name="Cihazınızın tanınmasını zorlaştır"/>
                 </local:SettingRow>
             </StackPanel>

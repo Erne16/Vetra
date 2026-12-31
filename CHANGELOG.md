@@ -2,6 +2,17 @@
 
 ## [Yayımlanmadı]
 
+## [1.6.1]
+
+### Eklenenler
+- **Her siteye farklı iz:** Siteler sizi çizim ve ses ölçümüyle tanıyamasın diye eklenen sapma artık her sitede başkadır. Önceden aynı oturumda bütün siteler aynı izi görüyordu ve bir izleyici sizi bununla siteden siteye tanıyabilirdi.
+- **Ekran boyutu ve yazı tipleri gizli:** Siteler gerçek ekran boyutunuz yerine en yaygın ölçüyü görür; Office'le ya da sizin sonradan yüklediğiniz yazı tiplerini bulması da zorlaşır. Sitenin kendi yazı tipleri ve tam ekran eskisi gibi çalışır.
+- **Ara sayfalar atlanır:** Facebook, Instagram, YouTube, Reddit, LinkedIn, Bing ve benzerlerinin yalnızca tıklamanızı kaydeden sayfaları atlanır, doğrudan gideceğiniz siteye gidilir. Tehlikeli bağlantı uyarısı gösteren sayfalar ve alışveriş ortaklık bağlantıları atlanmaz.
+- **Daha çok izleme eki silinir:** Posta ve reklam ağlarının bağlantılara eklediği dokuz kod daha temizlenir.
+
+### Düzeltilenler
+- **Çelişen cihaz bilgisi:** Sayfanın arka planda çalışan kodu, korumanın gizlediği gerçek işlemci bilgisini görebiliyordu. Artık sayfanın gördüğünün aynısını görür.
+
 ## [1.6.0]
 
 ### Eklenenler

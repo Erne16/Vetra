@@ -16,6 +16,7 @@
     <Compile Include="..\..\src\Vetra\CosmeticFilter.cs" Link="Src\CosmeticFilter.cs" />
     <Compile Include="..\..\src\Vetra\ScriptletRules.cs" Link="Src\ScriptletRules.cs" />
     <Compile Include="..\..\src\Vetra\RequestStubs.cs" Link="Src\RequestStubs.cs" />
+    <Compile Include="..\..\src\Vetra\FingerprintGuard.cs" Link="Src\FingerprintGuard.cs" />
     <Compile Include="..\..\src\Vetra\UrlCleaner.cs" Link="Src\UrlCleaner.cs" />
     <Compile Include="..\..\src\Vetra\Omnibox.cs" Link="Src\Omnibox.cs" />
     <Compile Include="..\..\src\Vetra\SearchEngines.cs" Link="Src\SearchEngines.cs" />
